@@ -19,6 +19,15 @@ from typing import List, Dict, Any, Optional
 from backend.dosificador import dosificar_mezcla, calcular_reologia_y_perdida, calcular_correcciones_reologia, recalcular_formula_validada, predecir_resistencia_ia, optimizar_mezcla_ia
 from backend.clima import fetch_weather_and_curing
 from backend.ai_client import call_ai_api
+from backend.geotecnia import (
+    procesar_ensayo_dcp,
+    calcular_limites_atterberg,
+    procesar_granulometria_suelos,
+    clasificar_suelo_uscs_aashto,
+    ajustar_curva_proctor,
+    calcular_densidad_cono_arena,
+    registrar_control_hormigon_fresco,
+)
 
 app = FastAPI(title="HormigónIA Backend", version="1.0.0")
 
@@ -282,6 +291,144 @@ def api_optimizar_mezcla_ia(payload: Dict[str, Any]):
         return optimizar_mezcla_ia(payload)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+# ==============================================================================
+# ENDPOINTS REST: ESTUDIO DE SUELO / GEOTECNIA
+# ==============================================================================
+
+class DcpCalculateRequest(BaseModel):
+    readings: List[Dict[str, Any]]
+    hammer_mass_kg: Optional[float] = 8.0
+    soil_type: Optional[str] = "general"
+
+class AtterbergCalculateRequest(BaseModel):
+    puntos_casagrande: List[Dict[str, Any]]
+    puntos_limite_plastico: List[Dict[str, Any]]
+
+class SoilClassificationRequest(BaseModel):
+    tamices: List[Dict[str, Any]]
+    total_dry_mass_g: float
+    puntos_casagrande: Optional[List[Dict[str, Any]]] = None
+    puntos_limite_plastico: Optional[List[Dict[str, Any]]] = None
+    liquid_limit: Optional[float] = None
+    plastic_limit: Optional[float] = None
+
+class ProctorAdjustRequest(BaseModel):
+    puntos: List[Dict[str, float]]
+    tipo_ensayo: Optional[str] = "MODIFICADO"
+
+class SandConeCalculateRequest(BaseModel):
+    arena_patron_densidad_g_cm3: float
+    constante_cono_g: float
+    arena_inicial_g: float
+    arena_sobrante_g: float
+    suelo_humedo_extraido_g: float
+    humedad_sitio_pct: float
+    dms_proctor_referencia: float
+    exigencia_compactacion_pct: Optional[float] = 95.0
+
+class FreshConcreteEvaluateRequest(BaseModel):
+    remito_numero: str
+    clase_especificada: str
+    asentamiento_medido_cm: float
+    asentamiento_nominal_cm: Optional[float] = 10.0
+    tolerancia_cm: Optional[float] = 2.0
+    temp_ambiente_c: Optional[float] = 20.0
+    temp_hormigon_c: Optional[float] = 22.0
+    agua_agregada_litros: Optional[float] = 0.0
+    aditivo_en_obra: Optional[str] = None
+    probetas_moldeadas: Optional[int] = 4
+
+@app.post("/api/geotecnia/dcp/calcular")
+def api_calcular_dcp(req: DcpCalculateRequest):
+    try:
+        resultado = procesar_ensayo_dcp(req.readings, req.hammer_mass_kg, req.soil_type)
+        return {"status": "success", "data": resultado}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/geotecnia/atterberg/calcular")
+def api_calcular_atterberg(req: AtterbergCalculateRequest):
+    try:
+        resultado = calcular_limites_atterberg(req.puntos_casagrande, req.puntos_limite_plastico)
+        return {"status": "success", "data": resultado}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/geotecnia/suelos/clasificar")
+def api_clasificar_suelo(req: SoilClassificationRequest):
+    try:
+        granulo = procesar_granulometria_suelos(req.tamices, req.total_dry_mass_g)
+        if req.liquid_limit is not None and req.plastic_limit is not None:
+            ip = max(0.0, req.liquid_limit - req.plastic_limit)
+            atterberg = {
+                "limite_liquido": req.liquid_limit,
+                "limite_plastico": req.plastic_limit,
+                "indice_plasticidad": ip,
+                "es_no_plastico": req.plastic_limit >= req.liquid_limit
+            }
+        elif req.puntos_casagrande and req.puntos_limite_plastico:
+            atterberg = calcular_limites_atterberg(req.puntos_casagrande, req.puntos_limite_plastico)
+        else:
+            atterberg = {
+                "limite_liquido": 0.0,
+                "limite_plastico": 0.0,
+                "indice_plasticidad": 0.0,
+                "es_no_plastico": True
+            }
+        clasif = clasificar_suelo_uscs_aashto(granulo, atterberg)
+        return {
+            "status": "success",
+            "granulometria": granulo,
+            "atterberg": atterberg,
+            "clasificacion": clasif
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/geotecnia/proctor/ajustar")
+def api_ajustar_proctor(req: ProctorAdjustRequest):
+    try:
+        resultado = ajustar_curva_proctor(req.puntos, req.tipo_ensayo)
+        return {"status": "success", "data": resultado}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/geotecnia/cono-arena/calcular")
+def api_calcular_cono_arena(req: SandConeCalculateRequest):
+    try:
+        resultado = calcular_densidad_cono_arena(
+            arena_patron_densidad_g_cm3=req.arena_patron_densidad_g_cm3,
+            constante_cono_g=req.constante_cono_g,
+            arena_inicial_g=req.arena_inicial_g,
+            arena_sobrante_g=req.arena_sobrante_g,
+            suelo_humedo_extraido_g=req.suelo_humedo_extraido_g,
+            humedad_sitio_pct=req.humedad_sitio_pct,
+            dms_proctor_referencia=req.dms_proctor_referencia,
+            exigencia_compactacion_pct=req.exigencia_compactacion_pct
+        )
+        return {"status": "success", "data": resultado}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/geotecnia/hormigon-fresco/evaluar")
+def api_evaluar_hormigon_fresco(req: FreshConcreteEvaluateRequest):
+    try:
+        resultado = registrar_control_hormigon_fresco(
+            remito_numero=req.remito_numero,
+            clase_especificada=req.clase_especificada,
+            asentamiento_medido_cm=req.asentamiento_medido_cm,
+            asentamiento_nominal_cm=req.asentamiento_nominal_cm,
+            tolerancia_cm=req.tolerancia_cm,
+            temp_ambiente_c=req.temp_ambiente_c,
+            temp_hormigon_c=req.temp_hormigon_c,
+            agua_agregada_litros=req.agua_agregada_litros,
+            aditivo_en_obra=req.aditivo_en_obra,
+            probetas_moldeadas=req.probetas_moldeadas
+        )
+        return {"status": "success", "data": resultado}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 # Serve static frontend files (only when running locally as main script)
 if __name__ == "__main__":

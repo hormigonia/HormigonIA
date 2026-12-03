@@ -2014,6 +2014,8 @@ function switchTab(tabName) {
     } else if (tabName === "laboratorio-aridos") {
         if (typeof renderLabActiveSieves === "function") renderLabActiveSieves();
         if (typeof renderAggregateLotsTable === "function") renderAggregateLotsTable();
+    } else if (tabName === "geotecnia") {
+        if (typeof initGeotecniaModule === "function") initGeotecniaModule();
     }
     
     // Invalidate map size or initialize map if entering Producción tab to fix Leaflet layout
@@ -2032,9 +2034,9 @@ function applyUserProfileFilter(role) {
     const tabButtons = document.querySelectorAll(".nav-tab");
     
     const roleVisibilities = {
-        "completo": ["laboratorio-aridos", "laboratorio-hormigon", "produccion"],
-        "proveedor-materiales": ["laboratorio-aridos", "laboratorio-hormigon"],
-        "proveedor-servicios": ["laboratorio-hormigon", "produccion"],
+        "completo": ["laboratorio-aridos", "laboratorio-hormigon", "produccion", "geotecnia"],
+        "proveedor-materiales": ["laboratorio-aridos", "laboratorio-hormigon", "geotecnia"],
+        "proveedor-servicios": ["laboratorio-hormigon", "produccion", "geotecnia"],
         "operador": ["produccion"]
     };
     
@@ -6507,6 +6509,7 @@ function resetAppFields() {
 }
 
 function updatePrintCalcMemory(customName = null) {
+    if (window.__printingGeotechReport) return;
     const calcDiv = document.getElementById("printCalcMemory");
     if (!calcDiv) return;
     

@@ -1964,5 +1964,43 @@ body.printing-active .print-only {
     border-radius: 10px;
 }
 
+/* Geotecnia / Estudio de Suelo Module */
+.geo-card-surface {
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+:root.light-mode .geo-card-surface {
+    background: rgba(15, 23, 42, 0.03);
+}
+.subtab-geo-btn {
+    padding: 8px 14px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    font-size: 0.82rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.subtab-geo-btn:hover:not(.active) {
+    background: rgba(148, 163, 184, 0.12);
+}
+.subtab-geo-btn.active {
+    background: var(--accent) !important;
+    color: #000 !important;
+    border-color: var(--accent) !important;
+}
+@media (max-width: 900px) {
+    .geo-grid-2 {
+        grid-template-columns: 1fr !important;
+    }
+}
+
 
 
