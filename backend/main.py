@@ -1,8 +1,9 @@
 import os
+import hmac
 import json
 import time
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header, Depends
 
 # Load environment variables using absolute path resolution
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -21,10 +22,18 @@ from backend.ai_client import call_ai_api
 
 app = FastAPI(title="HormigónIA Backend", version="1.0.0")
 
-# Enable CORS for frontend compatibility (including file:// protocol)
+# Enable CORS for trusted frontend origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://hormigonia.com",
+        "https://www.hormigonia.com",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_origin_regex=r"^https://([a-z0-9-]+\.)?(hormigonia\.com|vercel\.app)$",
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -69,6 +78,13 @@ class DosificacionRequest(BaseModel):
     coefGrava2: Optional[float] = 1.0
     moistGrava2: Optional[float] = 1.0
     absGrava2: Optional[float] = 0.5
+    sandAATHType: Optional[str] = "rodado_rio"
+    gravillaAATHType: Optional[str] = "triturado_granitico"
+    gravaAATHType: Optional[str] = "triturado_granitico"
+    grava2AATHType: Optional[str] = "triturado_granitico"
+    useCustomCement: Optional[bool] = False
+    allowBelowMinCement: Optional[bool] = False
+    slumpTarget: Optional[float] = None
 
 class WeatherRequest(BaseModel):
     lat: float
@@ -88,8 +104,8 @@ class SupportRequest(BaseModel):
 @app.get("/api/config")
 def api_get_config():
     return {
-        "supabaseUrl": os.environ.get("VITE_SUPABASE_URL", ""),
-        "supabaseAnonKey": os.environ.get("VITE_SUPABASE_ANON_KEY", "")
+        "supabaseUrl": os.environ.get("VITE_SUPABASE_URL") or os.environ.get("SUPABASE_URL", ""),
+        "supabaseAnonKey": os.environ.get("VITE_SUPABASE_ANON_KEY") or os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("SUPABASE_KEY", "")
     }
 
 @app.get("/api/health")
@@ -196,15 +212,25 @@ def api_support(payload: SupportRequest):
         # Even if SMTP fails, return logged because we saved it in the JSON file
         return {"status": "logged_fallback", "message": f"Registrado en el servidor. Error de envío SMTP: {str(e)}", "ticket_id": payload.ticket_id}
 
+def require_support_admin(authorization: Optional[str] = Header(default=None)):
+    expected_token = os.environ.get("SUPPORT_ADMIN_TOKEN", "")
+    if not expected_token:
+        raise HTTPException(status_code=503, detail="Servicio de administración de soporte no configurado")
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Autenticación requerida")
+    provided_token = authorization.split(" ", 1)[1].strip()
+    if not hmac.compare_digest(provided_token, expected_token):
+        raise HTTPException(status_code=401, detail="Token inválido")
+
 @app.get("/api/support/list")
-def api_support_list():
+def api_support_list(_: None = Depends(require_support_admin)):
     try:
         return load_tickets()
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/support/update_status")
-def api_support_update_status(payload: UpdateStatusRequest):
+def api_support_update_status(payload: UpdateStatusRequest, _: None = Depends(require_support_admin)):
     try:
         tickets = load_tickets()
         updated = False

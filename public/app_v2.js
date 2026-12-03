@@ -24,12 +24,17 @@ window.onunhandledrejection = function(event) {
     }, 500);
 };
 
+window.CEMENT_K = window.CEMENT_K || { CPC40: 96, CPN50: 120, CPC30: 75, LC3: 85 };
+
 let currentUserSession = null;
 let curingInterval = null;
 let curingMapInstance = null;
 let curingMarkerInstance = null;
 let activeSharedMixName = "";
 let activeSharedMixId = "";
+let isManualCementOverride = false;
+let isInitializingApp = true;
+let lastStrengthGoverningReason = "";
 
 function updateTabVisibility() {
     const optTabBtn = document.querySelector('.nav-tab[data-tab="optimizacion-ia"]');
@@ -573,7 +578,9 @@ function initLoginSystem() {
                 return;
             }
 
-            const selectedRole = document.getElementById("selectUnifiedRole")?.value || "completo";
+            const selectedRole = (authMode === "signup" && document.getElementById("selectAuthRole")?.value)
+                ? document.getElementById("selectAuthRole").value
+                : (document.getElementById("selectUnifiedRole")?.value || "completo");
             // Pre-save the chosen role locally for this email to prevent race conditions during sign-in
             localStorage.setItem("hormigonia_user_role_" + email, selectedRole);
             if (document.getElementById("selectUserProfileRole")) {
@@ -581,7 +588,8 @@ function initLoginSystem() {
             }
             applyUserProfileFilter(selectedRole);
 
-            if (window.supabase) {
+            const sb = window.ensureSupabaseReady ? await window.ensureSupabaseReady() : window.supabase;
+            if (sb) {
                 try {
                     if (btnSubmitAuth) {
                         btnSubmitAuth.disabled = true;
@@ -610,15 +618,11 @@ function initLoginSystem() {
                     }
                 }
             } else {
-                // Mock email login fallback
-                activeUser = email;
-                localStorage.setItem("hormigonmix_active_user", activeUser);
-                if (btnAuthModal) btnAuthModal.style.display = "none";
-                if (userProfileWidget) userProfileWidget.style.display = "flex";
-                if (userNameLabel) userNameLabel.innerText = activeUser.split("@")[0];
-                if (authModal) authModal.classList.remove("open");
-                LOCAL_STORAGE_MIXES_KEY = "hormigonmix_saved_mixes_" + activeUser;
-                loadSavedMixes();
+                if (authErrorMsg) {
+                    authErrorMsg.innerText = "Servicio de autenticación en la nube no disponible en este entorno. Podés trabajar en modo Local.";
+                    authErrorMsg.style.display = "block";
+                }
+                showToast("Servicio de autenticación no disponible. Continuando en modo Local.", "warning");
             }
         });
     }
@@ -626,139 +630,28 @@ function initLoginSystem() {
     // Google Authentication
     if (btnGoogleAuth) {
         btnGoogleAuth.addEventListener("click", async () => {
-            if (window.supabase) {
+            const sb = window.ensureSupabaseReady ? await window.ensureSupabaseReady() : window.supabase;
+            if (sb) {
                 try {
                     await window.signInWithGoogle();
                 } catch (err) {
-                    alert("Error de autenticación con Google: " + err.message);
+                    if (authErrorMsg) {
+                        authErrorMsg.innerText = "Error de autenticación con Google: " + err.message;
+                        authErrorMsg.style.display = "block";
+                    } else {
+                        showToast("Error de autenticación con Google: " + err.message, "error");
+                    }
                 }
             } else {
-                showGoogleChooserModalSimulated();
+                const msg = "Inicio de sesión con Google no disponible en este entorno (Supabase no configurado).";
+                if (authErrorMsg) {
+                    authErrorMsg.innerText = msg;
+                    authErrorMsg.style.display = "block";
+                }
+                showToast(msg, "warning");
             }
         });
     }
-
-function showGoogleChooserModalSimulated() {
-    let modal = document.getElementById("googleChooserModal");
-    if (!modal) {
-        modal = document.createElement("div");
-        modal.id = "googleChooserModal";
-        modal.style.position = "fixed";
-        modal.style.top = "0";
-        modal.style.left = "0";
-        modal.style.width = "100vw";
-        modal.style.height = "100vh";
-        modal.style.backgroundColor = "rgba(15, 23, 42, 0.85)";
-        modal.style.backdropFilter = "blur(8px)";
-        modal.style.zIndex = "10000";
-        modal.style.display = "flex";
-        modal.style.alignItems = "center";
-        modal.style.justifyContent = "center";
-        
-        modal.innerHTML = `
-            <div style="background: #ffffff; color: #1f2937; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; width: 100%; max-width: 380px; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.3); padding: 30px 24px; text-align: center; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px;">
-                <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" style="margin-bottom: 5px;">
-                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69a5.74 5.74 0 0 1-2.48 3.77v3.13h4.02c2.35-2.17 3.71-5.36 3.71-8.75z"/>
-                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-4.02-3.13c-1.12.75-2.55 1.19-3.91 1.19-3.02 0-5.58-2.04-6.49-4.8H1.38v3.2A11.99 11.99 0 0 0 12 24z"/>
-                        <path fill="#FBBC05" d="M5.51 14.35A7.16 7.16 0 0 1 5.09 12c0-.82.14-1.63.42-2.35V6.45H1.38A11.99 11.99 0 0 0 0 12c0 2.22.6 4.31 1.66 6.13l3.85-3.78z"/>
-                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.24 0 3.19 2.73 1.38 6.45l4.13 4.12c.91-2.76 3.47-4.8 6.49-4.8z"/>
-                    </svg>
-                    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 500; color: #202124;">Elige una cuenta</h3>
-                    <span style="font-size: 0.88rem; color: #5f6368;">para continuar en HormigónIA</span>
-                </div>
-                
-                <div style="display: flex; flex-direction: column; border: 1px solid #dadce0; border-radius: 8px; overflow: hidden; text-align: left;">
-                    <div class="google-acc-btn" data-username="Ale" data-email="ale.engineering@gmail.com" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #dadce0; transition: background 0.2s;">
-                        <div style="width: 32px; height: 32px; border-radius: 50%; background: #e8f0fe; color: #1a73e8; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.95rem;">A</div>
-                        <div style="display: flex; flex-direction: column; line-height: 1.3;">
-                            <span style="font-weight: 600; font-size: 0.82rem; color: #3c4043;">Ale</span>
-                            <span style="font-size: 0.72rem; color: #5f6368;">ale.engineering@gmail.com</span>
-                        </div>
-                    </div>
-                    <div class="google-acc-btn" data-username="Ingeniero Invitado" data-email="invitado@gmail.com" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #dadce0; transition: background 0.2s;">
-                        <div style="width: 32px; height: 32px; border-radius: 50%; background: #e6f4ea; color: #137333; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.95rem;">I</div>
-                        <div style="display: flex; flex-direction: column; line-height: 1.3;">
-                            <span style="font-weight: 600; font-size: 0.82rem; color: #3c4043;">Ingeniero Invitado</span>
-                            <span style="font-size: 0.72rem; color: #5f6368;">invitado@gmail.com</span>
-                        </div>
-                    </div>
-                    <div class="google-acc-btn-custom" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; transition: background 0.2s;">
-                        <div style="width: 32px; height: 32px; border-radius: 50%; background: #f1f3f4; color: #5f6368; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">👤</div>
-                        <span style="font-weight: 500; font-size: 0.82rem; color: #1a73e8;">Usar otra cuenta</span>
-                    </div>
-                </div>
-                
-                <button type="button" id="btnGoogleChooserCancel" style="border: none; background: transparent; color: #5f6368; font-size: 0.82rem; font-weight: 500; cursor: pointer; padding: 6px; align-self: flex-end; margin-top: 5px;">Cancelar</button>
-            </div>
-        `;
-        document.body.appendChild(modal);
-    }
-    
-    modal.style.display = "flex";
-    
-    const hoverBtns = modal.querySelectorAll(".google-acc-btn, .google-acc-btn-custom");
-    hoverBtns.forEach(btn => {
-        btn.addEventListener("mouseenter", () => btn.style.backgroundColor = "#f8f9fa");
-        btn.addEventListener("mouseleave", () => btn.style.backgroundColor = "transparent");
-    });
-    
-    const accounts = modal.querySelectorAll(".google-acc-btn");
-    accounts.forEach(acc => {
-        acc.addEventListener("click", () => {
-            const username = acc.getAttribute("data-username");
-            const email = acc.getAttribute("data-email");
-            activeUser = email;
-            localStorage.setItem("hormigonmix_active_user", activeUser);
-            
-            const btnAuthModal = document.getElementById("btnAuthModal");
-            const userProfileWidget = document.getElementById("userProfileWidget");
-            const userNameLabel = document.getElementById("userNameLabel");
-            const authModal = document.getElementById("authModal");
-            
-            if (btnAuthModal) btnAuthModal.style.display = "none";
-            if (userProfileWidget) userProfileWidget.style.display = "flex";
-            if (userNameLabel) userNameLabel.innerText = username;
-            if (authModal) authModal.classList.remove("open");
-            LOCAL_STORAGE_MIXES_KEY = "hormigonmix_saved_mixes_" + activeUser;
-            loadSavedMixes();
-            modal.style.display = "none";
-            showToast(`✨ Bienvenido, ${username}`);
-        });
-    });
-    
-    const btnCustom = modal.querySelector(".google-acc-btn-custom");
-    if (btnCustom) {
-        btnCustom.addEventListener("click", () => {
-            const email = prompt("Ingresá tu correo electrónico de Google:");
-            if (email && email.trim()) {
-                activeUser = email.trim();
-                localStorage.setItem("hormigonmix_active_user", activeUser);
-                
-                const btnAuthModal = document.getElementById("btnAuthModal");
-                const userProfileWidget = document.getElementById("userProfileWidget");
-                const userNameLabel = document.getElementById("userNameLabel");
-                const authModal = document.getElementById("authModal");
-                
-                if (btnAuthModal) btnAuthModal.style.display = "none";
-                if (userProfileWidget) userProfileWidget.style.display = "flex";
-                if (userNameLabel) userNameLabel.innerText = activeUser.split("@")[0];
-                if (authModal) authModal.classList.remove("open");
-                LOCAL_STORAGE_MIXES_KEY = "hormigonmix_saved_mixes_" + activeUser;
-                loadSavedMixes();
-                modal.style.display = "none";
-                showToast(`✨ Bienvenido, ${activeUser.split("@")[0]}`);
-            }
-        });
-    }
-    
-    const btnCancel = modal.querySelector("#btnGoogleChooserCancel");
-    if (btnCancel) {
-        btnCancel.addEventListener("click", () => {
-            modal.style.display = "none";
-        });
-    }
-}
 
     // Logout
     if (btnLogout) {
@@ -805,8 +698,9 @@ const CONCRETE_CLASSES = {
 // Sieve Sizes for ASTM series (mm)
 const BASE_SIEVE_SIZES = [37.5, 25.0, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
 let SIEVE_SIZES = [...BASE_SIEVE_SIZES];
-const G_FACTOR_SIEVES = [4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
 const FM_SIEVES = [75.0, 37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
+const STANDARD_CEMENT_K = { CPC40: 96, CPN50: 120, CPC30: 75, LC3: 85 };
+let aridosLotMeta = { lastMoistureUpdatedAt: null };
 
 const SIEVE_SERIES_LABELS = {
     "ASTM": {
@@ -904,8 +798,7 @@ const historyManager = {
                 maxSieveSize: document.getElementById("inputMaxSieveSize").value,
                 airPercentage: document.getElementById("inputAirPercentage").value,
                 manualStrength: document.getElementById("inputTargetStrength") ? document.getElementById("inputTargetStrength").value : "21",
-                cementCategory: document.getElementById("selectCementCategory").value,
-                applyFactorG: document.getElementById("checkApplyFactorG")?.checked !== false
+                cementCategory: document.getElementById("selectCementCategory").value
             };
         },
         restoreState: function(state) {
@@ -919,8 +812,6 @@ const historyManager = {
             const targetStrEl = document.getElementById("inputTargetStrength");
             if (targetStrEl && state.manualStrength !== undefined && state.manualStrength !== null) targetStrEl.value = state.manualStrength;
             if (state.cementCategory !== undefined && state.cementCategory !== null) document.getElementById("selectCementCategory").value = state.cementCategory;
-            const applyGEl = document.getElementById("checkApplyFactorG");
-            if (applyGEl && state.applyFactorG !== undefined) applyGEl.checked = state.applyFactorG;
         }
     },
     additives: {
@@ -1178,6 +1069,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.65,
         density: 1.11,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 8.0 + (dosage - 0.5) * 10.0
     },
     "sikacrete_plast": {
@@ -1187,6 +1079,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.65,
         density: 1.11,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 8.0 + (dosage - 0.5) * 5.71
     },
     "sikafume_silice": {
@@ -1196,6 +1089,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 8.00,
         density: 2.20,
         type: "fume",
+        dosageBasis: "cement",
         getReduction: (dosage) => 0
     },
     "protex_plast_plus": {
@@ -1205,6 +1099,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.40,
         density: 1.03,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 10.0 + (dosage - 0.2) * 10.0
     },
     "protex_hidro": {
@@ -1214,6 +1109,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 2.00,
         density: 1.00,
         type: "hidrofugo",
+        dosageBasis: "water",
         getReduction: (dosage) => 0
     },
     "protex_1": {
@@ -1223,6 +1119,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 2.00,
         density: 1.00,
         type: "hidrofugo",
+        dosageBasis: "water",
         getReduction: (dosage) => 0
     },
     "protex_20_s_plus": {
@@ -1232,6 +1129,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.50,
         density: 1.09,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 10.0 + (dosage - 0.4) * 16.67
     },
     "protex_19_s": {
@@ -1241,6 +1139,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.50,
         density: 1.05,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 8.0 + (dosage - 0.3) * 10.0
     },
     "protex_3": {
@@ -1249,7 +1148,8 @@ const PREDEFINED_ADDITIVES = {
         maxDosage: 0.15,
         defaultDosage: 0.10,
         density: 1.00,
-        type: "plasticizer",
+        type: "air_entrainer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 0
     },
     "protex_2011": {
@@ -1259,6 +1159,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.60,
         density: 1.10,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 18.0 + (dosage - 0.4) * 30.0
     },
     "protex_rapid_30sc": {
@@ -1267,7 +1168,8 @@ const PREDEFINED_ADDITIVES = {
         maxDosage: 2.50,
         defaultDosage: 1.50,
         density: 1.25,
-        type: "plasticizer",
+        type: "accelerator",
+        dosageBasis: "cement",
         getReduction: (dosage) => 0
     },
     "protex_bombeo": {
@@ -1277,6 +1179,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.50,
         density: 1.08,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 8.0 + (dosage - 0.3) * 8.0
     },
     "protex_plast_50l": {
@@ -1286,6 +1189,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.50,
         density: 1.04,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 8.0 + (dosage - 0.3) * 10.0
     },
     "protex_frio_10": {
@@ -1294,7 +1198,8 @@ const PREDEFINED_ADDITIVES = {
         maxDosage: 3.00,
         defaultDosage: 2.00,
         density: 1.20,
-        type: "plasticizer",
+        type: "antifreeze",
+        dosageBasis: "cement",
         getReduction: (dosage) => 0
     },
     "protex_retard": {
@@ -1303,7 +1208,8 @@ const PREDEFINED_ADDITIVES = {
         maxDosage: 0.50,
         defaultDosage: 0.35,
         density: 1.05,
-        type: "plasticizer",
+        type: "retarder",
+        dosageBasis: "cement",
         getReduction: (dosage) => 0
     },
     "sika_plastiment_bv": {
@@ -1313,6 +1219,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.35,
         density: 1.20,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 6.0 + (dosage - 0.2) * 24.0
     },
     "sikament_235_e": {
@@ -1322,6 +1229,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.70,
         density: 1.18,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 6.0 + (dosage - 0.3) * 12.73
     },
     "sikament_av_08": {
@@ -1331,6 +1239,7 @@ const PREDEFINED_ADDITIVES = {
         defaultDosage: 0.40,
         density: 1.187,
         type: "plasticizer",
+        dosageBasis: "cement",
         getReduction: (dosage) => 6.0 + (dosage - 0.3) * 20.0
     },
     "sikagrind_700_ar": {
@@ -1339,7 +1248,8 @@ const PREDEFINED_ADDITIVES = {
         maxDosage: 0.06,
         defaultDosage: 0.04,
         density: 1.03,
-        type: "plasticizer",
+        type: "grinding_aid",
+        dosageBasis: "cement",
         getReduction: (dosage) => 0
     },
     "sikagrind_171": {
@@ -1348,7 +1258,8 @@ const PREDEFINED_ADDITIVES = {
         maxDosage: 0.20,
         defaultDosage: 0.15,
         density: 1.18,
-        type: "plasticizer",
+        type: "grinding_aid",
+        dosageBasis: "cement",
         getReduction: (dosage) => 0
     }
 };
@@ -1553,9 +1464,9 @@ function interpolateWaterDemand(mf, slump) {
     return finalWater;
 }
 
-// Invert bilinear grid to predict physical Slump based on water, combined FM, factorG and plasticizers
-function predictSlumpFromWater(mf, waterM3, waterReduction, factorG, isCrushed = true) {
-    let w_equiv = waterM3 / (waterReduction * factorG);
+// Invert bilinear grid to predict physical Slump based on water, combined FM and plasticizers
+function predictSlumpFromWater(mf, waterM3, waterReduction, isCrushed = true) {
+    let w_equiv = waterM3 / Math.max(0.50, waterReduction);
     if (isCrushed) {
         w_equiv = w_equiv / 1.07;
     }
@@ -1625,6 +1536,10 @@ function saveActiveDraft() {
             calcSlumpMeasured: document.getElementById("inputCalculatorSlumpMeasured")?.value || "",
             inputQualityStrength7d: document.getElementById("inputQualityStrength7d")?.value || "",
             inputQualityStrength28d: document.getElementById("inputQualityStrength28d")?.value || "",
+            pilotBatchVolumeL: document.getElementById("inputPilotBatchVolumeL")?.value || "80",
+            currentMixIteration: currentMixIteration,
+            mixIterationHistory: mixIterationHistory,
+            isManualCementOverride: isManualCementOverride
         };
         localStorage.setItem("hormigonmix_active_draft", JSON.stringify(draft));
     } catch (e) {
@@ -1678,6 +1593,15 @@ function loadActiveDraft() {
         }
         if (draft.inputQualityStrength28d && document.getElementById("inputQualityStrength28d")) {
             document.getElementById("inputQualityStrength28d").value = draft.inputQualityStrength28d;
+        }
+        if (draft.pilotBatchVolumeL && document.getElementById("inputPilotBatchVolumeL")) {
+            document.getElementById("inputPilotBatchVolumeL").value = draft.pilotBatchVolumeL;
+        }
+        currentMixIteration = draft.currentMixIteration || 0;
+        mixIterationHistory = Array.isArray(draft.mixIterationHistory) ? draft.mixIterationHistory : [];
+        isManualCementOverride = Boolean(draft.isManualCementOverride);
+        if (typeof renderIterationHistoryTable === "function") {
+            renderIterationHistoryTable();
         }
         
         calculateAndUpdate();
@@ -1984,11 +1908,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
-        loadActiveDraft();
+        loadCalibratedCementK();
+        const hasDraft = loadActiveDraft();
+        if (!hasDraft && typeof autoAdjustCustomParamsFromStrength === "function") {
+            autoAdjustCustomParamsFromStrength();
+        }
         calculateAndUpdate();
+        updateActiveLotStatusBar();
     } catch (e) {
         console.error("Error al cargar borrador o calcular inicial:", e);
         calculateAndUpdate();
+    } finally {
+        isInitializingApp = false;
     }
 
     // Auto-save draft on any input or change event on the page
@@ -3007,14 +2938,37 @@ function setupEventListeners() {
         calculateAndUpdate();
     });
 
-    document.getElementById("checkApplyFactorG")?.addEventListener("change", () => {
+    // Cement category change
+    document.getElementById("selectCementCategory")?.addEventListener("change", () => {
+        updateCalibratedKStatusUI();
+        if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
         calculateAndUpdate();
     });
 
-    // Cement category change
-    document.getElementById("selectCementCategory")?.addEventListener("change", () => {
+    // Quick navigation & mode reset / cement K calibration listeners
+    document.getElementById("btnQuickUpdateMoisture")?.addEventListener("click", () => {
+        switchTab("laboratorio-aridos");
+        setTimeout(() => {
+            document.getElementById("panelSandMoistureBulking")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 80);
+    });
+    document.getElementById("btnGoEditAridosLab")?.addEventListener("click", () => {
+        switchTab("laboratorio-aridos");
+    });
+    document.getElementById("btnResetAutoMixMode")?.addEventListener("click", () => {
+        isManualCementOverride = false;
         autoAdjustCustomParamsFromStrength();
         calculateAndUpdate();
+        showToast("Modo Diseño Automático restaurado.", "info");
+    });
+    document.getElementById("btnApplyCalibratedK")?.addEventListener("click", calibrateCementK);
+    document.getElementById("btnResetCalibratedK")?.addEventListener("click", resetCementK);
+    document.getElementById("btnMarkMoistureToday")?.addEventListener("click", () => {
+        aridosLotMeta.lastMoistureUpdatedAt = new Date().toISOString();
+        calculateAridosLab();
+        saveAridosLotToLocalStorage();
+        updateActiveLotStatusBar();
+        showToast("Humedad del día registrada y sincronizada con la dosificación.", "success");
     });
 
 
@@ -3113,15 +3067,48 @@ function setupEventListeners() {
         btnGetGpsWeatherAuto.addEventListener("click", fetchLocalWeatherAuto);
     }
     // Custom parameters input changes update calculations
-    const promoteToCustom = () => {
+    const onCustomCementChange = () => {
+        isManualCementOverride = true;
+        lastStrengthGoverningReason = "";
+        calculateAndUpdate();
+    };
+    const onCustomWCChange = () => {
+        isManualCementOverride = false;
+        lastStrengthGoverningReason = "";
+        calculateAndUpdate();
+    };
+    const onStrengthParamChange = () => {
+        if (!isManualCementOverride) {
+            autoAdjustCustomParamsFromStrength();
+        }
+        calculateAndUpdate();
+    };
+    const onSimpleParamChange = () => {
         calculateAndUpdate();
     };
 
-    ["inputCustomCement", "inputCustomWC", "inputCustomBolomeyA", "inputMaxSieveSize", "inputAirPercentage", "selectCementCategory", "inputSlumpTarget"].forEach(id => {
+    const elCustomCement = document.getElementById("inputCustomCement");
+    if (elCustomCement) {
+        elCustomCement.addEventListener("input", onCustomCementChange);
+        elCustomCement.addEventListener("change", onCustomCementChange);
+    }
+    const elCustomWC = document.getElementById("inputCustomWC");
+    if (elCustomWC) {
+        elCustomWC.addEventListener("input", onCustomWCChange);
+        elCustomWC.addEventListener("change", onCustomWCChange);
+    }
+    ["inputAirPercentage", "selectCementCategory"].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
-            el.addEventListener("input", promoteToCustom);
-            el.addEventListener("change", promoteToCustom);
+            el.addEventListener("input", onStrengthParamChange);
+            el.addEventListener("change", onStrengthParamChange);
+        }
+    });
+    ["inputCustomBolomeyA", "inputSlumpTarget"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener("input", onSimpleParamChange);
+            el.addEventListener("change", onSimpleParamChange);
         }
     });
 
@@ -3153,14 +3140,15 @@ function setupEventListeners() {
     // Max sieve size D (mm) change
     const inputMaxSieveSize = document.getElementById("inputMaxSieveSize");
     if (inputMaxSieveSize) {
-        inputMaxSieveSize.addEventListener("input", () => {
+        const handleMaxSieveChange = () => {
             updateSieveSeriesAndSizes();
+            if (!isManualCementOverride) {
+                autoAdjustCustomParamsFromStrength();
+            }
             calculateAndUpdate();
-        });
-        inputMaxSieveSize.addEventListener("change", () => {
-            updateSieveSeriesAndSizes();
-            calculateAndUpdate();
-        });
+        };
+        inputMaxSieveSize.addEventListener("input", handleMaxSieveChange);
+        inputMaxSieveSize.addEventListener("change", handleMaxSieveChange);
     }
 
     // Additive buttons
@@ -3266,8 +3254,6 @@ function setupEventListeners() {
     document.getElementById("btnIaPredecir")?.addEventListener("click", runIaPrediction);
     document.getElementById("btnIaOptimizar")?.addEventListener("click", runIaOptimization);
     document.getElementById("btnIaCalibrar")?.addEventListener("click", runIaCalibration);
-    document.getElementById("btnIaSimularVisión")?.addEventListener("click", runIaVisionSimulation);
-    document.getElementById("btnIaVincularAsentamiento")?.addEventListener("click", vincularAsentamientoVision);
 
     // Undo / Redo button listeners
     document.getElementById("btnUndoConfig")?.addEventListener("click", () => undoAction("config"));
@@ -3432,21 +3418,22 @@ function renderAdditivesList() {
             selectOptions += `<option value="${key}" ${selected}>${s.name}</option>`;
         });
         
+        const basisLabel = (spec.dosageBasis === "water") ? "% agua" : "% cto.";
         item.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <span style="font-weight: 600; font-size: 0.82rem; color: var(--text);">${add.name} (%)</span>
+                <span style="font-weight: 600; font-size: 0.82rem; color: var(--text);">${add.name} (${basisLabel})</span>
                 <button class="btn btn-danger-xs btn-del-add" data-id="${add.id}" style="height: 24px; padding: 0 6px; font-size: 0.72rem; display: flex; align-items: center; justify-content: center; margin: 0; border: none; background: none; cursor: pointer; color: var(--error);">🗑️</button>
             </div>
             <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; align-items: center;">
                 <select class="form-input add-select-in" data-id="${add.id}" style="font-size: 0.8rem; height: 28px; padding: 4px; border-radius: 4px;">
                     ${selectOptions}
                 </select>
-                <input type="number" value="${add.dosage}" step="0.05" min="${spec.minDosage}" max="${spec.maxDosage}" class="form-input add-dose-in" data-id="${add.id}" title="Dosis (%) respecto a cemento" style="text-align: center; height: 28px; font-size: 0.8rem; padding: 4px; border-radius: 4px;">
+                <input type="number" value="${add.dosage}" step="0.05" min="${spec.minDosage}" max="${spec.maxDosage}" class="form-input add-dose-in" data-id="${add.id}" title="Dosis (${basisLabel})" style="text-align: center; height: 28px; font-size: 0.8rem; padding: 4px; border-radius: 4px;">
             </div>
             ${add.typeKey === "personalizado" ? `
                 <input type="text" value="${add.name}" class="form-input add-name-in" data-id="${add.id}" placeholder="Nombre personalizado" style="font-size: 0.8rem; height: 28px; margin-top: -2px; border-radius: 4px;">
             ` : ""}
-            <span class="range-helper" style="font-size: 0.68rem; color: var(--text-muted); display: block; margin-top: -2px;">Recomendado: ${spec.minDosage}% a ${spec.maxDosage}% del cemento</span>
+            <span class="range-helper" style="font-size: 0.68rem; color: var(--text-muted); display: block; margin-top: -2px;">Recomendado: ${spec.minDosage}% a ${spec.maxDosage}% ${spec.dosageBasis === "water" ? "del agua de amasado" : "del cemento"}</span>
         `;
         container.appendChild(item);
     });
@@ -3465,9 +3452,11 @@ function renderAdditivesList() {
             add.minDosage = spec.minDosage;
             add.maxDosage = spec.maxDosage;
             add.type = spec.type;
+            add.dosageBasis = spec.dosageBasis || "cement";
             
             renderAdditivesList();
             checkSikaFumeVisibility();
+            if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
             calculateAndUpdate();
         });
     });
@@ -3486,6 +3475,7 @@ function renderAdditivesList() {
         input.addEventListener("input", (e) => {
             const add = additives.find(a => a.id === e.target.dataset.id);
             add.dosage = parseFloat(e.target.value) || 0;
+            if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
             calculateAndUpdate();
         });
     });
@@ -3496,6 +3486,7 @@ function renderAdditivesList() {
             additives = additives.filter(a => a.id !== id);
             renderAdditivesList();
             checkSikaFumeVisibility();
+            if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
             calculateAndUpdate();
         });
     });
@@ -3515,6 +3506,7 @@ function addAdditive() {
     });
     renderAdditivesList();
     checkSikaFumeVisibility();
+    if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
     calculateAndUpdate();
 }
 
@@ -3748,12 +3740,13 @@ function getACICoarseAggregateVolume(maxSieve, sandFM) {
     return v;
 }
 
-function calculateTheoreticalStrength() {
+function calculateTheoreticalStrength(overrideWC = null) {
     const cementCategory = document.getElementById("selectCementCategory")?.value || "CPC40";
-    const CEMENT_K = { CPC40: 96, CPN50: 120, CPC30: 75, LC3: 85 };
-    const K = CEMENT_K[cementCategory] || 96;
+    const K = (window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96;
     
-    const wc = parseFloat(document.getElementById("inputCustomWC")?.value) || 0.45;
+    const wc = (overrideWC !== null && !isNaN(overrideWC) && overrideWC > 0)
+        ? overrideWC
+        : (parseFloat(document.getElementById("inputCustomWC")?.value) || 0.45);
     const airPct = parseFloat(document.getElementById("inputAirPercentage")?.value) || 1.5;
     const airCorrection = Math.max(0.40, 1 - 0.05 * Math.max(0, airPct - 1.5));
     
@@ -3765,36 +3758,39 @@ function calculateTheoreticalStrength() {
 }
 
 function autoAdjustCustomParamsFromStrength() {
+    isManualCementOverride = false;
+    lastStrengthGoverningReason = "";
+
     const targetInput = document.getElementById("inputTargetStrength");
     const fce = targetInput ? (parseFloat(targetInput.value) || 21) : 21;
     const S = 4.0;
     const fcm = Math.max(1.0, fce + 1.65 * S);
     
-    const cementCategory = document.getElementById("selectCementCategory").value;
-    const CEMENT_K = { CPC40: 96, CPN50: 120, CPC30: 75, LC3: 85 };
-    const K = CEMENT_K[cementCategory] || 96;
+    const cementCategory = document.getElementById("selectCementCategory")?.value || "CPC40";
+    const K = (window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96;
     
     // Air content check
-    let airPct = parseFloat(document.getElementById("inputAirPercentage").value) || 1.5;
+    let airPct = parseFloat(document.getElementById("inputAirPercentage")?.value) || 1.5;
     const airCorrection = Math.max(0.40, 1 - 0.05 * Math.max(0, airPct - 1.5));
     
     // Abrams' formula inversion: wc_abrams = ln(K / fcm_cemento) / ln(8.5)
     const fcm_cemento = Math.max(1.0, fcm / (1.20 * airCorrection));
-    let wc_abrams = Math.log(K / fcm_cemento) / Math.log(8.5);
-    wc_abrams = Math.max(0.30, Math.min(0.85, wc_abrams));
+    let wc_raw = Math.log(K / fcm_cemento) / Math.log(8.5);
+    let wc_abrams = Math.max(0.30, Math.min(0.85, wc_raw));
     
-    const exposureVal = document.getElementById("selectExposureClass").value;
+    const exposureVal = document.getElementById("selectExposureClass")?.value || "ninguna";
     const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
     const maxAllowedWC = expSettings ? expSettings.maxWC : 0.85;
     
     let targetWC = Math.min(wc_abrams, maxAllowedWC);
     
     // Now calculate estimated water demand to find minimum cement
-    const maxSieveSizeD = Math.max(1.0, parseFloat(document.getElementById("inputMaxSieveSize").value) || 38.0);
+    const maxSieveSizeD = Math.max(1.0, parseFloat(document.getElementById("inputMaxSieveSize")?.value) || 38.0);
     
     // Determine estimated slump based on structural element
     let slumpCm = 8.0;
-    const elementVal = document.getElementById("selectStructuralElement").value;
+    const elementVal = document.getElementById("selectStructuralElement")?.value || "";
+    const isPersonalizado = (elementVal === "personalizado");
     if (elementVal === "pavimentos" || elementVal === "pisos_ind") slumpCm = 4.0;
     else if (elementVal === "proyectado") slumpCm = 2.0;
     else if (elementVal === "tabiques" || elementVal === "columnas_alta") slumpCm = 12.0;
@@ -3821,17 +3817,32 @@ function autoAdjustCustomParamsFromStrength() {
     waterReduction = Math.max(0.60, Math.min(1.0, waterReduction));
     const designWaterM3 = waterTargetM3 * waterReduction;
     
-    let cementBaseM3 = designWaterM3 / targetWC;
-    // Clamp to regulatory structural concrete minimum (300 kg/m³) except H8 strength (<10 MPa)
+    let cementBaseM3 = Math.round(designWaterM3 / targetWC);
+    let clampedToMinCement = false;
     const minCement = (fce < 10) ? 220 : 300;
-    cementBaseM3 = Math.max(minCement, Math.round(cementBaseM3));
-    
-    // Recalculate target WC for consistency if cement was clamped
-    targetWC = designWaterM3 / cementBaseM3;
+    if (!isPersonalizado) {
+        if (cementBaseM3 < minCement) {
+            cementBaseM3 = minCement;
+            targetWC = designWaterM3 / cementBaseM3;
+            clampedToMinCement = true;
+        }
+    } else {
+        cementBaseM3 = Math.max(150, cementBaseM3);
+    }
+
+    if (wc_abrams > maxAllowedWC + 0.005) {
+        lastStrengthGoverningReason = `Gobierna Exposición ${exposureVal.toUpperCase()} (a/c máx. ${maxAllowedWC.toFixed(2)})`;
+    } else if (!isPersonalizado && clampedToMinCement) {
+        lastStrengthGoverningReason = `Gobierna cemento mín. CIRSOC (${minCement} kg/m³)`;
+    } else if (wc_raw < 0.30) {
+        lastStrengthGoverningReason = `Límite físico a/c mín. 0.30`;
+    }
     
     // Sync values to UI inputs
-    document.getElementById("inputCustomWC").value = targetWC.toFixed(2);
-    document.getElementById("inputCustomCement").value = cementBaseM3;
+    const elWC = document.getElementById("inputCustomWC");
+    const elCement = document.getElementById("inputCustomCement");
+    if (elWC) elWC.value = targetWC.toFixed(2);
+    if (elCement) elCement.value = cementBaseM3;
 }
 
 function calculateDosificacionLocal(p) {
@@ -3843,6 +3854,76 @@ function calculateDosificacionLocal(p) {
     const numAgg = p.numAggregates || 3;
     const D = p.maxSieveSizeD || 19.0;
     const A = p.bolomeyA || 12.0;
+
+    // LPDM Helper Functions (Larrard Compressible Packing Model)
+    const loosening_effect = (z) => 0.7 * (1 - z) + 0.3 * Math.pow(1 - z, 12);
+    const wall_effect = (z) => Math.pow(1 - z, 1.3);
+    const get_representative_diameters = (sizes) => {
+        const diams = [];
+        const upper_limit = sizes[0] === 75.0 ? 100.0 : (sizes[0] === 50.0 ? 75.0 : 50.0);
+        const all_sizes = [upper_limit, ...sizes, 0.0];
+        for (let i = 0; i < sizes.length + 1; i++) {
+            diams.push(Math.sqrt(all_sizes[i] * all_sizes[i + 1]));
+        }
+        return diams;
+    };
+    const calculate_larrard_packing_density = (sizes, combined_passing) => {
+        const diams = get_representative_diameters(sizes);
+        const default_alpha = 0.58;
+        const fractions = [];
+        let prev = 100.0;
+        combined_passing.forEach(val => {
+            fractions.push((prev - val) / 100.0);
+            prev = val;
+        });
+        fractions.push(prev / 100.0);
+        const c_i = [];
+        const N = fractions.length;
+        for (let i = 0; i < N; i++) {
+            let loosening_sum = 0.0;
+            for (let j = 0; j < i; j++) {
+                loosening_sum += fractions[j] * loosening_effect(diams[i] / diams[j]);
+            }
+            let wall_sum = 0.0;
+            for (let j = i + 1; j < N; j++) {
+                wall_sum += fractions[j] * wall_effect(diams[j] / diams[i]);
+            }
+            const denominator = 1.0 - loosening_sum - (1.0 - default_alpha) * wall_sum;
+            c_i.push(default_alpha / Math.max(0.01, denominator));
+        }
+        return Math.min(...c_i);
+    };
+    const calculate_larrard_packing_curve = (sizes, sand_passing, stone_passing) => {
+        const packing_points = [];
+        const diams = get_representative_diameters(sizes);
+        const default_alpha = 0.58;
+        const toFractions = (arr) => {
+            const out = [];
+            let prev = 100.0;
+            arr.forEach(v => { out.push((prev - v) / 100.0); prev = v; });
+            out.push(prev / 100.0);
+            return out;
+        };
+        const sand_fractions = toFractions(sand_passing);
+        const stone_fractions = toFractions(stone_passing);
+        for (let s = 0; s <= 100; s += 2) {
+            const sand_frac = s / 100.0;
+            const stone_frac = 1.0 - sand_frac;
+            const y = sand_fractions.map((sf, idx) => sand_frac * sf + stone_frac * stone_fractions[idx]);
+            const c_i = [];
+            const N = y.length;
+            for (let i = 0; i < N; i++) {
+                let loosening_sum = 0.0;
+                for (let j = 0; j < i; j++) loosening_sum += y[j] * loosening_effect(diams[i] / diams[j]);
+                let wall_sum = 0.0;
+                for (let j = i + 1; j < N; j++) wall_sum += y[j] * wall_effect(diams[j] / diams[i]);
+                const denominator = 1.0 - loosening_sum - (1.0 - default_alpha) * wall_sum;
+                c_i.push(default_alpha / Math.max(0.01, denominator));
+            }
+            packing_points.push({ x: s, y: Math.min(...c_i) });
+        }
+        return packing_points;
+    };
 
     const calcFM = (passing) => {
         let sum = 0;
@@ -3871,6 +3952,35 @@ function calculateDosificacionLocal(p) {
         sandRatio = Math.max(0.15, 1.0 - gravillaRatio - gravaRatio - grava2Ratio);
     }
 
+    let packingPoints = [];
+    if (p.designMethod === "larrard") {
+        const total_stone = gravillaRatio + gravaRatio + (numAgg === 4 ? grava2Ratio : 0.0);
+        const w_g = total_stone > 0 ? (gravillaRatio / total_stone) : 0.33;
+        const w_G = total_stone > 0 ? (gravaRatio / total_stone) : 0.33;
+        const w_G2 = (numAgg === 4 && total_stone > 0) ? (grava2Ratio / total_stone) : 0.34;
+        const stone_sieve_combined = sieveSizes.map((_, i) =>
+            numAgg === 4
+                ? w_g * (gravillaPassing[i] || 0) + w_G * (gravaPassing[i] || 0) + w_G2 * (grava2Passing[i] || 0)
+                : w_g * (gravillaPassing[i] || 0) + w_G * (gravaPassing[i] || 0)
+        );
+        packingPoints = calculate_larrard_packing_curve(sieveSizes, sandPassing, stone_sieve_combined);
+        let max_packing = 0.0;
+        let best_sand_pct = 40.0;
+        packingPoints.forEach(pt => {
+            if (pt.y > max_packing) { max_packing = pt.y; best_sand_pct = pt.x; }
+        });
+        sandRatio = best_sand_pct / 100.0;
+        if (numAgg === 2) {
+            gravillaRatio = 1.0 - sandRatio;
+            gravaRatio = 0.0;
+            grava2Ratio = 0.0;
+        } else {
+            gravillaRatio = (1.0 - sandRatio) * w_g;
+            gravaRatio = (1.0 - sandRatio) * w_G;
+            if (numAgg === 4) grava2Ratio = (1.0 - sandRatio) * w_G2;
+        }
+    }
+
     const combinedSievePassing = sieveSizes.map((_, i) => {
         let val = sandRatio * (sandPassing[i] || 0) + gravillaRatio * (gravillaPassing[i] || 0);
         if (numAgg >= 3) val += gravaRatio * (gravaPassing[i] || 0);
@@ -3882,48 +3992,23 @@ function calculateDosificacionLocal(p) {
 
     const bolomeyIdealPassing = sieveSizes.map(d => Math.min(100, A + (100 - A) * Math.sqrt(d / D)));
     const fullerIdealPassing = sieveSizes.map(d => Math.min(100, 100 * Math.sqrt(d / D)));
-    const delapenaIdealPassing = sieveSizes.map(d => Math.min(100, 50 * (d / D) + 50 * Math.sqrt(d / D)));
+    const delapenaIdealPassing = sieveSizes.map(d => Math.min(100, A + (100 - A) * Math.pow(d / D, 0.40)));
 
-    const getAathFrictionFactor = (type) => {
-        const mapping = {
-            "rodado_rio": 1.0,
-            "rodado_aluvional": 1.0,
-            "rodado_mar": 1.05,
-            "rodado_glaciar": 1.08,
-            "triturado_granitico": 1.18,
-            "triturado_basaltico": 1.20,
-            "triturado_calizo": 1.15,
-            "triturado_siliceo": 1.16,
-            "especial_reciclado": 1.25
-        };
-        return mapping[type] || 1.0;
-    };
-
-    let factorG = 1.0;
-    if (p.applyFactorG !== false) {
-        let sumSieveDiffs = 0.0;
-        const gFactorSieves = [37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
-        sieveSizes.forEach((size, i) => {
-            if (gFactorSieves.includes(size)) {
-                let ideal = bolomeyIdealPassing[i];
-                if (p.designMethod === "fuller") {
-                    ideal = fullerIdealPassing[i];
-                } else if (p.designMethod === "delapena") {
-                    ideal = delapenaIdealPassing[i];
-                }
-                const diff = Math.abs(combinedSievePassing[i] - ideal);
-                sumSieveDiffs += diff;
-            }
-        });
-        
-        const aathMult = 
-            sandRatio * getAathFrictionFactor(p.sandAATHType) +
-            gravillaRatio * getAathFrictionFactor(p.gravillaAATHType) +
-            gravaRatio * getAathFrictionFactor(p.gravaAATHType) +
-            (grava2Ratio * getAathFrictionFactor(p.grava2AATHType || "triturado_granitico"));
-            
-        factorG = Math.min(1.25, (1.0 + (sumSieveDiffs / 100.0)) * aathMult);
+    if (packingPoints.length === 0) {
+        const total_stone = gravillaRatio + gravaRatio + (numAgg === 4 ? grava2Ratio : 0.0);
+        const w_g = total_stone > 0 ? (gravillaRatio / total_stone) : 0.33;
+        const w_G = total_stone > 0 ? (gravaRatio / total_stone) : 0.33;
+        const w_G2 = (numAgg === 4 && total_stone > 0) ? (grava2Ratio / total_stone) : 0.34;
+        const stone_combined = sieveSizes.map((_, i) =>
+            numAgg === 4
+                ? w_g * (gravillaPassing[i] || 0) + w_G * (gravaPassing[i] || 0) + w_G2 * (grava2Passing[i] || 0)
+                : w_g * (gravillaPassing[i] || 0) + w_G * (gravaPassing[i] || 0)
+        );
+        packingPoints = calculate_larrard_packing_curve(sieveSizes, sandPassing, stone_combined);
     }
+
+    const coarseAath = (numAgg === 2) ? (p.gravillaAATHType || "triturado_granitico") : (p.gravaAATHType || "triturado_granitico");
+    const isCrushed = !String(coarseAath).startsWith("rodado");
 
     const interpolateWater = (mf, slump) => {
         const mfs = [3.0, 4.0, 5.0, 6.0, 6.5];
@@ -3946,24 +4031,47 @@ function calculateDosificacionLocal(p) {
         return ((y2 - csl)/(y2 - y1))*r1 + ((csl - y1)/(y2 - y1))*r2;
     };
 
-    const slumpTarget = 10.0;
-    let baseWater = interpolateWater(combinedFM, slumpTarget) * 1.07 * factorG;
-    if (p.airPct > 1.5) {
-        baseWater *= (1.0 - 0.025 * (p.airPct - 1.5));
+    const slumpRef = p.slumpTarget ? parseFloat(p.slumpTarget) : 10.0;
+    let baseWaterM3 = interpolateWater(combinedFM, slumpRef) * (isCrushed ? 1.07 : 1.0);
+    if ((p.airPct || 1.5) > 1.0) {
+        baseWaterM3 *= (1.0 - 0.025 * ((p.airPct || 1.5) - 1.0));
     }
 
-    let totalWaterRed = 0.0;
-    const admixtureRecipes = (p.additives || []).map(add => {
-        const dosage = add.dosage || 0.5;
-        const red = Math.min(12, 7.0 + (dosage - 0.5) * 7.5);
-        totalWaterRed += red;
-        return { name: add.name || "Aditivo", weight: dosage, volume: (dosage / (add.density || 1.0)) / 1000 };
+    let waterReduction = 1.0;
+    (p.additives || []).forEach(add => {
+        const dosage = parseFloat(add.dosage || 0);
+        if (dosage <= 0) return;
+        if (add.waterReductionPct !== undefined && add.waterReductionPct !== null) {
+            const redPct = Math.max(0.0, parseFloat(add.waterReductionPct));
+            waterReduction *= (1.0 - (redPct / 100.0));
+        } else if (add.type === "plasticizer") {
+            const minD = add.minDosage ?? 0.5;
+            const maxD = add.maxDosage ?? 1.2;
+            const clampedD = Math.max(minD, Math.min(maxD, dosage));
+            const redPct = 8.0 + (clampedD - minD) * (12.0 / Math.max(0.01, maxD - minD));
+            waterReduction *= (1.0 - (redPct / 100.0));
+        }
     });
-    const waterFactor = Math.max(0.70, 1.0 - (totalWaterRed / 100.0));
-    const waterTargetM3 = baseWater * waterFactor;
+    waterReduction = Math.max(0.60, Math.min(1.0, waterReduction));
 
-    let cementBaseM3 = p.customCement > 0 ? p.customCement : (waterTargetM3 / (p.targetWC || 0.45));
-    cementBaseM3 = Math.max(300, cementBaseM3);
+    const designWaterM3 = baseWaterM3 * waterReduction;
+    let targetWC = p.targetWC || 0.45;
+    let cementBaseM3;
+    if (p.concreteClass === "Personalizado" || p.useCustomCement) {
+        cementBaseM3 = Math.max(10.0, parseFloat(p.customCement) || 350.0);
+    } else {
+        cementBaseM3 = designWaterM3 / targetWC;
+        if (!p.allowBelowMinCement) {
+            const minCement = (p.concreteClass === "H8") ? 220.0 : 300.0;
+            if (cementBaseM3 < minCement) {
+                cementBaseM3 = minCement;
+                targetWC = designWaterM3 / cementBaseM3;
+            }
+        } else {
+            cementBaseM3 = Math.max(150.0, cementBaseM3);
+        }
+    }
+    const waterTargetM3 = cementBaseM3 * targetWC;
 
     const densCement = p.densCement || 1400.0;
     const coefCement = p.coefCement || 0.47;
@@ -3976,33 +4084,38 @@ function calculateDosificacionLocal(p) {
     const densGrava2 = p.densGrava2 || 1600.0;
     const coefGrava2 = p.coefGrava2 || 0.51;
 
-    // Solid Volume Calculation (Liters per 1 m3 of concrete)
-    const volCement = (cementBaseM3 / densCement) * coefCement * 1000;
-    const volWater = waterTargetM3; 
-    const volAir = (p.airPct || 1.5) * 10;
-    
-    let volAdditives = 0.0;
-    admixtureRecipes.forEach(add => {
-        const weightKg = cementBaseM3 * (add.weight / 100.0);
+    const volM3 = p.batchVolume !== undefined ? p.batchVolume : 0.08;
+    const cementWeightBatch = cementBaseM3 * volM3;
+    const targetWaterBatch = waterTargetM3 * volM3;
+
+    let vsAdmixtureTotal = 0.0;
+    const admixtureRecipes = (p.additives || []).map(add => {
+        const dosage = add.dosage || 0.0;
+        const basis = add.dosageBasis || "cement";
+        const baseWeight = (basis === "water") ? targetWaterBatch : cementWeightBatch;
+        const weightKg = baseWeight * (dosage / 100.0);
         const volL = weightKg / (add.density || 1.11);
-        volAdditives += volL;
+        if (dosage > 0) vsAdmixtureTotal += (volL / 1000.0);
+        return {
+            id: add.id,
+            name: add.name || "Aditivo",
+            dosage: dosage,
+            percentage: dosage,
+            dosageBasis: basis,
+            weight: weightKg,
+            volume: volL
+        };
     });
 
-    const volAggregates = Math.max(0.0, 1000 - volCement - volWater - volAdditives - volAir);
+    const vsCement = (cementWeightBatch / densCement) * coefCement;
+    const vsWater = (waterTargetM3 * volM3) / 1000.0;
+    const vsAir = volM3 * ((p.airPct || 1.5) / 100.0);
+    const vsAggregates = Math.max(0.0, volM3 - vsCement - vsWater - vsAdmixtureTotal - vsAir);
 
-    // Dry weights calculation per m3 (following traditional loose-bulk contribution method)
-    const drySandPerM3 = ((volAggregates * sandRatio) / 1000 / coefSand) * densSand;
-    const dryGravillaPerM3 = ((volAggregates * gravillaRatio) / 1000 / coefGravilla) * densGravilla;
-    const dryGravaPerM3 = numAgg >= 3 ? (((volAggregates * gravaRatio) / 1000 / coefGrava) * densGrava) : 0.0;
-    const dryGrava2PerM3 = numAgg === 4 ? (((volAggregates * grava2Ratio) / 1000 / coefGrava2) * densGrava2) : 0.0;
-
-    // Scale to batch volume (m3)
-    const volM3 = p.batchVolume !== undefined ? p.batchVolume : 0.08;
-
-    const sandDryWeight = drySandPerM3 * volM3;
-    const gravillaDryWeight = dryGravillaPerM3 * volM3;
-    const gravaDryWeight = dryGravaPerM3 * volM3;
-    const grava2DryWeight = dryGrava2PerM3 * volM3;
+    const sandDryWeight = ((vsAggregates * sandRatio) / coefSand) * densSand;
+    const gravillaDryWeight = ((vsAggregates * gravillaRatio) / coefGravilla) * densGravilla;
+    const gravaDryWeight = numAgg >= 3 ? (((vsAggregates * gravaRatio) / coefGrava) * densGrava) : 0.0;
+    const grava2DryWeight = numAgg === 4 ? (((vsAggregates * grava2Ratio) / coefGrava2) * densGrava2) : 0.0;
 
     const moistSand = p.moistSand || 0.0;
     const moistGravilla = p.moistGravilla || 0.0;
@@ -4014,19 +4127,16 @@ function calculateDosificacionLocal(p) {
     const absGrava = p.absGrava || 0.0;
     const absGrava2 = p.absGrava2 || 0.0;
 
-    // Loose bulk volumes in the batch (m3)
     const bulkSand = sandDryWeight / densSand;
     const bulkGravilla = gravillaDryWeight / densGravilla;
-    const bulkGrava = dryGravaPerM3 > 0 ? (gravaDryWeight / densGrava) : 0.0;
-    const bulkGrava2 = dryGrava2PerM3 > 0 ? (grava2DryWeight / densGrava2) : 0.0;
+    const bulkGrava = numAgg >= 3 ? (gravaDryWeight / densGrava) : 0.0;
+    const bulkGrava2 = numAgg === 4 ? (grava2DryWeight / densGrava2) : 0.0;
 
-    // Total moisture weight in the batch (kg)
     const w_sand_total = bulkSand * moistSand;
     const w_gravilla_total = bulkGravilla * moistGravilla;
     const w_grava_total = bulkGrava * moistGrava;
     const w_grava2_total = bulkGrava2 * moistGrava2;
 
-    // Free water contributed by aggregates to mixing water (kg)
     const w_sand_free = bulkSand * (moistSand - (densSand * absSand / 100.0));
     const w_gravilla_free = bulkGravilla * (moistGravilla - (densGravilla * absGravilla / 100.0));
     const w_grava_free = bulkGrava * (moistGrava - (densGrava * absGrava / 100.0));
@@ -4038,21 +4148,29 @@ function calculateDosificacionLocal(p) {
     const grava2WetWeight = grava2DryWeight + w_grava2_total;
 
     const totalFreeWater = w_sand_free + w_gravilla_free + w_grava_free + w_grava2_free;
+    const netWaterFinal = Math.max(0.0, targetWaterBatch - totalFreeWater);
+    const netWaterTheoretical = Math.max(0.0, targetWaterBatch);
 
-    const targetWaterBatch = waterTargetM3 * volM3;
-    const netWaterFinal = Math.max(0.0, (targetWaterBatch - totalFreeWater) / 1.1);
-    const netWaterTheoretical = Math.max(0.0, targetWaterBatch / 1.1);
+    const g_frac = vsAggregates / volM3;
+    const vw_frac = vsWater / volM3;
+    const va_frac = (p.airPct || 1.5) / 100.0;
+    const mfp = (0.001 < g_frac && g_frac < 0.99) ? ((0.23 * vw_frac + va_frac) / (1.0 - g_frac)) * 100.0 : 0.0;
+    const agg_packing_density = calculate_larrard_packing_density(sieveSizes, combinedSievePassing);
+    const mpt = (g_frac > 0.001 && agg_packing_density > g_frac) ? D * (Math.pow(agg_packing_density / g_frac, 1.0 / 3.0) - 1.0) : 0.0;
+
+    const slumpPred = predictSlumpFromWater(combinedFM, waterTargetM3, waterReduction, isCrushed);
 
     return {
         gravillaRatio, gravaRatio, grava2Ratio, sandRatio,
         combinedSievePassing, bolomeyIdealPassing, fullerIdealPassing, delapenaIdealPassing,
-        combinedFM, cementBaseM3, waterTargetM3,
+        combinedFM, designWaterM3, cementBaseM3, targetWC, effectiveWC: Number(targetWC.toFixed(4)), waterTargetM3,
         sandDryWeight, gravillaDryWeight, gravaDryWeight, grava2DryWeight,
         sandWetWeight, gravillaWetWeight, gravaWetWeight, grava2WetWeight,
         netWaterFinal, netWaterTheoretical,
-        slumpPred: slumpTarget,
+        slumpPred,
         admixtureRecipes,
-        packingPoints: []
+        packingPoints,
+        mpt, mfp
     };
 }
 
@@ -4229,16 +4347,23 @@ async function calculateAndUpdate() {
     window.lastCalculatedPassingGrava = lastCalculatedPassingGrava;
     window.lastCalculatedPassingGrava2 = lastCalculatedPassingGrava2;
     
-    const activeAdditives = additives.map(add => ({
-        id: add.id,
-        typeKey: add.typeKey,
-        name: add.name,
-        dosage: add.dosage,
-        minDosage: add.minDosage,
-        maxDosage: add.maxDosage,
-        density: add.density,
-        type: add.type
-    }));
+    const activeAdditives = additives.map(add => {
+        const spec = PREDEFINED_ADDITIVES[add.typeKey] || fallbackSpec;
+        const clampedD = Math.max(spec.minDosage, Math.min(spec.maxDosage, parseFloat(add.dosage) || 0));
+        const redPct = (add.dosage > 0 && spec.getReduction) ? Math.max(0.0, spec.getReduction(clampedD)) : 0.0;
+        return {
+            id: add.id,
+            typeKey: add.typeKey,
+            name: add.name,
+            dosage: add.dosage,
+            minDosage: add.minDosage,
+            maxDosage: add.maxDosage,
+            density: add.density,
+            type: spec.type || add.type,
+            dosageBasis: spec.dosageBasis || add.dosageBasis || "cement",
+            waterReductionPct: Number(redPct.toFixed(2))
+        };
+    });
     
     const payload = {
         sieveSizes: SIEVE_SIZES,
@@ -4255,6 +4380,7 @@ async function calculateAndUpdate() {
         concreteClass: concreteClass,
         batchVolume: volM3,
         targetWC: targetWC,
+        slumpTarget: parseFloat(document.getElementById("inputSlumpTarget")?.value) || null,
         airPct: airPct,
         densCement: densCement,
         coefCement: coefCement,
@@ -4278,7 +4404,8 @@ async function calculateAndUpdate() {
         grava2Ratio: grava2Ratio,
         customCement: customCement,
         additives: activeAdditives,
-        applyFactorG: document.getElementById("checkApplyFactorG")?.checked !== false,
+        useCustomCement: isManualCementOverride,
+        allowBelowMinCement: (document.getElementById("selectStructuralElement")?.value === "personalizado"),
         sandAATHType: aridosLabData.arena.aggregateAATHType || "rodado_rio",
         gravillaAATHType: aridosLabData.gravilla.aggregateAATHType || "triturado_granitico",
         gravaAATHType: aridosLabData.grava.aggregateAATHType || "triturado_granitico",
@@ -4336,12 +4463,46 @@ async function calculateAndUpdate() {
         const admixtureRecipes = data.admixtureRecipes;
         lastCalculatedPackingPoints = data.packingPoints;
         
+        // Sync UI cement / effective w/c with real backend response
+        if (!isManualCementOverride && cementBaseM3) {
+            const elCementIn = document.getElementById("inputCustomCement");
+            if (elCementIn) elCementIn.value = Math.round(cementBaseM3);
+        }
+        const effectiveWC = data.effectiveWC || data.targetWC || targetWC;
+        if (!isManualCementOverride && data.effectiveWC) {
+            const elWcIn = document.getElementById("inputCustomWC");
+            if (elWcIn) elWcIn.value = Number(effectiveWC).toFixed(2);
+        }
+
         // Calculate and display theoretical strength achieved
-        const theoreticalStr = calculateTheoreticalStrength();
+        const theoreticalStr = calculateTheoreticalStrength(effectiveWC);
         const lblFc = document.getElementById("valTheoreticalStrengthFc");
         const lblFcm = document.getElementById("valTheoreticalStrengthFcm");
         if (lblFc) lblFc.innerText = theoreticalStr.fce.toFixed(1);
         if (lblFcm) lblFcm.innerText = theoreticalStr.fcm.toFixed(1);
+
+        const lblGovNote = document.getElementById("valStrengthGoverningNote");
+        if (lblGovNote) {
+            const targetFcVal = parseFloat(document.getElementById("inputTargetStrength")?.value) || 21;
+            if (isManualCementOverride) {
+                lblGovNote.innerText = `Modo cemento manual activo (${Math.round(cementBaseM3)} kg/m³, a/c ${Number(effectiveWC).toFixed(2)})`;
+                lblGovNote.style.display = "block";
+            } else if (lastStrengthGoverningReason && Math.abs(theoreticalStr.fce - targetFcVal) >= 1.0) {
+                lblGovNote.innerText = lastStrengthGoverningReason;
+                lblGovNote.style.display = "block";
+            } else if (Math.abs(theoreticalStr.fce - targetFcVal) >= 1.5) {
+                const expVal = document.getElementById("selectExposureClass")?.value || "ninguna";
+                const expCfg = EXPOSURE_CONSTRAINTS[expVal];
+                if (expCfg && effectiveWC <= expCfg.maxWC + 0.005) {
+                    lblGovNote.innerText = `Gobierna Exposición ${expVal.toUpperCase()} (a/c máx. ${expCfg.maxWC.toFixed(2)})`;
+                    lblGovNote.style.display = "block";
+                } else {
+                    lblGovNote.style.display = "none";
+                }
+            } else {
+                lblGovNote.style.display = "none";
+            }
+        }
         
         const resFc = document.getElementById("resStrengthFc");
         const resFcm = document.getElementById("resStrengthFcm");
@@ -4370,9 +4531,7 @@ async function calculateAndUpdate() {
         
         const resWaterTheoreticalEl = document.getElementById("resWaterTheoretical");
         if (resWaterTheoreticalEl) resWaterTheoreticalEl.innerText = netWaterTheoretical.toFixed(2);
-        
-        const resFactorGDisplayEl = document.getElementById("resFactorGDisplay");
-        if (resFactorGDisplayEl) resFactorGDisplayEl.innerText = (data.factorG || 1.0).toFixed(3);
+        updateMixModeUI(isManualCementOverride, cementBaseM3, effectiveWC);
         
         const resSandEl = document.getElementById("resSand");
         if (resSandEl) resSandEl.innerText = sandWetWeight.toFixed(1);
@@ -4416,7 +4575,6 @@ async function calculateAndUpdate() {
             if (grava2Card) grava2Card.style.display = "none";
             if (gravaCard) gravaCard.style.display = "none";
             if (gravillaCardLabel) gravillaCardLabel.innerText = "Piedra";
-            if (gravillaCardLabel) gravillaCardLabel.innerText = "Gravilla";
         }
         
         const addResultsGrid = document.getElementById("additivesResultsGrid");
@@ -4459,6 +4617,7 @@ async function calculateAndUpdate() {
         document.getElementById("resMF").innerText = combinedFM.toFixed(2);
         
         let sumSieveDiffs = 0;
+        const deviationSieves = [37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
         for (let i = 0; i < SIEVE_SIZES.length; i++) {
             const size = SIEVE_SIZES[i];
             let ideal_compare = bolomeyIdealPassing[i];
@@ -4466,7 +4625,7 @@ async function calculateAndUpdate() {
             else if (designMethod === "delapena") ideal_compare = delapenaIdealPassing[i];
             
             const diff = Math.abs(combinedSievePassing[i] - ideal_compare);
-            if (G_FACTOR_SIEVES.includes(size)) {
+            if (deviationSieves.includes(size)) {
                 sumSieveDiffs += diff;
             }
         }
@@ -4510,45 +4669,53 @@ async function calculateAndUpdate() {
             if (true) {
                 const alerts = [];
                 const minReqCement = 300;
-                if (cementBaseM3 < minReqCement) {
-                    alerts.push(`⚠️ <strong>Bajo Contenido de Cemento:</strong> ${Math.round(cementBaseM3)} kg/m³ es menor al mínimo reglamentario estructural (300 kg/m³). Riesgo de baja durabilidad y segregación.`);
+                const targetFcForAlert = parseFloat(document.getElementById("inputTargetStrength")?.value) || 21;
+                const isPersMode = (document.getElementById("selectStructuralElement")?.value === "personalizado");
+                if (cementBaseM3 < minReqCement && targetFcForAlert >= 10) {
+                    alerts.push({
+                        type: isPersMode ? "warning" : "error",
+                        text: `⚠️ <strong>Contenido de Cemento &lt; 300 kg/m³ (CIRSOC 201):</strong> ${Math.round(cementBaseM3)} kg/m³ es menor al mínimo reglamentario estructural (300 kg/m³). ${isPersMode ? "Permitido en modo Personalizado, pero evaluar durabilidad y cohesión." : "Riesgo de baja durabilidad y segregación."}`
+                    });
                 }
                 
                 const cementCategory = document.getElementById("selectCementCategory").value;
-                const CEMENT_K = { CPC40: 96, CPN50: 120, CPC30: 75, LC3: 85 };
-                const K = CEMENT_K[cementCategory] || 96;
-                const fce = parseFloat(document.getElementById("inputTargetStrength").value) || 21;
+                const K = (window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96;
+                const fce = targetFcForAlert;
                 const fcm_calc = fce + 6.6;
-                const maxSafeWC = Math.max(0.30, Math.min(0.85, Math.log(K / (fcm_calc / 1.20)) / Math.log(8.5)));
+                const airPctAlert = parseFloat(document.getElementById("inputAirPercentage")?.value) || 1.5;
+                const airCorrAlert = Math.max(0.40, 1 - 0.05 * Math.max(0, airPctAlert - 1.5));
+                const maxSafeWC = Math.max(0.30, Math.min(0.85, Math.log(K / (fcm_calc / (1.20 * airCorrAlert))) / Math.log(8.5)));
                 
-                if (targetWC > maxSafeWC + 0.02) {
-                    alerts.push(`❌ <strong>Relación A/C Excesiva:</strong> La relación a/c de ${targetWC.toFixed(2)} es muy alta para garantizar una resistencia de ${fce} MPa. Se sugiere reducirla a ${maxSafeWC.toFixed(2)} o aumentar el cemento.`);
+                if (effectiveWC > maxSafeWC + 0.02) {
+                    alerts.push({
+                        type: "error",
+                        text: `❌ <strong>Relación A/C Excesiva:</strong> La relación a/c de ${Number(effectiveWC).toFixed(2)} es muy alta para garantizar una resistencia de ${fce} MPa. Se sugiere reducirla a ${maxSafeWC.toFixed(2)} o aumentar el cemento.`
+                    });
                 }
                 
-                const requiredCementForWC = waterTargetM3 / targetWC;
+                const requiredCementForWC = waterTargetM3 / effectiveWC;
                 if (cementBaseM3 < requiredCementForWC - 15) {
-                    alerts.push(`⚠️ <strong>Pasta Insuficiente:</strong> Con una relación a/c de ${targetWC.toFixed(2)} y agua de ${waterTargetM3.toFixed(0)} L, se requieren teóricamente ${Math.round(requiredCementForWC)} kg/m³ de cemento. Tu valor de ${Math.round(cementBaseM3)} kg/m³ es insuficiente.`);
+                    alerts.push({
+                        type: "warning",
+                        text: `⚠️ <strong>Pasta Insuficiente:</strong> Con una relación a/c de ${Number(effectiveWC).toFixed(2)} y agua de ${waterTargetM3.toFixed(0)} L, se requieren teóricamente ${Math.round(requiredCementForWC)} kg/m³ de cemento. Tu valor de ${Math.round(cementBaseM3)} kg/m³ es insuficiente.`
+                    });
                 }
                 
                 const exposureVal = document.getElementById("selectExposureClass").value;
                 const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
                 if (expSettings && parseFloat(document.getElementById("inputCustomWC").value) > expSettings.maxWC) {
-                    alerts.push(`ℹ️ <strong>Límite de Exposición:</strong> Relación A/C limitada automáticamente a ${expSettings.maxWC.toFixed(2)} por clase de exposición ambiental (${exposureVal.toUpperCase()}).`);
+                    alerts.push({
+                        type: "info",
+                        text: `ℹ️ <strong>Límite de Exposición:</strong> Relación A/C limitada automáticamente a ${expSettings.maxWC.toFixed(2)} por clase de exposición ambiental (${exposureVal.toUpperCase()}).`
+                    });
                 }
                 
                 if (alerts.length > 0) {
                     manualAlertsDiv.style.display = "block";
-                    alerts.forEach(alertText => {
+                    alerts.forEach(item => {
                         const alertCard = document.createElement("div");
-                        alertCard.style.marginTop = "6px";
-                        alertCard.style.padding = "8px 12px";
-                        alertCard.style.fontSize = "0.75rem";
-                        alertCard.style.borderRadius = "4px";
-                        alertCard.style.borderLeft = "4px solid var(--error)";
-                        alertCard.style.backgroundColor = "rgba(239, 68, 68, 0.08)";
-                        alertCard.style.color = "var(--text)";
-                        alertCard.style.lineHeight = "1.4";
-                        alertCard.innerHTML = alertText;
+                        alertCard.className = `alert-card alert-${item.type}`;
+                        alertCard.innerHTML = item.text;
                         manualAlertsDiv.appendChild(alertCard);
                     });
                 }
@@ -4940,7 +5107,8 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
             "bolomey": "Bolomey",
             "fuller": "Fuller",
             "delapena": "La peña",
-            "aci": "ACI 211.1"
+            "aci": "ACI 211.1",
+            "larrard": "Larrard (LPDM)"
         };
         const currentMethodName = methodDisplayNames[designMethod] || "Bolomey";
         adviceBox.innerHTML = `
@@ -5389,36 +5557,29 @@ async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spin
         let isPatagonia = patagoniaProvinces.some(kw => province.includes(kw) || addressStr.includes(kw));
         
         if (evapRate > 1.0) {
-            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Alta Evaporación Crítica Actual", `La tasa de evaporación actual es de <strong>${evapRate.toFixed(2)} kg/m²/h</strong>. Riesgo extremo de fisuración plástica. Se sugiere retardante (<strong>PROTEX Retard</strong>) o curador (<strong>PROTEX CB-WB</strong>).`));
-            addAdditiveIfMissing("protex_retard", 0.35);
+            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Alta Evaporación Crítica Actual", `La tasa de evaporación actual es de <strong>${evapRate.toFixed(2)} kg/m²/h</strong>. Riesgo extremo de fisuración plástica. Se sugiere aplicar retardante <strong>PROTEX Retard</strong> (0.35%). <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_retard', 0.35)">⚡ Aplicar PROTEX Retard (0.35%)</button>`));
         } else if (evapRate > 0.5) {
             alertsDiv.appendChild(createAlertCard("info", "💡 Evaporación Moderada Actual", `La tasa de evaporación actual es de <strong>${evapRate.toFixed(2)} kg/m²/h</strong>. Mantener curado húmedo estándar.`));
         }
         
         if (minForecastTemp < 3.0) {
             const formattedTime = new Date(freezeTime).toLocaleString("es-AR", { weekday: 'short', hour: '2-digit', minute:'2-digit' });
-            alertsDiv.appendChild(createAlertCard("error", "❄️ Peligro de Heladas (Curado Inicial 72hs)", `Se prevé una mínima de <strong>${minForecastTemp.toFixed(1)} °C</strong> el <strong>${formattedTime}</strong>. Riesgo de congelamiento. Se sugiere anticongelante <strong>PROTEX Frio 10</strong> y protección térmica del encofrado.`));
-            addAdditiveIfMissing("protex_frio_10", 2.00);
+            alertsDiv.appendChild(createAlertCard("error", "❄️ Peligro de Heladas (Curado Inicial 72hs)", `Se prevé una mínima de <strong>${minForecastTemp.toFixed(1)} °C</strong> el <strong>${formattedTime}</strong>. Riesgo de congelamiento. <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_frio_10', 2.00)">⚡ Aplicar PROTEX Frio 10 (2.00%)</button>`));
         }
         
         if (maxForecastEvap > 1.0) {
             const formattedTime = new Date(maxEvapTime).toLocaleString("es-AR", { weekday: 'short', hour: '2-digit', minute:'2-digit' });
-            alertsDiv.appendChild(createAlertCard("warning", "🔥 Riesgo de Deshidratación (Curado Inicial 72hs)", `Se prevé un pico de evaporación de <strong>${maxForecastEvap.toFixed(2)} kg/m²/h</strong> el <strong>${formattedTime}</strong>. Se recomienda retardante y membrana de curado.`));
-            addAdditiveIfMissing("protex_retard", 0.35);
+            alertsDiv.appendChild(createAlertCard("warning", "🔥 Riesgo de Deshidratación (Curado Inicial 72hs)", `Se prevé un pico de evaporación de <strong>${maxForecastEvap.toFixed(2)} kg/m²/h</strong> el <strong>${formattedTime}</strong>. <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_retard', 0.35)">⚡ Aplicar PROTEX Retard (0.35%)</button>`));
         }
         
         if (isMarine) {
-            alertsDiv.appendChild(createAlertCard("warning", "🌊 Exposición Marina Detectada (Clase A3)", "La cercanía a la costa expone la armadura a cloruros. Se exige un hormigón de muy baja permeabilidad (mínimo H30). Se sugiere adicionar <strong>SikaFume®</strong> al 8.00% y <strong>PROTEX 2011 (Superplast.)</strong> para sellar poros."));
-            addAdditiveIfMissing("sikafume_silice", 8.00);
-            addAdditiveIfMissing("protex_2011", 0.60);
+            alertsDiv.appendChild(createAlertCard("warning", "🌊 Exposición Marina Detectada (Clase A3)", `La cercanía a la costa expone la armadura a cloruros. Se exige muy baja permeabilidad (mínimo H30). <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;margin-right:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('sikafume_silice', 8.00)">⚡ Aplicar SikaFume® (8%)</button><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_2011', 0.60)">⚡ Aplicar PROTEX 2011 (0.60%)</button>`));
         }
         if (isRiver && !isMarine) {
-            alertsDiv.appendChild(createAlertCard("info", "💧 Exposición a Humedad (Ríos/Delta)", "La cercanía a humedales o cuerpos de agua incrementa el riesgo de absorción capilar. Se sugiere incorporar el hidrófugo de masa <strong>PROTEX Hidro</strong> al 2.00% para impermeabilizar cimientos y bases."));
-            addAdditiveIfMissing("protex_hidro", 2.00);
+            alertsDiv.appendChild(createAlertCard("info", "💧 Exposición a Humedad (Ríos/Delta)", `La cercanía a humedales o cuerpos de agua incrementa el riesgo de absorción capilar. <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_hidro', 2.00)">⚡ Aplicar PROTEX Hidro (2% agua)</button>`));
         }
         if (isPatagonia) {
-            alertsDiv.appendChild(createAlertCard("error", "🏔️ Clima Frío Regional (Patagonia/Andes)", "Zona de heladas frecuentes y ciclos de congelamiento/deshielo. Se recomienda incorporar aire intencionalmente (<strong>PROTEX 3</strong> al 0.10%) para amortiguar tensiones por congelamiento del agua de poros."));
-            addAdditiveIfMissing("protex_3", 0.10);
+            alertsDiv.appendChild(createAlertCard("error", "🏔️ Clima Frío Regional (Patagonia/Andes)", `Zona de heladas frecuentes y ciclos de congelamiento/deshielo. <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_3', 0.10)">⚡ Aplicar PROTEX 3 Aire (0.10%)</button>`));
         }
 
         // Add rain warnings to the live alert warnings div!
@@ -5652,31 +5813,8 @@ function renderWeatherInfoInUI(location, weather) {
 
 function createAlertCard(type, title, text) {
     const card = document.createElement("div");
-    card.style.fontSize = "0.75rem";
-    card.style.padding = "8px 12px";
-    card.style.borderRadius = "4px";
-    card.style.borderLeft = "4px solid";
-    card.style.lineHeight = "1.4";
-    card.style.marginTop = "6px";
-    
-    if (type === "error") {
-        card.style.backgroundColor = "rgba(239, 68, 68, 0.08)";
-        card.style.borderColor = "#ef4444";
-        card.style.color = "#f87171";
-    } else if (type === "warning") {
-        card.style.backgroundColor = "rgba(245, 158, 11, 0.08)";
-        card.style.borderColor = "#f59e0b";
-        card.style.color = "#fbbf24";
-    } else if (type === "info") {
-        card.style.backgroundColor = "rgba(59, 130, 246, 0.08)";
-        card.style.borderColor = "#3b82f6";
-        card.style.color = "#60a5fa";
-    } else {
-        card.style.backgroundColor = "rgba(16, 185, 129, 0.08)";
-        card.style.borderColor = "#10b981";
-        card.style.color = "#34d399";
-    }
-    
+    const mappedType = (type === "error" || type === "warning" || type === "info") ? type : "success";
+    card.className = `alert-card alert-${mappedType}`;
     card.innerHTML = `<strong>${title}</strong><br>${text}`;
     return card;
 }
@@ -5694,10 +5832,114 @@ function addAdditiveIfMissing(typeKey, defaultDose) {
                 minDosage: spec.minDosage,
                 maxDosage: spec.maxDosage,
                 density: spec.density,
-                type: spec.type
+                type: spec.type,
+                dosageBasis: spec.dosageBasis || "cement"
             });
+            return true;
         }
     }
+    return false;
+}
+
+window.applyRecommendedAdditive = function(typeKey, dosage) {
+    const added = addAdditiveIfMissing(typeKey, dosage);
+    renderAdditivesList();
+    checkSikaFumeVisibility();
+    if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
+    calculateAndUpdate();
+    const spec = PREDEFINED_ADDITIVES[typeKey];
+    showToast(added ? `Aditivo ${spec?.name || typeKey} aplicado (${dosage}%).` : `El aditivo ${spec?.name || typeKey} ya estaba en la mezcla.`, "info");
+};
+
+function updateMixModeUI(isManual, cementM3, effWC) {
+    const lbl = document.getElementById("lblMixModeText");
+    const btn = document.getElementById("btnResetAutoMixMode");
+    const banner = document.getElementById("mixModeBanner");
+    if (!lbl) return;
+    if (isManual) {
+        lbl.innerText = `🔧 Modo Simulación / Ajuste Manual (${Math.round(cementM3)} kg/m³, a/c ${Number(effWC).toFixed(2)})`;
+        lbl.style.color = "#f59e0b";
+        if (banner) {
+            banner.style.background = "rgba(245, 158, 11, 0.10)";
+            banner.style.borderColor = "rgba(245, 158, 11, 0.45)";
+        }
+        if (btn) btn.style.display = "inline-block";
+    } else {
+        lbl.innerText = "⚙️ Modo Diseño Automático (según f'c objetivo)";
+        lbl.style.color = "var(--primary)";
+        if (banner) {
+            banner.style.background = "rgba(59, 130, 246, 0.08)";
+            banner.style.borderColor = "rgba(59, 130, 246, 0.3)";
+        }
+        if (btn) btn.style.display = "none";
+    }
+}
+
+function loadCalibratedCementK() {
+    try {
+        const stored = JSON.parse(localStorage.getItem("hormigonmix_calibrated_cement_k") || "{}");
+        window.CEMENT_K = { ...STANDARD_CEMENT_K, ...stored };
+    } catch (e) {
+        window.CEMENT_K = { ...STANDARD_CEMENT_K };
+    }
+    updateCalibratedKStatusUI();
+}
+
+function updateCalibratedKStatusUI() {
+    const cat = document.getElementById("selectCementCategory")?.value || "CPC40";
+    const curK = (window.CEMENT_K && window.CEMENT_K[cat]) || STANDARD_CEMENT_K[cat] || 96;
+    const stdK = STANDARD_CEMENT_K[cat] || 96;
+    const el = document.getElementById("lblCalibratedKStatus");
+    if (!el) return;
+    if (Math.abs(curK - stdK) > 0.2) {
+        el.innerText = `Calibrado (K = ${curK.toFixed(1)} | estándar ${stdK})`;
+        el.style.color = "var(--accent)";
+    } else {
+        el.innerText = `Estándar (K = ${stdK})`;
+        el.style.color = "var(--text-muted)";
+    }
+}
+
+function calibrateCementK() {
+    const fMeasured = parseFloat(document.getElementById("inputCalibStrength")?.value);
+    if (isNaN(fMeasured) || fMeasured < 5 || fMeasured > 95) {
+        showToast("Ingresá una resistencia medida válida (5 a 95 MPa) para calibrar K.", "warning");
+        return;
+    }
+    const age = parseInt(document.getElementById("selectCalibAge")?.value || "28", 10);
+    const f28 = (age === 7) ? (fMeasured / 0.70) : fMeasured;
+    const wcInput = parseFloat(document.getElementById("inputCalibWC")?.value);
+    const wc = (!isNaN(wcInput) && wcInput >= 0.25 && wcInput <= 0.90)
+        ? wcInput
+        : (parseFloat(document.getElementById("inputCustomWC")?.value) || 0.50);
+    const airPct = parseFloat(document.getElementById("inputAirPercentage")?.value) || 1.5;
+    const airCorr = Math.max(0.40, 1 - 0.05 * Math.max(0, airPct - 1.5));
+    const kNew = Math.max(50, Math.min(160, (f28 * Math.pow(8.5, wc)) / (1.20 * airCorr)));
+    const cat = document.getElementById("selectCementCategory")?.value || "CPC40";
+    window.CEMENT_K[cat] = Number(kNew.toFixed(2));
+    try {
+        const stored = JSON.parse(localStorage.getItem("hormigonmix_calibrated_cement_k") || "{}");
+        stored[cat] = window.CEMENT_K[cat];
+        localStorage.setItem("hormigonmix_calibrated_cement_k", JSON.stringify(stored));
+    } catch (e) { /* ignore storage quota errors */ }
+    updateCalibratedKStatusUI();
+    if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
+    calculateAndUpdate();
+    showToast(`Constante K de ${cat} calibrada a ${kNew.toFixed(1)} (desde f28=${f28.toFixed(1)} MPa, a/c=${wc.toFixed(2)}).`, "success");
+}
+
+function resetCementK() {
+    const cat = document.getElementById("selectCementCategory")?.value || "CPC40";
+    window.CEMENT_K[cat] = STANDARD_CEMENT_K[cat] || 96;
+    try {
+        const stored = JSON.parse(localStorage.getItem("hormigonmix_calibrated_cement_k") || "{}");
+        delete stored[cat];
+        localStorage.setItem("hormigonmix_calibrated_cement_k", JSON.stringify(stored));
+    } catch (e) { /* ignore */ }
+    updateCalibratedKStatusUI();
+    if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
+    calculateAndUpdate();
+    showToast(`Constante K de ${cat} restaurada al estándar (${window.CEMENT_K[cat]}).`, "info");
 }
 
 // LocalStorage Persistence for Saved Mixes
@@ -6392,7 +6634,6 @@ function updatePrintCalcMemory(customName = null) {
     const resSlump = document.getElementById("resSlump").innerText;
     const resMF = document.getElementById("resMF").innerText;
     const resTotalDiff = document.getElementById("resTotalDiff").innerText;
-    const resFactorGDisplay = document.getElementById("resFactorGDisplay").innerText;
     const batchVol = document.getElementById("inputBatchVolume").value;
     
     const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
@@ -6400,9 +6641,11 @@ function updatePrintCalcMemory(customName = null) {
     
     const classLabel = concreteClass === "Personalizado" ? currentCustomName : concreteClass;
     
-    let kValue = 42.0; 
-    if (cementCategory === "CP50") kValue = 54.0;
-    else if (cementCategory === "CP30") kValue = 32.0;
+    let kValue = 42.0;
+    if (cementCategory === "CP50" || cementCategory === "CPN50") kValue = 54.0;
+    else if (cementCategory === "CPC40" || cementCategory === "CP40") kValue = 42.0;
+    else if (cementCategory === "LC3") kValue = 38.0;
+    else if (cementCategory === "CP30" || cementCategory === "CPC30") kValue = 32.0;
     
     const airCorrectionFactor = 1.0 + 0.03 * (airPct - 1.5);
     const fcm_corrected = fcm * airCorrectionFactor;
@@ -6451,8 +6694,10 @@ function updatePrintCalcMemory(customName = null) {
     let volAdditives = 0;
     additives.forEach(add => {
         if (add.dosage > 0) {
-            const cementWeightPerM3 = parseFloat(resCementPerM3);
-            const addWeight = cementWeightPerM3 * (add.dosage / 100);
+            const spec = PREDEFINED_ADDITIVES[add.typeKey] || {};
+            const basis = add.dosageBasis || spec.dosageBasis || "cement";
+            const baseWeightPerM3 = (basis === "water") ? waterDemandPerM3 : parseFloat(resCementPerM3);
+            const addWeight = baseWeightPerM3 * (add.dosage / 100);
             volAdditives += addWeight / (add.density || 1.0);
         }
     });
@@ -6621,7 +6866,6 @@ function updatePrintCalcMemory(customName = null) {
             <p class="calc-mem-text" style="font-size: 0.8rem; margin-top: 15px; color: #555;">
                 * Aditivos químicos cargados: <strong>${additivesListText}</strong>.<br>
                 * Consistencia del hormigón estimada: <strong>${resSlump} cm</strong> (Asentamiento de cono de Abrams).<br>
-                * Coeficiente de desviación granulométrica Factor G: <strong>${resFactorGDisplay}</strong>.<br>
                 * Soporte al Usuario: <strong>hormixia@gmail.com</strong>
             </p>
         </div>
@@ -6884,10 +7128,97 @@ function recalculateLocalActiveSieves() {
 }
 
 let activeLabAggregate = "arena";
+const ARIDOS_LOT_STORAGE_KEY = "hormigonmix_aridos_lote_activo";
+
+function computeAridosAggregateParams(d) {
+    if (!d) return null;
+    const rhoConj = ((d.mLleno || 0) - (d.mRec || 0)) / (1000 * Math.max(0.1, d.vRec || 1.0));
+    const rhoRel = (d.mSeco || 0) / Math.max(1, (d.vAguaFin || 0) - (d.vAguaIni || 0));
+    const humidity = Math.max(0, (((d.mHumedo || 0) - (d.mSecado || 0)) / Math.max(1, (d.mSecado || 0) - (d.mTara || 0))) * 100);
+    const absCoef = Math.max(0, (((d.mSss || 0) - (d.mSecoEstufa || 0)) / Math.max(1, d.mSecoEstufa || 1)) * 100);
+    const equivMoist = rhoConj * 1000 * (humidity / 100);
+    const coefAporte = (rhoRel > 0.5) ? (rhoConj / rhoRel) : null;
+    return { rhoConj, rhoRel, humidity, absCoef, equivMoist, coefAporte };
+}
+
+function syncAllAridosToCalculator() {
+    const map = {
+        arena: ["moistSand", "absSand", "densSand", "coefSand"],
+        gravilla: ["moistGravilla", "absGravilla", "densGravilla", "coefGravilla"],
+        grava: ["moistGrava", "absGrava", "densGrava", "coefGrava"],
+        grava2: ["moistGrava2", "absGrava2", "densGrava2", "coefGrava2"]
+    };
+    Object.keys(map).forEach(agg => {
+        const res = computeAridosAggregateParams(aridosLabData[agg]);
+        if (!res) return;
+        const [moistId, absId, densId, coefId] = map[agg];
+        if (document.getElementById(moistId)) document.getElementById(moistId).value = res.equivMoist.toFixed(1);
+        if (document.getElementById(absId)) document.getElementById(absId).value = res.absCoef.toFixed(1);
+        if (document.getElementById(densId) && res.rhoConj >= 0.5 && res.rhoConj <= 3.0) {
+            document.getElementById(densId).value = Math.round(res.rhoConj * 1000);
+        }
+        if (document.getElementById(coefId) && res.coefAporte !== null && res.coefAporte >= 0.30 && res.coefAporte <= 0.95) {
+            document.getElementById(coefId).value = res.coefAporte.toFixed(2);
+        }
+    });
+    updateActiveLotStatusBar();
+}
+
+function saveAridosLotToLocalStorage() {
+    try {
+        localStorage.setItem(ARIDOS_LOT_STORAGE_KEY, JSON.stringify({
+            data: aridosLabData,
+            meta: aridosLotMeta
+        }));
+    } catch (e) { /* ignore quota errors */ }
+}
+
+function loadAridosLotFromLocalStorage() {
+    try {
+        const raw = localStorage.getItem(ARIDOS_LOT_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.data) {
+            ["arena", "gravilla", "grava", "grava2"].forEach(agg => {
+                if (parsed.data[agg]) {
+                    aridosLabData[agg] = { ...DEFAULT_ARIDOS_LAB_DATA[agg], ...parsed.data[agg] };
+                }
+            });
+        }
+        if (parsed && parsed.meta) {
+            aridosLotMeta = { ...aridosLotMeta, ...parsed.meta };
+        }
+    } catch (e) { /* ignore parse errors */ }
+}
+
+function updateActiveLotStatusBar() {
+    const sumEl = document.getElementById("lblActiveLotSummary");
+    const tsEl = document.getElementById("lblMoistureLastUpdated");
+    const labTsEl = document.getElementById("lblLabMoistureTimestamp");
+    const aRes = computeAridosAggregateParams(aridosLabData.arena);
+    const gRes = computeAridosAggregateParams(aridosLabData.grava);
+    if (sumEl && aRes && gRes) {
+        sumEl.innerText = `Arena: H=${aRes.humidity.toFixed(1)}% (δ=${Math.round(aRes.rhoConj * 1000)}) · Grava: H=${gRes.humidity.toFixed(1)}% (δ=${Math.round(gRes.rhoConj * 1000)})`;
+    }
+    let tsText = "Humedad: sin registrar hoy";
+    if (aridosLotMeta.lastMoistureUpdatedAt) {
+        const dt = new Date(aridosLotMeta.lastMoistureUpdatedAt);
+        if (!isNaN(dt.getTime())) {
+            const today = new Date().toDateString() === dt.toDateString();
+            const hhmm = dt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+            tsText = today ? `Humedad medida hoy (${hhmm})` : `Última humedad: ${dt.toLocaleDateString("es-AR")} ${hhmm}`;
+        }
+    }
+    if (tsEl) tsEl.innerText = tsText;
+    if (labTsEl) labTsEl.innerText = tsText;
+}
 
 function initAridosLab() {
     const selectAggregate = document.getElementById("selectLabActiveAggregate");
     if (!selectAggregate) return;
+
+    loadAridosLotFromLocalStorage();
+    syncAllAridosToCalculator();
 
     activeLabAggregate = selectAggregate.value;
     loadAridosLabStateToUI(activeLabAggregate);
@@ -6962,19 +7293,22 @@ function initAridosLab() {
         "selectRASMineralogy", "inputStotal", "inputSO3"
     ];
 
+    const moistureIds = new Set(["inputMhumedo", "inputMsecado", "inputMtara"]);
     inputs.forEach(id => {
         const el = document.getElementById(id);
         if (el) {
-            el.addEventListener("input", () => {
+            const onLabFieldEdit = () => {
+                if (moistureIds.has(id)) {
+                    aridosLotMeta.lastMoistureUpdatedAt = new Date().toISOString();
+                }
                 calculateAridosLab();
                 saveAridosLabStateFromUI(activeLabAggregate);
+                saveAridosLotToLocalStorage();
+                updateActiveLotStatusBar();
                 saveHistoryState("lab");
-            });
-            el.addEventListener("change", () => {
-                calculateAridosLab();
-                saveAridosLabStateFromUI(activeLabAggregate);
-                saveHistoryState("lab");
-            });
+            };
+            el.addEventListener("input", onLabFieldEdit);
+            el.addEventListener("change", onLabFieldEdit);
         }
     });
 
@@ -7305,18 +7639,27 @@ function calculateAridosLab() {
     if (elAbsCoef) elAbsCoef.innerText = absCoef.toFixed(2);
 
     // Auto-sincronización en tiempo real con el calculador de dosificación
+    const coefAporteValid = (rhoRel > 0.5) ? (rhoConj / rhoRel) : null;
+    const syncLabAggTargets = (moistId, absId, densId, coefId) => {
+        if (document.getElementById(moistId)) document.getElementById(moistId).value = equivMoist.toFixed(1);
+        if (document.getElementById(absId)) document.getElementById(absId).value = absCoef.toFixed(1);
+        if (!isInitializingApp) {
+            if (document.getElementById(densId) && rhoConj >= 0.5 && rhoConj <= 3.0) {
+                document.getElementById(densId).value = Math.round(rhoConj * 1000);
+            }
+            if (document.getElementById(coefId) && coefAporteValid !== null && coefAporteValid >= 0.30 && coefAporteValid <= 0.95) {
+                document.getElementById(coefId).value = coefAporteValid.toFixed(2);
+            }
+        }
+    };
     if (activeLabAggregate === "arena") {
-        if (document.getElementById("moistSand")) document.getElementById("moistSand").value = equivMoist.toFixed(1);
-        if (document.getElementById("absSand")) document.getElementById("absSand").value = absCoef.toFixed(1);
+        syncLabAggTargets("moistSand", "absSand", "densSand", "coefSand");
     } else if (activeLabAggregate === "gravilla") {
-        if (document.getElementById("moistGravilla")) document.getElementById("moistGravilla").value = equivMoist.toFixed(1);
-        if (document.getElementById("absGravilla")) document.getElementById("absGravilla").value = absCoef.toFixed(1);
+        syncLabAggTargets("moistGravilla", "absGravilla", "densGravilla", "coefGravilla");
     } else if (activeLabAggregate === "grava") {
-        if (document.getElementById("moistGrava")) document.getElementById("moistGrava").value = equivMoist.toFixed(1);
-        if (document.getElementById("absGrava")) document.getElementById("absGrava").value = absCoef.toFixed(1);
+        syncLabAggTargets("moistGrava", "absGrava", "densGrava", "coefGrava");
     } else if (activeLabAggregate === "grava2") {
-        if (document.getElementById("moistGrava2")) document.getElementById("moistGrava2").value = equivMoist.toFixed(1);
-        if (document.getElementById("absGrava2")) document.getElementById("absGrava2").value = absCoef.toFixed(1);
+        syncLabAggTargets("moistGrava2", "absGrava2", "densGrava2", "coefGrava2");
     }
 
     const badgeAbsorcion = document.getElementById("badgeAbsorcion");
@@ -7619,6 +7962,13 @@ function calculateAridosLab() {
     if (typeof renderLabActiveSieves === "function" && !isEditingLabSieves) {
         renderLabActiveSieves();
     }
+
+    if (typeof isInitializingApp === "undefined" || !isInitializingApp) {
+        saveAridosLabStateFromUI(activeLabAggregate);
+        saveAridosLotToLocalStorage();
+        updateActiveLotStatusBar();
+        calculateAndUpdate();
+    }
 }
 
 function updateAridosLabUI() {
@@ -7706,13 +8056,13 @@ function reformulateMixForIdealPaston() {
 
     // Obtener la resistencia característica objetivo (f'c) y calcular f'cm
     const fce_target = parseFloat(document.getElementById("inputTargetStrength")?.value) || 21;
-    const fcm_target = fce_target + 8.5; // Resistencia media de diseño objetivo
+    const fcm_target = fce_target + 6.6; // Resistencia media de diseño objetivo (1.65 * 4.0 MPa)
 
     // 2. Algoritmo de Ajuste por Desviaciones (ACI 211.1 / CIRSOC 201)
     // Ajuste de agua: +/- 2 L por cada 1 cm de diferencia de asentamiento (máximo cambio de 25 L)
     let deltaWater = 2.0 * (slumpTarget - slumpMeasured);
     deltaWater = Math.max(-25, Math.min(25, deltaWater));
-    const currentWaterM3 = cement * wc;
+    const currentWaterM3 = (lastDosificarResponse && lastDosificarResponse.waterTargetM3) ? lastDosificarResponse.waterTargetM3 : (cement * wc);
     let waterNew = currentWaterM3 + deltaWater;
 
     // Ajuste de relación a/c: -0.05 por cada 10 MPa de déficit de resistencia (máximo cambio de 0.10)
@@ -7727,7 +8077,8 @@ function reformulateMixForIdealPaston() {
 
     // Ajuste del cemento base
     let cementNew = Math.round(waterNew / wcNew);
-    const minCement = (fce_target < 10) ? 220 : 300;
+    const isPersonalizado = (document.getElementById("selectStructuralElement")?.value === "personalizado");
+    const minCement = isPersonalizado ? 150 : ((fce_target < 10) ? 220 : 300);
     cementNew = Math.max(minCement, cementNew);
     
     // Recalculate w/c final con el cemento redondeado
@@ -7748,13 +8099,10 @@ function reformulateMixForIdealPaston() {
         strengthTarget: fcm_target
     });
 
-    // Escribir los nuevos parámetros de mezcla ideal en la UI
+    // Escribir los nuevos parámetros de mezcla ideal en la UI (sin sobrescribir inputTargetStrength objetivo)
+    isManualCementOverride = true;
     document.getElementById("inputCustomCement").value = cementNew;
     document.getElementById("inputCustomWC").value = wcNew.toFixed(2);
-    const targetInput = document.getElementById("inputTargetStrength");
-    if (targetInput) {
-        targetInput.value = Math.round(strength28d);
-    }
 
     // Renderizar la tabla de historial de iteraciones y actualizar el pastón
     renderIterationHistoryTable();
@@ -7783,11 +8131,12 @@ async function runRheologyAdjustment() {
     const inputCustomCement = parseFloat(document.getElementById("inputCustomCement").value) || 350.0;
     const inputCustomWC = parseFloat(document.getElementById("inputCustomWC").value) || 0.45;
     
-    const cementBaseM3 = inputCustomCement;
-    const waterTargetM3 = cementBaseM3 * inputCustomWC;
+    const cementBaseM3 = (lastDosificarResponse && lastDosificarResponse.cementBaseM3) ? lastDosificarResponse.cementBaseM3 : inputCustomCement;
+    const waterTargetM3 = (lastDosificarResponse && lastDosificarResponse.waterTargetM3) ? lastDosificarResponse.waterTargetM3 : (cementBaseM3 * inputCustomWC);
     
     const batchVol = parseFloat(document.getElementById("inputBatchVolume")?.value) || 80;
     const volM3 = batchVol / 1000;
+    const pilotVolumeL = Math.max(5.0, parseFloat(document.getElementById("inputPilotBatchVolumeL")?.value) || 80.0);
     const sandDryWeight = lastDosificarResponse ? (lastDosificarResponse.sandDryWeight / volM3) : 850.0;
     const gravillaDryWeight = lastDosificarResponse ? (lastDosificarResponse.gravillaDryWeight / volM3) : 350.0;
     const gravaDryWeight = lastDosificarResponse ? (lastDosificarResponse.gravaDryWeight / volM3) : 650.0;
@@ -7806,6 +8155,7 @@ async function runRheologyAdjustment() {
         grava2DryWeight,
         waterTargetM3,
         wcMax: inputCustomWC,
+        pilotVolumeL,
         k20: 0.01,
         ksp: 500.0,
         beta: 1000.0
@@ -7853,7 +8203,7 @@ async function runRheologyAdjustment() {
             const corr = corrData.correction;
             if (corr.type === "dry") {
                 corrInfoEl.innerHTML = `
-                    <div style="margin-bottom: 8px;"><strong>La mezcla está muy seca (Asentamiento fresco proyectado: ${corrData.slumpFresco.toFixed(0)} mm).</strong></div>
+                    <div style="margin-bottom: 8px;"><strong>La mezcla está muy seca (Asentamiento fresco proyectado: ${corrData.slumpFresco.toFixed(0)} mm) — Pastón de ${pilotVolumeL.toFixed(0)} L:</strong></div>
                     <div style="background-color: rgba(59, 130, 246, 0.05); padding: 8px; border-radius: 4px; border-left: 3px solid #3b82f6; margin-bottom: 6px;">
                         <strong>Opción 1 (Recomendada):</strong> Adicionar <strong>${corr.optionSP.aditivoDoseGrams.toFixed(1)} g</strong> de aditivo Superplastificante (mantiene la relación a/c).
                     </div>
@@ -7863,7 +8213,7 @@ async function runRheologyAdjustment() {
                 `;
             } else {
                 corrInfoEl.innerHTML = `
-                    <div style="margin-bottom: 8px;"><strong>La mezcla está muy fluida (Asentamiento fresco proyectado: ${corrData.slumpFresco.toFixed(0)} mm).</strong></div>
+                    <div style="margin-bottom: 8px;"><strong>La mezcla está muy fluida (Asentamiento fresco proyectado: ${corrData.slumpFresco.toFixed(0)} mm) — Pastón de ${pilotVolumeL.toFixed(0)} L:</strong></div>
                     <div style="background-color: rgba(239, 68, 68, 0.05); padding: 8px; border-radius: 4px; border-left: 3px solid var(--error);">
                         Adicionar <strong>${corr.solidsKg.toFixed(2)} kg de Sólidos de Ajuste</strong> compuestos por:<br>
                         • 🧱 Cemento: <strong>${corr.cementAdditionKg.toFixed(2)} kg</strong><br>
@@ -7905,19 +8255,23 @@ async function validateAndRescaleFormula() {
     const executeRescale = async (dW, dC, dS) => {
         const inputCustomCement = parseFloat(document.getElementById("inputCustomCement").value) || 350.0;
         const inputCustomWC = parseFloat(document.getElementById("inputCustomWC").value) || 0.45;
+        const activeCementM3 = (lastDosificarResponse && lastDosificarResponse.cementBaseM3) ? lastDosificarResponse.cementBaseM3 : inputCustomCement;
+        const activeWaterM3 = (lastDosificarResponse && lastDosificarResponse.waterTargetM3) ? lastDosificarResponse.waterTargetM3 : (activeCementM3 * inputCustomWC);
         
         const batchVol = parseFloat(document.getElementById("inputBatchVolume")?.value) || 80;
         const volM3 = batchVol / 1000;
+        const pilotVolumeL = Math.max(5.0, parseFloat(document.getElementById("inputPilotBatchVolumeL")?.value) || 80.0);
         const payload = {
-            cementBaseM3: inputCustomCement,
+            cementBaseM3: activeCementM3,
             sandDryWeight: lastDosificarResponse ? (lastDosificarResponse.sandDryWeight / volM3) : 850.0,
             gravillaDryWeight: lastDosificarResponse ? (lastDosificarResponse.gravillaDryWeight / volM3) : 350.0,
             gravaDryWeight: lastDosificarResponse ? (lastDosificarResponse.gravaDryWeight / volM3) : 650.0,
             grava2DryWeight: (lastDosificarResponse && lastDosificarResponse.grava2DryWeight) ? (lastDosificarResponse.grava2DryWeight / volM3) : 0.0,
-            waterTargetM3: inputCustomCement * inputCustomWC,
+            waterTargetM3: activeWaterM3,
             deltaW: dW,
             deltaC: dC,
             deltaSand: dS,
+            pilotVolumeL: pilotVolumeL,
             densityReal: parseFloat(document.getElementById("inputDensityReal").value) || 2400.0
         };
         
@@ -7929,6 +8283,7 @@ async function validateAndRescaleFormula() {
             });
             if (!res.ok) throw new Error("Error en api/reologia/recalcular");
             const data = await res.json();
+            isManualCementOverride = true;
             document.getElementById("inputCustomCement").value = Math.round(data.cementBaseM3);
             const newWC = data.waterTargetM3 / data.cementBaseM3;
             document.getElementById("inputCustomWC").value = newWC.toFixed(2);
@@ -8001,9 +8356,12 @@ function importActivePhysicalMix() {
     
     let addPct = 0.0;
     if (lastDosificarResponse.admixtureRecipes && lastDosificarResponse.admixtureRecipes.length > 0) {
-        addPct = lastDosificarResponse.admixtureRecipes[0].percentage || 0.0;
+        const firstAdd = lastDosificarResponse.admixtureRecipes[0];
+        addPct = (firstAdd.dosage ?? firstAdd.percentage ?? (additives[0]?.dosage) ?? 0.0);
+    } else if (typeof additives !== "undefined" && additives.length > 0) {
+        addPct = additives[0].dosage || 0.0;
     }
-    document.getElementById("inputIaAdditive").value = addPct.toFixed(1);
+    document.getElementById("inputIaAdditive").value = Number(addPct).toFixed(1);
     
     const slumpVal = parseFloat(document.getElementById("inputSlumpMeasured").value) || 8.0;
     document.getElementById("inputIaSlumpMeasured").value = slumpVal;
@@ -8206,106 +8564,7 @@ function runIaCalibration() {
     }
 }
 
-function runIaVisionSimulation() {
-    const canvas = document.getElementById("slumpGuardCanvas");
-    if (!canvas) return;
-    
-    const ctx = canvas.getContext("2d");
-    const overlay = document.getElementById("slumpGuardOverlay");
-    const status = document.getElementById("slumpGuardStatus");
-    const linkBtn = document.getElementById("btnIaVincularAsentamiento");
-    
-    if (overlay) overlay.style.display = "block";
-    if (status) {
-        status.style.display = "block";
-        status.innerText = "ANALIZANDO FLUJO...";
-        status.style.backgroundColor = "var(--accent)";
-    }
-    
-    if (slumpGuardAnimationInterval) {
-        clearInterval(slumpGuardAnimationInterval);
-    }
-    
-    let frame = 0;
-    slumpGuardAnimationInterval = setInterval(() => {
-        frame++;
-        
-        // Clear canvas
-        ctx.fillStyle = "#1e293b";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        
-        // Draw Chute (canaleta)
-        ctx.save();
-        ctx.translate(canvas.width/2, canvas.height/2);
-        ctx.rotate(-18.5 * Math.PI / 180);
-        
-        ctx.fillStyle = "#b45309"; // Chute orange/brown
-        ctx.fillRect(-80, -120, 160, 240);
-        ctx.fillStyle = "#78350f"; // Inner shadow
-        ctx.fillRect(-70, -120, 140, 240);
-        
-        // Draw concrete flow
-        ctx.fillStyle = "#64748b"; // Concrete grey
-        ctx.beginPath();
-        ctx.moveTo(-50, -120);
-        ctx.lineTo(50, -120);
-        ctx.lineTo(60 + Math.sin(frame * 0.3) * 3, 120);
-        ctx.lineTo(-60 - Math.sin(frame * 0.3) * 3, 120);
-        ctx.closePath();
-        ctx.fill();
-        
-        // Draw Optical Flow vector arrows
-        ctx.strokeStyle = "#38bdf8"; // Light blue vectors
-        ctx.lineWidth = 2;
-        for (let y = -90; y < 100; y += 40) {
-            for (let x = -40; x <= 40; x += 30) {
-                const len = 15 + Math.sin(frame * 0.4 + y) * 5;
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.lineTo(x, y + len);
-                ctx.stroke();
-                
-                ctx.beginPath();
-                ctx.moveTo(x - 3, y + len - 3);
-                ctx.lineTo(x, y + len);
-                ctx.lineTo(x + 3, y + len - 3);
-                ctx.stroke();
-            }
-        }
-        
-        ctx.restore();
-        
-        // Draw YOLOv8 target box overlay
-        ctx.strokeStyle = "#10b981"; // Green target box
-        ctx.lineWidth = 3;
-        ctx.strokeRect(40, 30, 240, 100);
-        
-        ctx.fillStyle = "#10b981";
-        ctx.font = "bold 10px monospace";
-        ctx.fillText("CANALETA: YOLOv8 (98%)", 45, 25);
-        
-        if (frame >= 40) {
-            clearInterval(slumpGuardAnimationInterval);
-            if (status) {
-                status.innerText = `CONO: ${slumpGuardClassifiedSlump.toFixed(1)} cm (165 mm)`;
-                status.style.backgroundColor = "#10b981";
-            }
-            if (linkBtn) linkBtn.style.display = "block";
-        }
-    }, 100);
-}
-
-function vincularAsentamientoVision() {
-    const inputSlump = document.getElementById("inputIaSlumpMeasured");
-    if (inputSlump) {
-        inputSlump.value = slumpGuardClassifiedSlump.toFixed(1);
-        showToast(`¡Asentamiento clasificado por visión (${slumpGuardClassifiedSlump} cm) vinculado al input de mezcla!`);
-    }
-}
-
 window.importActivePhysicalMix = importActivePhysicalMix;
 window.runIaPrediction = runIaPrediction;
 window.runIaOptimization = runIaOptimization;
 window.runIaCalibration = runIaCalibration;
-window.runIaVisionSimulation = runIaVisionSimulation;
-window.vincularAsentamientoVision = vincularAsentamientoVision;

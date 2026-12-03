@@ -3,7 +3,6 @@ from typing import List, Dict, Any
 
 # Sieve Norm standards and Fineness Modulus definitions
 FM_SIEVES = [75.0, 37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15]
-G_FACTOR_SIEVES = [37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15]
 
 ABACO1_GRID = {
     "mfValues": [3.0, 4.0, 5.0, 6.0, 6.5],
@@ -72,8 +71,8 @@ def interpolate_water_demand(mf: float, slump: float) -> float:
     final_water = ((y2 - clean_slump)/(y2 - y1)) * r1 + ((clean_slump - y1)/(y2 - y1)) * r2
     return final_water
 
-def predict_slump_from_water(mf: float, water_m3: float, water_reduction: float, factor_g: float, is_crushed: bool = True) -> float:
-    w_equiv = water_m3 / (water_reduction * factor_g)
+def predict_slump_from_water(mf: float, water_m3: float, water_reduction: float, is_crushed: bool = True) -> float:
+    w_equiv = water_m3 / max(0.50, water_reduction)
     if is_crushed:
         w_equiv /= 1.07
         
@@ -262,22 +261,33 @@ def get_ideal_curve(method: str, sieve_sizes: List[float], size_limit: float, D_
         curve.append(p)
     return curve
 
-def get_aath_friction_factor(aath_type: str) -> float:
-    mapping = {
-        "rodado_rio": 1.0,
-        "rodado_aluvional": 1.0,
-        "rodado_mar": 1.05,
-        "rodado_glaciar": 1.08,
-        "triturado_granitico": 1.18,
-        "triturado_basaltico": 1.20,
-        "triturado_calizo": 1.15,
-        "triturado_siliceo": 1.16,
-        "especial_reciclado": 1.25,
-        "especial_liviano_pomez": 1.22,
-        "especial_liviano_eps": 0.95,
-        "especial_pesado": 1.08
-    }
-    return mapping.get(aath_type, 1.10)
+def compute_additive_water_reduction(additives: List[Dict[str, Any]]) -> float:
+    """Compute multiplicative water reduction factor (0.60..1.0) from active additives."""
+    water_reduction = 1.0
+    for add in additives:
+        dosage = float(add.get("dosage", 0.0) or 0.0)
+        if dosage <= 0.0:
+            continue
+        if add.get("waterReductionPct") is not None:
+            red_pct = max(0.0, float(add.get("waterReductionPct", 0.0)))
+            water_reduction *= (1.0 - (red_pct / 100.0))
+        elif add.get("type") == "plasticizer":
+            min_d = float(add.get("minDosage", 0.5))
+            max_d = float(add.get("maxDosage", 1.2))
+            clamped_d = max(min_d, min(max_d, dosage))
+            span = max(0.01, max_d - min_d)
+            red_pct = 8.0 + (clamped_d - min_d) * (12.0 / span)
+            water_reduction *= (1.0 - (red_pct / 100.0))
+    return max(0.60, min(1.0, water_reduction))
+
+def compute_additive_weight(add: Dict[str, Any], cement_weight: float, water_weight: float) -> float:
+    """Compute admixture mass in kg according to its technical sheet basis ('cement' or 'water')."""
+    dosage = float(add.get("dosage", 0.0) or 0.0)
+    if dosage <= 0.0:
+        return 0.0
+    basis = add.get("dosageBasis", "cement")
+    base_mass = water_weight if basis == "water" else cement_weight
+    return base_mass * (dosage / 100.0)
 
 def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
     # Extract params
@@ -308,7 +318,9 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
     grava2_aath = params.get("grava2AATHType", "triturado_granitico")
     target_wc = params.get("targetWC", 0.50)
     air_pct = params.get("airPct", 1.5)
-    apply_factor_g = bool(params.get("applyFactorG", True))
+    coarse_aath = gravilla_aath if num_aggregates == 2 else grava_aath
+    is_crushed = not str(coarse_aath).startswith("rodado")
+    slump_ref = float(params["slumpTarget"]) if params.get("slumpTarget") else slump_pred_from_class(concrete_class)
     
     dens_cement = float(params.get("densCement", 1400.0))
     coef_cement = float(params.get("coefCement", 0.47))
@@ -408,42 +420,13 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
                 combined_sieve.append(sand_ratio * sand_sieves[i] + (1.0 - sand_ratio) * stone_sieve_passing_combined[i])
                 
             comb_fm = calculate_curve_fm(sieve_sizes, combined_sieve)
-            b_water = interpolate_water_demand(comb_fm, slump_pred_from_class(concrete_class))
+            b_water = interpolate_water_demand(comb_fm, slump_ref)
             
-            iter_sum_sieve_diffs = 0.0
-            for j in range(len(sieve_sizes)):
-                size = sieve_sizes[j]
-                ideal = get_ideal_curve("bolomey", sieve_sizes, size, max_sieve_size_d, bolomey_a)[j]
-                diff = abs(combined_sieve[j] - ideal)
-                if size in G_FACTOR_SIEVES:
-                    iter_sum_sieve_diffs += diff
-            if apply_factor_g:
-                iter_aath_mult = (
-                    sand_ratio * get_aath_friction_factor(sand_aath) +
-                    gravilla_ratio * get_aath_friction_factor(gravilla_aath) +
-                    grava_ratio * get_aath_friction_factor(grava_aath) +
-                    (grava2_ratio * get_aath_friction_factor(grava2_aath) if num_aggregates == 4 else 0.0)
-                )
-                iter_factor_g = min(1.25, (1.0 + (iter_sum_sieve_diffs / 100.0)) * iter_aath_mult)
-            else:
-                iter_factor_g = 1.0
-            
-            w_target = b_water * 1.07 * iter_factor_g
+            w_target = b_water * (1.07 if is_crushed else 1.0)
             if air_pct > 1.0:
                 w_target *= (1.0 - 0.025 * (air_pct - 1.0))
                 
-            w_red = 1.0
-            for add in additives:
-                if add.get("type") == "plasticizer" and add.get("dosage", 0) > 0:
-                    dosage = add.get("dosage", 0)
-                    # Clamped between min/max capacity
-                    min_d = add.get("minDosage", 0.5)
-                    max_d = add.get("maxDosage", 1.2)
-                    clamped_d = max(min_d, min(max_d, dosage))
-                    # Simplified reduction curve: e.g. linear between 8% and 20%
-                    red_pct = 8.0 + (clamped_d - min_d) * (12.0 / (max_d - min_d))
-                    w_red *= (1.0 - (red_pct / 100.0))
-            w_red = max(0.60, min(1.0, w_red))
+            w_red = compute_additive_water_reduction(additives)
             d_water = w_target * w_red
             
             c_base = d_water / target_wc
@@ -457,8 +440,8 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
             # Admixture volume
             vs_ad = 0.0
             for add in additives:
-                if add.get("dosage", 0.0) > 0.0:
-                    weight_kg = c_base * (add.get("dosage", 0.0) / 100.0)
+                weight_kg = compute_additive_weight(add, c_base, final_water)
+                if weight_kg > 0.0:
                     vs_ad += (weight_kg / add.get("density", 1.11)) / 1000.0
                     
             vs_w = final_water / 1000.0
@@ -556,70 +539,38 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
     delapena_ideal_passing = get_ideal_curve("delapena", sieve_sizes, max_sieve_size_d, max_sieve_size_d, bolomey_a)
     
     combined_sieve_passing = []
-    sum_sieve_diffs = 0.0
     for i in range(len(sieve_sizes)):
         comb = sand_ratio * sand_sieves[i] + gravilla_ratio * gravilla_sieves[i] + grava_ratio * grava_sieves[i]
         if num_aggregates == 4:
             comb += grava2_ratio * grava2_sieves[i]
         combined_sieve_passing.append(comb)
-        
-        ideal_compare = bolomey_ideal_passing[i]
-        if design_method == "fuller":
-            ideal_compare = fuller_ideal_passing[i]
-        elif design_method == "delapena":
-            ideal_compare = delapena_ideal_passing[i]
-            
-        diff = abs(comb - ideal_compare)
-        if sieve_sizes[i] in G_FACTOR_SIEVES:
-            sum_sieve_diffs += diff
-            
-    if apply_factor_g:
-        aath_mult = (
-            sand_ratio * get_aath_friction_factor(sand_aath) +
-            gravilla_ratio * get_aath_friction_factor(gravilla_aath) +
-            grava_ratio * get_aath_friction_factor(grava_aath) +
-            (grava2_ratio * get_aath_friction_factor(grava2_aath) if num_aggregates == 4 else 0.0)
-        )
-        factor_g = min(1.25, (1.0 + (sum_sieve_diffs / 100.0)) * aath_mult)
-    else:
-        factor_g = 1.0
+
     combined_fm = calculate_curve_fm(sieve_sizes, combined_sieve_passing)
     
-    # 3. Water demand & Cement Clamping
-    base_water_m3 = interpolate_water_demand(combined_fm, slump_pred_from_class(concrete_class))
-    water_target_m3 = base_water_m3 * 1.07
+    # 3. Water demand & Cement Clamping (physical ACI/IRAM demand without Factor G)
+    base_water_m3 = interpolate_water_demand(combined_fm, slump_ref)
+    water_target_m3 = base_water_m3 * (1.07 if is_crushed else 1.0)
     if air_pct > 1.0:
         water_target_m3 *= (1.0 - 0.025 * (air_pct - 1.0))
         
-    # Calculate additive water reductions
-    water_reduction = 1.0
-    for add in additives:
-        if add.get("type") == "plasticizer" and add.get("dosage", 0) > 0:
-            dosage = add.get("dosage", 0)
-            min_d = add.get("minDosage", 0.5)
-            max_d = add.get("maxDosage", 1.2)
-            clamped_d = max(min_d, min(max_d, dosage))
-            # Linear reduction mapping
-            red_pct = 8.0 + (clamped_d - min_d) * (12.0 / (max_d - min_d))
-            water_reduction *= (1.0 - (red_pct / 100.0))
-    water_reduction = max(0.60, min(1.0, water_reduction))
+    water_reduction = compute_additive_water_reduction(additives)
+    design_water_m3 = water_target_m3 * water_reduction
     
-    design_water_m3 = water_target_m3 * water_reduction * factor_g
-    
-    if concrete_class != "Personalizado":
-        cement_base_m3 = design_water_m3 / target_wc
-        min_cement = 220.0 if concrete_class == "H8" else 300.0
-        cement_base_m3 = max(min_cement, cement_base_m3)
-        target_wc = design_water_m3 / cement_base_m3
-    else:
+    use_custom_cement = bool(params.get("useCustomCement", False))
+    allow_below_min_cement = bool(params.get("allowBelowMinCement", False))
+
+    if concrete_class == "Personalizado" or use_custom_cement:
         cement_base_m3 = max(10.0, float(custom_cement))
-        
-    if concrete_class == "Personalizado":
-        # En mezclas personalizadas, no reducimos automáticamente el agua de diseño
-        # para que la relación a/c real coincida con la ingresada por el usuario,
-        # permitiendo que el aditivo incremente directamente la fluidez estimada (slump).
         water_target_m3 = cement_base_m3 * target_wc
     else:
+        cement_base_m3 = design_water_m3 / target_wc
+        if not allow_below_min_cement:
+            min_cement = 220.0 if concrete_class == "H8" else 300.0
+            if cement_base_m3 < min_cement:
+                cement_base_m3 = min_cement
+                target_wc = design_water_m3 / cement_base_m3
+        else:
+            cement_base_m3 = max(150.0, cement_base_m3)
         water_target_m3 = cement_base_m3 * target_wc
         
     # 4. Volume Batching
@@ -627,17 +578,17 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
     vs_cement = (cement_weight_batch / dens_cement) * coef_cement
     vs_air = vol_m3 * (air_pct / 100.0)
     
+    target_water_batch = water_target_m3 * vol_m3
+    vs_water = target_water_batch / 1000.0
+    
     vs_admixture_total = 0.0
     admixture_recipes = []
     
     for add in additives:
-        if add.get("dosage", 0.0) > 0.0:
-            weight_kg = cement_weight_batch * (add.get("dosage", 0.0) / 100.0)
+        weight_kg = compute_additive_weight(add, cement_weight_batch, target_water_batch)
+        if weight_kg > 0.0:
             vol_l = weight_kg / add.get("density", 1.11)
             vs_admixture_total += (vol_l / 1000.0)
-            
-    target_water_batch = water_target_m3 * vol_m3
-    vs_water = target_water_batch / 1000.0
     
     vs_aggregates = max(0.0, vol_m3 - vs_cement - vs_water - vs_admixture_total - vs_air)
     
@@ -665,8 +616,8 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
     w_grava2_free = (vs_grava2 / coef_grava2) * (moist_grava2 - (dens_grava2 * abs_grava2 / 100.0)) if num_aggregates == 4 else 0.0
 
     total_free_water = w_sand_free + w_gravilla_free + w_grava_free + w_grava2_free
-    net_water_final = max(0.0, (target_water_batch - total_free_water) / 1.1)
-    net_water_theoretical = max(0.0, target_water_batch / 1.1)
+    net_water_final = max(0.0, target_water_batch - total_free_water)
+    net_water_theoretical = max(0.0, target_water_batch)
 
     # Aggregate wet weights (kg)
     sand_wet_weight = sand_dry_weight + w_sand_total
@@ -676,16 +627,19 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
 
     
     # Slump prediction
-    slump_pred = predict_slump_from_water(combined_fm, water_target_m3, water_reduction, factor_g, True)
+    slump_pred = predict_slump_from_water(combined_fm, water_target_m3, water_reduction, is_crushed)
     
     # Calculate additive recipes
     for add in additives:
-        weight_kg = cement_weight_batch * (add.get("dosage", 0.0) / 100.0)
+        weight_kg = compute_additive_weight(add, cement_weight_batch, target_water_batch)
         vol_l = weight_kg / add.get("density", 1.11)
             
         admixture_recipes.append({
             "id": add.get("id"),
             "name": add.get("name"),
+            "dosage": add.get("dosage", 0.0),
+            "percentage": add.get("dosage", 0.0),
+            "dosageBasis": add.get("dosageBasis", "cement"),
             "weight": weight_kg,
             "volume": vol_l
         })
@@ -725,7 +679,8 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
         "designWaterM3": design_water_m3,
         "cementBaseM3": cement_base_m3,
         "targetWC": target_wc,
-        "waterTargetM3": water_target_m3,
+        "effectiveWC": round(target_wc, 4),
+        "waterTargetM3": round(water_target_m3, 2),
         "cementWeightBatch": cement_weight_batch,
         "sandDryWeight": sand_dry_weight,
         "sandWetWeight": sand_wet_weight,
@@ -741,8 +696,7 @@ def dosificar_mezcla(params: Dict[str, Any]) -> Dict[str, Any]:
         "admixtureRecipes": admixture_recipes,
         "mpt": mpt,
         "mfp": mfp,
-        "packingPoints": packing_points,
-        "factorG": factor_g
+        "packingPoints": packing_points
     }
 
 
@@ -817,7 +771,8 @@ def calcular_reologia_y_perdida(params: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def calcular_correcciones_reologia(params: Dict[str, Any]) -> Dict[str, Any]:
-    vol_paston = 0.080
+    vol_paston_l = float(params.get("pilotVolumeL") or params.get("batchVolumeL") or 80.0)
+    vol_paston = max(0.005, vol_paston_l / 1000.0)
     g = 9.81
     H = 0.30
     
@@ -903,7 +858,8 @@ def calcular_correcciones_reologia(params: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def recalcular_formula_validada(params: Dict[str, Any]) -> Dict[str, Any]:
-    vol_paston = 0.080
+    vol_paston_l = float(params.get("pilotVolumeL") or params.get("batchVolumeL") or 80.0)
+    vol_paston = max(0.005, vol_paston_l / 1000.0)
     density_real = params.get("densityReal") or 2400.0
     
     delta_w = params.get("deltaW", 0.0)
@@ -935,7 +891,8 @@ def recalcular_formula_validada(params: Dict[str, Any]) -> Dict[str, Any]:
         "gravaDryWeight": float(grava_final_80l * scale_factor),
         "grava2DryWeight": float(grava2_final_80l * scale_factor),
         "waterTargetM3": float(water_final_80l * scale_factor),
-        "realVolumeProducedL": float(v_real * 1000.0)
+        "realVolumeProducedL": float(v_real * 1000.0),
+        "pilotVolumeL": float(vol_paston_l)
     }
 
 def predecir_resistencia_ia(payload: Dict[str, Any]) -> Dict[str, Any]:

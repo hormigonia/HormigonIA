@@ -31,8 +31,8 @@
       window.VITE_SUPABASE_URL = "%VITE_SUPABASE_URL%";
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
-    <script type="module" src="/supabase-client.js?v=1.0.7"></script>
-    <link rel="stylesheet" href="index.css?v=1.0.2">
+    <script type="module" src="/supabase-client.js?v=1.0.8"></script>
+    <link rel="stylesheet" href="index.css?v=1.0.3">
     <!-- KaTeX CDN for mathematical formatting in printing -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
@@ -104,11 +104,11 @@
 
         <!-- NAVIGATION TABS -->
         <nav class="app-nav">
-            <button class="nav-tab active" data-tab="hormigon">Calculador Hormigón</button>
-            <button class="nav-tab" data-tab="laboratorio-hormigon">Laboratorio de Hormigón</button>
-            <button class="nav-tab" data-tab="laboratorio-aridos">Laboratorio de Áridos</button>
+            <button class="nav-tab" data-tab="laboratorio-aridos">1. Lab. Áridos (Mi Lote)</button>
+            <button class="nav-tab active" data-tab="hormigon">2. Calculador Hormigón</button>
+            <button class="nav-tab" data-tab="laboratorio-hormigon">3. Lab. Hormigón</button>
+            <button class="nav-tab" data-tab="produccion">4. Producción y Curado</button>
             <button class="nav-tab" data-tab="optimizacion-ia" style="display: none;">Optimización y Predicción IA</button>
-            <button class="nav-tab" data-tab="produccion">Producción</button>
             <button class="nav-tab" data-tab="admin-soporte" id="tabNavAdminSoporte" style="display: none;">Adm. Soporte</button>
         </nav>
 
@@ -197,6 +197,14 @@
                     </section>
                     
                     <!-- PISO 3: PARÁMETROS DEL PROYECTO -->
+                    <div id="activeLotStatusBar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.8rem;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <span style="font-weight: 700; color: var(--accent);">🪨 Lote Activo (Mi Acopio):</span>
+                            <span id="lblActiveLotSummary" style="color: var(--text);">Arena / Gravilla / Grava calibrados</span>
+                            <span id="lblMoistureLastUpdated" style="font-size: 0.74rem; color: var(--text-muted); background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 999px;">Humedad: sin registrar hoy</span>
+                        </div>
+                        <button type="button" id="btnQuickUpdateMoisture" class="btn btn-secondary btn-xs" style="padding: 5px 10px; font-size: 0.76rem; cursor: pointer;">💧 Actualizar humedad del día</button>
+                    </div>
                     <section class="panel panel-project">
                         <div class="panel-header">
                             <span class="panel-icon">🔧</span>
@@ -232,6 +240,7 @@
                                     <div style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.35; flex: 1;">
                                         Resistencia Teórica Lograda: <br>
                                         f'<sub>c</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFc">21.0</span> MPa</strong> | f'<sub>cm</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFcm">27.6</span> MPa</strong>
+                                        <div id="valStrengthGoverningNote" style="font-size: 0.72rem; color: #f59e0b; font-weight: 600; margin-top: 2px; display: none;"></div>
                                     </div>
                                 </div>
                             </div>
@@ -246,16 +255,6 @@
                                     <option value="aci">ACI 211.1</option>
                                     <option value="larrard">Larrard (Compacidad Máxima LPDM)</option>
                                 </select>
-                            </div>
-
-                            <!-- Factor G (Corrección Granulométrica) -->
-                            <div class="form-group" style="margin-top: 15px; margin-bottom: 15px;">
-                                <div style="display: flex; align-items: center; gap: 10px; background-color: var(--bg-panel); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);">
-                                    <input type="checkbox" id="checkApplyFactorG" checked style="cursor: pointer; width: 18px; height: 18px; accent-color: var(--accent);">
-                                    <label for="checkApplyFactorG" style="margin: 0; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">
-                                        Aplicar Coeficiente G (Desviación Granulométrica)
-                                    </label>
-                                </div>
                             </div>
 
                             <!-- Exposición -->
@@ -320,6 +319,7 @@
                                 <div class="additives-section" style="padding-top: 0; margin-top: 0;">
                                      <div class="section-title-with-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                                          <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0;">🧪 Dosificación de Aditivos</h3>
+                                         <button type="button" id="btnAddAdditive" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.78rem; cursor: pointer;">+ Agregar Aditivo</button>
                                      </div>
                                      <div class="additives-list" id="additivesList">
                                          <!-- Dynamic rows created here -->
@@ -411,7 +411,6 @@
                                             <div class="card-value"><span id="resWaterCorrected">0.00</span> <span class="unit">L</span></div>
                                             <div class="card-details">
                                                 <span>Teórica: <strong id="resWaterTheoretical">0.00</strong> L</span>
-                                                <span>Factor G: <strong id="resFactorGDisplay">1.000</strong></span>
                                             </div>
                                         </div>
                                     </div>
@@ -583,14 +582,18 @@
                                             <strong style="font-size: 0.85rem; color: var(--accent);"><span id="displaySlumpTargetCm">10</span> cm (<span id="displaySlumpTargetMm">100</span> mm)</strong>
                                         </div>
 
-                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
                                             <div class="form-group">
                                                 <label for="inputSlumpMeasured">Asentamiento Medido (cm)</label>
                                                 <input type="number" id="inputSlumpMeasured" value="8" step="0.5" min="0" max="25" class="form-input" style="height: 30px; font-size: 0.8rem;">
                                             </div>
                                             <div class="form-group">
-                                                <label for="inputTimeElapsed">Tiempo t1 (minutos)</label>
+                                                <label for="inputTimeElapsed">Tiempo t1 (min)</label>
                                                 <input type="number" id="inputTimeElapsed" value="15" step="1" class="form-input" style="height: 30px; font-size: 0.8rem;">
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="inputPilotBatchVolumeL">Pastón Piloto (L)</label>
+                                                <input type="number" id="inputPilotBatchVolumeL" value="80" min="10" max="500" step="5" class="form-input" style="height: 30px; font-size: 0.8rem;">
                                             </div>
                                         </div>
 
@@ -788,6 +791,12 @@
                             </div>
                         </div>
                         <div class="panel-body">
+                            <!-- Modo de Diseño vs Simulación Manual -->
+                            <div id="mixModeBanner" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 0.78rem;">
+                                <span id="lblMixModeText" style="font-weight: 600; color: var(--primary);">⚙️ Modo Diseño Automático (según f'c objetivo)</span>
+                                <button type="button" id="btnResetAutoMixMode" class="btn btn-secondary btn-xs" style="display: none; padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">↺ Volver a cálculo automático</button>
+                            </div>
+
                             <!-- Cemento y Resistencia Especificada -->
                             <div class="form-group">
                                 <label for="selectCementCategory">Categoría de Cemento</label>
@@ -797,6 +806,35 @@
                                     <option value="CPC30">CPC30 (Compuesto 30 - K=75)</option>
                                     <option value="LC3">LC3 (Arcilla Calcinada - K=85)</option>
                                 </select>
+                            </div>
+
+                            <!-- Auto-calibración Constante K del Cemento -->
+                            <div id="cementCalibrationPanel" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 12px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+                                    <strong style="font-size: 0.8rem; color: var(--accent);">🧬 Auto-calibración Constante K (Mi Cemento)</strong>
+                                    <span id="lblCalibratedKStatus" style="font-size: 0.72rem; color: var(--text-muted);">Estándar (K = 96)</span>
+                                </div>
+                                <div class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="inputCalibStrength" style="font-size: 0.72rem;">f'c medida (MPa)</label>
+                                        <input type="number" id="inputCalibStrength" placeholder="Ej: 28.5" step="0.5" min="5" max="90" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="selectCalibAge" style="font-size: 0.72rem;">Edad ensayo</label>
+                                        <select id="selectCalibAge" class="form-select" style="height: 30px; font-size: 0.78rem; padding: 2px 6px;">
+                                            <option value="28" selected>28 días</option>
+                                            <option value="7">7 días (÷0.70)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="inputCalibWC" style="font-size: 0.72rem;">a/c ensayo (opc.)</label>
+                                        <input type="number" id="inputCalibWC" placeholder="Actual" step="0.01" min="0.25" max="0.90" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                                    <button type="button" id="btnApplyCalibratedK" class="btn btn-primary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; cursor: pointer;">Calibrar K</button>
+                                    <button type="button" id="btnResetCalibratedK" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; cursor: pointer;">Restaurar K estándar</button>
+                                </div>
                             </div>
 
                             <!-- Cemento, w/c, Bolomey A -->
@@ -880,9 +918,12 @@
                                 </div>
                             </div>
                             <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
-                                <!-- Propiedades Físicas -->
+                                <!-- Propiedades Físicas (Áridos sincronizados desde Lab. Áridos) -->
                                 <div class="form-group">
-                                    <label style="font-weight: 600; color: var(--text);">🧪 Propiedades Físicas de los Componentes</label>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                        <label style="font-weight: 600; color: var(--text);">🧪 Propiedades Físicas de los Componentes</label>
+                                        <button type="button" id="btnGoEditAridosLab" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">⚡ Editar áridos en Lab. Áridos</button>
+                                    </div>
                                     <div class="materials-table-wrapper" style="margin-top: 6px;">
                                         <table class="data-table small-table" style="font-size: 0.75rem;">
                                             <thead>
@@ -890,7 +931,7 @@
                                                     <th>Material</th>
                                                     <th>Dens. (kg/m³)</th>
                                                     <th>Coef. Ap</th>
-                                                    <th>Hum. (%)</th>
+                                                    <th>Hum. (kg/m³)</th>
                                                     <th>Abs. (%)</th>
                                                 </tr>
                                             </thead>
@@ -904,31 +945,31 @@
                                                 </tr>
                                                 <tr>
                                                     <td><strong>Arena</strong></td>
-                                                    <td><input type="number" id="densSand" value="1650" step="50" class="table-input"></td>
-                                                    <td><input type="number" id="coefSand" value="0.63" step="0.01" class="table-input"></td>
-                                                    <td><input type="number" id="moistSand" value="80" step="5" class="table-input"></td>
-                                                    <td><input type="number" id="absSand" value="0.6" step="0.1" class="table-input"></td>
+                                                    <td><input type="number" id="densSand" value="1650" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="coefSand" value="0.63" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="moistSand" value="80" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="absSand" value="0.6" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
                                                 </tr>
                                                 <tr id="trLabGravilla">
                                                     <td><strong id="lblLabGravilla">Gravilla</strong></td>
-                                                    <td><input type="number" id="densGravilla" value="1600" step="50" class="table-input"></td>
-                                                    <td><input type="number" id="coefGravilla" value="0.51" step="0.01" class="table-input"></td>
-                                                    <td><input type="number" id="moistGravilla" value="50" step="5" class="table-input"></td>
-                                                    <td><input type="number" id="absGravilla" value="0.5" step="0.1" class="table-input"></td>
+                                                    <td><input type="number" id="densGravilla" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="coefGravilla" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="moistGravilla" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="absGravilla" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
                                                 </tr>
                                                 <tr id="trLabGrava">
                                                     <td><strong>Grava</strong></td>
-                                                    <td><input type="number" id="densGrava" value="1600" step="50" class="table-input"></td>
-                                                    <td><input type="number" id="coefGrava" value="0.51" step="0.01" class="table-input"></td>
-                                                    <td><input type="number" id="moistGrava" value="50" step="5" class="table-input"></td>
-                                                    <td><input type="number" id="absGrava" value="0.5" step="0.1" class="table-input"></td>
+                                                    <td><input type="number" id="densGrava" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="coefGrava" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="moistGrava" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="absGrava" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
                                                 </tr>
                                                 <tr id="trLabGrava2" style="display: none;">
                                                     <td><strong>Grava 2</strong></td>
-                                                    <td><input type="number" id="densGrava2" value="1600" step="50" class="table-input"></td>
-                                                    <td><input type="number" id="coefGrava2" value="0.51" step="0.01" class="table-input"></td>
-                                                    <td><input type="number" id="moistGrava2" value="50" step="5" class="table-input"></td>
-                                                    <td><input type="number" id="absGrava2" value="0.5" step="0.1" class="table-input"></td>
+                                                    <td><input type="number" id="densGrava2" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="coefGrava2" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="moistGrava2" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="absGrava2" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -1092,9 +1133,12 @@
                             
                             <!-- TARJETA 1: DENSIDADES, OQUEDAD Y PASTA (MÓDULOS 1 & 2) -->
                             <section class="panel">
-                                <div class="panel-header">
-                                    <span class="panel-icon">⚖️</span>
-                                    <h2>Módulo 1 & 2: Densidades, Oquedad y Demanda de Pasta</h2>
+                                <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span class="panel-icon">⚖️</span>
+                                        <h2>Módulo 1 & 2: Densidades, Oquedad y Demanda de Pasta</h2>
+                                    </div>
+                                    <span style="font-size: 0.7rem; background: rgba(59, 130, 246, 0.12); color: var(--primary); padding: 2px 8px; border-radius: 999px; font-weight: 600;">📌 Caracterización Fija del Acopio (1 vez por lote)</span>
                                 </div>
                                 <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
                                     <div>
@@ -1139,6 +1183,7 @@
                                             <div>• Dens. Conjunto (&rho;<sub>conj</sub>): <strong id="resRhoConj">1.650</strong> kg/dm³</div>
                                             <div>• Dens. Relativa (&rho;<sub>rel</sub>): <strong id="resRhoRel">2.632</strong> g/cm³</div>
                                             <div>• Porcentaje Oquedad (O): <strong id="resOquedad">37.3</strong> %</div>
+                                            <div>• Volumen Mínimo de Pasta (V<sub>pasta</sub>): <strong id="resVPasta">0.0</strong> Litros</div>
                                         </div>
                                         <div class="form-group" style="margin-top: 10px;">
                                             <label for="inputVconj" style="font-size: 0.75rem;">Vol. de Conjunto en Mezcla (V<sub>conj</sub>) [Litros]:</label>
@@ -1154,9 +1199,12 @@
                                 
                                 <!-- TARJETA 2: HUMEDAD Y ENTUMECIMIENTO DE ARENA (MÓDULO 3) -->
                                 <section class="panel" id="panelSandMoistureBulking">
-                                    <div class="panel-header">
-                                        <span class="panel-icon">💧</span>
-                                        <h2>Módulo 3: Humedad y Esponjamiento (Árido Activo)</h2>
+                                    <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                                        <div style="display: flex; align-items: center; gap: 8px;">
+                                            <span class="panel-icon">💧</span>
+                                            <h2>Módulo 3: Humedad y Esponjamiento (Árido Activo)</h2>
+                                        </div>
+                                        <span style="font-size: 0.7rem; background: rgba(16, 185, 129, 0.14); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-weight: 600;">🔄 Ensayo Rápido del Día (Pre-hormigonado)</span>
                                     </div>
                                     <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
                                         <div>
@@ -1204,6 +1252,11 @@
                                                     <div>• Módulo de Finura Granulométrico (MF): <strong id="resSandMF">2.47</strong> (<span id="resSandMFClass" style="font-weight: bold; color: var(--accent);">Arena Media</span>)</div>
                                                     <div>• Coef. Esponjamiento (K<sub>ent</sub>): <strong id="resKent">1.28</strong></div>
                                                     <div>• Volumen en Obra Corregido (V<sub>obra</sub>): <strong id="resVObra">512.0</strong> Litros</div>
+                                                    <div>• Humedad Equivalente en Masa (H<sub>eq</sub>): <strong id="resMoistEquivalent">0.0</strong> kg/m³</div>
+                                                </div>
+                                                <div style="margin-top: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                                                    <span id="lblLabMoistureTimestamp" style="font-size: 0.72rem; color: var(--text-muted);">Sin registrar hoy</span>
+                                                    <button type="button" id="btnMarkMoistureToday" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✓ Registrar humedad de hoy</button>
                                                 </div>
                                                 <div style="margin-top: 6px; font-size: 0.72rem; color: var(--accent); text-align: center; font-weight: 600;">⚡ Sincronizado automáticamente con la dosificación</div>
                                             </div>
@@ -1213,9 +1266,12 @@
 
                                 <!-- TARJETA 3: COEFICIENTE DE ABSORCIÓN DE AGUA (MÓDULO 5) -->
                                 <section class="panel">
-                                    <div class="panel-header">
-                                        <span class="panel-icon">💧</span>
-                                        <h2>Módulo 5: Coeficiente de Absorción de Agua</h2>
+                                    <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                                        <div style="display: flex; align-items: center; gap: 8px;">
+                                            <span class="panel-icon">💧</span>
+                                            <h2>Módulo 5: Coeficiente de Absorción de Agua</h2>
+                                        </div>
+                                        <span style="font-size: 0.7rem; background: rgba(59, 130, 246, 0.12); color: var(--primary); padding: 2px 8px; border-radius: 999px; font-weight: 600;">📌 Caracterización Fija del Acopio</span>
                                     </div>
                                     <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
                                         <div>
@@ -1799,30 +1855,9 @@
                             
                             <!-- Sub-Pestaña 3: SlumpGuard Vision -->
                             <div id="subtabIaContentVision" style="display: none; flex-direction: column; gap: 12px; align-items: center;">
-                                <p style="font-size: 0.72rem; color: var(--text-muted); line-height: 1.4; margin: 0; width: 100%;">
-                                    Analiza el video de la canaleta de descarga del camión mezclador en obra. Estima la consistencia en tiempo real usando flujo óptico denso.
-                                </p>
-                                
-                                <!-- Contenedor de Video de Simulación de Canaleta -->
-                                <div style="width: 100%; max-width: 320px; aspect-ratio: 16/9; background-color: #000; border: 2px solid var(--border-color); border-radius: 8px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-                                    <!-- Canvas para Renderizado de la Canaleta y Vectores -->
-                                    <canvas id="slumpGuardCanvas" style="width: 100%; height: 100%;"></canvas>
-                                    <div id="slumpGuardOverlay" style="position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 4px 8px; border-radius: 4px; font-size: 0.65rem; font-family: monospace; border: 1px solid var(--border-color); display: none;">
-                                        RoI: [x:110, y:45, w:100, h:90]<br>
-                                        Inclinación: <span id="displaySgAngle">18.5</span>°
-                                    </div>
-                                    <div id="slumpGuardStatus" style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #000; padding: 4px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: bold; display: none;">
-                                        ESPERANDO DESCARGA
-                                    </div>
-                                </div>
-                                
-                                <div style="display: flex; gap: 8px; width: 100%;">
-                                    <button type="button" id="btnIaSimularVisión" class="btn btn-primary" style="flex: 1; height: 32px; font-size: 0.8rem; font-weight: bold; background-color: var(--accent); border-color: var(--accent); color: #000; cursor: pointer;">
-                                        Simular Inspección Visual
-                                    </button>
-                                    <button type="button" id="btnIaVincularAsentamiento" class="btn btn-secondary" style="flex: 1; height: 32px; font-size: 0.8rem; cursor: pointer; display: none;">
-                                        Vincular a Entrada
-                                    </button>
+                                <div class="alert-card alert-info" style="width: 100%; margin-top: 0;">
+                                    <strong>🎥 Módulo en desarrollo</strong><br>
+                                    La inspección visual automática de asentamiento por cámara se encuentra pendiente de calibración y validación con datos reales de obra. Utilizá el ensayo físico de Cono de Abrams en la pestaña <strong>Laboratorio de Hormigón</strong>.
                                 </div>
                             </div>
                             
@@ -2082,8 +2117,8 @@
         </div>
     </div>
 
-    <script src="/ai.js?v=3.2.9"></script>
-    <script src="/app_v2.js?v=3.2.9"></script>
+    <script src="/ai.js?v=3.4.0"></script>
+    <script src="/app_v2.js?v=3.4.0"></script>
     <!-- PRINTABLE CALCULATION MEMORY (HIDDEN ON SCREEN) -->
     <div id="printCalcMemory" class="print-only"></div>
 </body>

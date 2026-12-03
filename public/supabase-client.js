@@ -38,10 +38,13 @@ function createSupabaseClient(url, key) {
 }
 
 let client = createSupabaseClient(supabaseUrl, supabaseAnonKey);
+let configReadyPromise = null;
 
 // 3. Asynchronous fallback fetch from backend API if not yet initialized
-if (!client && typeof window !== 'undefined') {
-    fetch('/api/config')
+function initConfigAsync() {
+    if (client || typeof window === 'undefined') return Promise.resolve(client);
+    if (configReadyPromise) return configReadyPromise;
+    configReadyPromise = fetch('/api/config')
         .then(res => res.ok ? res.json() : null)
         .then(config => {
             if (config && config.supabaseUrl && config.supabaseAnonKey) {
@@ -49,10 +52,25 @@ if (!client && typeof window !== 'undefined') {
                 if (asyncClient) {
                     supabase = asyncClient;
                     window.supabase = asyncClient;
+                    return asyncClient;
                 }
             }
+            return supabase;
         })
-        .catch(err => console.warn("Could not fetch runtime config from API:", err));
+        .catch(err => {
+            console.warn("Could not fetch runtime config from API:", err);
+            return supabase;
+        });
+    return configReadyPromise;
+}
+
+if (!client && typeof window !== 'undefined') {
+    initConfigAsync();
+}
+
+export async function ensureSupabaseReady() {
+    if (supabase) return supabase;
+    return await initConfigAsync();
 }
 
 export let supabase = client;
@@ -222,6 +240,7 @@ export async function getMixById(mixId) {
 
 // Bind to window for standard scripts integration
 window.supabase = supabase;
+window.ensureSupabaseReady = ensureSupabaseReady;
 window.signUp = signUp;
 window.signIn = signIn;
 window.signInWithGoogle = signInWithGoogle;

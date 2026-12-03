@@ -119,7 +119,6 @@ function getCalculatorStateContext() {
     const resGrava = document.getElementById("resGrava").innerText;
     const resSlump = document.getElementById("resSlump").innerText;
     const resMF = document.getElementById("resMF").innerText;
-    const resFactorG = document.getElementById("resFactorGDisplay").innerText;
 
     // Additives
     const currentAdditives = additives.map(a => ({
@@ -162,7 +161,6 @@ function getCalculatorStateContext() {
         },
         calculatedProperties: {
             finenessModulus: parseFloat(resMF),
-            factorGranulometryG: parseFloat(resFactorG),
             predictedSlumpCm: parseFloat(resSlump)
         }
     };
