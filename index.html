@@ -32,7 +32,7 @@
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
     <script type="module" src="/supabase-client.js?v=1.0.8"></script>
-    <link rel="stylesheet" href="index.css?v=1.0.3">
+    <link rel="stylesheet" href="index.css?v=1.0.4">
     <!-- KaTeX CDN for mathematical formatting in printing -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
@@ -104,10 +104,9 @@
 
         <!-- NAVIGATION TABS -->
         <nav class="app-nav">
-            <button class="nav-tab" data-tab="laboratorio-aridos">1. Lab. Áridos (Mi Lote)</button>
-            <button class="nav-tab active" data-tab="hormigon">2. Calculador Hormigón</button>
-            <button class="nav-tab" data-tab="laboratorio-hormigon">3. Lab. Hormigón</button>
-            <button class="nav-tab" data-tab="produccion">4. Producción y Curado</button>
+            <button class="nav-tab" data-tab="laboratorio-aridos">1. Lab. Áridos</button>
+            <button class="nav-tab active" data-tab="laboratorio-hormigon">2. Laboratorio de Hormigón</button>
+            <button class="nav-tab" data-tab="produccion">3. Producción y Curado</button>
             <button class="nav-tab" data-tab="optimizacion-ia" style="display: none;">Optimización y Predicción IA</button>
             <button class="nav-tab" data-tab="admin-soporte" id="tabNavAdminSoporte" style="display: none;">Adm. Soporte</button>
         </nav>
@@ -117,10 +116,18 @@
 
         <!-- MAIN LAYOUT -->
         <main class="app-main">
-            <!-- TAB CONTENT: HORMIGON (ACTIVE) -->
-            <div id="tab-hormigon" class="tab-content active">
+            <!-- TAB CONTENT: LABORATORIO DE HORMIGÓN (DISEÑO + LAB UNIFICADO) -->
+            <div id="tab-laboratorio-hormigon" class="tab-content active">
                 <div class="workspace-grid">
-                    
+                    <!-- PISO 3: PARÁMETROS DEL PROYECTO -->
+                    <div id="activeLotStatusBar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.8rem;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <span style="font-weight: 700; color: var(--accent);">🪨 Lote Activo (Mi Acopio):</span>
+                            <span id="lblActiveLotSummary" style="color: var(--text);">Arena / Gravilla / Grava calibrados</span>
+                            <span id="lblMoistureLastUpdated" style="font-size: 0.74rem; color: var(--text-muted); background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 999px;">Humedad: sin registrar hoy</span>
+                        </div>
+                        <button type="button" id="btnQuickUpdateMoisture" class="btn btn-secondary btn-xs" style="padding: 5px 10px; font-size: 0.76rem; cursor: pointer;">💧 Actualizar humedad del día</button>
+                    </div>
                     <!-- PISO 0: HISTORIAL DE MEZCLAS GUARDADAS (ARRIBA DE TODO) -->
                     <section class="panel panel-saved-mixes" id="savedMixesPanel" style="margin-bottom: 15px;">
                         <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
@@ -155,9 +162,6 @@
                             </div>
                         </div>
                     </section>
-
-
-
                     <!-- PISO 2: ASISTENTE DE IA (CHAT) -->
                     <section class="panel panel-chat">
                         <div class="panel-header">
@@ -195,16 +199,6 @@
                             </div>
                         </div>
                     </section>
-                    
-                    <!-- PISO 3: PARÁMETROS DEL PROYECTO -->
-                    <div id="activeLotStatusBar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.8rem;">
-                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                            <span style="font-weight: 700; color: var(--accent);">🪨 Lote Activo (Mi Acopio):</span>
-                            <span id="lblActiveLotSummary" style="color: var(--text);">Arena / Gravilla / Grava calibrados</span>
-                            <span id="lblMoistureLastUpdated" style="font-size: 0.74rem; color: var(--text-muted); background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 999px;">Humedad: sin registrar hoy</span>
-                        </div>
-                        <button type="button" id="btnQuickUpdateMoisture" class="btn btn-secondary btn-xs" style="padding: 5px 10px; font-size: 0.76rem; cursor: pointer;">💧 Actualizar humedad del día</button>
-                    </div>
                     <section class="panel panel-project">
                         <div class="panel-header">
                             <span class="panel-icon">🔧</span>
@@ -275,32 +269,9 @@
                                 </select>
                             </div>
 
-                            <!-- Volumen de hormigón -->
-                            <div class="form-group">
-                                <label style="font-weight: 600; color: var(--text); font-size: 0.95rem; display: block; margin-bottom: 6px;">Volumen de hormigón</label>
-                                <div style="display: flex; gap: 8px; margin-bottom: 8px; max-width: 250px;">
-                                    <input type="number" id="inputBatchVolumeValue" class="form-input" value="80" min="1" step="any" style="flex: 1; text-align: center; height: 38px; font-size: 0.95rem; font-weight: 500;">
-                                    <select id="selectBatchVolumeUnit" class="form-select" style="width: auto; min-width: 90px; height: 38px; padding: 4px 8px; font-weight: 500;">
-                                        <option value="L" selected>L (Litros)</option>
-                                        <option value="m3">m³</option>
-                                    </select>
-                                </div>
-                                <select id="inputBatchVolume" style="display: none;">
-                                    <option value="80" selected>80 L</option>
-                                </select>
-                                
-                                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">
-                                    <button type="button" class="btn-vol-badge active" data-value="80" data-unit="L">80 L</button>
-                                    <button type="button" class="btn-vol-badge" data-value="110" data-unit="L">110 L</button>
-                                    <button type="button" class="btn-vol-badge" data-value="200" data-unit="L">200 L</button>
-                                    <button type="button" class="btn-vol-badge" data-value="6" data-unit="m3">6 m³</button>
-                                    <button type="button" class="btn-vol-badge" data-value="8" data-unit="m3">8 m³</button>
-                                    <button type="button" class="btn-vol-badge" data-value="12" data-unit="m3">12 m³</button>
-                                </div>
-                            </div>
+
                         </div>
                     </section>
-
                     <!-- PISO 4: ADITIVOS (DOSIFICACIÓN DE ADITIVOS E INFORMACIÓN DE ADITIVOS) -->
                     <section class="panel panel-additives" id="additivesPanel">
                         <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
@@ -337,7 +308,100 @@
                             </div>
                         </div>
                     </section>
+                    <!-- Configuración Manual de Mezcla -->
+                    <section class="panel panel-config" id="customParamsSection">
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="panel-icon">⚙️</span>
+                                <h2>Configuración Manual de Mezcla</h2>
+                            </div>
+                            <div class="history-controls" style="display: flex; gap: 4px; align-items: center;">
+                                <button type="button" id="btnUndoConfig" class="btn btn-secondary btn-xs btn-history" title="Deshacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↶</button>
+                                <button type="button" id="btnRedoConfig" class="btn btn-secondary btn-xs btn-history" title="Rehacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↷</button>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <!-- Modo de Diseño vs Simulación Manual -->
+                            <div id="mixModeBanner" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 0.78rem;">
+                                <span id="lblMixModeText" style="font-weight: 600; color: var(--primary);">⚙️ Modo Diseño Automático (según f'c objetivo)</span>
+                                <button type="button" id="btnResetAutoMixMode" class="btn btn-secondary btn-xs" style="display: none; padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">↺ Volver a cálculo automático</button>
+                            </div>
 
+                            <!-- Cemento y Resistencia Especificada -->
+                            <div class="form-group">
+                                <label for="selectCementCategory">Categoría de Cemento</label>
+                                <select id="selectCementCategory" class="form-select">
+                                    <option value="CPC40" selected>CPC40 (Compuesto 40 - K=96)</option>
+                                    <option value="CPN50">CPN50 (Normal 50 - K=120)</option>
+                                    <option value="CPC30">CPC30 (Compuesto 30 - K=75)</option>
+                                    <option value="LC3">LC3 (Arcilla Calcinada - K=85)</option>
+                                </select>
+                            </div>
+
+                            <!-- Auto-calibración Constante K del Cemento -->
+                            <div id="cementCalibrationPanel" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 12px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+                                    <strong style="font-size: 0.8rem; color: var(--accent);">🧬 Auto-calibración Constante K (Mi Cemento)</strong>
+                                    <span id="lblCalibratedKStatus" style="font-size: 0.72rem; color: var(--text-muted);">Estándar (K = 96)</span>
+                                </div>
+                                <div class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="inputCalibStrength" style="font-size: 0.72rem;">f'c medida (MPa)</label>
+                                        <input type="number" id="inputCalibStrength" placeholder="Ej: 28.5" step="0.5" min="5" max="90" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="selectCalibAge" style="font-size: 0.72rem;">Edad ensayo</label>
+                                        <select id="selectCalibAge" class="form-select" style="height: 30px; font-size: 0.78rem; padding: 2px 6px;">
+                                            <option value="28" selected>28 días</option>
+                                            <option value="7">7 días (÷0.70)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="inputCalibWC" style="font-size: 0.72rem;">a/c ensayo (opc.)</label>
+                                        <input type="number" id="inputCalibWC" placeholder="Actual" step="0.01" min="0.25" max="0.90" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                                    <button type="button" id="btnApplyCalibratedK" class="btn btn-primary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; cursor: pointer;">Calibrar K</button>
+                                    <button type="button" id="btnResetCalibratedK" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; cursor: pointer;">Restaurar K estándar</button>
+                                </div>
+                            </div>
+
+                            <!-- Cemento, w/c, Bolomey A -->
+                            <div id="rowCustomParams" class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                                <div class="form-group">
+                                    <label for="inputCustomCement">Cto. Base (kg/m³)</label>
+                                    <input type="number" id="inputCustomCement" value="350" step="10" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputCustomWC">Relación a/c</label>
+                                    <input type="number" id="inputCustomWC" value="0.45" step="0.01" min="0.25" max="0.9" class="form-input">
+                                </div>
+                                <div class="form-group" id="divCustomBolomeyA">
+                                    <label for="inputCustomBolomeyA">Bolomey A</label>
+                                    <input type="number" id="inputCustomBolomeyA" value="13.0" step="0.5" class="form-input">
+                                </div>
+                            </div>
+
+                            <!-- Tamiz, Aire y Asentamiento Objetivo -->
+                            <div class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                                <div class="form-group">
+                                    <label for="inputMaxSieveSize">Tamaño Máx. D (mm)</label>
+                                    <input type="number" id="inputMaxSieveSize" value="38.0" step="0.5" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputAirPercentage">Aire Objetivo (%)</label>
+                                    <input type="number" id="inputAirPercentage" value="1.5" step="0.5" min="1.0" max="10.0" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputSlumpTarget">Asentamiento Obj. (cm)</label>
+                                    <input type="number" id="inputSlumpTarget" value="10" step="1" min="2" max="25" class="form-input">
+                                </div>
+                            </div>
+                            <!-- Alertas de Diseño Manual -->
+                            <div id="manualDesignAlerts" style="display: none; margin-top: 10px; border-top: 1px dashed var(--border-color); padding-top: 10px;"></div>
+                        </div>
+                    </section>
                     <!-- PISO 4.5: PROPIEDADES Y CONSISTENCIA -->
                     <section class="panel panel-properties-consistency" id="propertiesConsistencyPanel" style="margin-top: 15px;">
                         <div class="panel-header">
@@ -360,18 +424,241 @@
                                 <div class="slump-zone zone-fluida" title="Fluida (10-15 cm)" style="flex: 3; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Fluid.</div>
                                 <div class="slump-zone zone-liquida" title="Líquida (>15 cm)" style="flex: 4; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Líq.</div>
                             </div>
-
-                            <div class="form-group" style="border-top: 1px dashed var(--border-color); padding-top: 12px; margin-top: 10px;">
-                                <label for="inputCalculatorSlumpMeasured" style="font-weight: 600; color: var(--text); font-size: 0.95rem;">Asentamiento medido en obra (Cono de Abrams)</label>
-                                <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
-                                    <input type="number" id="inputCalculatorSlumpMeasured" value="8" step="0.5" min="0" max="25" class="form-input" style="max-width: 120px;">
-                                    <span style="font-size: 0.9rem; color: var(--text-muted);">cm</span>
-                                </div>
-                                <small style="color: var(--text-muted); font-size: 0.75rem; display: block; margin-top: 4px;">Se sincroniza automáticamente con el módulo de control de calidad y ajuste reológico.</small>
-                            </div>
                         </div>
                     </section>
+                    <!-- Panel: Propiedades Físicas Calculadas -->
+                    <section class="panel panel-properties-calculated" id="propertiesCalculatedPanel" style="margin-bottom: 15px;">
+                        <div class="panel-header">
+                            <span class="panel-icon">📊</span>
+                            <h2>Propiedades Físicas Calculadas</h2>
+                        </div>
+                        <div class="panel-body">
+                            <div class="indicator-grid-2">
+                                 <div class="indicator-box">
+                                     <span class="box-label">Módulo de Finura (MF)</span>
+                                     <span class="box-value" id="resMF">0.00</span>
+                                 </div>
+                                 <div class="indicator-box">
+                                     <span class="box-label">Desviación Total Granul.</span>
+                                     <span class="box-value" id="resTotalDiff">0.0</span>%
+                                 </div>
+                             </div>
+                             <div class="indicator-grid-2" style="margin-top: 8px;">
+                                 <div class="indicator-box" title="Maximum Paste Thickness (MPT): Espesor medio de la película de pasta sobre los agregados según Larrard.">
+                                     <span class="box-label">Espesor Pasta (MPT)</span>
+                                     <span class="box-value" id="resLarrardMPT">0.000</span> <span class="unit">mm</span>
+                                 </div>
+                                 <div class="indicator-box" title="Matrix Final Porosity (MFP): Estimación teórica de la porosidad en estado endurecido según Larrard.">
+                                     <span class="box-label">Porosidad Matriz (MFP)</span>
+                                     <span class="box-value" id="resLarrardMFP">0.0</span>%
+                                 </div>
+                             </div>
+                        </div>
+                    </section>
+                    <!-- Columnas: Laboratorio y Gráfico side-by-side -->
+                    <div class="floor-params-config">
+                        <!-- Panel de Laboratorio de Hormigón -->
+                        <section class="panel panel-laboratory" id="laboratorySection">
+                            <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="panel-icon">🔬</span>
+                                    <h2>Laboratorio de Hormigón</h2>
+                                </div>
+                                <div class="history-controls" style="display: flex; gap: 4px; align-items: center;">
+                                    <button type="button" id="btnUndoLab" class="btn btn-secondary btn-xs btn-history" title="Deshacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↶</button>
+                                    <button type="button" id="btnRedoLab" class="btn btn-secondary btn-xs btn-history" title="Rehacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↷</button>
+                                </div>
+                            </div>
+                            <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
+                                <!-- Selección de Cantidad de Áridos y Lotes Guardados -->
+                                <div id="mixLotAssignmentBox" class="lot-assignment-box">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                        <label for="selectNumAggregates" style="font-weight: 700; color: var(--text); font-size: 0.84rem; margin: 0;">🪨 Cantidad y Lotes de Áridos de la Mezcla:</label>
+                                        <select id="selectNumAggregates" class="form-select btn-xs" style="height: 28px; padding: 2px 8px; font-size: 0.78rem; width: auto; background-color: var(--bg-panel); font-weight: bold; border-color: var(--accent);">
+                                            <option value="4">4 Áridos</option>
+                                            <option value="3" selected>3 Áridos</option>
+                                            <option value="2">2 Áridos</option>
+                                        </select>
+                                    </div>
+                                    <div id="mixLotSelectorsGrid" class="lot-selectors-grid">
+                                        <div id="wrapMixLotArena" class="form-group" style="margin-bottom: 0;">
+                                            <label for="selectMixLotArena" style="font-size: 0.72rem; font-weight: 600;">Arena (Árido Fino):</label>
+                                            <select id="selectMixLotArena" class="form-select mix-lot-select" data-slot="arena" style="height: 30px; font-size: 0.76rem; padding: 2px 6px;">
+                                                <option value="">Valores base estándar</option>
+                                            </select>
+                                        </div>
+                                        <div id="wrapMixLotGravilla" class="form-group" style="margin-bottom: 0;">
+                                            <label id="lblMixLotGravilla" for="selectMixLotGravilla" style="font-size: 0.72rem; font-weight: 600;">Gravilla:</label>
+                                            <select id="selectMixLotGravilla" class="form-select mix-lot-select" data-slot="gravilla" style="height: 30px; font-size: 0.76rem; padding: 2px 6px;">
+                                                <option value="">Valores base estándar</option>
+                                            </select>
+                                        </div>
+                                        <div id="wrapMixLotGrava" class="form-group" style="margin-bottom: 0;">
+                                            <label for="selectMixLotGrava" style="font-size: 0.72rem; font-weight: 600;">Piedra / Grava 1:</label>
+                                            <select id="selectMixLotGrava" class="form-select mix-lot-select" data-slot="grava" style="height: 30px; font-size: 0.76rem; padding: 2px 6px;">
+                                                <option value="">Valores base estándar</option>
+                                            </select>
+                                        </div>
+                                        <div id="wrapMixLotGrava2" class="form-group" style="margin-bottom: 0; display: none;">
+                                            <label for="selectMixLotGrava2" style="font-size: 0.72rem; font-weight: 600;">Piedra / Grava 2:</label>
+                                            <select id="selectMixLotGrava2" class="form-select mix-lot-select" data-slot="grava2" style="height: 30px; font-size: 0.76rem; padding: 2px 6px;">
+                                                <option value="">Valores base estándar</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div id="lblLotStandardWarning" class="alert-card alert-warning" style="display: none; margin-top: 2px;"></div>
+                                </div>
 
+                                <!-- Propiedades Físicas (Áridos sincronizados desde Lab. Áridos) -->
+                                <div class="form-group">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                        <label style="font-weight: 600; color: var(--text);">🧪 Propiedades Físicas de los Componentes</label>
+                                        <button type="button" id="btnGoEditAridosLab" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">⚡ Editar áridos en Lab. Áridos</button>
+                                    </div>
+                                    <div class="materials-table-wrapper" style="margin-top: 6px;">
+                                        <table id="tableDensities" class="data-table small-table" style="font-size: 0.75rem;">
+                                            <thead>
+                                                <tr>
+                                                    <th>Material</th>
+                                                    <th>Dens. (kg/m³)</th>
+                                                    <th>Coef. Ap</th>
+                                                    <th>Hum. (kg/m³)</th>
+                                                    <th>Abs. (%)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td><strong>Cemento</strong></td>
+                                                    <td><input type="number" id="densCement" value="1400" step="50" class="table-input"></td>
+                                                    <td><input type="number" id="coefCement" value="0.47" step="0.01" class="table-input"></td>
+                                                    <td class="text-muted">N/A</td>
+                                                    <td class="text-muted">N/A</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Arena</strong></td>
+                                                    <td><input type="number" id="densSand" value="1650" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="coefSand" value="0.63" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="moistSand" value="80" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="absSand" value="0.6" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                </tr>
+                                                <tr id="trLabGravilla">
+                                                    <td><strong id="lblLabGravilla">Gravilla</strong></td>
+                                                    <td><input type="number" id="densGravilla" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="coefGravilla" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="moistGravilla" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="absGravilla" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                </tr>
+                                                <tr id="trLabGrava">
+                                                    <td><strong>Grava</strong></td>
+                                                    <td><input type="number" id="densGrava" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="coefGrava" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="moistGrava" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="absGrava" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                </tr>
+                                                <tr id="trLabGrava2" style="display: none;">
+                                                    <td><strong>Grava 2</strong></td>
+                                                    <td><input type="number" id="densGrava2" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="coefGrava2" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="moistGrava2" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                    <td><input type="number" id="absGrava2" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- Tamizado Granulométrico -->
+                                <div class="sieve-input-section" style="margin-top: 5px;">
+                                    <div class="section-title-with-actions" style="margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                        <label style="font-weight: 600; color: var(--text);">📊 Tamizado de Áridos (Peso Retenido — Solo Lectura)</label>
+                                        <div style="display: flex; align-items: center; gap: 6px;">
+                                            <span id="lblMixSieveStandardBadge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(59, 130, 246, 0.14); color: var(--primary);">Norma: ASTM</span>
+                                            <button type="button" id="btnGoEditSievesLab" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✏️ Editar tamizado en Lab. Áridos</button>
+                                            <select id="selectSieveSeries" style="display: none;">
+                                                <option value="ASTM" selected>ASTM (No./in)</option>
+                                                <option value="IRAM">IRAM (Métrico)</option>
+                                                <option value="UNE">UNE (Norma Esp.)</option>
+                                                <option value="ISO">ISO (Norma Int.)</option>
+                                                <option value="ACI">ACI (Americana)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="sieve-table-wrapper">
+                                        <table class="data-table" id="tableSieves" style="font-size: 0.72rem;">
+                                            <thead>
+                                                 <tr>
+                                                     <th>Tamiz</th>
+                                                     <th>Arena (g)</th>
+                                                     <th id="thCoarse1">Gravilla (g)</th>
+                                                     <th id="thCoarse2">Grava (g)</th>
+                                                     <th id="thCoarse3" style="display: none;">Grava 2 (g)</th>
+                                                 </tr>
+                                            </thead>
+                                            <tbody>
+                                                 <tr data-sieve="75.0" id="rowSieve75" style="display: none;"><td><strong>75,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="63.0" style="display: none;"><td><strong>63,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="50.0" id="rowSieve50" style="display: none;"><td><strong>50,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="40.0" style="display: none;"><td><strong>40,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="20" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="300" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="37.5"><td><strong>37.5 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="20" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="300" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="31.5" style="display: none;"><td><strong>31,5 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="100" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="400" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="25.0"><td><strong>25.0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="230" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="500" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="22.4" style="display: none;"><td><strong>22,4 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="350" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="200" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="19.0"><td><strong>19.0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="350" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="150" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="16.0" style="display: none;"><td><strong>16,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="150" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="50" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="12.5" style="display: none;"><td><strong>12.5 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="50" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="100" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="9.5"><td><strong>9.5 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="100" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="250" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="50" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="8.0" style="display: none;"><td><strong>8,00 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="150" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="50" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="5.6" style="display: none;"><td><strong>5,60 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="200" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="4.75"><td><strong>4.75 (N°4)</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="350" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="100" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="4.0" style="display: none;"><td><strong>4,00 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="300" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="2.36"><td><strong>2.36 (N°8)</strong></td><td><input type="number" value="120" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="350" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="50" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="2.0" style="display: none;"><td><strong>2,00 mm</strong></td><td><input type="number" value="150" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="150" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="1.18"><td><strong>1.18 (N°16)</strong></td><td><input type="number" value="180" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="150" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="1.0" style="display: none;"><td><strong>1,00 mm</strong></td><td><input type="number" value="200" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.6"><td><strong>0.6 (N°30)</strong></td><td><input type="number" value="200" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="50" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.5" style="display: none;"><td><strong>0,50 mm</strong></td><td><input type="number" value="250" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.3"><td><strong>0.3 (N°50)</strong></td><td><input type="number" value="200" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.25" style="display: none;"><td><strong>0,25 mm</strong></td><td><input type="number" value="200" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.15"><td><strong>0.15 (N°100)</strong></td><td><input type="number" value="150" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.125" style="display: none;"><td><strong>0,125 mm</strong></td><td><input type="number" value="100" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.075" style="display: none;"><td><strong>0.075 (N°200)</strong></td><td><input type="number" value="50" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.063" style="display: none;"><td><strong>0,063 mm</strong></td><td><input type="number" value="50" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                                 <tr data-sieve="0.0"><td><strong>Fondo (Pan)</strong></td><td><input type="number" value="150" min="0" step="1" class="table-input sand-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve lab-sieve-readonly" readonly tabindex="-1" title="Sincronizado desde Lab. Áridos (solo lectura)"></td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="form-group" style="margin-top: 5px;">
+                                        <span style="font-size: 0.68rem; color: var(--text-muted); display: block; line-height: 1.4;">
+                                            Muestras totales: Arena: <strong id="totalSandSample">1000</strong>g | Gravilla: <strong id="totalGravillaSample">1000</strong>g | Grava: <strong id="totalGravaSample">1000</strong>g<span id="lblTotalGrava2Sample" style="display: none;"> | Grava 2: <strong id="totalGrava2Sample">1000</strong>g</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Sieve Chart Panel (Alineado al lado de Laboratorio) -->
+                        <section class="panel panel-chart">
+                            <div class="panel-header">
+                                <span class="panel-icon">📈</span>
+                                <h2 id="chartTitleText">Curva Granulométrica (Bolomey vs. Real)</h2>
+                            </div>
+                            <div class="panel-body chart-panel-body">
+                                <div class="chart-container" style="position: relative; height: 380px; width: 100%;">
+                                    <canvas id="sieveChart"></canvas>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                    <!-- CONTINUIDAD A PRODUCCIÓN -->
+                    <div style="display: flex; justify-content: flex-end; margin-top: 6px;">
+                        <button type="button" id="btnGoToProduction" class="btn btn-primary" style="padding: 10px 20px; font-size: 0.92rem; font-weight: 700; cursor: pointer;">🚜 Ir a Producción y Receta del Pastón →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB CONTENT: PRODUCCIÓN Y CURADO -->
+            <div id="tab-produccion" class="tab-content">
+                <div class="workspace-grid" style="margin-top: 20px;">
                     <!-- PISO 6: RECETA DE DOSIFICACIÓN (ABAJO DE TODO) -->
                     <section class="panel panel-results" id="resultsSection">
                         <div class="panel-header">
@@ -379,6 +666,40 @@
                             <h2>Receta de Dosificación</h2>
                         </div>
                         <div class="panel-body">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                                    <div style="flex: 1; min-width: 220px;">
+                                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">Diseño de Mezcla Cargado:</span>
+                                        <div id="activeMixNameDisplay" style="font-size: 0.88rem; font-weight: bold; color: var(--accent); padding: 7px 12px; background: rgba(0,0,0,0.18); border-radius: 6px; border: 1px solid var(--border-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Dosificación H-21 IA</div>
+                                    </div>
+                                    <div id="prodActiveLotsBadge" style="font-size: 0.76rem; color: var(--text); background: rgba(16, 185, 129, 0.10); border: 1px solid rgba(16, 185, 129, 0.35); padding: 7px 12px; border-radius: 8px; font-weight: 600;">
+                                        Lotes activos: Valores base estándar
+                                    </div>
+                                </div>
+                                <div class="prod-volume-toolbar">
+                            <!-- Volumen de hormigón -->
+                            <div class="form-group">
+                                <label style="font-weight: 600; color: var(--text); font-size: 0.95rem; display: block; margin-bottom: 6px;">Volumen de hormigón</label>
+                                <div style="display: flex; gap: 8px; margin-bottom: 8px; max-width: 250px;">
+                                    <input type="number" id="inputBatchVolumeValue" class="form-input" value="80" min="1" step="any" style="flex: 1; text-align: center; height: 38px; font-size: 0.95rem; font-weight: 500;">
+                                    <select id="selectBatchVolumeUnit" class="form-select" style="width: auto; min-width: 90px; height: 38px; padding: 4px 8px; font-weight: 500;">
+                                        <option value="L" selected>L (Litros)</option>
+                                        <option value="m3">m³</option>
+                                    </select>
+                                </div>
+                                <select id="inputBatchVolume" style="display: none;">
+                                    <option value="80" selected>80 L</option>
+                                </select>
+                                
+                                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">
+                                    <button type="button" class="btn-vol-badge active" data-value="80" data-unit="L">80 L</button>
+                                    <button type="button" class="btn-vol-badge" data-value="110" data-unit="L">110 L</button>
+                                    <button type="button" class="btn-vol-badge" data-value="200" data-unit="L">200 L</button>
+                                    <button type="button" class="btn-vol-badge" data-value="6" data-unit="m3">6 m³</button>
+                                    <button type="button" class="btn-vol-badge" data-value="8" data-unit="m3">8 m³</button>
+                                    <button type="button" class="btn-vol-badge" data-value="12" data-unit="m3">12 m³</button>
+                                </div>
+                            </div>
+                                </div>
                                 <!-- Volume indicator -->
                                 <div class="results-meta">
                                     <div class="meta-label">Receta de pastón para:</div>
@@ -464,7 +785,6 @@
                                 </div>
                             </div>
                         </section>
-
                         <!-- PISO 7: CONTROL DE CALIDAD, AJUSTE REOLÓGICO Y CURADO (UNIFICADO Y ACORDEÓN) -->
                         <section class="panel panel-quality-control-unified" id="qualityControlPanelUnified" style="margin-top: 15px;">
                             <div class="panel-header" id="btnToggleQCAccordion" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none;">
@@ -474,10 +794,10 @@
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 10px;">
                                     <span id="activeCuringStatusBadge" class="badge hidden" style="background-color: var(--success); color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px;">Curado Activo</span>
-                                    <span id="qcAccordionArrow" style="font-size: 1.1rem; transition: transform 0.2s;">🔽</span>
+                                    <span id="qcAccordionArrow" style="font-size: 1.1rem; transition: transform 0.2s;">🔼</span>
                                 </div>
                             </div>
-                            <div class="panel-body" id="qcAccordionBody" style="display: none; flex-direction: column; gap: 15px; width: 100%;">
+                            <div class="panel-body" id="qcAccordionBody" style="display: flex; flex-direction: column; gap: 15px; width: 100%;">
                                 
                                 <!-- SECCIÓN 1: UBICACIÓN Y PRONÓSTICO DE CURADO (GPS) -->
                                 <div class="curing-card-container" style="background-color: rgba(255, 255, 255, 0.01); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 15px; width: 100%; box-sizing: border-box;">
@@ -711,356 +1031,6 @@
                             </div>
 
                     </section>
-                    
-                    </div>
-            </div>
-
-            <!-- TAB CONTENT: PRODUCCIÓN -->
-            <div id="tab-produccion" class="tab-content">
-                <!-- PANEL DE DOSIFICACIÓN Y VOLUMEN PARA EL OPERADOR -->
-                <section class="panel" id="operatorBatchVolumePanel" style="margin-top: 20px; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 15px;">
-                        <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--primary); margin: 0; display: flex; align-items: center; gap: 8px;">
-                            <span style="font-size: 1.2rem;">🚜</span> Dosificación y Volumen del Pastón
-                        </h3>
-                        <span class="badge" style="background-color: var(--accent); color: #000; font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 4px;">Vista Operador</span>
-                    </div>
-                    
-                    <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
-                        <div style="flex: 1; min-width: 200px;">
-                            <label style="font-size: 0.8rem; color: var(--text-muted); font-weight: bold; display: block; margin-bottom: 6px;">Volumen a Preparar:</label>
-                            <div style="display: flex; gap: 8px;">
-                                <input type="number" id="inputProdVolumeValue" class="form-input" value="80" min="1" step="any" style="flex: 1; text-align: center; height: 38px; font-size: 0.95rem; font-weight: 600; color: var(--text);">
-                                <select id="selectProdVolumeUnit" class="form-select" style="width: auto; min-width: 90px; height: 38px; padding: 4px 8px; font-weight: 600;">
-                                    <option value="L" selected>L (Litros)</option>
-                                    <option value="m3">m³ (Metros)</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div style="flex: 1.5; min-width: 220px;">
-                            <label style="font-size: 0.8rem; color: var(--text-muted); font-weight: bold; display: block; margin-bottom: 6px;">Diseño de Mezcla Cargado:</label>
-                            <div id="activeMixNameDisplay" style="font-size: 0.9rem; font-weight: bold; color: var(--accent); padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 6px; border: 1px solid var(--border-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 20px; height: 38px; box-sizing: border-box;">
-                                Dosificación H-21 IA
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Badges Rápidos para el Operador -->
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;">
-                        <button type="button" class="btn-vol-badge-prod active" data-value="80" data-unit="L" style="font-size: 0.75rem; padding: 6px 12px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); border-radius: 6px; color: var(--text); cursor: pointer; font-weight: bold; transition: all 0.2s;">80 L</button>
-                        <button type="button" class="btn-vol-badge-prod" data-value="110" data-unit="L" style="font-size: 0.75rem; padding: 6px 12px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); border-radius: 6px; color: var(--text); cursor: pointer; font-weight: bold; transition: all 0.2s;">110 L</button>
-                        <button type="button" class="btn-vol-badge-prod" data-value="200" data-unit="L" style="font-size: 0.75rem; padding: 6px 12px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); border-radius: 6px; color: var(--text); cursor: pointer; font-weight: bold; transition: all 0.2s;">200 L</button>
-                        <button type="button" class="btn-vol-badge-prod" data-value="6" data-unit="m3" style="font-size: 0.75rem; padding: 6px 12px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); border-radius: 6px; color: var(--text); cursor: pointer; font-weight: bold; transition: all 0.2s;">6 m³</button>
-                        <button type="button" class="btn-vol-badge-prod" data-value="8" data-unit="m3" style="font-size: 0.75rem; padding: 6px 12px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); border-radius: 6px; color: var(--text); cursor: pointer; font-weight: bold; transition: all 0.2s;">8 m³</button>
-                    </div>
-
-                    <!-- Tabla de Cantidades de Materiales -->
-                    <div style="border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.15);">
-                        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
-                            <thead>
-                                <tr style="background: rgba(255,255,255,0.04); border-bottom: 1px solid var(--border-color);">
-                                    <th style="padding: 12px; color: var(--text-muted); font-weight: 600;">Material a Agregar</th>
-                                    <th style="padding: 12px; color: var(--text-muted); text-align: right; font-weight: 600;">Peso Exacto para Pastón</th>
-                                    <th style="padding: 12px; color: var(--text-muted); text-align: right; font-weight: 600;">Proporción Práctica Recomendada</th>
-                                </tr>
-                            </thead>
-                            <tbody id="prodMaterialsTableBody">
-                                <!-- Relleno dinámico en JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-                
-                <div class="workspace-grid" style="margin-top: 15px;" id="produccionWorkspaceGrid">
-                </div>
-            </div>
-
-            <!-- TAB CONTENT: LABORATORIO HORMIGON -->
-            <div id="tab-laboratorio-hormigon" class="tab-content">
-                <div class="workspace-grid" style="margin-top: 20px;">
-                    <!-- Configuración Manual de Mezcla -->
-                    <section class="panel panel-config" id="customParamsSection">
-                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="panel-icon">⚙️</span>
-                                <h2>Configuración Manual de Mezcla</h2>
-                            </div>
-                            <div class="history-controls" style="display: flex; gap: 4px; align-items: center;">
-                                <button type="button" id="btnUndoConfig" class="btn btn-secondary btn-xs btn-history" title="Deshacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↶</button>
-                                <button type="button" id="btnRedoConfig" class="btn btn-secondary btn-xs btn-history" title="Rehacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↷</button>
-                            </div>
-                        </div>
-                        <div class="panel-body">
-                            <!-- Modo de Diseño vs Simulación Manual -->
-                            <div id="mixModeBanner" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 0.78rem;">
-                                <span id="lblMixModeText" style="font-weight: 600; color: var(--primary);">⚙️ Modo Diseño Automático (según f'c objetivo)</span>
-                                <button type="button" id="btnResetAutoMixMode" class="btn btn-secondary btn-xs" style="display: none; padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">↺ Volver a cálculo automático</button>
-                            </div>
-
-                            <!-- Cemento y Resistencia Especificada -->
-                            <div class="form-group">
-                                <label for="selectCementCategory">Categoría de Cemento</label>
-                                <select id="selectCementCategory" class="form-select">
-                                    <option value="CPC40" selected>CPC40 (Compuesto 40 - K=96)</option>
-                                    <option value="CPN50">CPN50 (Normal 50 - K=120)</option>
-                                    <option value="CPC30">CPC30 (Compuesto 30 - K=75)</option>
-                                    <option value="LC3">LC3 (Arcilla Calcinada - K=85)</option>
-                                </select>
-                            </div>
-
-                            <!-- Auto-calibración Constante K del Cemento -->
-                            <div id="cementCalibrationPanel" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 12px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
-                                    <strong style="font-size: 0.8rem; color: var(--accent);">🧬 Auto-calibración Constante K (Mi Cemento)</strong>
-                                    <span id="lblCalibratedKStatus" style="font-size: 0.72rem; color: var(--text-muted);">Estándar (K = 96)</span>
-                                </div>
-                                <div class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-                                    <div class="form-group" style="margin-bottom: 0;">
-                                        <label for="inputCalibStrength" style="font-size: 0.72rem;">f'c medida (MPa)</label>
-                                        <input type="number" id="inputCalibStrength" placeholder="Ej: 28.5" step="0.5" min="5" max="90" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                    </div>
-                                    <div class="form-group" style="margin-bottom: 0;">
-                                        <label for="selectCalibAge" style="font-size: 0.72rem;">Edad ensayo</label>
-                                        <select id="selectCalibAge" class="form-select" style="height: 30px; font-size: 0.78rem; padding: 2px 6px;">
-                                            <option value="28" selected>28 días</option>
-                                            <option value="7">7 días (÷0.70)</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group" style="margin-bottom: 0;">
-                                        <label for="inputCalibWC" style="font-size: 0.72rem;">a/c ensayo (opc.)</label>
-                                        <input type="number" id="inputCalibWC" placeholder="Actual" step="0.01" min="0.25" max="0.90" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                    </div>
-                                </div>
-                                <div style="display: flex; gap: 8px; margin-top: 8px;">
-                                    <button type="button" id="btnApplyCalibratedK" class="btn btn-primary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; cursor: pointer;">Calibrar K</button>
-                                    <button type="button" id="btnResetCalibratedK" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; cursor: pointer;">Restaurar K estándar</button>
-                                </div>
-                            </div>
-
-                            <!-- Cemento, w/c, Bolomey A -->
-                            <div id="rowCustomParams" class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-                                <div class="form-group">
-                                    <label for="inputCustomCement">Cto. Base (kg/m³)</label>
-                                    <input type="number" id="inputCustomCement" value="350" step="10" class="form-input">
-                                </div>
-                                <div class="form-group">
-                                    <label for="inputCustomWC">Relación a/c</label>
-                                    <input type="number" id="inputCustomWC" value="0.45" step="0.01" min="0.25" max="0.9" class="form-input">
-                                </div>
-                                <div class="form-group" id="divCustomBolomeyA">
-                                    <label for="inputCustomBolomeyA">Bolomey A</label>
-                                    <input type="number" id="inputCustomBolomeyA" value="13.0" step="0.5" class="form-input">
-                                </div>
-                            </div>
-
-                            <!-- Tamiz, Aire y Asentamiento Objetivo -->
-                            <div class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-                                <div class="form-group">
-                                    <label for="inputMaxSieveSize">Tamaño Máx. D (mm)</label>
-                                    <input type="number" id="inputMaxSieveSize" value="38.0" step="0.5" class="form-input">
-                                </div>
-                                <div class="form-group">
-                                    <label for="inputAirPercentage">Aire Objetivo (%)</label>
-                                    <input type="number" id="inputAirPercentage" value="1.5" step="0.5" min="1.0" max="10.0" class="form-input">
-                                </div>
-                                <div class="form-group">
-                                    <label for="inputSlumpTarget">Asentamiento Obj. (cm)</label>
-                                    <input type="number" id="inputSlumpTarget" value="10" step="1" min="2" max="25" class="form-input">
-                                </div>
-                            </div>
-                            <!-- Alertas de Diseño Manual -->
-                            <div id="manualDesignAlerts" style="display: none; margin-top: 10px; border-top: 1px dashed var(--border-color); padding-top: 10px;"></div>
-                        </div>
-                    </section>
-
-                    <!-- Panel: Propiedades Físicas Calculadas -->
-                    <section class="panel panel-properties-calculated" id="propertiesCalculatedPanel" style="margin-bottom: 15px;">
-                        <div class="panel-header">
-                            <span class="panel-icon">📊</span>
-                            <h2>Propiedades Físicas Calculadas</h2>
-                        </div>
-                        <div class="panel-body">
-                            <div class="indicator-grid-2">
-                                 <div class="indicator-box">
-                                     <span class="box-label">Módulo de Finura (MF)</span>
-                                     <span class="box-value" id="resMF">0.00</span>
-                                 </div>
-                                 <div class="indicator-box">
-                                     <span class="box-label">Desviación Total Granul.</span>
-                                     <span class="box-value" id="resTotalDiff">0.0</span>%
-                                 </div>
-                             </div>
-                             <div class="indicator-grid-2" style="margin-top: 8px;">
-                                 <div class="indicator-box" title="Maximum Paste Thickness (MPT): Espesor medio de la película de pasta sobre los agregados según Larrard.">
-                                     <span class="box-label">Espesor Pasta (MPT)</span>
-                                     <span class="box-value" id="resLarrardMPT">0.000</span> <span class="unit">mm</span>
-                                 </div>
-                                 <div class="indicator-box" title="Matrix Final Porosity (MFP): Estimación teórica de la porosidad en estado endurecido según Larrard.">
-                                     <span class="box-label">Porosidad Matriz (MFP)</span>
-                                     <span class="box-value" id="resLarrardMFP">0.0</span>%
-                                 </div>
-                             </div>
-                        </div>
-                    </section>
-
-                    <!-- Columnas: Laboratorio y Gráfico side-by-side -->
-                    <div class="floor-params-config">
-                        <!-- Panel de Laboratorio de Hormigón -->
-                        <section class="panel panel-laboratory" id="laboratorySection">
-                            <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    <span class="panel-icon">🔬</span>
-                                    <h2>Laboratorio de Hormigón</h2>
-                                </div>
-                                <div class="history-controls" style="display: flex; gap: 4px; align-items: center;">
-                                    <button type="button" id="btnUndoLab" class="btn btn-secondary btn-xs btn-history" title="Deshacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↶</button>
-                                    <button type="button" id="btnRedoLab" class="btn btn-secondary btn-xs btn-history" title="Rehacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↷</button>
-                                </div>
-                            </div>
-                            <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
-                                <!-- Propiedades Físicas (Áridos sincronizados desde Lab. Áridos) -->
-                                <div class="form-group">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                                        <label style="font-weight: 600; color: var(--text);">🧪 Propiedades Físicas de los Componentes</label>
-                                        <button type="button" id="btnGoEditAridosLab" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">⚡ Editar áridos en Lab. Áridos</button>
-                                    </div>
-                                    <div class="materials-table-wrapper" style="margin-top: 6px;">
-                                        <table class="data-table small-table" style="font-size: 0.75rem;">
-                                            <thead>
-                                                <tr>
-                                                    <th>Material</th>
-                                                    <th>Dens. (kg/m³)</th>
-                                                    <th>Coef. Ap</th>
-                                                    <th>Hum. (kg/m³)</th>
-                                                    <th>Abs. (%)</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr>
-                                                    <td><strong>Cemento</strong></td>
-                                                    <td><input type="number" id="densCement" value="1400" step="50" class="table-input"></td>
-                                                    <td><input type="number" id="coefCement" value="0.47" step="0.01" class="table-input"></td>
-                                                    <td class="text-muted">N/A</td>
-                                                    <td class="text-muted">N/A</td>
-                                                </tr>
-                                                <tr>
-                                                    <td><strong>Arena</strong></td>
-                                                    <td><input type="number" id="densSand" value="1650" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="coefSand" value="0.63" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="moistSand" value="80" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="absSand" value="0.6" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                </tr>
-                                                <tr id="trLabGravilla">
-                                                    <td><strong id="lblLabGravilla">Gravilla</strong></td>
-                                                    <td><input type="number" id="densGravilla" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="coefGravilla" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="moistGravilla" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="absGravilla" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                </tr>
-                                                <tr id="trLabGrava">
-                                                    <td><strong>Grava</strong></td>
-                                                    <td><input type="number" id="densGrava" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="coefGrava" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="moistGrava" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="absGrava" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                </tr>
-                                                <tr id="trLabGrava2" style="display: none;">
-                                                    <td><strong>Grava 2</strong></td>
-                                                    <td><input type="number" id="densGrava2" value="1600" step="50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="coefGrava2" value="0.51" step="0.01" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="moistGrava2" value="50" step="5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                    <td><input type="number" id="absGrava2" value="0.5" step="0.1" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Lab. Áridos"></td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-
-                                <!-- Tamizado Granulométrico -->
-                                <div class="sieve-input-section" style="margin-top: 5px;">
-                                    <div class="section-title-with-actions" style="margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                                        <label style="font-weight: 600; color: var(--text);">📊 Tamizado de Áridos (Peso Retenido)</label>
-                                        <div style="display: flex; align-items: center; gap: 6px;">
-                                            <select id="selectNumAggregates" class="form-select btn-xs" style="height: 24px; padding: 2px 6px; font-size: 0.72rem; width: auto; background-color: var(--bg-panel); font-weight: bold; border-color: var(--accent); margin-right: 4px;">
-                                                <option value="4">4 Áridos</option>
-                                                <option value="3" selected>3 Áridos</option>
-                                                <option value="2">2 Áridos</option>
-                                            </select>
-                                            <select id="selectSieveSeries" class="form-select btn-xs" style="height: 24px; padding: 2px 6px; font-size: 0.72rem; width: auto; background-color: var(--bg-panel);">
-                                                <option value="ASTM" selected>ASTM (No./in)</option>
-                                                <option value="IRAM">IRAM (Métrico)</option>
-                                                <option value="UNE">UNE (Norma Esp.)</option>
-                                                <option value="ISO">ISO (Norma Int.)</option>
-                                                <option value="ACI">ACI (Americana)</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="sieve-table-wrapper">
-                                        <table class="data-table" id="tableSieves" style="font-size: 0.72rem;">
-                                            <thead>
-                                                 <tr>
-                                                     <th>Tamiz</th>
-                                                     <th>Arena (g)</th>
-                                                     <th id="thCoarse1">Gravilla (g)</th>
-                                                     <th id="thCoarse2">Grava (g)</th>
-                                                     <th id="thCoarse3" style="display: none;">Grava 2 (g)</th>
-                                                 </tr>
-                                            </thead>
-                                            <tbody>
-                                                 <tr data-sieve="75.0" id="rowSieve75" style="display: none;"><td><strong>75,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="63.0" style="display: none;"><td><strong>63,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="50.0" id="rowSieve50" style="display: none;"><td><strong>50,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="40.0" style="display: none;"><td><strong>40,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="20" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="300" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="37.5"><td><strong>37.5 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="20" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="300" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="31.5" style="display: none;"><td><strong>31,5 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="100" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="400" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="25.0"><td><strong>25.0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="230" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="500" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="22.4" style="display: none;"><td><strong>22,4 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="350" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="200" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="19.0"><td><strong>19.0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="350" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="150" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="16.0" style="display: none;"><td><strong>16,0 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="150" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="50" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="12.5" style="display: none;"><td><strong>12.5 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="50" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="100" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="9.5"><td><strong>9.5 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="100" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="250" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="50" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="8.0" style="display: none;"><td><strong>8,00 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="150" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="50" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="5.6" style="display: none;"><td><strong>5,60 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="200" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="4.75"><td><strong>4.75 (N°4)</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="350" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="100" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="4.0" style="display: none;"><td><strong>4,00 mm</strong></td><td><input type="number" value="0" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="300" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="2.36"><td><strong>2.36 (N°8)</strong></td><td><input type="number" value="120" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="350" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="50" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="2.0" style="display: none;"><td><strong>2,00 mm</strong></td><td><input type="number" value="150" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="150" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="1.18"><td><strong>1.18 (N°16)</strong></td><td><input type="number" value="180" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="150" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="1.0" style="display: none;"><td><strong>1,00 mm</strong></td><td><input type="number" value="200" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.6"><td><strong>0.6 (N°30)</strong></td><td><input type="number" value="200" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="50" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.5" style="display: none;"><td><strong>0,50 mm</strong></td><td><input type="number" value="250" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.3"><td><strong>0.3 (N°50)</strong></td><td><input type="number" value="200" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.25" style="display: none;"><td><strong>0,25 mm</strong></td><td><input type="number" value="200" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.15"><td><strong>0.15 (N°100)</strong></td><td><input type="number" value="150" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.125" style="display: none;"><td><strong>0,125 mm</strong></td><td><input type="number" value="100" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.075" style="display: none;"><td><strong>0.075 (N°200)</strong></td><td><input type="number" value="50" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.063" style="display: none;"><td><strong>0,063 mm</strong></td><td><input type="number" value="50" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                                 <tr data-sieve="0.0"><td><strong>Fondo (Pan)</strong></td><td><input type="number" value="150" min="0" step="1" class="table-input sand-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input gravilla-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava-sieve"></td><td><input type="number" value="0" min="0" step="1" class="table-input grava2-sieve"></td></tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    <div class="form-group" style="margin-top: 5px;">
-                                        <span style="font-size: 0.68rem; color: var(--text-muted); display: block; line-height: 1.4;">
-                                            Muestras totales: Arena: <strong id="totalSandSample">1000</strong>g | Gravilla: <strong id="totalGravillaSample">1000</strong>g | Grava: <strong id="totalGravaSample">1000</strong>g<span id="lblTotalGrava2Sample" style="display: none;"> | Grava 2: <strong id="totalGrava2Sample">1000</strong>g</span>
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-
-                        <!-- Sieve Chart Panel (Alineado al lado de Laboratorio) -->
-                        <section class="panel panel-chart">
-                            <div class="panel-header">
-                                <span class="panel-icon">📈</span>
-                                <h2 id="chartTitleText">Curva Granulométrica (Bolomey vs. Real)</h2>
-                            </div>
-                            <div class="panel-body chart-panel-body">
-                                <div class="chart-container" style="position: relative; height: 380px; width: 100%;">
-                                    <canvas id="sieveChart"></canvas>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
                 </div>
             </div>
 
@@ -1116,6 +1086,72 @@
                                         </optgroup>
                                     </select>
                                 </div>
+                                <div class="form-group" style="min-width: 170px; flex: 0.8;">
+                                    <label for="selectLabSieveStandard" style="font-weight: bold;">Norma de Tamices:</label>
+                                    <select id="selectLabSieveStandard" class="form-select">
+                                        <option value="ASTM" selected>ASTM (No./in)</option>
+                                        <option value="IRAM">IRAM (Métrico)</option>
+                                        <option value="UNE">UNE (Norma Esp.)</option>
+                                        <option value="ISO">ISO (Norma Int.)</option>
+                                        <option value="ACI">ACI (Americana)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-color); display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: space-between;">
+                                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; flex: 1; min-width: 240px;">
+                                    <div class="form-group" style="flex: 1; min-width: 210px; margin-bottom: 0;">
+                                        <label for="inputLotLabel" style="font-size: 0.78rem; font-weight: 600;">Nombre / Referencia del Lote (opcional):</label>
+                                        <input type="text" id="inputLotLabel" class="form-input" placeholder="Ej: Arena Paraná corralón / Piedra 6-20" style="height: 34px; font-size: 0.82rem;">
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 6px; padding-bottom: 4px;">
+                                        <span id="lblEditingLotBadge" class="lot-code-badge">Nuevo ensayo → #0001</span>
+                                        <button type="button" id="btnNewLotDraft" class="btn btn-secondary btn-xs" style="display: none; padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✕ Nuevo ensayo</button>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                                    <button type="button" id="btnUpdateExistingAridoLot" class="btn btn-secondary" style="display: none; height: 34px; padding: 0 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">🔄 Actualizar Lote</button>
+                                    <button type="button" id="btnSaveNewAridoLot" class="btn btn-primary" style="height: 34px; padding: 0 16px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">💾 Guardar como Nuevo Lote (#0001)</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- REGISTRO PERMANENTE DE LOTES DE ÁRIDOS (SIN ELIMINACIÓN) -->
+                    <section class="panel" id="aridosLotsLibraryPanel">
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="panel-icon">📦</span>
+                                <h2>Registro de Lotes de Áridos (Trazabilidad Permanente)</h2>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; color: var(--text-muted); cursor: pointer;">
+                                    <input type="checkbox" id="chkShowArchivedLots">
+                                    Mostrar archivados
+                                </label>
+                                <button type="button" id="btnExportLotsJson" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.75rem; cursor: pointer;">⬇️ Descargar Respaldo (.json)</button>
+                                <button type="button" id="btnImportLotsJson" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.75rem; cursor: pointer;">⬆️ Importar Respaldo</button>
+                                <input type="file" id="inputImportLotsJson" accept=".json" style="display: none;">
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <div class="table-responsive">
+                                <table class="data-table" id="tableAridosLots" style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+                                    <thead>
+                                        <tr>
+                                            <th style="text-align: left; padding: 8px;">Lote</th>
+                                            <th style="text-align: left; padding: 8px;">Árido / Nombre</th>
+                                            <th style="text-align: left; padding: 8px;">Características Principales</th>
+                                            <th style="text-align: center; padding: 8px;">Norma</th>
+                                            <th style="text-align: left; padding: 8px;">Últ. Humedad</th>
+                                            <th style="text-align: center; padding: 8px;">Estado</th>
+                                            <th style="text-align: center; padding: 8px;">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="aridosLotsTableBody"></tbody>
+                                </table>
+                            </div>
+                            <div id="noAridosLotsMessage" style="text-align: center; color: var(--text-muted); padding: 14px; font-size: 0.82rem;">
+                                Todavía no hay lotes guardados. Cargá los ensayos de un árido arriba y tocá "Guardar como Nuevo Lote (#0001)".
                             </div>
                         </div>
                     </section>
@@ -2117,8 +2153,8 @@
         </div>
     </div>
 
-    <script src="/ai.js?v=3.4.0"></script>
-    <script src="/app_v2.js?v=3.4.0"></script>
+    <script src="/ai.js?v=3.5.0"></script>
+    <script src="/app_v2.js?v=3.5.0"></script>
     <!-- PRINTABLE CALCULATION MEMORY (HIDDEN ON SCREEN) -->
     <div id="printCalcMemory" class="print-only"></div>
 </body>
