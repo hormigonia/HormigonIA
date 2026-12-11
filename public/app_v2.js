@@ -2818,10 +2818,8 @@ function setupEventListeners() {
         const elemSettings = ELEMENT_SETTINGS[elementVal];
         const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
         
-        const sieveInput = document.getElementById("inputMaxSieveSize");
-        if (elemSettings && sieveInput) {
-            sieveInput.value = elemSettings.maxSieve;
-        }
+        // Tamaño Máx. D se calcula automáticamente desde los tamices de los lotes activos;
+        // elemSettings.maxSieve se utiliza como límite de compatibilidad (alerta en #manualDesignAlerts).
         
         const overallMinClass = getMinConcreteClass();
         updateConcreteClassDropdown(overallMinClass);
@@ -3081,19 +3079,7 @@ function setupEventListeners() {
         });
     }
 
-    // Max sieve size D (mm) change
-    const inputMaxSieveSize = document.getElementById("inputMaxSieveSize");
-    if (inputMaxSieveSize) {
-        const handleMaxSieveChange = () => {
-            updateSieveSeriesAndSizes();
-            if (!isManualCementOverride) {
-                autoAdjustCustomParamsFromStrength();
-            }
-            calculateAndUpdate();
-        };
-        inputMaxSieveSize.addEventListener("input", handleMaxSieveChange);
-        inputMaxSieveSize.addEventListener("change", handleMaxSieveChange);
-    }
+    // Tamaño Máx. D (mm) es de solo lectura y se actualiza automáticamente desde los tamices activos.
 
     // Additive buttons
     document.getElementById("btnExportPDF")?.addEventListener("click", () => {
@@ -3283,9 +3269,93 @@ function setupCollapsibles() {
     });
 }
 
+function computeRealMaxSieveSizeFromTable() {
+    const standard = document.getElementById("selectSieveSeries")?.value || "ASTM";
+    const isEuro = (standard === "UNE" || standard === "ISO");
+    const series = isEuro
+        ? [63.0, 40.0, 31.5, 22.4, 16.0, 12.5, 8.0, 5.6, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125, 0.063]
+        : [75.0, 50.0, 37.5, 25.0, 19.0, 12.5, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15, 0.075];
+
+    const numAgg = parseInt(document.getElementById("selectNumAggregates")?.value || "3", 10);
+    const colClasses = numAgg === 2
+        ? ["sand-sieve", "gravilla-sieve"]
+        : (numAgg === 4 ? ["sand-sieve", "gravilla-sieve", "grava-sieve", "grava2-sieve"] : ["sand-sieve", "gravilla-sieve", "grava-sieve"]);
+
+    const rows = Array.from(document.querySelectorAll("#tableSieves tbody tr"));
+    if (rows.length === 0) return 19.0;
+
+    const colMaps = {};
+    const colTotals = {};
+    colClasses.forEach(cls => {
+        colMaps[cls] = {};
+        colTotals[cls] = 0;
+    });
+
+    rows.forEach(row => {
+        const sz = parseFloat(row.dataset.sieve);
+        if (isNaN(sz)) return;
+        colClasses.forEach(cls => {
+            const val = parseFloat(row.querySelector(`.${cls}`)?.value) || 0;
+            colMaps[cls][sz] = (colMaps[cls][sz] || 0) + val;
+            colTotals[cls] += val;
+        });
+    });
+
+    let maxNominalD = 0;
+    colClasses.forEach(cls => {
+        const total = colTotals[cls];
+        if (total <= 0) return;
+
+        let cumRetPct = 0;
+        let aggD = 0;
+        for (let i = 0; i < series.length; i++) {
+            const sz = series[i];
+            let wt = 0;
+            for (const k of Object.keys(colMaps[cls])) {
+                if (Math.abs(parseFloat(k) - sz) < 0.01) {
+                    wt += colMaps[cls][k];
+                }
+            }
+            cumRetPct += (wt / total) * 100.0;
+            // Norma CIRSOC 201 / IRAM 1627 / ASTM C125: D_nom es el tamiz inmediatamente superior
+            // al primero donde el retenido acumulado supera el 5% (pasante < 95%).
+            if (cumRetPct > 5.0001) {
+                aggD = (i === 0) ? series[0] : series[i - 1];
+                break;
+            }
+        }
+        if (aggD === 0) {
+            for (let i = series.length - 1; i >= 0; i--) {
+                const sz = series[i];
+                const wt = colMaps[cls][sz] || 0;
+                if (wt > 0) {
+                    aggD = sz;
+                    break;
+                }
+            }
+        }
+        if (aggD > maxNominalD) maxNominalD = aggD;
+    });
+
+    return maxNominalD > 0 ? maxNominalD : 19.0;
+}
+
+function syncDetectedMaxSieveSize() {
+    const detectedD = computeRealMaxSieveSizeFromTable();
+    const el = document.getElementById("inputMaxSieveSize");
+    if (el) {
+        el.value = Number.isInteger(detectedD) ? String(detectedD) : Number(detectedD.toFixed(2)).toString();
+    }
+    return detectedD;
+}
+
 function updateSieveSeriesAndSizes() {
     const standard = document.getElementById("selectSieveSeries")?.value || "ASTM";
-    const maxSieveVal = parseFloat(document.getElementById("inputMaxSieveSize")?.value || 38.0);
+    const maxSieveVal = syncDetectedMaxSieveSize();
+    const numAgg = parseInt(document.getElementById("selectNumAggregates")?.value || "3", 10);
+    const activeCols = numAgg === 2
+        ? ["sand-sieve", "gravilla-sieve"]
+        : (numAgg === 4 ? ["sand-sieve", "gravilla-sieve", "grava-sieve", "grava2-sieve"] : ["sand-sieve", "gravilla-sieve", "grava-sieve"]);
 
     const STANDARD_SIEVES = {
         "ASTM": [75.0, 50.0, 37.5, 25.0, 19.0, 12.5, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15, 0.075],
@@ -3295,10 +3365,18 @@ function updateSieveSeriesAndSizes() {
         "ISO": [63.0, 40.0, 31.5, 22.4, 16.0, 12.5, 8.0, 5.6, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125, 0.063]
     };
 
+    const rowHasMaterial = {};
+    document.querySelectorAll("#tableSieves tbody tr").forEach(row => {
+        const sz = parseFloat(row.dataset.sieve);
+        if (isNaN(sz)) return;
+        rowHasMaterial[sz] = activeCols.some(cls => (parseFloat(row.querySelector(`.${cls}`)?.value) || 0) > 0);
+    });
+
     let activeSieves = STANDARD_SIEVES[standard] || STANDARD_SIEVES["ASTM"];
 
-    // Filter by max sieve size (D)
+    // Filter by max sieve size (D) without hiding sieves that actually retain material
     activeSieves = activeSieves.filter(s => {
+        if (rowHasMaterial[s]) return true;
         if (standard === "UNE" || standard === "ISO") {
             if (s > 40.0 && maxSieveVal <= 40.0) return false;
             if (s > 31.5 && s <= 40.0 && maxSieveVal <= 31.5) return false;
@@ -4143,8 +4221,15 @@ async function calculateAndUpdate() {
     }
     
     const numAggregates = parseInt(document.getElementById("selectNumAggregates")?.value || 3);
+    const prevDVal = parseFloat(document.getElementById("inputMaxSieveSize")?.value || "0") || 0;
+    if (typeof updateSieveSeriesAndSizes === "function") {
+        updateSieveSeriesAndSizes();
+    }
     const splitSieveSize = parseFloat(document.getElementById("inputSplitSieveSize")?.value || 4.75);
     const maxSieveSizeD = parseFloat(document.getElementById("inputMaxSieveSize")?.value || 19.0);
+    if (Math.abs(maxSieveSizeD - prevDVal) > 0.05 && !isManualCementOverride && typeof autoAdjustCustomParamsFromStrength === "function") {
+        autoAdjustCustomParamsFromStrength();
+    }
     const bolomeyA = parseFloat(document.getElementById("inputCustomBolomeyA")?.value || 12.0);
     
     const concreteClass = "H" + (document.getElementById("inputTargetStrength")?.value || "21");
@@ -4612,6 +4697,39 @@ async function calculateAndUpdate() {
             
             if (true) {
                 const alerts = [];
+                const elemSelectEl = document.getElementById("selectStructuralElement");
+                const elemValForAlert = elemSelectEl?.value || "";
+                const elemSettingsForAlert = ELEMENT_SETTINGS[elemValForAlert];
+                const compatLbl = document.getElementById("lblMaxSieveCompat");
+                const maxSieveInputEl = document.getElementById("inputMaxSieveSize");
+                if (elemValForAlert && elemValForAlert !== "personalizado" && elemSettingsForAlert && elemSettingsForAlert.maxSieve) {
+                    const elemMaxAdm = elemSettingsForAlert.maxSieve;
+                    const elemLabel = elemSelectEl.selectedOptions?.[0]?.textContent || elemValForAlert;
+                    if (maxSieveSizeD > elemMaxAdm + 0.1) {
+                        alerts.push({
+                            type: "error",
+                            text: `🚨 <strong>Tamaño Máximo Incompatible (${maxSieveSizeD} mm &gt; ${elemMaxAdm} mm):</strong> Tus áridos activos tienen un Tamaño Máx. D de ${maxSieveSizeD} mm, superior al límite recomendado de ${elemMaxAdm} mm para <em>${elemLabel}</em> (riesgo de atoramiento entre armaduras y nidos de abeja). Elegí un lote de piedra más chica en Laboratorio de Hormigón.`
+                        });
+                        if (compatLbl) {
+                            compatLbl.innerText = `⚠️ Supera máx. admisible (${elemMaxAdm} mm)`;
+                            compatLbl.style.color = "var(--error)";
+                        }
+                        if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "var(--error)";
+                    } else {
+                        if (compatLbl) {
+                            compatLbl.innerText = `✔️ Compatible (máx. elem.: ${elemMaxAdm} mm)`;
+                            compatLbl.style.color = "var(--accent)";
+                        }
+                        if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "";
+                    }
+                } else {
+                    if (compatLbl) {
+                        compatLbl.innerText = "Calculado automáticamente de tus lotes";
+                        compatLbl.style.color = "var(--text-muted)";
+                    }
+                    if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "";
+                }
+
                 const minReqCement = 300;
                 const targetFcForAlert = parseFloat(document.getElementById("inputTargetStrength")?.value) || 21;
                 const isPersMode = (document.getElementById("selectStructuralElement")?.value === "personalizado");
@@ -6453,7 +6571,7 @@ function resetAppFields() {
                 document.getElementById("inputCustomCement").value = "350";
                 document.getElementById("inputCustomWC").value = "0.45";
                 document.getElementById("inputCustomBolomeyA").value = "13.0";
-                document.getElementById("inputMaxSieveSize").value = "19.0";
+                if (typeof updateSieveSeriesAndSizes === "function") updateSieveSeriesAndSizes();
                 document.getElementById("inputAirPercentage").value = "1.5";
                 
                 additives = [];
