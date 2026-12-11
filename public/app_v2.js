@@ -8513,7 +8513,7 @@ function calculateAridosLab() {
                     warnings.push("🚨 <strong>Exceso de Polvo en Machaqueo:</strong> El pasante del tamiz N° 200 es " + finosPct.toFixed(1) + "% (Límite: 15-16%). Esto incrementará la demanda de agua y el riesgo de contracción.");
                 }
             } else if (aathType === "especial_reciclado") {
-                warnings.push("♻️ <strong>Arena Reciclada (RCD):</strong> Presenta una absorción sumamente elevada (" + absCoef.toFixed(2) + "%). AATH sugiere limitar el reemplazo a un máximo del 20% para evitar la pérdida brusca de asentamiento.");
+                warnings.push("♻️ <strong>Arena Reciclada (RCD):</strong> Presenta una absorción sumamente elevada (" + absCoef.toFixed(2) + "%). Se sugiere limitar el reemplazo a un máximo del 20% para evitar la pérdida brusca de asentamiento.");
             }
             
             // Ensayos mecánicos y químicos de arena
