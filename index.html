@@ -598,31 +598,7 @@
                         </div>
                     </section>
 
-                    <!-- 4º EL RESTO: PROPIEDADES Y CONSISTENCIA, ADITIVOS, CHAT IA, HISTORIAL -->
-                    <section class="panel panel-properties-consistency" id="propertiesConsistencyPanel">
-                        <div class="panel-header">
-                            <span class="panel-icon">⚖️</span>
-                            <h2>Propiedades y Consistencia</h2>
-                        </div>
-                        <div class="panel-body">
-                            <div class="indicator-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                                <span class="indicator-label" style="font-weight: 500;">Asentamiento Predicho:</span>
-                                <span class="indicator-value-group" style="display: flex; align-items: center; gap: 8px;">
-                                    <span class="indicator-value" id="resSlump" style="font-size: 1.1rem; font-weight: 700; color: var(--primary);">0.0</span> <span class="unit" style="font-size: 0.85rem; color: var(--text-muted);">cm</span>
-                                    <span class="badge" id="resConsistencyBadge" style="background-color: var(--primary-light); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">Seca</span>
-                                </span>
-                            </div>
-                            <div class="slump-meter-bar" style="position: relative; height: 18px; border-radius: 9px; background: linear-gradient(to right, #64748b, #3b82f6, #10b981, #f59e0b, #ef4444); display: flex; overflow: hidden; margin-bottom: 15px;">
-                                <div class="slump-indicator-pin" id="slumpPin" style="position: absolute; top: -3px; width: 4px; height: 24px; background-color: #ffffff; border: 1px solid #000000; border-radius: 2px; transition: left 0.3s ease; left: 0%;"></div>
-                                <div class="slump-zone zone-seca" title="Seca (0-2 cm)" style="flex: 1; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Seca</div>
-                                <div class="slump-zone zone-plastica" title="Plástica (3-5 cm)" style="flex: 1.5; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Plást.</div>
-                                <div class="slump-zone zone-blanda" title="Blanda (6-9 cm)" style="flex: 2; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Bland.</div>
-                                <div class="slump-zone zone-fluida" title="Fluida (10-15 cm)" style="flex: 3; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Fluid.</div>
-                                <div class="slump-zone zone-liquida" title="Líquida (>15 cm)" style="flex: 4; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Líq.</div>
-                            </div>
-                        </div>
-                    </section>
-
+                    <!-- 4º EL RESTO: ADITIVOS, PROPIEDADES Y CONSISTENCIA -->
                     <!-- ADITIVOS (DOSIFICACIÓN DE ADITIVOS E INFORMACIÓN DE ADITIVOS) -->
                     <section class="panel panel-additives" id="additivesPanel">
                         <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
@@ -656,6 +632,30 @@
                                     <!-- Dynamic additive mixing guide will render here -->
                                     <p style="color: var(--text-muted); font-size: 0.8rem; line-height: 1.4;">Agregue aditivos para ver el resumen de su ficha técnica y funcionamiento.</p>
                                 </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel panel-properties-consistency" id="propertiesConsistencyPanel">
+                        <div class="panel-header">
+                            <span class="panel-icon">⚖️</span>
+                            <h2>Propiedades y Consistencia</h2>
+                        </div>
+                        <div class="panel-body">
+                            <div class="indicator-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <span class="indicator-label" style="font-weight: 500;">Asentamiento Predicho:</span>
+                                <span class="indicator-value-group" style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="indicator-value" id="resSlump" style="font-size: 1.1rem; font-weight: 700; color: var(--primary);">0.0</span> <span class="unit" style="font-size: 0.85rem; color: var(--text-muted);">cm</span>
+                                    <span class="badge" id="resConsistencyBadge" style="background-color: var(--primary-light); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">Seca</span>
+                                </span>
+                            </div>
+                            <div class="slump-meter-bar" style="position: relative; height: 18px; border-radius: 9px; background: linear-gradient(to right, #64748b, #3b82f6, #10b981, #f59e0b, #ef4444); display: flex; overflow: hidden; margin-bottom: 15px;">
+                                <div class="slump-indicator-pin" id="slumpPin" style="position: absolute; top: -3px; width: 4px; height: 24px; background-color: #ffffff; border: 1px solid #000000; border-radius: 2px; transition: left 0.3s ease; left: 0%;"></div>
+                                <div class="slump-zone zone-seca" title="Seca (0-2 cm)" style="flex: 1; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Seca</div>
+                                <div class="slump-zone zone-plastica" title="Plástica (3-5 cm)" style="flex: 1.5; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Plást.</div>
+                                <div class="slump-zone zone-blanda" title="Blanda (6-9 cm)" style="flex: 2; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Bland.</div>
+                                <div class="slump-zone zone-fluida" title="Fluida (10-15 cm)" style="flex: 3; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Fluid.</div>
+                                <div class="slump-zone zone-liquida" title="Líquida (>15 cm)" style="flex: 4; text-align: center; font-size: 0.65rem; color: #ffffff; line-height: 18px; font-weight: 500;">Líq.</div>
                             </div>
                         </div>
                     </section>
