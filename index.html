@@ -429,35 +429,6 @@
                                 </select>
                             </div>
 
-                            <!-- Auto-calibración Constante K del Cemento -->
-                            <div id="cementCalibrationPanel" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 12px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
-                                    <strong style="font-size: 0.8rem; color: var(--accent);">🧬 Auto-calibración Constante K (Mi Cemento)</strong>
-                                    <span id="lblCalibratedKStatus" style="font-size: 0.72rem; color: var(--text-muted);">Estándar (K = 96)</span>
-                                </div>
-                                <div class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-                                    <div class="form-group" style="margin-bottom: 0;">
-                                        <label for="inputCalibStrength" style="font-size: 0.72rem;">f'c medida (MPa)</label>
-                                        <input type="number" id="inputCalibStrength" placeholder="Ej: 28.5" step="0.5" min="5" max="90" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                    </div>
-                                    <div class="form-group" style="margin-bottom: 0;">
-                                        <label for="selectCalibAge" style="font-size: 0.72rem;">Edad ensayo</label>
-                                        <select id="selectCalibAge" class="form-select" style="height: 30px; font-size: 0.78rem; padding: 2px 6px;">
-                                            <option value="28" selected>28 días</option>
-                                            <option value="7">7 días (÷0.70)</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group" style="margin-bottom: 0;">
-                                        <label for="inputCalibWC" style="font-size: 0.72rem;">a/c ensayo (opc.)</label>
-                                        <input type="number" id="inputCalibWC" placeholder="Actual" step="0.01" min="0.25" max="0.90" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                    </div>
-                                </div>
-                                <div style="display: flex; gap: 8px; margin-top: 8px;">
-                                    <button type="button" id="btnApplyCalibratedK" class="btn btn-primary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; cursor: pointer;">Calibrar K</button>
-                                    <button type="button" id="btnResetCalibratedK" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; cursor: pointer;">Restaurar K estándar</button>
-                                </div>
-                            </div>
-
                             <!-- Cemento, w/c, Bolomey A -->
                             <div id="rowCustomParams" class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
                                 <div class="form-group">
@@ -1051,15 +1022,22 @@
                     
                     <!-- PANEL DE CONTROL DEL ARIDO ACTIVO -->
                     <section class="panel">
-                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">🔬</span>
-                                <h2>Selección de Árido Activo para Ensayos</h2>
+                                <h2>Selección de Árido Activo y Lote Individual</h2>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <select id="selectOpenExistingLot" class="form-select" style="height: 30px; font-size: 0.76rem; padding: 2px 8px; min-width: 210px;">
+                                    <option value="">📂 Abrir lote guardado...</option>
+                                </select>
+                                <button type="button" id="btnStartBlankLot" class="btn btn-secondary btn-xs" style="height: 30px; padding: 0 10px; font-size: 0.75rem; cursor: pointer;">➕ Nuevo lote en blanco</button>
+                                <button type="button" id="btnLoadExampleLab" class="btn btn-secondary btn-xs" style="height: 30px; padding: 0 10px; font-size: 0.75rem; cursor: pointer;" title="Rellena el borrador actual con valores orientativos de prueba">🧪 Cargar ejemplo</button>
                             </div>
                         </div>
                         <div class="panel-body">
                             <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 5px;">
-                                Selecciona qué árido estás ensayando. Los campos correspondientes cargarán los datos guardados para dicho árido y permitirán vincular los resultados calculados directamente en la pestaña del Calculador de Dosificación de Hormigón.
+                                Cada lote guarda <strong>un único árido individual</strong> con sus propios ensayos e iteraciones. Podés guardar un ensayo a medias como <em>En curso</em> para continuarlo después (quedará bloqueado en Dosificación hasta completar Densidades, Humedad, Absorción y Granulometría).
                             </p>
                             <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-top: 8px;">
                                 <div class="form-group" style="min-width: 200px; flex: 1;">
@@ -1116,11 +1094,10 @@
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 6px; padding-bottom: 4px;">
                                         <span id="lblEditingLotBadge" class="lot-code-badge">Nuevo ensayo → #0001</span>
-                                        <button type="button" id="btnNewLotDraft" class="btn btn-secondary btn-xs" style="display: none; padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✕ Nuevo ensayo</button>
                                     </div>
                                 </div>
                                 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                                    <button type="button" id="btnUpdateExistingAridoLot" class="btn btn-secondary" style="display: none; height: 34px; padding: 0 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">🔄 Actualizar Lote</button>
+                                    <button type="button" id="btnUpdateExistingAridoLot" class="btn btn-primary" style="display: none; height: 34px; padding: 0 16px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">💾 Guardar cambios en Lote</button>
                                     <button type="button" id="btnSaveNewAridoLot" class="btn btn-primary" style="height: 34px; padding: 0 16px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">💾 Guardar como Nuevo Lote (#0001)</button>
                                 </div>
                             </div>
@@ -1132,7 +1109,7 @@
                         <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">📦</span>
-                                <h2>Registro de Lotes de Áridos (Trazabilidad Permanente)</h2>
+                                <h2>Registro de Lotes Individuales de Áridos (Trazabilidad Permanente)</h2>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; color: var(--text-muted); cursor: pointer;">
@@ -1152,6 +1129,7 @@
                                             <th style="text-align: left; padding: 8px;">Lote</th>
                                             <th style="text-align: left; padding: 8px;">Árido / Nombre</th>
                                             <th style="text-align: left; padding: 8px;">Características Principales</th>
+                                            <th style="text-align: left; padding: 8px;">Ensayos</th>
                                             <th style="text-align: center; padding: 8px;">Norma</th>
                                             <th style="text-align: left; padding: 8px;">Últ. Humedad</th>
                                             <th style="text-align: center; padding: 8px;">Estado</th>
@@ -1163,6 +1141,48 @@
                             </div>
                             <div id="noAridosLotsMessage" style="text-align: center; color: var(--text-muted); padding: 14px; font-size: 0.82rem;">
                                 Todavía no hay lotes guardados. Cargá los ensayos de un árido arriba y tocá "Guardar como Nuevo Lote (#0001)".
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- PANEL DE ITERACIONES Y ESTADÍSTICA DE HOMOGENEIDAD (VISIBLE CON ≥ 2 RÉPLICAS O LOTE CARGADO) -->
+                    <section class="panel" id="lotIterationsStatsPanel" style="display: none;">
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="panel-icon">📊</span>
+                                <h2 id="lblLotIterationsTitle">Iteraciones y Estadística de Homogeneidad</h2>
+                            </div>
+                            <span id="lblLotHomogeneityBadge" class="badge-container badge-muted" style="margin: 0;">1 ensayo registrado</span>
+                        </div>
+                        <div class="panel-body" style="display: flex; flex-direction: column; gap: 12px;">
+                            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between;">
+                                <div class="form-group" style="min-width: 280px; flex: 1; margin-bottom: 0;">
+                                    <label for="selectLotStatModel" style="font-size: 0.78rem; font-weight: 600;">Modelo estadístico aplicado a Lab. de Hormigón y Memoria:</label>
+                                    <select id="selectLotStatModel" class="form-select" style="height: 32px; font-size: 0.8rem;">
+                                        <option value="mean">Media aritmética (Promedio estándar)</option>
+                                        <option value="median">Mediana (P50 — robusta ante atípicos)</option>
+                                        <option value="trimmed">Media depurada (filtra atípicos, n ≥ 3)</option>
+                                        <option value="conservative">Criterio conservador (P90 / lado desfavorable)</option>
+                                        <option value="latest">Última iteración (solo ensayo más reciente)</option>
+                                    </select>
+                                </div>
+                                <div id="lotHomogeneityMetrics" style="font-size: 0.78rem; color: var(--text-muted); background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px;">
+                                    --
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.76rem;">
+                                    <thead>
+                                        <tr>
+                                            <th style="text-align: left; padding: 6px 8px;">Iteración</th>
+                                            <th style="text-align: left; padding: 6px 8px;">Fecha</th>
+                                            <th style="text-align: left; padding: 6px 8px;">Valores de la Réplica</th>
+                                            <th style="text-align: center; padding: 6px 8px;">Incluir en estadística</th>
+                                            <th style="text-align: center; padding: 6px 8px;">Cargar</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tableLotIterationsBody"></tbody>
+                                </table>
                             </div>
                         </div>
                     </section>
@@ -1191,18 +1211,18 @@
                                     <div>
                                         <h3 style="font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">A. Densidad de Conjunto (&rho;<sub>conj</sub>)</h3>
                                         <div class="form-grid-2">
-                                             <div class="form-group">
+                                            <div class="form-group">
                                                 <label for="inputMrec">Masa Recipiente (M<sub>rec</sub>) [g] <span style="font-size: 0.72rem; opacity: 0.75; font-weight: normal;">(0 si balanza está tarada)</span>:</label>
-                                                <input type="number" id="inputMrec" value="3200" class="form-input" min="0">
+                                                <input type="number" id="inputMrec" placeholder="Ej: 3200" class="form-input" min="0">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputMlleno">Masa Lleno (M<sub>lleno</sub>) [g]:</label>
-                                                <input type="number" id="inputMlleno" value="19700" class="form-input" min="0">
+                                                <input type="number" id="inputMlleno" placeholder="Ej: 19700" class="form-input" min="0">
                                             </div>
                                         </div>
                                         <div class="form-group" style="margin-top: 8px;">
                                             <label for="inputVrec">Volumen Recipiente (V<sub>rec</sub>) [Litros]:</label>
-                                            <input type="number" id="inputVrec" value="10.0" class="form-input" step="0.1" min="0.1">
+                                            <input type="number" id="inputVrec" placeholder="Ej: 10.0" class="form-input" step="0.1" min="0.1">
                                         </div>
                                     </div>
 
@@ -1211,30 +1231,30 @@
                                         <div class="form-grid-2">
                                             <div class="form-group">
                                                 <label for="inputMseco">Masa Seca (M<sub>seco</sub>) [g]:</label>
-                                                <input type="number" id="inputMseco" value="1000" class="form-input" min="0">
+                                                <input type="number" id="inputMseco" placeholder="Ej: 1000" class="form-input" min="0">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputVaguaIni">Vol. Agua Inicial (V<sub>ini</sub>) [ml]:</label>
-                                                <input type="number" id="inputVaguaIni" value="500" class="form-input" min="0">
+                                                <input type="number" id="inputVaguaIni" placeholder="Ej: 500" class="form-input" min="0">
                                             </div>
                                         </div>
                                         <div class="form-group" style="margin-top: 8px;">
                                             <label for="inputVaguaFin">Vol. Agua Final (V<sub>fin</sub>) [ml]:</label>
-                                            <input type="number" id="inputVaguaFin" value="880" class="form-input" min="0">
+                                            <input type="number" id="inputVaguaFin" placeholder="Ej: 880" class="form-input" min="0">
                                         </div>
                                     </div>
 
                                     <div style="background: rgba(255, 255, 255, 0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 5px;">
                                         <h3 style="font-size: 0.88rem; font-weight: bold; margin-bottom: 8px;">Resultados y Vinculación</h3>
                                         <div class="form-grid-2" style="font-size: 0.8rem; line-height: 1.4;">
-                                            <div>• Dens. Conjunto (&rho;<sub>conj</sub>): <strong id="resRhoConj">1.650</strong> kg/dm³</div>
-                                            <div>• Dens. Relativa (&rho;<sub>rel</sub>): <strong id="resRhoRel">2.632</strong> g/cm³</div>
-                                            <div>• Porcentaje Oquedad (O): <strong id="resOquedad">37.3</strong> %</div>
-                                            <div>• Volumen Mínimo de Pasta (V<sub>pasta</sub>): <strong id="resVPasta">0.0</strong> Litros</div>
+                                            <div>• Dens. Conjunto (&rho;<sub>conj</sub>): <strong id="resRhoConj">—</strong> kg/dm³</div>
+                                            <div>• Dens. Relativa (&rho;<sub>rel</sub>): <strong id="resRhoRel">—</strong> g/cm³</div>
+                                            <div>• Porcentaje Oquedad (O): <strong id="resOquedad">—</strong> %</div>
+                                            <div>• Volumen Mínimo de Pasta (V<sub>pasta</sub>): <strong id="resVPasta">—</strong> Litros</div>
                                         </div>
                                         <div class="form-group" style="margin-top: 10px;">
                                             <label for="inputVconj" style="font-size: 0.75rem;">Vol. de Conjunto en Mezcla (V<sub>conj</sub>) [Litros]:</label>
-                                            <input type="number" id="inputVconj" value="600" class="form-input" style="height: 28px; padding: 2px 8px; font-size: 0.8rem;" min="0">
+                                            <input type="number" id="inputVconj" placeholder="Ej: 600" class="form-input" style="height: 28px; padding: 2px 8px; font-size: 0.8rem;" min="0">
                                         </div>
                                         <div style="margin-top: 10px; font-size: 0.72rem; color: var(--accent); text-align: center; font-weight: 600;">⚡ Sincronizado automáticamente con la dosificación</div>
                                     </div>
@@ -1259,16 +1279,16 @@
                                             <div class="form-grid-2">
                                                 <div class="form-group">
                                                     <label for="inputMhumedo">Masa Muestra Húmeda [g]:</label>
-                                                    <input type="number" id="inputMhumedo" value="1050" class="form-input" min="0">
+                                                    <input type="number" id="inputMhumedo" placeholder="Ej: 1050" class="form-input" min="0">
                                                 </div>
                                                 <div class="form-group">
                                                     <label for="inputMsecado">Masa Muestra Seca [g]:</label>
-                                                    <input type="number" id="inputMsecado" value="1000" class="form-input" min="0">
+                                                    <input type="number" id="inputMsecado" placeholder="Ej: 1000" class="form-input" min="0">
                                                 </div>
                                             </div>
                                             <div class="form-group" style="margin-top: 8px;">
                                                 <label for="inputMtara">Masa Recipiente Vacío / Tara [g] <span style="font-size: 0.72rem; opacity: 0.75; font-weight: normal;">(0 si balanza está tarada)</span>:</label>
-                                                <input type="number" id="inputMtara" value="100" class="form-input" min="0">
+                                                <input type="number" id="inputMtara" placeholder="Ej: 100 (o 0)" class="form-input" min="0">
                                             </div>
                                         </div>
 
@@ -1286,7 +1306,7 @@
                                                 </div>
                                                 <div class="form-group">
                                                     <label for="inputVdesignSeco">Volumen Seco Diseño [L]:</label>
-                                                    <input type="number" id="inputVdesignSeco" value="400" class="form-input" min="0">
+                                                    <input type="number" id="inputVdesignSeco" placeholder="Ej: 400" class="form-input" min="0">
                                                 </div>
                                             </div>
                                         </div>
@@ -1294,12 +1314,12 @@
                                         <div style="background: rgba(255, 255, 255, 0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 5px;">
                                             <h3 style="font-size: 0.88rem; font-weight: bold; margin-bottom: 8px;">Resultados y Vinculación</h3>
                                             <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; line-height: 1.4;">
-                                                <div>• Humedad Porcentual Ensayo (H): <strong id="resSandMoisture">5.00</strong> % <span style="font-size: 0.72rem; color: var(--accent);">(Vinculada a dosificación)</span></div>
+                                                <div>• Humedad Porcentual Ensayo (H): <strong id="resSandMoisture">—</strong> % <span style="font-size: 0.72rem; color: var(--accent);">(Vinculada a dosificación)</span></div>
                                                 <div id="containerKentResults" style="display: flex; flex-direction: column; gap: 6px;">
-                                                    <div>• Módulo de Finura Granulométrico (MF): <strong id="resSandMF">2.47</strong> (<span id="resSandMFClass" style="font-weight: bold; color: var(--accent);">Arena Media</span>)</div>
-                                                    <div>• Coef. Esponjamiento (K<sub>ent</sub>): <strong id="resKent">1.28</strong></div>
-                                                    <div>• Volumen en Obra Corregido (V<sub>obra</sub>): <strong id="resVObra">512.0</strong> Litros</div>
-                                                    <div>• Humedad Equivalente en Masa (H<sub>eq</sub>): <strong id="resMoistEquivalent">0.0</strong> kg/m³</div>
+                                                    <div>• Módulo de Finura Granulométrico (MF): <strong id="resSandMF">—</strong> (<span id="resSandMFClass" style="font-weight: bold; color: var(--text-muted);">Sin ensayar</span>)</div>
+                                                    <div>• Coef. Esponjamiento (K<sub>ent</sub>): <strong id="resKent">—</strong></div>
+                                                    <div>• Volumen en Obra Corregido (V<sub>obra</sub>): <strong id="resVObra">—</strong> Litros</div>
+                                                    <div>• Humedad Equivalente en Masa (H<sub>eq</sub>): <strong id="resMoistEquivalent">—</strong> kg/m³</div>
                                                 </div>
                                                 <div style="margin-top: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                                                     <span id="lblLabMoistureTimestamp" style="font-size: 0.72rem; color: var(--text-muted);">Sin registrar hoy</span>
@@ -1333,20 +1353,20 @@
                                             <div class="form-grid-2">
                                                 <div class="form-group">
                                                     <label for="inputMsss">Masa SSS (M<sub>SSS</sub>) [g]:</label>
-                                                    <input type="number" id="inputMsss" value="1010" class="form-input" min="0">
+                                                    <input type="number" id="inputMsss" placeholder="Ej: 1010" class="form-input" min="0">
                                                 </div>
                                                 <div class="form-group">
                                                     <label for="inputMsecoEstufa">Masa Seca (M<sub>seco</sub>) [g]:</label>
-                                                    <input type="number" id="inputMsecoEstufa" value="1000" class="form-input" min="0">
+                                                    <input type="number" id="inputMsecoEstufa" placeholder="Ej: 1000" class="form-input" min="0">
                                                 </div>
                                             </div>
                                         </div>
                                         <div style="background: rgba(255, 255, 255, 0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 5px;">
                                             <h3 style="font-size: 0.88rem; font-weight: bold; margin-bottom: 8px;">Resultados y Alertas</h3>
                                             <div style="font-size: 0.82rem; line-height: 1.4; margin-bottom: 8px;">
-                                                • Coeficiente de Absorción (Ab): <strong id="resAbsCoef">1.00</strong> %
+                                                • Coeficiente de Absorción (Ab): <strong id="resAbsCoef">—</strong> %
                                             </div>
-                                            <div id="badgeAbsorcion" class="badge-container badge-success">✔️ Apto</div>
+                                            <div id="badgeAbsorcion" class="badge-container badge-muted">Sin ensayar</div>
                                             <div style="margin-top: 8px; font-size: 0.72rem; color: var(--accent); text-align: center; font-weight: 600;">⚡ Sincronizado automáticamente con la dosificación</div>
                                         </div>
                                     </div>
@@ -1372,17 +1392,17 @@
                                         <div class="form-grid-2" style="margin-bottom: 8px;">
                                             <div class="form-group">
                                                 <label for="inputLAInitial">Masa Inicial (M<sub>ini</sub>) [g]:</label>
-                                                <input type="number" id="inputLAInitial" value="5000" class="form-input" min="0">
+                                                <input type="number" id="inputLAInitial" placeholder="Ej: 5000" class="form-input" min="0">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputLAFinal">Masa Ret. 1.6mm (M<sub>fin</sub>) [g]:</label>
-                                                <input type="number" id="inputLAFinal" value="3800" class="form-input" min="0">
+                                                <input type="number" id="inputLAFinal" placeholder="Ej: 3800" class="form-input" min="0">
                                             </div>
                                         </div>
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
-                                            Coeficiente Los Ángeles (LA): <strong id="resLACoef">24.0</strong> %
+                                            Coeficiente Los Ángeles (LA): <strong id="resLACoef">—</strong> %
                                         </div>
-                                        <div id="badgeLA" class="badge-container badge-success">✔️ Apto</div>
+                                        <div id="badgeLA" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
                                 </div>
                             </section>
@@ -1400,17 +1420,17 @@
                                         <div class="form-grid-2" style="margin-bottom: 8px;">
                                             <div class="form-group">
                                                 <label for="inputMallasTotal">Masa Total Mallas [g]:</label>
-                                                <input type="number" id="inputMallasTotal" value="1000" class="form-input" min="0">
+                                                <input type="number" id="inputMallasTotal" placeholder="Ej: 1000" class="form-input" min="0">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputBarrasPasa">Masa Pasa Barras [g]:</label>
-                                                <input type="number" id="inputBarrasPasa" value="250" class="form-input" min="0">
+                                                <input type="number" id="inputBarrasPasa" placeholder="Ej: 250" class="form-input" min="0">
                                             </div>
                                         </div>
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
-                                            Índice de Lajas (I<sub>Lajas</sub>): <strong id="resILajas">25.0</strong> %
+                                            Índice de Lajas (I<sub>Lajas</sub>): <strong id="resILajas">—</strong> %
                                         </div>
-                                        <div id="badgeLajas" class="badge-container badge-success">✔️ Apto</div>
+                                        <div id="badgeLajas" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
 
                                     <!-- Coeficiente de Forma con Asistente Digital -->
@@ -1423,11 +1443,11 @@
                                         <div class="form-grid-2" style="margin-bottom: 8px;">
                                             <div class="form-group">
                                                 <label for="inputVgranos">Vol. 20 Granos [cm³]:</label>
-                                                <input type="number" id="inputVgranos" value="35" class="form-input" min="0">
+                                                <input type="number" id="inputVgranos" placeholder="Ej: 35" class="form-input" min="0">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputSumL3">Sumatoria L<sub>i</sub>³ [cm³]:</label>
-                                                <input type="number" id="inputSumL3" value="350" class="form-input" min="0">
+                                                <input type="number" id="inputSumL3" placeholder="Ej: 350" class="form-input" min="0">
                                             </div>
                                         </div>
 
@@ -1468,9 +1488,9 @@
                                         </div>
 
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
-                                            Coeficiente de Forma (C<sub>f</sub>): <strong id="resCf">0.191</strong>
+                                            Coeficiente de Forma (C<sub>f</sub>): <strong id="resCf">—</strong>
                                         </div>
-                                        <div id="badgeForma" class="badge-container badge-success">🟢 Forma Cúbica / Excelente (C<sub>f</sub> ≥ 0.20)</div>
+                                        <div id="badgeForma" class="badge-container badge-muted">Sin ensayar</div>
                                         <div id="rheologyFormaImpact" style="font-size: 0.73rem; color: var(--accent); margin-top: 6px; font-weight: 500;"></div>
                                     </div>
                                 </div>
@@ -1490,12 +1510,12 @@
                                         <h3 style="font-size: 0.88rem; font-weight: bold; color: var(--accent); margin-bottom: 8px;">Ensayo de Durabilidad (Sulfato de Sodio)</h3>
                                         <div class="form-group" style="margin-bottom: 8px;">
                                             <label for="inputSandDurabilityLoss">Pérdida por Desintegración [%]:</label>
-                                            <input type="number" id="inputSandDurabilityLoss" value="4.5" class="form-input" min="0" max="100" step="0.1">
+                                            <input type="number" id="inputSandDurabilityLoss" placeholder="Ej: 4.5" class="form-input" min="0" max="100" step="0.1">
                                         </div>
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
-                                            Pérdida Registrada: <strong id="resSandDurabilityLoss">4.5</strong> %
+                                            Pérdida Registrada: <strong id="resSandDurabilityLoss">—</strong> %
                                         </div>
-                                        <div id="badgeSandDurability" class="badge-container badge-success">✔️ Apto (&le; 10%)</div>
+                                        <div id="badgeSandDurability" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
                                 </div>
                             </section>
@@ -1511,12 +1531,12 @@
                                         <h3 style="font-size: 0.88rem; font-weight: bold; color: var(--accent); margin-bottom: 8px;">Relación de Resistencia Mecánica a 28d</h3>
                                         <div class="form-group" style="margin-bottom: 8px;">
                                             <label for="inputSandMortarRatio">Resistencia Compresiva vs. Patrón [%]:</label>
-                                            <input type="number" id="inputSandMortarRatio" value="98.0" class="form-input" min="0" max="200" step="0.5">
+                                            <input type="number" id="inputSandMortarRatio" placeholder="Ej: 98.0" class="form-input" min="0" max="200" step="0.5">
                                         </div>
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
-                                            Relación Obtenida: <strong id="resSandMortarRatio">98.0</strong> %
+                                            Relación Obtenida: <strong id="resSandMortarRatio">—</strong> %
                                         </div>
-                                        <div id="badgeSandMortar" class="badge-container badge-success">✔️ Apto (&ge; 95%)</div>
+                                        <div id="badgeSandMortar" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
                                 </div>
                             </section>
@@ -1558,7 +1578,7 @@
                                 
                                 <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; border: 1px dashed var(--border-color); font-size: 0.85rem; flex-wrap: wrap; gap: 10px;">
                                     <div>Muestra Total: <strong id="labActiveTotalSample">0</strong> g</div>
-                                    <div>Módulo de Finura (MF): <strong id="labActiveCalculatedFM">0.00</strong> (<span id="labActiveFMClass" style="font-weight: bold; color: var(--accent);">Arena Media</span>)</div>
+                                    <div>Módulo de Finura (MF): <strong id="labActiveCalculatedFM">—</strong> (<span id="labActiveFMClass" style="font-weight: bold; color: var(--text-muted);">Sin ensayar</span>)</div>
                                     <div style="color: var(--accent); font-weight: 600;">⚡ Sincronizado con Dosificación</div>
                                 </div>
                             </div>
@@ -1583,11 +1603,11 @@
                                         <div class="form-grid-2" style="margin-bottom: 8px;">
                                             <div class="form-group">
                                                 <label for="inputFinosMuestra">Masa Total Seca [g]:</label>
-                                                <input type="number" id="inputFinosMuestra" value="2000" class="form-input" min="0">
+                                                <input type="number" id="inputFinosMuestra" placeholder="Ej: 2000" class="form-input" min="0">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputFinosOlla">Masa en Olla Fondo [g]:</label>
-                                                <input type="number" id="inputFinosOlla" value="45" class="form-input" min="0">
+                                                <input type="number" id="inputFinosOlla" placeholder="Ej: 45" class="form-input" min="0">
                                             </div>
                                         </div>
                                         <div class="form-group" style="margin-bottom: 8px;">
@@ -1598,9 +1618,9 @@
                                             </select>
                                         </div>
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
-                                            Porcentaje de Finos: <strong id="resFinosPct">2.25</strong> %
+                                            Porcentaje de Finos: <strong id="resFinosPct">—</strong> %
                                         </div>
-                                        <div id="badgeFinos" class="badge-container badge-success">✔️ Apto</div>
+                                        <div id="badgeFinos" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
 
                                     <!-- Equivalente de Arena -->
@@ -1609,17 +1629,17 @@
                                         <div class="form-grid-2" style="margin-bottom: 8px;">
                                             <div class="form-group">
                                                 <label for="inputEAArcilla">Lectura Arcilla (h<sub>arcilla</sub>) [mm]:</label>
-                                                <input type="number" id="inputEAArcilla" value="100" class="form-input" min="0">
+                                                <input type="number" id="inputEAArcilla" placeholder="Ej: 100" class="form-input" min="0">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputEAArena">Lectura Arena (h<sub>arena</sub>) [mm]:</label>
-                                                <input type="number" id="inputEAArena" value="78" class="form-input" min="0">
+                                                <input type="number" id="inputEAArena" placeholder="Ej: 78" class="form-input" min="0">
                                             </div>
                                         </div>
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
-                                            Equivalente de Arena (EA): <strong id="resEA">78.0</strong> %
+                                            Equivalente de Arena (EA): <strong id="resEA">—</strong> %
                                         </div>
-                                        <div id="badgeEA" class="badge-container badge-success">✔️ Apto</div>
+                                        <div id="badgeEA" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
                                 </div>
                             </section>
@@ -1645,9 +1665,9 @@
                                         <h3 style="font-size: 0.88rem; font-weight: bold; color: var(--accent); margin-bottom: 8px;">A. Contenido de Cloruros (Cl<sup>-</sup>)</h3>
                                         <div class="form-group" style="margin-bottom: 8px;">
                                             <label for="inputChlorides">Porcentaje en Masa Seca (%):</label>
-                                            <input type="number" id="inputChlorides" value="0.02" class="form-input" step="0.005" min="0">
+                                            <input type="number" id="inputChlorides" placeholder="Ej: 0.02" class="form-input" step="0.005" min="0">
                                         </div>
-                                        <div id="badgeChlorides" class="badge-container badge-success">✔️ Cloruros dentro de límites</div>
+                                        <div id="badgeChlorides" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
 
                                     <!-- Sulfatos -->
@@ -1655,9 +1675,9 @@
                                         <h3 style="font-size: 0.88rem; font-weight: bold; color: var(--accent); margin-bottom: 8px;">B. Contenido de Sulfatos (SO<sub>3</sub>)</h3>
                                         <div class="form-group" style="margin-bottom: 8px;">
                                             <label for="inputSulfates">Porcentaje en Masa Seca (%):</label>
-                                            <input type="number" id="inputSulfates" value="0.12" class="form-input" step="0.01" min="0">
+                                            <input type="number" id="inputSulfates" placeholder="Ej: 0.12" class="form-input" step="0.01" min="0">
                                         </div>
-                                        <div id="badgeSulfates" class="badge-container badge-success">✔️ Sulfatos dentro de límites</div>
+                                        <div id="badgeSulfates" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
 
                                     <!-- Reacción Álcali-Sílice (RAS) (Módulo 7 - A) -->
@@ -1666,13 +1686,14 @@
                                         <div class="form-group" style="margin-bottom: 8px;">
                                             <label for="selectRASMineralogy">Mineralogía Dominante:</label>
                                             <select id="selectRASMineralogy" class="form-select">
-                                                <option value="sano" selected>Cuarzo Sano / Silíceo Estable (Estable)</option>
+                                                <option value="" selected>Sin ensayar (no informado)</option>
+                                                <option value="sano">Cuarzo Sano / Silíceo Estable (Estable)</option>
                                                 <option value="deformado">Cuarzo altamente deformado (Reactivo a largo plazo)</option>
                                                 <option value="opalo">Ópalo / Calcedonia / Tridimita (Reactivo a corto plazo)</option>
                                                 <option value="dolomitico">Dolomítico (Riesgo Reacción Álcali-Carbonato)</option>
                                             </select>
                                         </div>
-                                        <div id="badgeRAS" class="badge-container badge-success">✔️ Árido químicamente estable</div>
+                                        <div id="badgeRAS" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
 
                                     <!-- Sulfuros Oxidables (Módulo 7 - B) -->
@@ -1681,17 +1702,17 @@
                                         <div class="form-grid-2" style="margin-bottom: 8px;">
                                             <div class="form-group">
                                                 <label for="inputStotal">Azufre Total (S<sub>total</sub>) [%]:</label>
-                                                <input type="number" id="inputStotal" value="0.15" class="form-input" step="0.05" min="0">
+                                                <input type="number" id="inputStotal" placeholder="Ej: 0.15" class="form-input" step="0.05" min="0">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputSO3">Sulfatos (SO<sub>3</sub>) [%]:</label>
-                                                <input type="number" id="inputSO3" value="0.05" class="form-input" step="0.01" min="0">
+                                                <input type="number" id="inputSO3" placeholder="Ej: 0.05" class="form-input" step="0.01" min="0">
                                             </div>
                                         </div>
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
-                                            Diferencia Sulfuros (&Delta;S): <strong id="resDeltaS">0.10</strong> %
+                                            Diferencia Sulfuros (&Delta;S): <strong id="resDeltaS">—</strong> %
                                         </div>
-                                        <div id="badgeSulfuros" class="badge-container badge-success">✔️ Sulfuros dentro de límites</div>
+                                        <div id="badgeSulfuros" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
                                 </div>
                             </section>
@@ -2788,8 +2809,25 @@
         </div>
     </div>
 
+    <!-- MODAL DE CONFIRMACIÓN AL ACTUALIZAR LOTE CON DATOS PREVIOS -->
+    <div id="modalLotUpdateConfirm" class="modal">
+        <div class="modal-content" style="max-width: 560px; padding: 22px; border-radius: 12px;">
+            <span class="modal-close" id="btnLotConfirmCloseX" style="position: absolute; top: 14px; right: 18px; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</span>
+            <h2 id="lotUpdateModalTitle" style="font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1.08rem; margin-bottom: 6px; color: var(--primary);">¿Cómo querés guardar estos cambios?</h2>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4;">
+                Modificaste ensayos que ya tenían mediciones registradas. Elegí si querés corregir el ensayo cargado (reemplazar) o conservar ambos como una nueva iteración para estadística de homogeneidad:
+            </p>
+            <div id="lotUpdateDiffList" class="lot-diff-table" style="max-height: 220px; overflow-y: auto; margin-bottom: 14px;"></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
+                <button type="button" id="btnLotConfirmCancel" class="btn btn-secondary" style="font-size: 0.8rem; padding: 7px 14px;">Cancelar</button>
+                <button type="button" id="btnLotConfirmReplace" class="btn btn-secondary" style="font-size: 0.8rem; padding: 7px 14px; border-color: var(--primary); color: var(--primary);">✏️ Reemplazar ensayo anterior</button>
+                <button type="button" id="btnLotConfirmAddIter" class="btn btn-primary" style="font-size: 0.8rem; padding: 7px 14px;">📊 Sumar como Nueva Iteración (Réplica #2)</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/ai.js?v=3.5.0"></script>
-    <script src="/app_v2.js?v=3.5.3"></script>
+    <script src="/app_v2.js?v=3.6.0"></script>
     <script src="/geotecnia.js?v=1.0.0"></script>
     <!-- PRINTABLE CALCULATION MEMORY (HIDDEN ON SCREEN) -->
     <div id="printCalcMemory" class="print-only"></div>

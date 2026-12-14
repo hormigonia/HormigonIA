@@ -2916,12 +2916,11 @@ function setupEventListeners() {
 
     // Cement category change
     document.getElementById("selectCementCategory")?.addEventListener("change", () => {
-        updateCalibratedKStatusUI();
         if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
         calculateAndUpdate();
     });
 
-    // Quick navigation & mode reset / cement K calibration listeners
+    // Quick navigation & mode reset listeners
     document.getElementById("btnQuickUpdateMoisture")?.addEventListener("click", () => {
         switchTab("laboratorio-aridos");
         setTimeout(() => {
@@ -2947,8 +2946,6 @@ function setupEventListeners() {
         calculateAndUpdate();
         showToast("Modo Diseño Automático restaurado.", "info");
     });
-    document.getElementById("btnApplyCalibratedK")?.addEventListener("click", calibrateCementK);
-    document.getElementById("btnResetCalibratedK")?.addEventListener("click", resetCementK);
     document.getElementById("btnMarkMoistureToday")?.addEventListener("click", () => {
         aridosLotMeta.lastMoistureUpdatedAt = new Date().toISOString();
         calculateAridosLab();
@@ -2957,7 +2954,7 @@ function setupEventListeners() {
             updateExistingAggregateLot(true);
         }
         updateActiveLotStatusBar();
-        showToast("Humedad del día registrada y sincronizada con la dosificación.", "success");
+        showToast("Humedad del día registrada y sincronizada.", "success");
     });
 
 
@@ -4266,6 +4263,11 @@ async function calculateAndUpdate() {
     
     const densGrava2 = parseFloat(document.getElementById("densGrava2")?.value || 1600.0);
     const coefGrava2 = parseFloat(document.getElementById("coefGrava2")?.value || 0.51);
+
+    const cementDensitySolid = densCement / (Math.max(0.1, coefCement) * 1000);
+    const sandDensitySolid = densSand / (Math.max(0.1, coefSand) * 1000);
+    const stoneDensitySolid = densGrava / (Math.max(0.1, coefGrava) * 1000);
+    const grava2DensitySolid = densGrava2 / (Math.max(0.1, coefGrava2) * 1000);
     
     const moistSand = parseFloat(document.getElementById("moistSand")?.value || 0.0);
     const absSand = parseFloat(document.getElementById("absSand")?.value || 0.0);
@@ -5894,70 +5896,14 @@ function updateMixModeUI(isManual, cementM3, effWC) {
 }
 
 function loadCalibratedCementK() {
-    try {
-        const stored = JSON.parse(localStorage.getItem("hormigonmix_calibrated_cement_k") || "{}");
-        window.CEMENT_K = { ...STANDARD_CEMENT_K, ...stored };
-    } catch (e) {
-        window.CEMENT_K = { ...STANDARD_CEMENT_K };
-    }
-    updateCalibratedKStatusUI();
+    // Se utilizan únicamente las constantes K estándar de fábrica (sin calibración local en Lab. Hormigón)
+    window.CEMENT_K = { ...STANDARD_CEMENT_K };
 }
 
-function updateCalibratedKStatusUI() {
-    const cat = document.getElementById("selectCementCategory")?.value || "CPC40";
-    const curK = (window.CEMENT_K && window.CEMENT_K[cat]) || STANDARD_CEMENT_K[cat] || 96;
-    const stdK = STANDARD_CEMENT_K[cat] || 96;
-    const el = document.getElementById("lblCalibratedKStatus");
-    if (!el) return;
-    if (Math.abs(curK - stdK) > 0.2) {
-        el.innerText = `Calibrado (K = ${curK.toFixed(1)} | estándar ${stdK})`;
-        el.style.color = "var(--accent)";
-    } else {
-        el.innerText = `Estándar (K = ${stdK})`;
-        el.style.color = "var(--text-muted)";
-    }
-}
-
-function calibrateCementK() {
-    const fMeasured = parseFloat(document.getElementById("inputCalibStrength")?.value);
-    if (isNaN(fMeasured) || fMeasured < 5 || fMeasured > 95) {
-        showToast("Ingresá una resistencia medida válida (5 a 95 MPa) para calibrar K.", "warning");
-        return;
-    }
-    const age = parseInt(document.getElementById("selectCalibAge")?.value || "28", 10);
-    const f28 = (age === 7) ? (fMeasured / 0.70) : fMeasured;
-    const wcInput = parseFloat(document.getElementById("inputCalibWC")?.value);
-    const wc = (!isNaN(wcInput) && wcInput >= 0.25 && wcInput <= 0.90)
-        ? wcInput
-        : (parseFloat(document.getElementById("inputCustomWC")?.value) || 0.50);
-    const airPct = parseFloat(document.getElementById("inputAirPercentage")?.value) || 1.5;
-    const airCorr = Math.max(0.40, 1 - 0.05 * Math.max(0, airPct - 1.5));
-    const kNew = Math.max(50, Math.min(160, (f28 * Math.pow(8.5, wc)) / (1.20 * airCorr)));
-    const cat = document.getElementById("selectCementCategory")?.value || "CPC40";
-    window.CEMENT_K[cat] = Number(kNew.toFixed(2));
-    try {
-        const stored = JSON.parse(localStorage.getItem("hormigonmix_calibrated_cement_k") || "{}");
-        stored[cat] = window.CEMENT_K[cat];
-        localStorage.setItem("hormigonmix_calibrated_cement_k", JSON.stringify(stored));
-    } catch (e) { /* ignore storage quota errors */ }
-    updateCalibratedKStatusUI();
-    if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
-    calculateAndUpdate();
-    showToast(`Constante K de ${cat} calibrada a ${kNew.toFixed(1)} (desde f28=${f28.toFixed(1)} MPa, a/c=${wc.toFixed(2)}).`, "success");
-}
-
+function updateCalibratedKStatusUI() { /* reservado para futuro Lab. de Cemento */ }
+function calibrateCementK() { /* eliminado de Lab. de Hormigón */ }
 function resetCementK() {
-    const cat = document.getElementById("selectCementCategory")?.value || "CPC40";
-    window.CEMENT_K[cat] = STANDARD_CEMENT_K[cat] || 96;
-    try {
-        const stored = JSON.parse(localStorage.getItem("hormigonmix_calibrated_cement_k") || "{}");
-        delete stored[cat];
-        localStorage.setItem("hormigonmix_calibrated_cement_k", JSON.stringify(stored));
-    } catch (e) { /* ignore */ }
-    updateCalibratedKStatusUI();
-    if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
-    calculateAndUpdate();
-    showToast(`Constante K de ${cat} restaurada al estándar (${window.CEMENT_K[cat]}).`, "info");
+    window.CEMENT_K = { ...STANDARD_CEMENT_K };
 }
 
 // LocalStorage Persistence for Saved Mixes
@@ -6745,6 +6691,11 @@ function updatePrintCalcMemory(customName = null) {
     
     const densGrava2 = parseFloat(document.getElementById("densGrava2")?.value || 1600.0);
     const coefGrava2 = parseFloat(document.getElementById("coefGrava2")?.value || 0.51);
+
+    const cementDensitySolid = densCement / (Math.max(0.1, coefCement) * 1000);
+    const sandDensitySolid = densSand / (Math.max(0.1, coefSand) * 1000);
+    const stoneDensitySolid = densGrava / (Math.max(0.1, coefGrava) * 1000);
+    const grava2DensitySolid = densGrava2 / (Math.max(0.1, coefGrava2) * 1000);
     
     const volCement = (parseFloat(resCementPerM3) / densCement) * coefCement * 1000;
     const volWater = waterDemandPerM3;
@@ -6782,8 +6733,9 @@ function updatePrintCalcMemory(customName = null) {
     
     let methodNice = "Bolomey";
     if (designMethod === "fuller") methodNice = "Fuller";
-    else if (designMethod === "delapena" || designMethod === "la_pena") methodNice = "La peña";
+    else if (designMethod === "delapena" || designMethod === "la_pena") methodNice = "De la Peña";
     else if (designMethod === "aci") methodNice = "ACI 211.1 (Volúmenes Absolutos)";
+    else if (designMethod === "larrard") methodNice = "Larrard (LPDM — Empaquetamiento Compresible)";
     
     calcDiv.innerHTML = `
         <h1 class="calc-mem-title">Memoria de Cálculo de Dosificación de Hormigón</h1>
@@ -6809,13 +6761,14 @@ function updatePrintCalcMemory(customName = null) {
                     <tr><td><strong>Elemento Estructural:</strong></td><td>${elementVal ? elementVal.toUpperCase() : "General"}</td></tr>
                     <tr><td><strong>Exposición Ambiental:</strong></td><td>${exposureVal.toUpperCase()} (${expSettings ? "Clase Reglamentaria" : "Sin exposición"})</td></tr>
                     <tr><td><strong>Metodología de Curvas:</strong></td><td>${methodNice}</td></tr>
-                    <tr><td><strong>Tipo de Cemento:</strong></td><td>${cementCategory}</td></tr>
+                    <tr><td><strong>Tipo de Cemento:</strong></td><td>${cementCategory} (K=${(window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96})</td></tr>
                     <tr><td><strong>Lotes de Áridos Activos:</strong></td><td>${typeof getActiveMixLotsSummaryText === "function" ? getActiveMixLotsSummaryText() : "Valores base estándar"}</td></tr>
                     <tr><td><strong>Diámetro Máx. Árido (D):</strong></td><td>${maxSieve} mm</td></tr>
                     <tr><td><strong>Contenido de Aire:</strong></td><td>${airPct.toFixed(1)}%</td></tr>
                 </tbody>
             </table>
         </div>
+        ${typeof buildMixLotsMemorySectionHTML === "function" ? buildMixLotsMemorySectionHTML(numAgg) : ""}
         
         <div class="calc-mem-section">
             <h2 class="calc-mem-subtitle">2. Análisis Estadístico y Resistencia Objetivo</h2>
@@ -6943,9 +6896,8 @@ function updatePrintCalcMemory(customName = null) {
     }
 }
 
-// State for Laboratorio de Áridos
-// State for Laboratorio de Áridos
-const DEFAULT_ARIDOS_LAB_DATA = {
+// State for Laboratorio de Áridos (ejemplo orientativo + inicio en blanco)
+const EXAMPLE_ARIDOS_LAB_DATA = {
     arena: {
         mRec: 3200, mLleno: 19700, vRec: 10.0,
         mSeco: 1000, vAguaIni: 500, vAguaFin: 880,
@@ -7011,14 +6963,42 @@ const DEFAULT_ARIDOS_LAB_DATA = {
         aggregateAATHType: "triturado_granitico"
     }
 };
+const DEFAULT_ARIDOS_LAB_DATA = EXAMPLE_ARIDOS_LAB_DATA;
 
-let aridosLabData = JSON.parse(JSON.stringify(DEFAULT_ARIDOS_LAB_DATA));
+function createEmptyAridosLabData(agg) {
+    return {
+        mRec: null, mLleno: null, vRec: null,
+        mSeco: null, vAguaIni: null, vAguaFin: null,
+        vConj: null,
+        mHumedo: null, mSecado: null, mTara: null,
+        sandType: "auto", vDesignSeco: null,
+        laInitial: null, laFinal: null,
+        finosMuestra: null, finosOlla: null, finosType: "rodado",
+        eaArcilla: null, eaArena: null,
+        structureType: "armado", chlorides: null, sulfates: null,
+        mSss: null, mSecoEstufa: null, aggregateOriginType: "natural",
+        mallasTotal: null, barrasPasa: null, vGranos: null, sumL3: null,
+        rasMineralogy: "", sTotal: null, so3: null,
+        sandDurabilityLoss: null, sandMortarRatio: null,
+        aggregateAATHType: (agg === "arena") ? "rodado_rio" : "triturado_granitico",
+        sieves: {}
+    };
+}
+
+let aridosLabData = {
+    arena: createEmptyAridosLabData("arena"),
+    gravilla: createEmptyAridosLabData("gravilla"),
+    grava: createEmptyAridosLabData("grava"),
+    grava2: createEmptyAridosLabData("grava2")
+};
 
 let isEditingLabSieves = false;
 let activeLabAggregate = "arena";
 const ARIDOS_LOT_STORAGE_KEY = "hormigonmix_aridos_lote_activo";
 const ARIDOS_LOTS_STORE_KEY = "hormigonmix_aridos_lotes_v1";
 let editingLotCode = null;
+let loadedIterationId = null;
+let pendingLotUpdateContext = null;
 let aridosLotsStore = {
     nextId: 1,
     lots: [],
@@ -7030,6 +7010,14 @@ const LOT_AGG_NAMES = {
     gravilla: "Gravilla",
     grava: "Piedra / Grava 1",
     grava2: "Piedra / Grava 2"
+};
+
+const STAT_MODEL_LABELS = {
+    mean: "Media aritmética",
+    median: "Mediana (P50)",
+    trimmed: "Media depurada",
+    conservative: "Conservador (P90)",
+    latest: "Última iteración"
 };
 
 function formatLotCode(num) {
@@ -7072,14 +7060,17 @@ function writeMainSievesMapForSlot(slot, sievesMap) {
     });
 }
 
+function parseOptionalNum(val) {
+    if (val === null || val === undefined || val === "") return null;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : null;
+}
+
 function captureDefaultSievesFromMainTable() {
     ["arena", "gravilla", "grava", "grava2"].forEach(agg => {
         const snap = readMainSievesMapForSlot(agg);
-        if (!DEFAULT_ARIDOS_LAB_DATA[agg].sieves) {
-            DEFAULT_ARIDOS_LAB_DATA[agg].sieves = { ...snap };
-        }
-        if (!aridosLabData[agg].sieves) {
-            aridosLabData[agg].sieves = { ...snap };
+        if (!EXAMPLE_ARIDOS_LAB_DATA[agg].sieves) {
+            EXAMPLE_ARIDOS_LAB_DATA[agg].sieves = { ...snap };
         }
     });
 }
@@ -7112,6 +7103,385 @@ function syncSieveStandardUI(standard, shouldRenderLab = true) {
     if (shouldRenderLab && typeof renderLabActiveSieves === "function") renderLabActiveSieves();
 }
 
+function computeSieveTotalWeight(sievesMap) {
+    if (!sievesMap || typeof sievesMap !== "object") return 0;
+    let total = 0;
+    Object.values(sievesMap).forEach(v => {
+        const n = parseOptionalNum(v);
+        if (n !== null && n > 0) total += n;
+    });
+    return total;
+}
+
+function evaluateAggregateLabResults(agg, rawLab, sievesMap, standard) {
+    const d = rawLab || {};
+    const params = computeAridosAggregateParams(d) || {};
+    const sieveWeight = computeSieveTotalWeight(sievesMap);
+    const mf = (sieveWeight > 0) ? computeSieveFinenessModulus(sievesMap, standard) : null;
+
+    const laIni = parseOptionalNum(d.laInitial);
+    const laFin = parseOptionalNum(d.laFinal);
+    const laCoef = (laIni !== null && laIni > 0 && laFin !== null && laFin >= 0 && laIni >= laFin)
+        ? Math.max(0, ((laIni - laFin) / laIni) * 100)
+        : null;
+
+    const mallasTotal = parseOptionalNum(d.mallasTotal);
+    const barrasPasa = parseOptionalNum(d.barrasPasa);
+    const iLajas = (mallasTotal !== null && mallasTotal > 0 && barrasPasa !== null && barrasPasa >= 0)
+        ? Math.max(0, (barrasPasa / mallasTotal) * 100)
+        : null;
+
+    const vGranos = parseOptionalNum(d.vGranos);
+    const sumL3 = parseOptionalNum(d.sumL3);
+    const cf = (vGranos !== null && vGranos > 0 && sumL3 !== null && sumL3 > 0)
+        ? ((6.0 * vGranos) / (Math.PI * sumL3))
+        : null;
+
+    const sandDurabilityLoss = (agg === "arena") ? parseOptionalNum(d.sandDurabilityLoss) : null;
+    const sandMortarRatio = (agg === "arena") ? parseOptionalNum(d.sandMortarRatio) : null;
+
+    const finosMuestra = parseOptionalNum(d.finosMuestra);
+    const finosOlla = parseOptionalNum(d.finosOlla);
+    const finosPct = (finosMuestra !== null && finosMuestra > 0 && finosOlla !== null && finosOlla >= 0)
+        ? ((finosOlla / finosMuestra) * 100)
+        : null;
+
+    const eaArcilla = parseOptionalNum(d.eaArcilla);
+    const eaArena = parseOptionalNum(d.eaArena);
+    const ea = (eaArcilla !== null && eaArcilla > 0 && eaArena !== null && eaArena >= 0)
+        ? Math.min(100, (eaArena / eaArcilla) * 100)
+        : null;
+
+    const chlorides = parseOptionalNum(d.chlorides);
+    const sulfates = parseOptionalNum(d.sulfates);
+    const rasMineralogy = (d.rasMineralogy && String(d.rasMineralogy).trim() !== "") ? String(d.rasMineralogy).trim() : null;
+
+    const sTotal = parseOptionalNum(d.sTotal);
+    const so3 = parseOptionalNum(d.so3);
+    const deltaS = (sTotal !== null && sTotal >= 0 && so3 !== null && so3 >= 0)
+        ? Math.max(0, sTotal - so3)
+        : null;
+
+    return {
+        ...params,
+        sieveWeight,
+        mf,
+        laCoef,
+        iLajas,
+        cf,
+        sandDurabilityLoss: (sandDurabilityLoss !== null && sandDurabilityLoss >= 0) ? sandDurabilityLoss : null,
+        sandMortarRatio: (sandMortarRatio !== null && sandMortarRatio > 0) ? sandMortarRatio : null,
+        finosPct,
+        ea,
+        chlorides: (chlorides !== null && chlorides >= 0) ? chlorides : null,
+        sulfates: (sulfates !== null && sulfates >= 0) ? sulfates : null,
+        rasMineralogy,
+        deltaS
+    };
+}
+
+function evaluateLotCompleteness(agg, rawLab, sievesMap, standard) {
+    const res = evaluateAggregateLabResults(agg, rawLab, sievesMap, standard);
+    const missingBasics = [];
+    if (res.rhoConj === null) missingBasics.push("Densidad Aparente");
+    if (res.rhoRel === null) missingBasics.push("Densidad Relativa");
+    if (res.humidity === null) missingBasics.push("Humedad");
+    if (res.absCoef === null) missingBasics.push("Absorción");
+    if (res.sieveWeight <= 0) missingBasics.push("Granulometría");
+
+    const fisCount = [res.rhoConj, res.rhoRel, res.humidity, res.absCoef].filter(v => v !== null).length;
+    const fisState = fisCount === 4 ? "ok" : (fisCount > 0 ? "partial" : "empty");
+    const tamState = res.sieveWeight > 0 ? "ok" : "empty";
+
+    const mecList = (agg === "arena")
+        ? [res.sandDurabilityLoss, res.sandMortarRatio]
+        : [res.laCoef, res.iLajas, res.cf];
+    const mecDone = mecList.filter(v => v !== null).length;
+    const mecState = mecDone === mecList.length ? "ok" : (mecDone > 0 ? "partial" : "empty");
+
+    const qmList = (agg === "arena")
+        ? [res.finosPct, res.ea, res.chlorides, res.sulfates, res.rasMineralogy, res.deltaS]
+        : [res.finosPct, res.chlorides, res.sulfates, res.rasMineralogy, res.deltaS];
+    const qmDone = qmList.filter(v => v !== null).length;
+    const qmState = qmDone === qmList.length ? "ok" : (qmDone > 0 ? "partial" : "empty");
+
+    const isComplete = missingBasics.length === 0;
+    return {
+        isComplete,
+        status: isComplete ? "active" : "draft",
+        missingBasics,
+        blocks: { fisica: fisState, tamices: tamState, mecanica: mecState, quimica: qmState },
+        results: res
+    };
+}
+
+const STAT_NUMERIC_FIELDS = [
+    { key: "mRec", dir: "mean" },
+    { key: "mLleno", dir: "mean" },
+    { key: "vRec", dir: "mean" },
+    { key: "mSeco", dir: "mean" },
+    { key: "vAguaIni", dir: "mean" },
+    { key: "vAguaFin", dir: "mean" },
+    { key: "vConj", dir: "mean" },
+    { key: "mHumedo", dir: "high" },
+    { key: "mSecado", dir: "mean" },
+    { key: "mTara", dir: "mean" },
+    { key: "vDesignSeco", dir: "mean" },
+    { key: "laInitial", dir: "mean" },
+    { key: "laFinal", dir: "low" },
+    { key: "finosMuestra", dir: "mean" },
+    { key: "finosOlla", dir: "high" },
+    { key: "eaArcilla", dir: "mean" },
+    { key: "eaArena", dir: "low" },
+    { key: "chlorides", dir: "high" },
+    { key: "sulfates", dir: "high" },
+    { key: "mSss", dir: "high" },
+    { key: "mSecoEstufa", dir: "mean" },
+    { key: "mallasTotal", dir: "mean" },
+    { key: "barrasPasa", dir: "high" },
+    { key: "vGranos", dir: "low" },
+    { key: "sumL3", dir: "high" },
+    { key: "sTotal", dir: "high" },
+    { key: "so3", dir: "low" },
+    { key: "sandDurabilityLoss", dir: "high" },
+    { key: "sandMortarRatio", dir: "low" }
+];
+
+function computeSampleMeanStd(values) {
+    if (!values || values.length === 0) return { mean: 0, std: 0 };
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    if (values.length < 2) return { mean, std: 0 };
+    const variance = values.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (values.length - 1);
+    return { mean, std: Math.sqrt(Math.max(0, variance)) };
+}
+
+function computeStatValue(values, model = "mean", conservativeDir = "mean") {
+    if (!values || values.length === 0) return null;
+    if (values.length === 1 || model === "latest") {
+        return values[values.length - 1];
+    }
+    const sorted = [...values].sort((a, b) => a - b);
+    const n = sorted.length;
+    if (model === "median") {
+        const mid = Math.floor(n / 2);
+        return (n % 2 === 1) ? sorted[mid] : ((sorted[mid - 1] + sorted[mid]) / 2);
+    }
+    if (model === "trimmed") {
+        if (n >= 4) {
+            const slice = sorted.slice(1, n - 1);
+            return computeSampleMeanStd(slice).mean;
+        }
+        const { mean, std } = computeSampleMeanStd(sorted);
+        if (std <= 1e-9) return mean;
+        const filtered = sorted.filter(v => Math.abs(v - mean) <= 1.35 * std);
+        return filtered.length > 0 ? computeSampleMeanStd(filtered).mean : mean;
+    }
+    const { mean, std } = computeSampleMeanStd(values);
+    if (model === "conservative") {
+        if (conservativeDir === "high") return mean + 1.28 * std;
+        if (conservativeDir === "low") return Math.max(0, mean - 1.28 * std);
+    }
+    return mean;
+}
+
+function computeDerivedValueStat(activeIters, extractor, model, conservativeDir) {
+    const vals = activeIters
+        .map(it => extractor(it))
+        .filter(v => v !== null && Number.isFinite(v));
+    return computeStatValue(vals, model, conservativeDir);
+}
+
+function consolidateLotIterations(lot) {
+    if (!lot) return lot;
+    if (!Array.isArray(lot.iterations) || lot.iterations.length === 0) {
+        lot.iterations = [{
+            id: 1,
+            timestamp: lot.updatedAt || lot.createdAt || new Date().toISOString(),
+            rawLab: JSON.parse(JSON.stringify(lot.rawLab || createEmptyAridosLabData(lot.aggregateType || "arena"))),
+            sieves: JSON.parse(JSON.stringify(lot.sieves || {})),
+            sieveStandard: lot.sieveStandard || "ASTM",
+            aathType: lot.aathType || (lot.aggregateType === "arena" ? "rodado_rio" : "triturado_granitico"),
+            active: true
+        }];
+    }
+    lot.statModel = lot.statModel || "mean";
+    const agg = lot.aggregateType || "arena";
+    const model = lot.statModel;
+
+    let activeIters = lot.iterations.filter(it => it.active !== false);
+    if (activeIters.length === 0) {
+        activeIters = [lot.iterations[lot.iterations.length - 1]];
+        activeIters[0].active = true;
+    }
+
+    const latestIter = activeIters[activeIters.length - 1];
+    lot.sieveStandard = latestIter.sieveStandard || lot.sieveStandard || "ASTM";
+    lot.aathType = latestIter.aathType || lot.aathType || (agg === "arena" ? "rodado_rio" : "triturado_granitico");
+
+    if (activeIters.length === 1 || model === "latest") {
+        lot.rawLab = JSON.parse(JSON.stringify(latestIter.rawLab || createEmptyAridosLabData(agg)));
+        lot.sieves = JSON.parse(JSON.stringify(latestIter.sieves || {}));
+    } else {
+        const mergedRaw = createEmptyAridosLabData(agg);
+        ["sandType", "finosType", "structureType", "aggregateOriginType", "rasMineralogy", "aggregateAATHType"].forEach(strKey => {
+            for (let idx = activeIters.length - 1; idx >= 0; idx--) {
+                const v = activeIters[idx].rawLab && activeIters[idx].rawLab[strKey];
+                if (v !== undefined && v !== null && String(v) !== "") {
+                    mergedRaw[strKey] = v;
+                    break;
+                }
+            }
+        });
+        STAT_NUMERIC_FIELDS.forEach(fd => {
+            const vals = activeIters
+                .map(it => parseOptionalNum(it.rawLab && it.rawLab[fd.key]))
+                .filter(v => v !== null);
+            mergedRaw[fd.key] = vals.length > 0 ? Number(computeStatValue(vals, model, fd.dir).toFixed(4)) : null;
+        });
+
+        // Consolidar granulometría normalizada a 1000 g para promediar curvas fielmente
+        const sieveIters = activeIters.filter(it => computeSieveTotalWeight(it.sieves) > 0);
+        const consolidatedSieves = {};
+        if (sieveIters.length > 0) {
+            const allSizes = new Set();
+            sieveIters.forEach(it => Object.keys(it.sieves || {}).forEach(k => allSizes.add(String(parseFloat(k)))));
+            const normWeights = sieveIters.map(it => {
+                const tot = computeSieveTotalWeight(it.sieves);
+                const map = {};
+                allSizes.forEach(sz => {
+                    let found = 0;
+                    for (const k of Object.keys(it.sieves || {})) {
+                        if (Math.abs(parseFloat(k) - parseFloat(sz)) < 0.01) {
+                            found = parseOptionalNum(it.sieves[k]) || 0;
+                            break;
+                        }
+                    }
+                    map[sz] = tot > 0 ? (found / tot) * 1000.0 : 0;
+                });
+                return map;
+            });
+            let sumSyn = 0;
+            allSizes.forEach(sz => {
+                const vals = normWeights.map(m => m[sz]);
+                const aggV = computeStatValue(vals, model, "mean") || 0;
+                consolidatedSieves[sz] = aggV;
+                sumSyn += aggV;
+            });
+            if (sumSyn > 0) {
+                Object.keys(consolidatedSieves).forEach(sz => {
+                    consolidatedSieves[sz] = Number(((consolidatedSieves[sz] / sumSyn) * 1000.0).toFixed(2));
+                });
+            }
+        }
+        lot.rawLab = mergedRaw;
+        lot.sieves = consolidatedSieves;
+    }
+
+    const comp = evaluateLotCompleteness(agg, lot.rawLab, lot.sieves, lot.sieveStandard);
+    const r = comp.results;
+
+    // Si hay >= 2 iteraciones, calcular métricas directas sobre resultados por iteración para respetar estadística real
+    let rhoConjOut = r.rhoConj;
+    let rhoRelOut = r.rhoRel;
+    let humidityOut = r.humidity;
+    let absOut = r.absCoef;
+    let mfOut = r.mf;
+    let laOut = r.laCoef;
+    let lajasOut = r.iLajas;
+    let cfOut = r.cf;
+    let finosOut = r.finosPct;
+    let eaOut = r.ea;
+    let chlOut = r.chlorides;
+    let sulfOut = r.sulfates;
+    let dSOut = r.deltaS;
+    let durOut = r.sandDurabilityLoss;
+    let morOut = r.sandMortarRatio;
+
+    let maxCV = 0;
+    let mfStd = 0;
+    if (activeIters.length >= 2) {
+        const iterResults = activeIters.map(it => evaluateAggregateLabResults(agg, it.rawLab, it.sieves, it.sieveStandard || lot.sieveStandard));
+        const pickStat = (getter, dir) => {
+            const vals = iterResults.map(getter).filter(v => v !== null && Number.isFinite(v));
+            if (vals.length === 0) return null;
+            return computeStatValue(vals, model, dir);
+        };
+        rhoConjOut = pickStat(x => x.rhoConj, "mean");
+        rhoRelOut = pickStat(x => x.rhoRel, "mean");
+        humidityOut = pickStat(x => x.humidity, "high");
+        absOut = pickStat(x => x.absCoef, "high");
+        mfOut = pickStat(x => x.mf, "mean");
+        laOut = pickStat(x => x.laCoef, "high");
+        lajasOut = pickStat(x => x.iLajas, "high");
+        cfOut = pickStat(x => x.cf, "low");
+        finosOut = pickStat(x => x.finosPct, "high");
+        eaOut = pickStat(x => x.ea, "low");
+        chlOut = pickStat(x => x.chlorides, "high");
+        sulfOut = pickStat(x => x.sulfates, "high");
+        dSOut = pickStat(x => x.deltaS, "high");
+        durOut = pickStat(x => x.sandDurabilityLoss, "high");
+        morOut = pickStat(x => x.sandMortarRatio, "low");
+
+        const cvTargets = [
+            iterResults.map(x => x.rhoConj),
+            iterResults.map(x => x.rhoRel),
+            iterResults.map(x => x.absCoef),
+            iterResults.map(x => x.laCoef),
+            iterResults.map(x => x.ea),
+            iterResults.map(x => x.finosPct)
+        ];
+        cvTargets.forEach(arr => {
+            const clean = arr.filter(v => v !== null && Number.isFinite(v));
+            if (clean.length >= 2) {
+                const { mean, std } = computeSampleMeanStd(clean);
+                if (mean > 0.05) {
+                    maxCV = Math.max(maxCV, (std / mean) * 100);
+                }
+            }
+        });
+        const mfVals = iterResults.map(x => x.mf).filter(v => v !== null && Number.isFinite(v));
+        if (mfVals.length >= 2) {
+            mfStd = computeSampleMeanStd(mfVals).std;
+        }
+    }
+
+    const coefAporteOut = (rhoConjOut !== null && rhoRelOut !== null && rhoRelOut > 0.5) ? (rhoConjOut / rhoRelOut) : null;
+    const equivMoistOut = (rhoConjOut !== null && humidityOut !== null) ? (rhoConjOut * 1000 * (humidityOut / 100)) : null;
+
+    lot.status = comp.status;
+    lot.missingBasics = comp.missingBasics;
+    lot.completeness = comp.blocks;
+    lot.homogeneity = {
+        level: activeIters.length < 2 ? "single" : ((maxCV <= 8.0 && mfStd <= 0.15) ? "ok" : ((maxCV <= 18.0 && mfStd <= 0.30) ? "warn" : "bad")),
+        activeCount: activeIters.length,
+        totalCount: lot.iterations.length,
+        maxCV: Number(maxCV.toFixed(1)),
+        mfStd: Number(mfStd.toFixed(2))
+    };
+
+    lot.metrics = {
+        densBulk: rhoConjOut !== null ? Math.round(rhoConjOut * 1000) : null,
+        rhoRel: rhoRelOut !== null ? Number(rhoRelOut.toFixed(3)) : null,
+        coefAporte: coefAporteOut !== null ? Number(coefAporteOut.toFixed(2)) : null,
+        humidityPct: humidityOut !== null ? Number(humidityOut.toFixed(2)) : null,
+        equivMoistLm3: equivMoistOut !== null ? Number(equivMoistOut.toFixed(1)) : null,
+        absorptionPct: absOut !== null ? Number(absOut.toFixed(2)) : null,
+        mf: mfOut !== null ? Number(mfOut.toFixed(2)) : null,
+        laCoef: laOut !== null ? Number(laOut.toFixed(1)) : null,
+        iLajas: lajasOut !== null ? Number(lajasOut.toFixed(1)) : null,
+        cf: cfOut !== null ? Number(cfOut.toFixed(3)) : null,
+        finosPct: finosOut !== null ? Number(finosOut.toFixed(2)) : null,
+        ea: eaOut !== null ? Number(eaOut.toFixed(1)) : null,
+        chlorides: chlOut !== null ? Number(chlOut.toFixed(3)) : null,
+        sulfates: sulfOut !== null ? Number(sulfOut.toFixed(2)) : null,
+        rasMineralogy: r.rasMineralogy,
+        deltaS: dSOut !== null ? Number(dSOut.toFixed(2)) : null,
+        sandDurabilityLoss: durOut !== null ? Number(durOut.toFixed(1)) : null,
+        sandMortarRatio: morOut !== null ? Number(morOut.toFixed(1)) : null
+    };
+    return lot;
+}
+
 function saveAridosLotsStore() {
     try {
         localStorage.setItem(ARIDOS_LOTS_STORE_KEY, JSON.stringify(aridosLotsStore));
@@ -7124,8 +7494,8 @@ function loadAridosLotsStore() {
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.lots)) {
-            aridosLotsStore.lots = parsed.lots;
-            const maxExisting = parsed.lots.reduce((mx, l) => Math.max(mx, parseInt(l.code, 10) || 0), 0);
+            aridosLotsStore.lots = parsed.lots.map(l => consolidateLotIterations(l));
+            const maxExisting = aridosLotsStore.lots.reduce((mx, l) => Math.max(mx, parseInt(l.code, 10) || 0), 0);
             aridosLotsStore.nextId = Math.max(parseInt(parsed.nextId, 10) || 1, maxExisting + 1, 1);
         }
         if (parsed && parsed.selectedMixLots) {
@@ -7171,33 +7541,129 @@ function computeSieveFinenessModulus(sievesMap, standard) {
     return mfSum / 100.0;
 }
 
+function renderLotIterationsPanel(lot) {
+    const panel = document.getElementById("lotIterationsStatsPanel");
+    if (!panel) return;
+    if (!lot) {
+        panel.style.display = "none";
+        return;
+    }
+    const iters = lot.iterations || [];
+    if (iters.length < 2) {
+        panel.style.display = "none";
+        return;
+    }
+    panel.style.display = "block";
+    const titleEl = document.getElementById("lblLotIterationsTitle");
+    if (titleEl) titleEl.innerText = `Iteraciones y Homogeneidad · Lote #${lot.code} (${lot.label})`;
+
+    const selModel = document.getElementById("selectLotStatModel");
+    if (selModel) selModel.value = lot.statModel || "mean";
+
+    const h = lot.homogeneity || { level: "single", activeCount: iters.length, totalCount: iters.length, maxCV: 0, mfStd: 0 };
+    const badge = document.getElementById("lblLotHomogeneityBadge");
+    if (badge) {
+        badge.className = "badge-container";
+        if (h.level === "ok") {
+            badge.classList.add("badge-success");
+            badge.innerText = `Homogéneo (CV máx ${h.maxCV}% · s(MF)=${h.mfStd})`;
+        } else if (h.level === "warn") {
+            badge.classList.add("badge-warning");
+            badge.innerText = `Variabilidad moderada (CV máx ${h.maxCV}% · s(MF)=${h.mfStd})`;
+        } else if (h.level === "bad") {
+            badge.classList.add("badge-danger");
+            badge.innerText = `Heterogéneo: revisar acopio (CV ${h.maxCV}% · s(MF)=${h.mfStd})`;
+        } else {
+            badge.classList.add("badge-muted");
+            badge.innerText = `${h.activeCount} réplica(s) activa(s)`;
+        }
+    }
+
+    const metricsEl = document.getElementById("lotHomogeneityMetrics");
+    if (metricsEl) {
+        const m = lot.metrics || {};
+        metricsEl.innerHTML = `<strong>${h.activeCount}/${h.totalCount}</strong> réplicas activas · Modelo: <strong>${STAT_MODEL_LABELS[lot.statModel || "mean"]}</strong> · Consolidado: δ=${m.densBulk ?? "—"} · H=${m.humidityPct !== null && m.humidityPct !== undefined ? m.humidityPct.toFixed(1) + "%" : "—"} · Abs=${m.absorptionPct !== null && m.absorptionPct !== undefined ? m.absorptionPct.toFixed(1) + "%" : "—"} · MF=${m.mf !== null && m.mf !== undefined ? m.mf.toFixed(2) : "—"}`;
+    }
+
+    const tbody = document.getElementById("tableLotIterationsBody");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    iters.forEach((it, idx) => {
+        const r = evaluateAggregateLabResults(lot.aggregateType, it.rawLab, it.sieves, it.sieveStandard || lot.sieveStandard);
+        const tr = document.createElement("tr");
+        tr.style.borderBottom = "1px solid var(--border-color)";
+        const isLoaded = (loadedIterationId === it.id);
+        if (it.active === false) tr.style.opacity = "0.55";
+        tr.innerHTML = `
+            <td style="padding: 6px 8px; font-weight: 700;">#${it.id}${isLoaded ? ' <span class="comp-pill iter">En editor</span>' : ""}</td>
+            <td style="padding: 6px 8px; color: var(--text-muted); font-size: 0.72rem;">${formatShortLotDate(it.timestamp)}</td>
+            <td style="padding: 6px 8px; font-size: 0.74rem;">δ=${r.rhoConj !== null ? Math.round(r.rhoConj * 1000) : "—"} · H=${r.humidity !== null ? r.humidity.toFixed(1) + "%" : "—"} · Abs=${r.absCoef !== null ? r.absCoef.toFixed(1) + "%" : "—"} · MF=${r.mf !== null ? r.mf.toFixed(2) : "—"}</td>
+            <td style="padding: 6px 8px; text-align: center;">
+                <input type="checkbox" class="chk-lot-iter-active" data-iter-id="${it.id}" ${it.active !== false ? "checked" : ""}>
+            </td>
+            <td style="padding: 6px 8px; text-align: center;">
+                <button type="button" class="btn btn-secondary btn-xs btn-load-iter" data-iter-id="${it.id}" style="padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">Cargar</button>
+            </td>
+        `;
+        tr.querySelector(".chk-lot-iter-active")?.addEventListener("change", (e) => {
+            const activeCount = lot.iterations.filter(x => x.active !== false).length;
+            if (!e.target.checked && activeCount <= 1) {
+                e.target.checked = true;
+                showToast("Debe quedar al menos 1 iteración activa en el lote.", "warning");
+                return;
+            }
+            it.active = e.target.checked;
+            consolidateLotIterations(lot);
+            saveAridosLotsStore();
+            renderAggregateLotsTable();
+            populateMixLotDropdowns();
+            renderLotIterationsPanel(lot);
+            if (Object.values(aridosLotsStore.selectedMixLots).includes(lot.code)) {
+                applySelectedMixLotsToCalculator(true);
+            }
+        });
+        tr.querySelector(".btn-load-iter")?.addEventListener("click", () => {
+            loadAggregateLotForEditing(lot.code, it.id);
+        });
+        tbody.appendChild(tr);
+    });
+}
+
 function updateLotEditorBadgeUI() {
     const badge = document.getElementById("lblEditingLotBadge");
-    const btnNew = document.getElementById("btnNewLotDraft");
     const btnUpdate = document.getElementById("btnUpdateExistingAridoLot");
     const btnSaveNew = document.getElementById("btnSaveNewAridoLot");
+    const openSel = document.getElementById("selectOpenExistingLot");
     const nextCode = formatLotCode(aridosLotsStore.nextId);
     if (btnSaveNew) {
         btnSaveNew.innerText = `💾 Guardar como Nuevo Lote (#${nextCode})`;
+        btnSaveNew.style.display = editingLotCode ? "none" : "inline-flex";
     }
     if (editingLotCode) {
         const lot = findAggregateLotByCode(editingLotCode);
         if (badge) {
-            badge.innerText = `Editando Lote #${editingLotCode}${lot && lot.label ? " · " + lot.label : ""}`;
+            const statusSuffix = lot && lot.status === "draft" ? " · En curso (Incompleto)" : (lot && lot.archived ? " · Archivado" : "");
+            const iterSuffix = (lot && lot.iterations && lot.iterations.length > 1 && loadedIterationId) ? ` [Réplica #${loadedIterationId}]` : "";
+            badge.innerText = `Editando Lote #${editingLotCode}${lot && lot.label ? " · " + lot.label : ""}${statusSuffix}${iterSuffix}`;
             badge.classList.toggle("archived", Boolean(lot && lot.archived));
+            badge.classList.toggle("draft", Boolean(lot && lot.status === "draft" && !lot.archived));
         }
-        if (btnNew) btnNew.style.display = "inline-flex";
         if (btnUpdate) {
             btnUpdate.style.display = "inline-flex";
-            btnUpdate.innerText = `🔄 Actualizar Lote #${editingLotCode}`;
+            btnUpdate.innerText = `💾 Guardar cambios en Lote #${editingLotCode}`;
         }
+        if (openSel && Array.from(openSel.options).some(o => o.value === editingLotCode)) {
+            openSel.value = editingLotCode;
+        }
+        renderLotIterationsPanel(lot);
     } else {
         if (badge) {
-            badge.innerText = `Nuevo ensayo → #${nextCode}`;
-            badge.classList.remove("archived");
+            badge.innerText = `Nuevo lote → #${nextCode}`;
+            badge.classList.remove("archived", "draft");
         }
-        if (btnNew) btnNew.style.display = "none";
         if (btnUpdate) btnUpdate.style.display = "none";
+        if (openSel) openSel.value = "";
+        renderLotIterationsPanel(null);
     }
 }
 
@@ -7206,38 +7672,31 @@ function captureCurrentLabLotPayload(agg) {
     const standard = document.getElementById("selectLabSieveStandard")?.value
         || document.getElementById("selectSieveSeries")?.value
         || "ASTM";
-    const rawCopy = JSON.parse(JSON.stringify(aridosLabData[agg] || DEFAULT_ARIDOS_LAB_DATA[agg]));
-    const sievesCopy = {};
+    const rawCopy = JSON.parse(JSON.stringify(aridosLabData[agg] || createEmptyAridosLabData(agg)));
     const tbody = document.getElementById("tableLabActiveSievesBody");
     if (tbody && tbody.querySelectorAll("tr").length > 0 && agg === activeLabAggregate) {
+        const sievesCopy = {};
         tbody.querySelectorAll("tr").forEach(tr => {
             const sz = String(parseFloat(tr.dataset.sieve));
-            const val = parseFloat(tr.querySelector(".lab-active-sieve-input")?.value) || 0;
-            sievesCopy[sz] = val;
+            const rawVal = parseOptionalNum(tr.querySelector(".lab-active-sieve-input")?.value);
+            if (rawVal !== null && rawVal >= 0) {
+                sievesCopy[sz] = rawVal;
+            }
         });
-        rawCopy.sieves = { ...(rawCopy.sieves || {}), ...sievesCopy };
-    } else if (rawCopy.sieves) {
-        Object.assign(sievesCopy, rawCopy.sieves);
-    } else {
-        Object.assign(sievesCopy, readMainSievesMapForSlot(agg));
-        rawCopy.sieves = { ...sievesCopy };
+        rawCopy.sieves = sievesCopy;
+    } else if (!rawCopy.sieves) {
+        rawCopy.sieves = {};
     }
-    const params = computeAridosAggregateParams(rawCopy);
-    const mf = computeSieveFinenessModulus(rawCopy.sieves, standard);
+    const comp = evaluateLotCompleteness(agg, rawCopy, rawCopy.sieves, standard);
     return {
         aggregateType: agg,
         aathType: rawCopy.aggregateAATHType || (agg === "arena" ? "rodado_rio" : "triturado_granitico"),
         sieveStandard: standard,
         sieves: { ...rawCopy.sieves },
         rawLab: rawCopy,
-        metrics: {
-            densBulk: params ? Math.round(params.rhoConj * 1000) : 1600,
-            coefAporte: (params && params.coefAporte !== null) ? Number(params.coefAporte.toFixed(2)) : (agg === "arena" ? 0.63 : 0.51),
-            humidityPct: params ? Number(params.humidity.toFixed(2)) : 0,
-            equivMoistLm3: params ? Number(params.equivMoist.toFixed(1)) : 0,
-            absorptionPct: params ? Number(params.absCoef.toFixed(2)) : 0,
-            mf: Number(mf.toFixed(2))
-        }
+        completeness: comp.blocks,
+        status: comp.status,
+        missingBasics: comp.missingBasics
     };
 }
 
@@ -7253,51 +7712,181 @@ function saveNewAggregateLot() {
     const newLot = {
         code,
         label: customLabel || `${LOT_AGG_NAMES[agg] || agg}`,
-        ...payload,
+        aggregateType: payload.aggregateType,
+        aathType: payload.aathType,
+        sieveStandard: payload.sieveStandard,
+        statModel: "mean",
+        iterations: [{
+            id: 1,
+            timestamp: nowIso,
+            rawLab: JSON.parse(JSON.stringify(payload.rawLab)),
+            sieves: JSON.parse(JSON.stringify(payload.sieves)),
+            sieveStandard: payload.sieveStandard,
+            aathType: payload.aathType,
+            active: true
+        }],
+        rawLab: payload.rawLab,
+        sieves: payload.sieves,
         createdAt: nowIso,
         updatedAt: nowIso,
-        moistureUpdatedAt: aridosLotMeta.lastMoistureUpdatedAt || nowIso,
+        moistureUpdatedAt: aridosLotMeta.lastMoistureUpdatedAt || (evaluateAggregateLabResults(agg, payload.rawLab, payload.sieves, payload.sieveStandard).humidity !== null ? nowIso : null),
         archived: false
     };
+    consolidateLotIterations(newLot);
 
     aridosLotsStore.lots.push(newLot);
-    if (!aridosLotsStore.selectedMixLots[agg]) {
-        aridosLotsStore.selectedMixLots[agg] = code;
+    if (newLot.status === "active" && !aridosLotsStore.selectedMixLots[agg]) {
+        const alreadyUsed = Object.values(aridosLotsStore.selectedMixLots).includes(code);
+        if (!alreadyUsed) aridosLotsStore.selectedMixLots[agg] = code;
     }
-    editingLotCode = null;
-    if (labelInput) labelInput.value = "";
+    editingLotCode = newLot.code;
+    loadedIterationId = 1;
+    if (labelInput) labelInput.value = newLot.label;
     saveAridosLotsStore();
     updateLotEditorBadgeUI();
     renderAggregateLotsTable();
     populateMixLotDropdowns();
     applySelectedMixLotsToCalculator(true);
     if (typeof showToast === "function") {
-        showToast(`Lote #${code} (${newLot.label}) guardado con trazabilidad permanente.`, "success");
+        if (newLot.status === "draft") {
+            showToast(`Lote #${code} guardado «En curso» (faltan básicos para usar en Hormigón: ${newLot.missingBasics.join(", ")}).`, "warning");
+        } else {
+            showToast(`Lote #${code} (${newLot.label}) guardado y habilitado para dosificar.`, "success");
+        }
     }
     return newLot;
 }
 
-function updateExistingAggregateLot(silent = false) {
-    if (!editingLotCode) return null;
-    const lot = findAggregateLotByCode(editingLotCode);
-    if (!lot) return null;
-    const agg = activeLabAggregate || lot.aggregateType;
-    const payload = captureCurrentLabLotPayload(agg);
+const LAB_DIFF_FIELDS = [
+    { key: "mRec", label: "Dens. Conjunto · Masa recipiente (g)" },
+    { key: "mLleno", label: "Dens. Conjunto · Masa lleno (g)" },
+    { key: "vRec", label: "Dens. Conjunto · Volumen (L)" },
+    { key: "mSeco", label: "Dens. Relativa · Masa seca (g)" },
+    { key: "vAguaIni", label: "Dens. Relativa · Agua inicial (ml)" },
+    { key: "vAguaFin", label: "Dens. Relativa · Agua final (ml)" },
+    { key: "mHumedo", label: "Humedad · Masa húmeda (g)", isMoisture: true },
+    { key: "mSecado", label: "Humedad · Masa seca (g)", isMoisture: true },
+    { key: "mTara", label: "Humedad · Tara (g)", isMoisture: true },
+    { key: "mSss", label: "Absorción · Masa SSS (g)" },
+    { key: "mSecoEstufa", label: "Absorción · Masa seca estufa (g)" },
+    { key: "laInitial", label: "Los Ángeles · Masa inicial (g)", coarseOnly: true },
+    { key: "laFinal", label: "Los Ángeles · Masa retenida (g)", coarseOnly: true },
+    { key: "mallasTotal", label: "Lajas · Masa total mallas (g)", coarseOnly: true },
+    { key: "barrasPasa", label: "Lajas · Masa pasa barras (g)", coarseOnly: true },
+    { key: "vGranos", label: "Forma · Vol. 20 granos (cm³)", coarseOnly: true },
+    { key: "sumL3", label: "Forma · Sumatoria L³ (cm³)", coarseOnly: true },
+    { key: "sandDurabilityLoss", label: "Sanidad Arena · Pérdida sulfatos (%)", fineOnly: true },
+    { key: "sandMortarRatio", label: "Mortero Arena · Resistencia vs patrón (%)", fineOnly: true },
+    { key: "finosMuestra", label: "Finos · Masa total seca (g)" },
+    { key: "finosOlla", label: "Finos · Masa en fondo (g)" },
+    { key: "eaArcilla", label: "Equiv. Arena · Lectura arcilla (mm)" },
+    { key: "eaArena", label: "Equiv. Arena · Lectura arena (mm)" },
+    { key: "chlorides", label: "Química · Cloruros Cl⁻ (%)" },
+    { key: "sulfates", label: "Química · Sulfatos SO₃ (%)" },
+    { key: "rasMineralogy", label: "Química · RAS Mineralogía", isString: true },
+    { key: "sTotal", label: "Química · Azufre total (%)" },
+    { key: "so3", label: "Química · Sulfatos piritas SO₃ (%)" }
+];
+
+function diffLabAgainstLot(newRaw, newSieves, lot, targetIter) {
+    const oldRaw = (targetIter && targetIter.rawLab) ? targetIter.rawLab : (lot.rawLab || {});
+    const oldSieves = (targetIter && targetIter.sieves) ? targetIter.sieves : (lot.sieves || {});
+    const agg = lot.aggregateType || activeLabAggregate || "arena";
+    const filledOnly = [];
+    const modified = [];
+    let moistureChanged = false;
+
+    LAB_DIFF_FIELDS.forEach(fd => {
+        if (fd.coarseOnly && agg === "arena") return;
+        if (fd.fineOnly && agg !== "arena") return;
+        if (fd.isString) {
+            const ov = String(oldRaw[fd.key] || "");
+            const nv = String(newRaw[fd.key] || "");
+            if (!ov && nv) filledOnly.push(fd.label);
+            else if (ov && ov !== nv) modified.push({ label: fd.label, oldText: ov, newText: nv || "Sin ensayar" });
+        } else {
+            const ov = parseOptionalNum(oldRaw[fd.key]);
+            const nv = parseOptionalNum(newRaw[fd.key]);
+            if (ov === null && nv !== null) {
+                filledOnly.push(fd.label);
+                if (fd.isMoisture) moistureChanged = true;
+            } else if (ov !== null && (nv === null || Math.abs(ov - nv) > 1e-4)) {
+                modified.push({ label: fd.label, oldText: String(ov), newText: nv === null ? "Vacío (borrado)" : String(nv) });
+                if (fd.isMoisture) moistureChanged = true;
+            }
+        }
+    });
+
+    const oldSieveTotal = computeSieveTotalWeight(oldSieves);
+    const newSieveTotal = computeSieveTotalWeight(newSieves);
+    if (oldSieveTotal <= 0 && newSieveTotal > 0) {
+        filledOnly.push("Granulometría (tamizado)");
+    } else if (oldSieveTotal > 0) {
+        const keys = new Set([...Object.keys(oldSieves || {}), ...Object.keys(newSieves || {})]);
+        let sievesDiff = false;
+        keys.forEach(k => {
+            const ov = parseOptionalNum(oldSieves[k]) ?? 0;
+            const nv = parseOptionalNum(newSieves[k]) ?? 0;
+            if (Math.abs(ov - nv) > 0.1) sievesDiff = true;
+        });
+        if (sievesDiff) {
+            const std = lot.sieveStandard || "ASTM";
+            const oldMF = computeSieveFinenessModulus(oldSieves, std).toFixed(2);
+            const newMF = newSieveTotal > 0 ? computeSieveFinenessModulus(newSieves, std).toFixed(2) : "Vacío";
+            modified.push({
+                label: "Granulometría (tamices)",
+                oldText: `${oldSieveTotal.toFixed(0)} g (MF ${oldMF})`,
+                newText: newSieveTotal > 0 ? `${newSieveTotal.toFixed(0)} g (MF ${newMF})` : "Vacío (borrado)"
+            });
+        }
+    }
+
+    return { filledOnly, modified, moistureChanged };
+}
+
+function applyLotUpdateMutation(lot, payload, mode, targetIterId, moistureChanged) {
     const labelInput = document.getElementById("inputLotLabel");
     const customLabel = labelInput ? labelInput.value.trim() : "";
     const nowIso = new Date().toISOString();
 
     lot.aggregateType = payload.aggregateType;
-    lot.label = customLabel || lot.label || LOT_AGG_NAMES[agg] || agg;
+    lot.label = customLabel || lot.label || LOT_AGG_NAMES[payload.aggregateType] || payload.aggregateType;
     lot.aathType = payload.aathType;
     lot.sieveStandard = payload.sieveStandard;
-    lot.sieves = payload.sieves;
-    lot.rawLab = payload.rawLab;
-    lot.metrics = payload.metrics;
-    lot.updatedAt = nowIso;
-    lot.moistureUpdatedAt = nowIso;
-    aridosLotMeta.lastMoistureUpdatedAt = nowIso;
 
+    if (mode === "add_iteration") {
+        const nextIterId = (lot.iterations || []).reduce((mx, it) => Math.max(mx, it.id || 0), 0) + 1;
+        lot.iterations.push({
+            id: nextIterId,
+            timestamp: nowIso,
+            rawLab: JSON.parse(JSON.stringify(payload.rawLab)),
+            sieves: JSON.parse(JSON.stringify(payload.sieves)),
+            sieveStandard: payload.sieveStandard,
+            aathType: payload.aathType,
+            active: true
+        });
+        loadedIterationId = nextIterId;
+    } else {
+        const idx = (lot.iterations || []).findIndex(it => it.id === targetIterId);
+        const targetIdx = idx >= 0 ? idx : Math.max(0, (lot.iterations || []).length - 1);
+        if (!lot.iterations[targetIdx]) {
+            lot.iterations.push({ id: 1, active: true });
+        }
+        lot.iterations[targetIdx].timestamp = nowIso;
+        lot.iterations[targetIdx].rawLab = JSON.parse(JSON.stringify(payload.rawLab));
+        lot.iterations[targetIdx].sieves = JSON.parse(JSON.stringify(payload.sieves));
+        lot.iterations[targetIdx].sieveStandard = payload.sieveStandard;
+        lot.iterations[targetIdx].aathType = payload.aathType;
+        loadedIterationId = lot.iterations[targetIdx].id;
+    }
+
+    lot.updatedAt = nowIso;
+    if (moistureChanged || mode === "silent") {
+        lot.moistureUpdatedAt = nowIso;
+        aridosLotMeta.lastMoistureUpdatedAt = nowIso;
+    }
+
+    consolidateLotIterations(lot);
     saveAridosLotsStore();
     updateLotEditorBadgeUI();
     renderAggregateLotsTable();
@@ -7309,46 +7898,158 @@ function updateExistingAggregateLot(silent = false) {
     } else {
         updateActiveLotStatusBar();
     }
-    if (!silent && typeof showToast === "function") {
-        showToast(`Lote #${lot.code} actualizado (humedad y ensayos sincronizados).`, "success");
+    return lot;
+}
+
+function openLotUpdateConfirmModal(lot, payload, diff, targetIterId) {
+    const modal = document.getElementById("modalLotUpdateConfirm");
+    if (!modal) return;
+    pendingLotUpdateContext = { lot, payload, diff, targetIterId };
+
+    const titleEl = document.getElementById("lotUpdateModalTitle");
+    if (titleEl) titleEl.innerText = `Cambios detectados en Lote #${lot.code} (${lot.label})`;
+
+    const btnAddIter = document.getElementById("btnLotConfirmAddIter");
+    const nextReplicaNum = (lot.iterations || []).length + 1;
+    if (btnAddIter) btnAddIter.innerText = `📊 Sumar como Nueva Iteración (Réplica #${nextReplicaNum})`;
+
+    const diffList = document.getElementById("lotUpdateDiffList");
+    if (diffList) {
+        let html = `<table><thead><tr><th>Ensayo modificado</th><th>Anterior</th><th>Nuevo</th></tr></thead><tbody>`;
+        diff.modified.forEach(m => {
+            html += `<tr><td><strong>${m.label}</strong></td><td style="color: var(--text-muted);">${m.oldText}</td><td style="color: var(--accent); font-weight: 600;">${m.newText}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        if (diff.filledOnly.length > 0) {
+            html += `<div style="margin-top:6px; font-size:0.72rem; color:var(--text-muted);">Además completaste ${diff.filledOnly.length} campo(s) que estaban sin ensayar.</div>`;
+        }
+        diffList.innerHTML = html;
+    }
+    modal.classList.add("open");
+}
+
+function closeLotUpdateConfirmModal() {
+    const modal = document.getElementById("modalLotUpdateConfirm");
+    if (modal) modal.classList.remove("open");
+    pendingLotUpdateContext = null;
+}
+
+function updateExistingAggregateLot(silent = false) {
+    if (!editingLotCode) return null;
+    const lot = findAggregateLotByCode(editingLotCode);
+    if (!lot) return null;
+    const agg = activeLabAggregate || lot.aggregateType;
+    const payload = captureCurrentLabLotPayload(agg);
+    const targetIter = (lot.iterations || []).find(it => it.id === loadedIterationId)
+        || (lot.iterations || [])[(lot.iterations || []).length - 1];
+    const targetIterId = targetIter ? targetIter.id : 1;
+
+    if (silent) {
+        applyLotUpdateMutation(lot, payload, "silent", targetIterId, true);
+        return lot;
+    }
+
+    const diff = diffLabAgainstLot(payload.rawLab, payload.sieves, lot, targetIter);
+    if (diff.modified.length > 0) {
+        openLotUpdateConfirmModal(lot, payload, diff, targetIterId);
+        return null;
+    }
+
+    applyLotUpdateMutation(lot, payload, "replace", targetIterId, diff.moistureChanged);
+    if (typeof showToast === "function") {
+        const msg = diff.filledOnly.length > 0
+            ? `Lote #${lot.code} actualizado: se completó ${diff.filledOnly.slice(0, 3).join(", ")}${diff.filledOnly.length > 3 ? "..." : ""}.`
+            : `Lote #${lot.code} guardado sin cambios pendientes.`;
+        showToast(msg, "success");
     }
     return lot;
 }
 
-function loadAggregateLotForEditing(code) {
+function loadAggregateLotForEditing(code, targetIterationId = null) {
     const lot = findAggregateLotByCode(code);
     if (!lot) return;
+    consolidateLotIterations(lot);
     const agg = lot.aggregateType || "arena";
     activeLabAggregate = agg;
     const selectAgg = document.getElementById("selectLabActiveAggregate");
     if (selectAgg) selectAgg.value = agg;
 
+    let sourceRaw = lot.rawLab || {};
+    let sourceSieves = lot.sieves || {};
+    let sourceStd = lot.sieveStandard || "ASTM";
+    const latestIter = (lot.iterations && lot.iterations.length > 0) ? lot.iterations[lot.iterations.length - 1] : null;
+    if (targetIterationId !== null && lot.iterations) {
+        const foundIter = lot.iterations.find(it => it.id === targetIterationId);
+        if (foundIter) {
+            sourceRaw = foundIter.rawLab || {};
+            sourceSieves = foundIter.sieves || {};
+            sourceStd = foundIter.sieveStandard || sourceStd;
+            loadedIterationId = foundIter.id;
+        }
+    } else {
+        loadedIterationId = latestIter ? latestIter.id : 1;
+        if (lot.iterations && lot.iterations.length === 1 && latestIter) {
+            sourceRaw = latestIter.rawLab || lot.rawLab || {};
+            sourceSieves = latestIter.sieves || lot.sieves || {};
+        }
+    }
+
     aridosLabData[agg] = {
-        ...JSON.parse(JSON.stringify(DEFAULT_ARIDOS_LAB_DATA[agg])),
-        ...JSON.parse(JSON.stringify(lot.rawLab || {})),
-        sieves: { ...(lot.sieves || {}) }
+        ...createEmptyAridosLabData(agg),
+        ...JSON.parse(JSON.stringify(sourceRaw)),
+        sieves: JSON.parse(JSON.stringify(sourceSieves || {}))
     };
     editingLotCode = lot.code;
 
     const labelInput = document.getElementById("inputLotLabel");
     if (labelInput) labelInput.value = lot.label || "";
     const labStd = document.getElementById("selectLabSieveStandard");
-    if (labStd) labStd.value = lot.sieveStandard || "ASTM";
+    if (labStd) labStd.value = sourceStd;
 
     loadAridosLabStateToUI(agg);
     renderLabActiveSieves();
     calculateAridosLab();
     updateLotEditorBadgeUI();
     if (typeof showToast === "function") {
-        showToast(`Lote #${lot.code} cargado en el editor (podés actualizar humedad y tocar "Actualizar Lote").`, "info");
+        const iterTxt = (lot.iterations && lot.iterations.length > 1) ? ` (Réplica #${loadedIterationId})` : "";
+        showToast(`Lote #${lot.code}${iterTxt} cargado en el editor.`, "info");
+    }
+}
+
+function startNewBlankLot() {
+    editingLotCode = null;
+    loadedIterationId = null;
+    const agg = activeLabAggregate || "arena";
+    aridosLabData[agg] = createEmptyAridosLabData(agg);
+    const labelInput = document.getElementById("inputLotLabel");
+    if (labelInput) labelInput.value = "";
+    loadAridosLabStateToUI(agg);
+    renderLabActiveSieves();
+    calculateAridosLab();
+    updateLotEditorBadgeUI();
+    saveAridosLotToLocalStorage();
+    if (typeof showToast === "function") {
+        showToast("Formulario listo en blanco para ensayar un lote nuevo.", "info");
+    }
+}
+
+function loadExampleIntoActiveLab() {
+    const agg = activeLabAggregate || "arena";
+    aridosLabData[agg] = JSON.parse(JSON.stringify(EXAMPLE_ARIDOS_LAB_DATA[agg]));
+    if (!aridosLabData[agg].sieves || Object.keys(aridosLabData[agg].sieves).length === 0) {
+        aridosLabData[agg].sieves = { ...(EXAMPLE_ARIDOS_LAB_DATA[agg].sieves || {}) };
+    }
+    loadAridosLabStateToUI(agg);
+    renderLabActiveSieves();
+    calculateAridosLab();
+    saveAridosLotToLocalStorage();
+    if (typeof showToast === "function") {
+        showToast("Valores de ejemplo cargados para pruebas.", "info");
     }
 }
 
 function clearLotEditorDraft() {
-    editingLotCode = null;
-    const labelInput = document.getElementById("inputLotLabel");
-    if (labelInput) labelInput.value = "";
-    updateLotEditorBadgeUI();
+    startNewBlankLot();
 }
 
 function toggleArchiveAggregateLot(code) {
@@ -7449,6 +8150,20 @@ function renderAggregateLotsTable() {
     const tbody = document.getElementById("aridosLotsTableBody");
     const emptyEl = document.getElementById("noAridosLotsMessage");
     const showArchived = Boolean(document.getElementById("chkShowArchivedLots")?.checked);
+    const openSel = document.getElementById("selectOpenExistingLot");
+    if (openSel) {
+        openSel.innerHTML = `<option value="">📂 Abrir lote guardado...</option>`;
+        aridosLotsStore.lots.filter(l => !l.archived).forEach(l => {
+            const opt = document.createElement("option");
+            opt.value = l.code;
+            const st = l.status === "draft" ? " [En curso]" : "";
+            opt.textContent = `#${l.code} · ${l.label} (${LOT_AGG_NAMES[l.aggregateType] || l.aggregateType})${st}`;
+            openSel.appendChild(opt);
+        });
+        if (editingLotCode && Array.from(openSel.options).some(o => o.value === editingLotCode)) {
+            openSel.value = editingLotCode;
+        }
+    }
     if (!tbody) return;
     tbody.innerHTML = "";
 
@@ -7465,20 +8180,44 @@ function renderAggregateLotsTable() {
         }
     }
 
+    const fmtPill = (lbl, st) => `<span class="comp-pill ${st}">${lbl} ${st === "ok" ? "✓" : (st === "partial" ? "…" : "—")}</span>`;
+
     visibleLots.forEach(lot => {
+        consolidateLotIterations(lot);
         const m = lot.metrics || {};
+        const b = lot.completeness || { fisica: "empty", tamices: "empty", mecanica: "empty", quimica: "empty" };
+        const nIter = (lot.iterations || []).length;
+        const isDraft = lot.status === "draft";
+        const badgeCls = lot.archived ? "archived" : (isDraft ? "draft" : "");
+        const statusColor = lot.archived ? "var(--text-muted)" : (isDraft ? "#d97706" : "var(--accent)");
+        const statusText = lot.archived ? "Archivado" : (isDraft ? "En curso" : "Activo");
+
         const tr = document.createElement("tr");
         tr.style.borderBottom = "1px solid var(--border-color)";
         if (lot.archived) tr.style.opacity = "0.7";
+        const dTxt = m.densBulk !== null && m.densBulk !== undefined ? `${m.densBulk}` : "—";
+        const hTxt = m.humidityPct !== null && m.humidityPct !== undefined ? `${m.humidityPct.toFixed(1)}%` : "—";
+        const aTxt = m.absorptionPct !== null && m.absorptionPct !== undefined ? `${m.absorptionPct.toFixed(1)}%` : "—";
+        const mfTxt = m.mf !== null && m.mf !== undefined ? `${m.mf.toFixed(2)}` : "—";
+
         tr.innerHTML = `
-            <td style="padding: 8px; white-space: nowrap;"><span class="lot-code-badge ${lot.archived ? "archived" : ""}">#${lot.code}</span></td>
+            <td style="padding: 8px; white-space: nowrap;"><span class="lot-code-badge ${badgeCls}">#${lot.code}</span></td>
             <td style="padding: 8px;"><strong>${lot.label || LOT_AGG_NAMES[lot.aggregateType] || lot.aggregateType}</strong><br><span style="font-size: 0.7rem; color: var(--text-muted);">${LOT_AGG_NAMES[lot.aggregateType] || lot.aggregateType}</span></td>
-            <td style="padding: 8px; font-size: 0.74rem;">δ=${m.densBulk ?? "--"} kg/m³ · H=${(m.humidityPct ?? 0).toFixed(1)}% · Abs=${(m.absorptionPct ?? 0).toFixed(1)}% · MF=${(m.mf ?? 0).toFixed(2)}</td>
+            <td style="padding: 8px; font-size: 0.74rem;">δ=${dTxt} kg/m³ · H=${hTxt} · Abs=${aTxt} · MF=${mfTxt}</td>
+            <td style="padding: 8px;">
+                <div class="comp-pills-wrap">
+                    ${fmtPill("Fís", b.fisica)}
+                    ${fmtPill("Tam", b.tamices)}
+                    ${fmtPill("Mec", b.mecanica)}
+                    ${fmtPill("Quím", b.quimica)}
+                    ${nIter > 1 ? `<span class="comp-pill iter">${nIter} iter.</span>` : ""}
+                </div>
+            </td>
             <td style="padding: 8px; text-align: center; font-weight: 600;">${lot.sieveStandard || "ASTM"}</td>
             <td style="padding: 8px; font-size: 0.74rem; color: var(--text-muted);">${formatShortLotDate(lot.moistureUpdatedAt || lot.updatedAt)}</td>
-            <td style="padding: 8px; text-align: center;"><span style="font-size: 0.72rem; font-weight: 700; color: ${lot.archived ? "var(--text-muted)" : "var(--accent)"};">${lot.archived ? "Archivado" : "Activo"}</span></td>
+            <td style="padding: 8px; text-align: center;"><span style="font-size: 0.72rem; font-weight: 700; color: ${statusColor};">${statusText}</span></td>
             <td style="padding: 8px; text-align: center; white-space: nowrap;">
-                <button type="button" class="btn btn-secondary btn-xs btn-lot-load" data-code="${lot.code}" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer; margin-right: 4px;">📂 Cargar / Humedad</button>
+                <button type="button" class="btn btn-secondary btn-xs btn-lot-load" data-code="${lot.code}" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer; margin-right: 4px;">📂 Cargar / Editar</button>
                 <button type="button" class="btn btn-secondary btn-xs btn-lot-archive" data-code="${lot.code}" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">${lot.archived ? "♻️ Desarchivar" : "📦 Archivar"}</button>
             </td>
         `;
@@ -7490,6 +8229,8 @@ function renderAggregateLotsTable() {
 
 function populateMixLotDropdowns() {
     const numAgg = parseInt(document.getElementById("selectNumAggregates")?.value || "3", 10);
+    const activeSlots = numAgg === 2 ? ["arena", "gravilla"]
+        : (numAgg === 4 ? ["arena", "gravilla", "grava", "grava2"] : ["arena", "gravilla", "grava"]);
     const slotSelectIds = {
         arena: "selectMixLotArena",
         gravilla: "selectMixLotGravilla",
@@ -7497,10 +8238,31 @@ function populateMixLotDropdowns() {
         grava2: "selectMixLotGrava2"
     };
 
+    // Bloquear asignaciones previas a lotes incompletos ("draft") o duplicados entre columnas activas
+    const seenCodes = new Set();
+    let storeDirty = false;
+    activeSlots.forEach(s => {
+        const c = aridosLotsStore.selectedMixLots[s];
+        if (!c) return;
+        const lotObj = findAggregateLotByCode(c);
+        if (!lotObj || lotObj.status === "draft" || seenCodes.has(c)) {
+            aridosLotsStore.selectedMixLots[s] = "";
+            storeDirty = true;
+        } else {
+            seenCodes.add(c);
+        }
+    });
+    if (storeDirty) saveAridosLotsStore();
+
     Object.entries(slotSelectIds).forEach(([slot, elId]) => {
         const sel = document.getElementById(elId);
         if (!sel) return;
         const currentCode = aridosLotsStore.selectedMixLots[slot] || "";
+        const usedInOtherSlots = new Set(
+            activeSlots
+                .filter(s => s !== slot && aridosLotsStore.selectedMixLots[s])
+                .map(s => aridosLotsStore.selectedMixLots[s])
+        );
         sel.innerHTML = "";
 
         const baseOpt = document.createElement("option");
@@ -7510,26 +8272,33 @@ function populateMixLotDropdowns() {
 
         const isMatch = (lot) => {
             if (slot === "gravilla" && numAgg === 2) {
-                return lot.aggregateType === "grava" || lot.aggregateType === "gravilla";
+                return lot.aggregateType === "grava" || lot.aggregateType === "gravilla" || lot.aggregateType === "grava2";
             }
             return lot.aggregateType === slot;
         };
 
-        const activeLots = aridosLotsStore.lots.filter(l => !l.archived);
-        const recommended = activeLots.filter(isMatch);
-        const others = activeLots.filter(l => !isMatch(l));
+        const readyLots = aridosLotsStore.lots.filter(l => !l.archived && l.status !== "draft");
+        const draftLots = aridosLotsStore.lots.filter(l => !l.archived && l.status === "draft");
+        const recommended = readyLots.filter(isMatch);
+        const others = readyLots.filter(l => !isMatch(l));
 
-        const buildOption = (lot, extraTag = "") => {
+        const buildOption = (lot, extraTag = "", forceDisabled = false) => {
             const m = lot.metrics || {};
             const opt = document.createElement("option");
             opt.value = lot.code;
-            opt.textContent = `#${lot.code} — ${lot.label} (H:${(m.humidityPct ?? 0).toFixed(1)}% · δ:${m.densBulk ?? "--"})${extraTag}`;
+            const hTxt = (m.humidityPct !== null && m.humidityPct !== undefined) ? `${m.humidityPct.toFixed(1)}%` : "—";
+            const dTxt = (m.densBulk !== null && m.densBulk !== undefined) ? `${m.densBulk}` : "—";
+            const dupTag = (!forceDisabled && usedInOtherSlots.has(lot.code)) ? " [Ya seleccionado en otro árido]" : "";
+            opt.textContent = `#${lot.code} — ${lot.label} (H:${hTxt} · δ:${dTxt})${extraTag}${dupTag}`;
+            if (forceDisabled || usedInOtherSlots.has(lot.code)) {
+                opt.disabled = true;
+            }
             return opt;
         };
 
         if (recommended.length > 0) {
             const og = document.createElement("optgroup");
-            og.label = "Lotes recomendados";
+            og.label = "Lotes disponibles";
             recommended.forEach(l => og.appendChild(buildOption(l)));
             sel.appendChild(og);
         }
@@ -7538,6 +8307,15 @@ function populateMixLotDropdowns() {
             og2.label = "Otros lotes activos";
             others.forEach(l => og2.appendChild(buildOption(l)));
             sel.appendChild(og2);
+        }
+        if (draftLots.length > 0) {
+            const ogDraft = document.createElement("optgroup");
+            ogDraft.label = "En curso (incompletos — bloqueados)";
+            draftLots.forEach(l => {
+                const miss = (l.missingBasics && l.missingBasics.length > 0) ? ` [Falta: ${l.missingBasics.slice(0, 2).join(", ")}]` : " [Incompleto]";
+                ogDraft.appendChild(buildOption(l, miss, true));
+            });
+            sel.appendChild(ogDraft);
         }
 
         if (currentCode) {
@@ -7553,6 +8331,97 @@ function populateMixLotDropdowns() {
             sel.value = "";
         }
     });
+}
+
+function buildMixLotsMemorySectionHTML(numAgg) {
+    const activeSlots = numAgg === 2 ? ["arena", "gravilla"]
+        : (numAgg === 4 ? ["arena", "gravilla", "grava", "grava2"] : ["arena", "gravilla", "grava"]);
+    const assigned = [];
+    activeSlots.forEach(slot => {
+        const code = aridosLotsStore.selectedMixLots[slot];
+        if (!code) return;
+        const lot = findAggregateLotByCode(code);
+        if (lot) {
+            consolidateLotIterations(lot);
+            assigned.push({ slot, lot });
+        }
+    });
+    if (assigned.length === 0) {
+        return `<p class="calc-mem-text" style="font-size: 0.78rem; color: #555; margin: -6px 0 14px 0;"><em>Nota sobre áridos:</em> Diseño calculado con propiedades base estándar (sin lotes individuales de laboratorio asignados).</p>`;
+    }
+
+    let blocksHtml = "";
+    let anyOmitted = false;
+    assigned.forEach(({ slot, lot }) => {
+        const slotName = (slot === "gravilla" && numAgg === 2) ? "Piedra" : (LOT_AGG_NAMES[slot] || slot);
+        const m = lot.metrics || {};
+        const raw = lot.rawLab || {};
+        const rows = [];
+        if (m.densBulk !== null) rows.push(["Densidad Aparente (δ)", `${m.densBulk} kg/m³`, "Registrado"]);
+        if (m.rhoRel !== null) rows.push(["Densidad Relativa (ρ_rel)", `${m.rhoRel.toFixed(3)} g/cm³`, "Registrado"]);
+        if (m.coefAporte !== null) rows.push(["Coeficiente de Aporte", `${m.coefAporte.toFixed(2)}`, "Registrado"]);
+        if (m.humidityPct !== null) rows.push(["Humedad / Equiv. (H / Heq)", `${m.humidityPct.toFixed(2)}% (${m.equivMoistLm3 ?? 0} kg/m³)`, "Registrado"]);
+        if (m.absorptionPct !== null) {
+            const absSt = (raw.aggregateOriginType === "reciclado" && m.absorptionPct > 7.0)
+                ? "Supera límite reciclado (7%)"
+                : ((raw.aggregateOriginType !== "reciclado" && m.absorptionPct > 1.0) ? "Mayor a 1% (evaluar heladas)" : "Apto");
+            rows.push(["Absorción de Agua (Ab)", `${m.absorptionPct.toFixed(2)}%`, absSt]);
+        }
+        if (m.mf !== null) rows.push(["Módulo de Finura (MF)", `${m.mf.toFixed(2)}`, `Norma ${lot.sieveStandard || "ASTM"}`]);
+
+        const optTests = [];
+        if (m.laCoef !== null) optTests.push(["Desgaste Los Ángeles", `${m.laCoef.toFixed(1)}%`, m.laCoef > 40 ? "No apto estructural" : (m.laCoef > 25 ? "No apto alta resistencia" : "Apto")]);
+        if (m.iLajas !== null) optTests.push(["Índice de Lajas", `${m.iLajas.toFixed(1)}%`, m.iLajas > 35 ? "Excesivo (>35%)" : "Apto"]);
+        if (m.cf !== null) optTests.push(["Coeficiente de Forma (Cf)", `${m.cf.toFixed(3)}`, m.cf >= 0.20 ? "Cúbica / Excelente" : (m.cf >= 0.15 ? "Aceptable" : "Acicular (<0.15)")]);
+        if (m.sandDurabilityLoss !== null) optTests.push(["Durabilidad Sulfatos Arena", `${m.sandDurabilityLoss.toFixed(1)}%`, m.sandDurabilityLoss > 10 ? "No apto (>10%)" : "Apto"]);
+        if (m.sandMortarRatio !== null) optTests.push(["Resistencia en Mortero Arena", `${m.sandMortarRatio.toFixed(1)}%`, m.sandMortarRatio < 95 ? "No apto (<95%)" : "Apto"]);
+        if (m.finosPct !== null) {
+            const fLimit = raw.finosType === "machaqueo" ? 16.0 : 6.0;
+            optTests.push(["Contenido de Finos (<0.063 mm)", `${m.finosPct.toFixed(2)}%`, m.finosPct > fLimit ? `Supera límite (${fLimit}%)` : "Apto"]);
+        }
+        if (m.ea !== null) optTests.push(["Equivalente de Arena (EA)", `${m.ea.toFixed(1)}%`, m.ea < 70 ? "Rechazado (<70%)" : (m.ea < 75 ? "Solo ambiente no agresivo" : "Apto")]);
+        if (m.chlorides !== null) {
+            const cLim = raw.structureType === "pretensado" ? 0.03 : (raw.structureType === "masa" ? 0.15 : 0.05);
+            optTests.push(["Cloruros (Cl⁻)", `${m.chlorides.toFixed(3)}%`, m.chlorides > cLim ? `Exceso (>${cLim}%)` : "Dentro de límite"]);
+        }
+        if (m.sulfates !== null) optTests.push(["Sulfatos (SO₃)", `${m.sulfates.toFixed(2)}%`, m.sulfates > 0.8 ? "Riesgo etringita (>0.8%)" : "Dentro de límite"]);
+        if (m.rasMineralogy) {
+            const rasMap = { sano: "Cuarzo sano (Estable)", deformado: "Cuarzo deformado (RAS largo plazo)", opalo: "Ópalo/Calcedonia (RAS corto plazo)", dolomitico: "Dolomítico (Álcali-carbonato)" };
+            optTests.push(["Reactividad RAS", rasMap[m.rasMineralogy] || m.rasMineralogy, m.rasMineralogy === "sano" ? "Estable" : "Requiere precaución"]);
+        }
+        if (m.deltaS !== null) optTests.push(["Sulfuros Oxidables (ΔS)", `${m.deltaS.toFixed(2)}%`, m.deltaS > 0.25 ? "Crítico (>0.25%)" : "Dentro de límite"]);
+
+        const expectedOpt = (lot.aggregateType === "arena") ? 8 : 8;
+        if (optTests.length < expectedOpt) anyOmitted = true;
+        const allRows = [...rows, ...optTests];
+
+        const h = lot.homogeneity || {};
+        const iterLine = (lot.iterations && lot.iterations.length > 1)
+            ? ` · Estadística: <strong>${STAT_MODEL_LABELS[lot.statModel || "mean"]}</strong> sobre ${h.activeCount}/${h.totalCount} réplicas (CV máx ${h.maxCV}%)`
+            : "";
+
+        blocksHtml += `
+            <div style="margin-bottom: 12px;">
+                <p class="calc-mem-text" style="margin: 4px 0;">
+                    <strong>${slotName} — Lote #${lot.code} (${lot.label})</strong> · Norma ${lot.sieveStandard || "ASTM"}${iterLine}
+                </p>
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem; margin: 4px 0;">
+                    <thead><tr><th style="width:45%;">Ensayo Realizado</th><th style="width:27%;">Resultado</th><th style="width:28%;">Evaluación</th></tr></thead>
+                    <tbody>
+                        ${allRows.map(rw => `<tr><td>${rw[0]}</td><td>${rw[1]}</td><td>${rw[2]}</td></tr>`).join("")}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    });
+
+    return `
+        <div class="calc-mem-section">
+            <h2 class="calc-mem-subtitle">1.B. Caracterización de Lotes de Áridos Utilizados</h2>
+            ${blocksHtml}
+            ${anyOmitted ? `<p class="calc-mem-text" style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">* Nota: Los ensayos complementarios no listados en las tablas precedentes no fueron informados en el laboratorio para los lotes correspondientes.</p>` : ""}
+        </div>
+    `;
 }
 
 function getActiveMixLotsSummaryText() {
@@ -7596,7 +8465,7 @@ function applySelectedMixLotsToCalculator(shouldRecalc = true) {
         const lot = findAggregateLotByCode(code);
         const [moistId, absId, densId, coefId] = idMap[slot];
 
-        if (lot) {
+        if (lot && lot.status !== "draft") {
             const m = lot.metrics || {};
             if (document.getElementById(moistId)) document.getElementById(moistId).value = Number(m.equivMoistLm3 ?? 0).toFixed(1);
             if (document.getElementById(absId)) document.getElementById(absId).value = Number(m.absorptionPct ?? 0).toFixed(1);
@@ -7615,19 +8484,20 @@ function applySelectedMixLotsToCalculator(shouldRecalc = true) {
                 if (!chosenStandard) chosenStandard = std;
             }
         } else {
-            const res = computeAridosAggregateParams(aridosLabData[slot]);
+            const baseData = EXAMPLE_ARIDOS_LAB_DATA[slot];
+            const res = computeAridosAggregateParams(baseData);
             if (res) {
-                if (document.getElementById(moistId)) document.getElementById(moistId).value = res.equivMoist.toFixed(1);
-                if (document.getElementById(absId)) document.getElementById(absId).value = res.absCoef.toFixed(1);
-                if (document.getElementById(densId) && res.rhoConj >= 0.5 && res.rhoConj <= 3.0) {
+                if (document.getElementById(moistId) && res.equivMoist !== null) document.getElementById(moistId).value = res.equivMoist.toFixed(1);
+                if (document.getElementById(absId) && res.absCoef !== null) document.getElementById(absId).value = res.absCoef.toFixed(1);
+                if (document.getElementById(densId) && res.rhoConj !== null && res.rhoConj >= 0.5 && res.rhoConj <= 3.0) {
                     document.getElementById(densId).value = Math.round(res.rhoConj * 1000);
                 }
                 if (document.getElementById(coefId) && res.coefAporte !== null && res.coefAporte >= 0.30 && res.coefAporte <= 0.95) {
                     document.getElementById(coefId).value = res.coefAporte.toFixed(2);
                 }
             }
-            if (aridosLabData[slot] && aridosLabData[slot].sieves) {
-                writeMainSievesMapForSlot(slot, aridosLabData[slot].sieves);
+            if (baseData && baseData.sieves) {
+                writeMainSievesMapForSlot(slot, baseData.sieves);
             }
         }
     });
@@ -7681,24 +8551,23 @@ function renderLabActiveSieves() {
         }
     }
 
-    const colClass = getSlotColClass(activeLabAggregate);
     if (!aridosLabData[activeLabAggregate].sieves) {
-        aridosLabData[activeLabAggregate].sieves = readMainSievesMapForSlot(activeLabAggregate);
+        aridosLabData[activeLabAggregate].sieves = {};
     }
     const storedMap = aridosLabData[activeLabAggregate].sieves;
 
     const sieveWeights = {};
     let totalWeight = 0;
     sieves.forEach(size => {
-        let val = 0;
+        let val = null;
         for (const k of Object.keys(storedMap)) {
             if (Math.abs(parseFloat(k) - size) < 0.01) {
-                val = parseFloat(storedMap[k]) || 0;
+                val = parseOptionalNum(storedMap[k]);
                 break;
             }
         }
         sieveWeights[size] = val;
-        totalWeight += val;
+        if (val !== null && val > 0) totalWeight += val;
     });
 
     const nameMap = {
@@ -7712,7 +8581,8 @@ function renderLabActiveSieves() {
 
     let cumRetainedPct = 0;
     sieves.forEach(size => {
-        const val = sieveWeights[size] || 0;
+        const rawVal = sieveWeights[size];
+        const val = rawVal !== null && rawVal !== undefined ? rawVal : 0;
         const partRetainedPct = totalWeight > 0 ? (val / totalWeight) * 100 : 0;
         
         if (size > 0) {
@@ -7731,34 +8601,28 @@ function renderLabActiveSieves() {
         tr.innerHTML = `
             <td style="text-align: left; font-weight: bold; padding: 6px 10px;">${label}</td>
             <td style="padding: 4px 6px;">
-                <input type="number" value="${val}" min="0" step="any" class="table-input lab-active-sieve-input" style="width: 80px; text-align: center; font-weight: bold; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 4px; font-size: 0.75rem;">
+                <input type="number" value="${rawVal === null || rawVal === undefined ? "" : rawVal}" placeholder="0" min="0" step="any" class="table-input lab-active-sieve-input" style="width: 80px; text-align: center; font-weight: bold; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 4px; font-size: 0.75rem;">
             </td>
-            <td style="padding: 6px 10px; color: var(--text-muted);">${totalWeight > 0 ? partRetainedPct.toFixed(1) + "%" : "0.0%"}</td>
-            <td style="padding: 6px 10px; color: var(--text-muted);">${totalWeight > 0 ? (size > 0 ? cumRetainedPct.toFixed(1) : "100.0") + "%" : "0.0%"}</td>
-            <td style="padding: 6px 10px; font-weight: 600; color: var(--accent);">${totalWeight > 0 ? (size > 0 ? passingPct.toFixed(1) : "0.0") + "%" : "100.0%"}</td>
+            <td style="padding: 6px 10px; color: var(--text-muted);">${totalWeight > 0 ? partRetainedPct.toFixed(1) + "%" : "—"}</td>
+            <td style="padding: 6px 10px; color: var(--text-muted);">${totalWeight > 0 ? (size > 0 ? cumRetainedPct.toFixed(1) : "100.0") + "%" : "—"}</td>
+            <td style="padding: 6px 10px; font-weight: 600; color: var(--accent);">${totalWeight > 0 ? (size > 0 ? passingPct.toFixed(1) : "0.0") + "%" : "—"}</td>
         `;
         
         const input = tr.querySelector(".lab-active-sieve-input");
         input.addEventListener("input", (e) => {
-            const newVal = parseFloat(e.target.value) || 0;
+            const rawStr = String(e.target.value ?? "").trim();
             isEditingLabSieves = true;
             if (!aridosLabData[activeLabAggregate].sieves) {
                 aridosLabData[activeLabAggregate].sieves = {};
             }
-            aridosLabData[activeLabAggregate].sieves[String(size)] = newVal;
-            saveAridosLotToLocalStorage();
-
-            if (!aridosLotsStore.selectedMixLots[activeLabAggregate]) {
-                const mainRow = Array.from(document.querySelectorAll("#tableSieves tbody tr"))
-                    .find(r => Math.abs(parseFloat(r.dataset.sieve) - size) < 0.01);
-                if (mainRow) {
-                    const mainInput = mainRow.querySelector(`.${colClass}`);
-                    if (mainInput) {
-                        mainInput.value = newVal;
-                        calculateAndUpdate();
-                    }
-                }
+            if (rawStr === "") {
+                delete aridosLabData[activeLabAggregate].sieves[String(size)];
+            } else {
+                const newVal = parseOptionalNum(rawStr);
+                if (newVal === null || newVal < 0) delete aridosLabData[activeLabAggregate].sieves[String(size)];
+                else aridosLabData[activeLabAggregate].sieves[String(size)] = newVal;
             }
+            saveAridosLotToLocalStorage();
             recalculateLocalActiveSieves();
             isEditingLabSieves = false;
         });
@@ -7814,37 +8678,85 @@ function recalculateLocalActiveSieves() {
         
         const cells = tr.cells;
         if (cells.length >= 5) {
-            cells[2].innerText = totalWeight > 0 ? partRetainedPct.toFixed(1) + "%" : "0.0%";
-            cells[3].innerText = totalWeight > 0 ? (size > 0 ? cumRetainedPct.toFixed(1) : "100.0") + "%" : "0.0%";
-            cells[4].innerText = totalWeight > 0 ? (size > 0 ? passingPct.toFixed(1) : "0.0") + "%" : "100.0%";
+            cells[2].innerText = totalWeight > 0 ? partRetainedPct.toFixed(1) + "%" : "—";
+            cells[3].innerText = totalWeight > 0 ? (size > 0 ? cumRetainedPct.toFixed(1) : "100.0") + "%" : "—";
+            cells[4].innerText = totalWeight > 0 ? (size > 0 ? passingPct.toFixed(1) : "0.0") + "%" : "—";
         }
     });
 
-    const mf = totalWeight > 0 ? mfSum / 100 : 0.0;
     const elMF = document.getElementById("labActiveCalculatedFM");
-    if (elMF) elMF.innerText = mf.toFixed(2);
-
     const elClass = document.getElementById("labActiveFMClass");
-    if (elClass) {
-        if (activeLabAggregate === "arena") {
-            if (mf < 2.30) elClass.innerText = "Arena Fina";
-            else if (mf <= 3.10) elClass.innerText = "Arena Media";
-            else elClass.innerText = "Arena Gruesa";
-        } else {
-            elClass.innerText = `Árido Grueso (MF: ${mf.toFixed(2)})`;
+    if (totalWeight <= 0) {
+        if (elMF) elMF.innerText = "—";
+        if (elClass) {
+            elClass.innerText = "Sin ensayar";
+            elClass.style.color = "var(--text-muted)";
+        }
+    } else {
+        const mf = mfSum / 100;
+        if (elMF) elMF.innerText = mf.toFixed(2);
+        if (elClass) {
+            elClass.style.color = "var(--accent)";
+            if (activeLabAggregate === "arena") {
+                if (mf < 2.30) elClass.innerText = "Arena Fina";
+                else if (mf <= 3.10) elClass.innerText = "Arena Media";
+                else elClass.innerText = "Arena Gruesa";
+            } else {
+                elClass.innerText = `Árido Grueso (MF: ${mf.toFixed(2)})`;
+            }
         }
     }
 }
 
 function computeAridosAggregateParams(d) {
     if (!d) return null;
-    const rhoConj = ((d.mLleno || 0) - (d.mRec || 0)) / (1000 * Math.max(0.1, d.vRec || 1.0));
-    const rhoRel = (d.mSeco || 0) / Math.max(1, (d.vAguaFin || 0) - (d.vAguaIni || 0));
-    const humidity = Math.max(0, (((d.mHumedo || 0) - (d.mSecado || 0)) / Math.max(1, (d.mSecado || 0) - (d.mTara || 0))) * 100);
-    const absCoef = Math.max(0, (((d.mSss || 0) - (d.mSecoEstufa || 0)) / Math.max(1, d.mSecoEstufa || 1)) * 100);
-    const equivMoist = rhoConj * 1000 * (humidity / 100);
-    const coefAporte = (rhoRel > 0.5) ? (rhoConj / rhoRel) : null;
-    return { rhoConj, rhoRel, humidity, absCoef, equivMoist, coefAporte };
+    const mRecRaw = parseOptionalNum(d.mRec);
+    const mLleno = parseOptionalNum(d.mLleno);
+    const vRec = parseOptionalNum(d.vRec);
+    const mRecEff = mRecRaw !== null ? mRecRaw : 0;
+    const rhoConj = (mLleno !== null && vRec !== null && vRec > 0 && mLleno > mRecEff)
+        ? ((mLleno - mRecEff) / (1000 * vRec))
+        : null;
+
+    const mSeco = parseOptionalNum(d.mSeco);
+    const vAguaIni = parseOptionalNum(d.vAguaIni);
+    const vAguaFin = parseOptionalNum(d.vAguaFin);
+    const rhoRel = (mSeco !== null && mSeco > 0 && vAguaIni !== null && vAguaFin !== null && vAguaFin > vAguaIni)
+        ? (mSeco / (vAguaFin - vAguaIni))
+        : null;
+
+    const mHumedo = parseOptionalNum(d.mHumedo);
+    const mSecado = parseOptionalNum(d.mSecado);
+    const mTaraRaw = parseOptionalNum(d.mTara);
+    const mTaraEff = mTaraRaw !== null ? mTaraRaw : 0;
+    const humidity = (mHumedo !== null && mSecado !== null && mSecado > mTaraEff && mHumedo >= mSecado)
+        ? Math.max(0, ((mHumedo - mSecado) / (mSecado - mTaraEff)) * 100)
+        : null;
+
+    const mSss = parseOptionalNum(d.mSss);
+    const mSecoEstufa = parseOptionalNum(d.mSecoEstufa);
+    const absCoef = (mSss !== null && mSecoEstufa !== null && mSecoEstufa > 0 && mSss >= mSecoEstufa)
+        ? Math.max(0, ((mSss - mSecoEstufa) / mSecoEstufa) * 100)
+        : null;
+
+    const equivMoist = (rhoConj !== null && humidity !== null)
+        ? (rhoConj * 1000 * (humidity / 100))
+        : null;
+
+    const coefAporte = (rhoConj !== null && rhoRel !== null && rhoRel > 0.5)
+        ? (rhoConj / rhoRel)
+        : null;
+
+    const oquedad = (rhoConj !== null && rhoRel !== null && rhoRel > 0)
+        ? Math.max(0, Math.min(100, ((rhoRel - rhoConj) / rhoRel) * 100))
+        : null;
+
+    const vConj = parseOptionalNum(d.vConj);
+    const vPasta = (oquedad !== null && vConj !== null && vConj > 0)
+        ? ((oquedad / 100) * vConj)
+        : null;
+
+    return { rhoConj, rhoRel, humidity, absCoef, equivMoist, coefAporte, oquedad, vPasta };
 }
 
 function syncAllAridosToCalculator() {
@@ -7868,7 +8780,7 @@ function loadAridosLotFromLocalStorage() {
         if (parsed && parsed.data) {
             ["arena", "gravilla", "grava", "grava2"].forEach(agg => {
                 if (parsed.data[agg]) {
-                    aridosLabData[agg] = { ...DEFAULT_ARIDOS_LAB_DATA[agg], ...parsed.data[agg] };
+                    aridosLabData[agg] = { ...createEmptyAridosLabData(agg), ...parsed.data[agg] };
                 }
             });
         }
@@ -7888,15 +8800,15 @@ function updateActiveLotStatusBar() {
     const coarseSlot = (numAgg === 2) ? "gravilla" : "grava";
     const coarseLot = findAggregateLotByCode(aridosLotsStore.selectedMixLots[coarseSlot]);
 
-    const aRes = computeAridosAggregateParams(aridosLabData.arena);
-    const gRes = computeAridosAggregateParams(aridosLabData[coarseSlot]);
-    const aH = arenaLot ? arenaLot.metrics.humidityPct : (aRes ? aRes.humidity : 0);
-    const aD = arenaLot ? arenaLot.metrics.densBulk : (aRes ? Math.round(aRes.rhoConj * 1000) : 1650);
-    const gH = coarseLot ? coarseLot.metrics.humidityPct : (gRes ? gRes.humidity : 0);
-    const gD = coarseLot ? coarseLot.metrics.densBulk : (gRes ? Math.round(gRes.rhoConj * 1000) : 1530);
+    const aRes = computeAridosAggregateParams(EXAMPLE_ARIDOS_LAB_DATA.arena);
+    const gRes = computeAridosAggregateParams(EXAMPLE_ARIDOS_LAB_DATA[coarseSlot]);
+    const aH = (arenaLot && arenaLot.metrics.humidityPct !== null) ? arenaLot.metrics.humidityPct : (aRes && aRes.humidity !== null ? aRes.humidity : 0);
+    const aD = (arenaLot && arenaLot.metrics.densBulk !== null) ? arenaLot.metrics.densBulk : (aRes && aRes.rhoConj !== null ? Math.round(aRes.rhoConj * 1000) : 1650);
+    const gH = (coarseLot && coarseLot.metrics.humidityPct !== null) ? coarseLot.metrics.humidityPct : (gRes && gRes.humidity !== null ? gRes.humidity : 0);
+    const gD = (coarseLot && coarseLot.metrics.densBulk !== null) ? coarseLot.metrics.densBulk : (gRes && gRes.rhoConj !== null ? Math.round(gRes.rhoConj * 1000) : 1530);
 
-    const aTag = arenaLot ? `Arena #${arenaLot.code}` : "Arena";
-    const gTag = coarseLot ? `${numAgg === 2 ? "Piedra" : "Grava"} #${coarseLot.code}` : (numAgg === 2 ? "Piedra" : "Grava");
+    const aTag = arenaLot ? `Arena #${arenaLot.code}` : "Arena (Base)";
+    const gTag = coarseLot ? `${numAgg === 2 ? "Piedra" : "Grava"} #${coarseLot.code}` : `${numAgg === 2 ? "Piedra" : "Grava"} (Base)`;
 
     if (sumEl) {
         sumEl.innerText = `${aTag}: H=${Number(aH).toFixed(1)}% (δ=${Math.round(aD)}) · ${gTag}: H=${Number(gH).toFixed(1)}% (δ=${Math.round(gD)})`;
@@ -7926,8 +8838,21 @@ function initAridosLab() {
     loadAridosLotFromLocalStorage();
     loadAridosLotsStore();
 
-    activeLabAggregate = selectAggregate.value;
-    loadAridosLabStateToUI(activeLabAggregate);
+    // Si quedó algún lote "En curso" (incompleto) guardado sin archivar, abrir automáticamente el más reciente para retomarlo
+    const draftLots = aridosLotsStore.lots
+        .filter(l => !l.archived && l.status === "draft")
+        .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
+
+    if (draftLots.length > 0) {
+        loadAggregateLotForEditing(draftLots[0].code);
+        if (typeof showToast === "function") {
+            showToast(`Se retomó el lote en curso #${draftLots[0].code} (${draftLots[0].label}).`, "info");
+        }
+    } else {
+        activeLabAggregate = selectAggregate.value;
+        loadAridosLabStateToUI(activeLabAggregate);
+    }
+
     syncSieveStandardUI(document.getElementById("selectSieveSeries")?.value || "ASTM", true);
     updateLotEditorBadgeUI();
     renderAggregateLotsTable();
@@ -7946,7 +8871,55 @@ function initAridosLab() {
     });
     document.getElementById("btnSaveNewAridoLot")?.addEventListener("click", saveNewAggregateLot);
     document.getElementById("btnUpdateExistingAridoLot")?.addEventListener("click", () => updateExistingAggregateLot(false));
-    document.getElementById("btnNewLotDraft")?.addEventListener("click", clearLotEditorDraft);
+    document.getElementById("btnStartBlankLot")?.addEventListener("click", startNewBlankLot);
+    document.getElementById("btnLoadExampleLab")?.addEventListener("click", loadExampleIntoActiveLab);
+    document.getElementById("selectOpenExistingLot")?.addEventListener("change", (e) => {
+        if (e.target.value) {
+            loadAggregateLotForEditing(e.target.value);
+        } else {
+            startNewBlankLot();
+        }
+    });
+    document.getElementById("selectLotStatModel")?.addEventListener("change", (e) => {
+        if (!editingLotCode) return;
+        const lot = findAggregateLotByCode(editingLotCode);
+        if (!lot) return;
+        lot.statModel = e.target.value || "mean";
+        consolidateLotIterations(lot);
+        saveAridosLotsStore();
+        renderAggregateLotsTable();
+        populateMixLotDropdowns();
+        renderLotIterationsPanel(lot);
+        if (Object.values(aridosLotsStore.selectedMixLots).includes(lot.code)) {
+            applySelectedMixLotsToCalculator(true);
+        }
+        if (typeof showToast === "function") {
+            showToast(`Modelo estadístico actualizado a "${STAT_MODEL_LABELS[lot.statModel] || lot.statModel}".`, "info");
+        }
+    });
+
+    // Listeners del modal de confirmación (Reemplazar vs Nueva Iteración vs Cancelar)
+    document.getElementById("btnLotConfirmCancel")?.addEventListener("click", closeLotUpdateConfirmModal);
+    document.getElementById("btnLotConfirmCloseX")?.addEventListener("click", closeLotUpdateConfirmModal);
+    document.getElementById("btnLotConfirmReplace")?.addEventListener("click", () => {
+        if (!pendingLotUpdateContext) return;
+        const { lot, payload, diff, targetIterId } = pendingLotUpdateContext;
+        applyLotUpdateMutation(lot, payload, "replace", targetIterId, diff.moistureChanged);
+        closeLotUpdateConfirmModal();
+        if (typeof showToast === "function") {
+            showToast(`Lote #${lot.code} actualizado (ensayo anterior reemplazado).`, "success");
+        }
+    });
+    document.getElementById("btnLotConfirmAddIter")?.addEventListener("click", () => {
+        if (!pendingLotUpdateContext) return;
+        const { lot, payload, diff, targetIterId } = pendingLotUpdateContext;
+        applyLotUpdateMutation(lot, payload, "add_iteration", targetIterId, diff.moistureChanged);
+        closeLotUpdateConfirmModal();
+        if (typeof showToast === "function") {
+            showToast(`Nueva iteración (Réplica #${lot.iterations.length}) sumada al Lote #${lot.code}.`, "success");
+        }
+    });
+
     document.getElementById("chkShowArchivedLots")?.addEventListener("change", renderAggregateLotsTable);
     document.getElementById("btnExportLotsJson")?.addEventListener("click", exportAggregateLotsJSON);
     document.getElementById("btnImportLotsJson")?.addEventListener("click", () => {
@@ -7962,8 +8935,27 @@ function initAridosLab() {
         sel.addEventListener("change", () => {
             const slot = sel.dataset.slot;
             if (!slot) return;
-            aridosLotsStore.selectedMixLots[slot] = sel.value || "";
+            const chosen = sel.value || "";
+            if (chosen) {
+                const chosenLot = findAggregateLotByCode(chosen);
+                if (chosenLot && chosenLot.status === "draft") {
+                    sel.value = aridosLotsStore.selectedMixLots[slot] || "";
+                    showToast(`El lote #${chosen} está "En curso" (incompleto) y no puede usarse hasta terminar sus básicos.`, "warning");
+                    return;
+                }
+                const numAgg = parseInt(document.getElementById("selectNumAggregates")?.value || "3", 10);
+                const activeSlots = numAgg === 2 ? ["arena", "gravilla"]
+                    : (numAgg === 4 ? ["arena", "gravilla", "grava", "grava2"] : ["arena", "gravilla", "grava"]);
+                const dupSlot = activeSlots.find(s => s !== slot && aridosLotsStore.selectedMixLots[s] === chosen);
+                if (dupSlot) {
+                    sel.value = aridosLotsStore.selectedMixLots[slot] || "";
+                    showToast(`El lote #${chosen} ya está seleccionado en otro árido de esta mezcla.`, "warning");
+                    return;
+                }
+            }
+            aridosLotsStore.selectedMixLots[slot] = chosen;
             saveAridosLotsStore();
+            populateMixLotDropdowns();
             applySelectedMixLotsToCalculator(true);
         });
     });
@@ -8031,6 +9023,8 @@ function initAridosLab() {
         "selectAggregateOriginType", "inputMsss", "inputMsecoEstufa",
         // Module 6
         "inputMallasTotal", "inputBarrasPasa", "inputVgranos", "inputSumL3",
+        // Sand specific mechanics
+        "inputSandDurabilityLoss", "inputSandMortarRatio",
         // Module 7
         "selectRASMineralogy", "inputStotal", "inputSO3"
     ];
@@ -8202,7 +9196,7 @@ function saveAridosLabStateFromUI(agg) {
         const el = document.getElementById(fields[key]);
         if (el) {
             if (el.type === "number") {
-                aridosLabData[agg][key] = parseFloat(el.value) || 0;
+                aridosLabData[agg][key] = parseOptionalNum(el.value);
             } else {
                 aridosLabData[agg][key] = el.value;
             }
@@ -8225,11 +9219,7 @@ function updateLabMecanicaVisibility(agg) {
 }
 
 function loadAridosLabStateToUI(agg) {
-    console.log("loadAridosLabStateToUI called. agg:", agg, "aridosLabData keys:", Object.keys(aridosLabData));
-    if (!aridosLabData[agg]) {
-        console.warn("loadAridosLabStateToUI: agg not found in aridosLabData:", agg);
-        return;
-    }
+    if (!aridosLabData[agg]) return;
     const fields = {
         mRec: "inputMrec", mLleno: "inputMlleno", vRec: "inputVrec",
         mSeco: "inputMseco", vAguaIni: "inputVaguaIni", vAguaFin: "inputVaguaFin",
@@ -8249,13 +9239,14 @@ function loadAridosLabStateToUI(agg) {
         // Sand specific
         sandDurabilityLoss: "inputSandDurabilityLoss",
         sandMortarRatio: "inputSandMortarRatio",
-        // AATH classification
+        // Origin classification
         aggregateAATHType: "selectLabAggregateAATHType"
     };
     for (let key in fields) {
         const el = document.getElementById(fields[key]);
         if (el) {
-            el.value = aridosLabData[agg][key] || "";
+            const val = aridosLabData[agg][key];
+            el.value = (val === null || val === undefined) ? "" : String(val);
         }
     }
     
@@ -8274,280 +9265,267 @@ function loadAridosLabStateToUI(agg) {
     updateLabMecanicaVisibility(agg);
 }
 
+function setMutedBadge(badgeEl, text = "Sin ensayar") {
+    if (!badgeEl) return;
+    badgeEl.className = "badge-container badge-muted";
+    badgeEl.innerText = text;
+}
+
 function calculateAridosLab() {
-    console.log("calculateAridosLab running. activeLabAggregate:", activeLabAggregate);
-    let iLajas = 0;
-    let cf = 0.20;
-    let laCoef = 0;
-    const mRec = parseFloat(document.getElementById("inputMrec").value) || 0;
-    const mLleno = parseFloat(document.getElementById("inputMlleno").value) || 0;
-    const vRec = parseFloat(document.getElementById("inputVrec").value) || 1.0;
-    const mSeco = parseFloat(document.getElementById("inputMseco").value) || 0;
-    const vAguaIni = parseFloat(document.getElementById("inputVaguaIni").value) || 1.0;
-    const vAguaFin = parseFloat(document.getElementById("inputVaguaFin").value) || 1.0;
-    const vConj = parseFloat(document.getElementById("inputVconj").value) || 0;
-
-    const rhoConj = (mLleno - mRec) / (1000 * vRec);
-    const rhoRel = mSeco / Math.max(1, vAguaFin - vAguaIni);
-    const oquedad = Math.max(0, Math.min(100, ((rhoRel - rhoConj) / Math.max(0.1, rhoRel)) * 100));
-    const vPasta = (oquedad / 100) * vConj;
-
-    const elRhoConj = document.getElementById("resRhoConj");
-    if (elRhoConj) elRhoConj.innerText = rhoConj.toFixed(3);
-    const elRhoRel = document.getElementById("resRhoRel");
-    if (elRhoRel) elRhoRel.innerText = rhoRel.toFixed(3);
-    const elOquedad = document.getElementById("resOquedad");
-    if (elOquedad) elOquedad.innerText = oquedad.toFixed(1);
-    const elVPasta = document.getElementById("resVPasta");
-    if (elVPasta) elVPasta.innerText = vPasta.toFixed(1);
-
-    const mHumedo = parseFloat(document.getElementById("inputMhumedo").value) || 0;
-    const mSecado = parseFloat(document.getElementById("inputMsecado").value) || 0;
-    const mTara = parseFloat(document.getElementById("inputMtara").value) || 0;
-    const sandType = document.getElementById("selectSandType").value;
-    const vDesignSeco = parseFloat(document.getElementById("inputVdesignSeco").value) || 0;
-
-    const humidity = Math.max(0, ((mHumedo - mSecado) / Math.max(1, mSecado - mTara)) * 100);
-    
-    // Cálculo de Módulo de Finura de la Arena desde el editor de Lab. Áridos (o tabla base)
-    const labArenaStd = document.getElementById("selectLabSieveStandard")?.value
+    saveAridosLabStateFromUI(activeLabAggregate);
+    const std = document.getElementById("selectLabSieveStandard")?.value
         || document.getElementById("selectSieveSeries")?.value
         || "ASTM";
-    const mfSand = (aridosLabData.arena && aridosLabData.arena.sieves)
-        ? (computeSieveFinenessModulus(aridosLabData.arena.sieves, labArenaStd) || 2.47)
-        : 2.47;
-    let effectiveSandType = sandType;
+    const curData = aridosLabData[activeLabAggregate] || createEmptyAridosLabData(activeLabAggregate);
+    const ev = evaluateAggregateLabResults(activeLabAggregate, curData, curData.sieves, std);
 
-    if (sandType === "auto") {
+    const setElText = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = txt;
+    };
+
+    // Módulos 1 & 2: Densidades, oquedad y pasta
+    setElText("resRhoConj", ev.rhoConj !== null ? ev.rhoConj.toFixed(3) : "—");
+    setElText("resRhoRel", ev.rhoRel !== null ? ev.rhoRel.toFixed(3) : "—");
+    setElText("resOquedad", ev.oquedad !== null ? ev.oquedad.toFixed(1) : "—");
+    setElText("resVPasta", ev.vPasta !== null ? ev.vPasta.toFixed(1) : "—");
+
+    // Módulo 3: Humedad y Esponjamiento
+    const sandType = document.getElementById("selectSandType")?.value || "auto";
+    const vDesignSeco = parseOptionalNum(document.getElementById("inputVdesignSeco")?.value);
+    const arenaSieves = (aridosLabData.arena && aridosLabData.arena.sieves) || {};
+    const arenaSieveWeight = computeSieveTotalWeight(arenaSieves);
+    const mfSand = arenaSieveWeight > 0 ? computeSieveFinenessModulus(arenaSieves, std) : null;
+
+    let effectiveSandType = sandType;
+    if (sandType === "auto" && mfSand !== null) {
         if (mfSand < 2.30) effectiveSandType = "fina";
         else if (mfSand <= 3.10) effectiveSandType = "media";
         else effectiveSandType = "gruesa";
     }
 
-    let sandTypeLabel = "Arena Media";
-    if (effectiveSandType === "fina") sandTypeLabel = "Arena Fina (MF < 2.30)";
-    else if (effectiveSandType === "gruesa") sandTypeLabel = "Arena Gruesa (MF > 3.10)";
-    else sandTypeLabel = "Arena Media (MF 2.30 - 3.10)";
-
-    const elSandMF = document.getElementById("resSandMF");
-    if (elSandMF) elSandMF.innerText = mfSand.toFixed(2);
     const elSandMFClass = document.getElementById("resSandMFClass");
-    if (elSandMFClass) elSandMFClass.innerText = sandTypeLabel;
+    if (mfSand === null && sandType === "auto") {
+        setElText("resSandMF", "—");
+        if (elSandMFClass) {
+            elSandMFClass.innerText = "Sin tamizar";
+            elSandMFClass.style.color = "var(--text-muted)";
+        }
+    } else {
+        setElText("resSandMF", mfSand !== null ? mfSand.toFixed(2) : "Manual");
+        if (elSandMFClass) {
+            elSandMFClass.style.color = "var(--accent)";
+            elSandMFClass.innerText = effectiveSandType === "fina"
+                ? "Arena Fina (MF < 2.30)"
+                : (effectiveSandType === "gruesa" ? "Arena Gruesa (MF > 3.10)" : "Arena Media (MF 2.30 - 3.10)");
+        }
+    }
 
     let Hp = 6.0, Sp = 0.30;
     if (effectiveSandType === "fina") { Hp = 8.5; Sp = 0.40; }
     else if (effectiveSandType === "gruesa") { Hp = 5.0; Sp = 0.25; }
 
-    const swell = Math.max(0, - (Sp / (Hp * Hp)) * (humidity * humidity) + ((2.0 * Sp) / Hp) * humidity);
-    const kEnt = 1.0 + swell;
-    const vObra = vDesignSeco * kEnt;
-    const equivMoist = rhoConj * 1000 * (humidity / 100);
-
-    const elSandMoisture = document.getElementById("resSandMoisture");
-    if (elSandMoisture) elSandMoisture.innerText = humidity.toFixed(2);
-    const elKent = document.getElementById("resKent");
-    if (elKent) elKent.innerText = kEnt.toFixed(2);
-    const elVObra = document.getElementById("resVObra");
-    if (elVObra) elVObra.innerText = vObra.toFixed(1);
-    const elMoistEquivalent = document.getElementById("resMoistEquivalent");
-    if (elMoistEquivalent) elMoistEquivalent.innerText = equivMoist.toFixed(1);
-
-    // MÓDULO 5: Absorción de agua
-    const mSss = parseFloat(document.getElementById("inputMsss").value) || 0;
-    const mSecoEstufa = parseFloat(document.getElementById("inputMsecoEstufa").value) || 1.0;
-    const aggregateOriginType = document.getElementById("selectAggregateOriginType").value;
-    const absCoef = Math.max(0, ((mSss - mSecoEstufa) / mSecoEstufa) * 100);
-    const elAbsCoef = document.getElementById("resAbsCoef");
-    if (elAbsCoef) elAbsCoef.innerText = absCoef.toFixed(2);
-
-    // Auto-sincronización solo si este slot usa valores base (sin lote guardado asignado en Lab. Hormigón)
-    const coefAporteValid = (rhoRel > 0.5) ? (rhoConj / rhoRel) : null;
-    const isSlotLockedToSavedLot = Boolean(aridosLotsStore.selectedMixLots[activeLabAggregate]);
-    const syncLabAggTargets = (moistId, absId, densId, coefId) => {
-        if (isSlotLockedToSavedLot) return;
-        if (document.getElementById(moistId)) document.getElementById(moistId).value = equivMoist.toFixed(1);
-        if (document.getElementById(absId)) document.getElementById(absId).value = absCoef.toFixed(1);
-        if (!isInitializingApp) {
-            if (document.getElementById(densId) && rhoConj >= 0.5 && rhoConj <= 3.0) {
-                document.getElementById(densId).value = Math.round(rhoConj * 1000);
-            }
-            if (document.getElementById(coefId) && coefAporteValid !== null && coefAporteValid >= 0.30 && coefAporteValid <= 0.95) {
-                document.getElementById(coefId).value = coefAporteValid.toFixed(2);
-            }
-        }
-    };
-    if (activeLabAggregate === "arena") {
-        syncLabAggTargets("moistSand", "absSand", "densSand", "coefSand");
-    } else if (activeLabAggregate === "gravilla") {
-        syncLabAggTargets("moistGravilla", "absGravilla", "densGravilla", "coefGravilla");
-    } else if (activeLabAggregate === "grava") {
-        syncLabAggTargets("moistGrava", "absGrava", "densGrava", "coefGrava");
-    } else if (activeLabAggregate === "grava2") {
-        syncLabAggTargets("moistGrava2", "absGrava2", "densGrava2", "coefGrava2");
-    }
-
-    const badgeAbsorcion = document.getElementById("badgeAbsorcion");
-    if (badgeAbsorcion) {
-        badgeAbsorcion.className = "badge-container";
-        if (aggregateOriginType === "reciclado" && absCoef > 7.0) {
-            badgeAbsorcion.innerText = "🚨 El árido reciclado supera el límite de absorción normativo (7.0%)";
-            badgeAbsorcion.classList.add("badge-danger");
-        } else if (aggregateOriginType === "natural" && absCoef > 1.0) {
-            badgeAbsorcion.innerText = "⚠️ Árido con absorción mayor al 1%. Evaluar riesgo hielo-deshielo";
-            badgeAbsorcion.classList.add("badge-warning");
+    if (ev.humidity !== null) {
+        setElText("resSandMoisture", ev.humidity.toFixed(2));
+        if (mfSand !== null || sandType !== "auto") {
+            const swell = Math.max(0, - (Sp / (Hp * Hp)) * (ev.humidity * ev.humidity) + ((2.0 * Sp) / Hp) * ev.humidity);
+            const kEnt = 1.0 + swell;
+            setElText("resKent", kEnt.toFixed(2));
+            setElText("resVObra", vDesignSeco !== null ? (vDesignSeco * kEnt).toFixed(1) : "—");
         } else {
-            badgeAbsorcion.innerText = "✔️ Apto";
-            badgeAbsorcion.classList.add("badge-success");
+            setElText("resKent", "—");
+            setElText("resVObra", "—");
+        }
+    } else {
+        setElText("resSandMoisture", "—");
+        setElText("resKent", "—");
+        setElText("resVObra", "—");
+    }
+    setElText("resMoistEquivalent", ev.equivMoist !== null ? ev.equivMoist.toFixed(1) : "—");
+
+    // Módulo 5: Absorción
+    const aggregateOriginType = document.getElementById("selectAggregateOriginType")?.value || "natural";
+    const badgeAbsorcion = document.getElementById("badgeAbsorcion");
+    if (ev.absCoef === null) {
+        setElText("resAbsCoef", "—");
+        setMutedBadge(badgeAbsorcion);
+    } else {
+        setElText("resAbsCoef", ev.absCoef.toFixed(2));
+        if (badgeAbsorcion) {
+            badgeAbsorcion.className = "badge-container";
+            if (aggregateOriginType === "reciclado" && ev.absCoef > 7.0) {
+                badgeAbsorcion.innerText = "🚨 El árido reciclado supera el límite de absorción normativo (7.0%)";
+                badgeAbsorcion.classList.add("badge-danger");
+            } else if (aggregateOriginType === "natural" && ev.absCoef > 1.0) {
+                badgeAbsorcion.innerText = "⚠️ Árido con absorción mayor al 1%. Evaluar riesgo hielo-deshielo";
+                badgeAbsorcion.classList.add("badge-warning");
+            } else {
+                badgeAbsorcion.innerText = "✔️ Apto";
+                badgeAbsorcion.classList.add("badge-success");
+            }
         }
     }
 
+    // Mecánica y geométrica específica
     if (activeLabAggregate === "arena") {
-        // Ensayos mecánicos y geométricos específicos de la arena
-        const lossVal = parseFloat(document.getElementById("inputSandDurabilityLoss").value) || 0.0;
-        document.getElementById("resSandDurabilityLoss").innerText = lossVal.toFixed(1);
         const badgeDurability = document.getElementById("badgeSandDurability");
-        if (badgeDurability) {
-            badgeDurability.className = "badge-container";
-            if (lossVal > 10.0) {
-                badgeDurability.innerText = "🚨 No Apto (> 10% pérdida con Sulfato de Sodio). Riesgo de desintegración por intemperismo";
-                badgeDurability.classList.add("badge-danger");
-            } else {
-                badgeDurability.innerText = "✔️ Apto (≤ 10% pérdida)";
-                badgeDurability.classList.add("badge-success");
+        if (ev.sandDurabilityLoss === null) {
+            setElText("resSandDurabilityLoss", "—");
+            setMutedBadge(badgeDurability);
+        } else {
+            setElText("resSandDurabilityLoss", ev.sandDurabilityLoss.toFixed(1));
+            if (badgeDurability) {
+                badgeDurability.className = "badge-container";
+                if (ev.sandDurabilityLoss > 10.0) {
+                    badgeDurability.innerText = "🚨 No Apto (> 10% pérdida con Sulfato de Sodio). Riesgo de desintegración por intemperismo";
+                    badgeDurability.classList.add("badge-danger");
+                } else {
+                    badgeDurability.innerText = "✔️ Apto (≤ 10% pérdida)";
+                    badgeDurability.classList.add("badge-success");
+                }
             }
         }
 
-        const mortarRatio = parseFloat(document.getElementById("inputSandMortarRatio").value) || 0.0;
-        document.getElementById("resSandMortarRatio").innerText = mortarRatio.toFixed(1);
         const badgeMortar = document.getElementById("badgeSandMortar");
-        if (badgeMortar) {
-            badgeMortar.className = "badge-container";
-            if (mortarRatio < 95.0) {
-                badgeMortar.innerText = "🚨 No Apto (< 95% resistencia vs. patrón). Interferencia por impurezas orgánicas o mecánicas";
-                badgeMortar.classList.add("badge-danger");
-            } else {
-                badgeMortar.innerText = "✔️ Apto (≥ 95% de resistencia)";
-                badgeMortar.classList.add("badge-success");
+        if (ev.sandMortarRatio === null) {
+            setElText("resSandMortarRatio", "—");
+            setMutedBadge(badgeMortar);
+        } else {
+            setElText("resSandMortarRatio", ev.sandMortarRatio.toFixed(1));
+            if (badgeMortar) {
+                badgeMortar.className = "badge-container";
+                if (ev.sandMortarRatio < 95.0) {
+                    badgeMortar.innerText = "🚨 No Apto (< 95% resistencia vs. patrón). Interferencia por impurezas orgánicas o mecánicas";
+                    badgeMortar.classList.add("badge-danger");
+                } else {
+                    badgeMortar.innerText = "✔️ Apto (≥ 95% de resistencia)";
+                    badgeMortar.classList.add("badge-success");
+                }
             }
         }
     } else {
-        // MÓDULO 6: Propiedades geométricas de la grava
-        const mallasTotal = parseFloat(document.getElementById("inputMallasTotal").value) || 1.0;
-        const barrasPasa = parseFloat(document.getElementById("inputBarrasPasa").value) || 0;
-        iLajas = Math.max(0, (barrasPasa / mallasTotal) * 100);
-        document.getElementById("resILajas").innerText = iLajas.toFixed(1);
-
         const badgeLajas = document.getElementById("badgeLajas");
-        if (badgeLajas) {
-            badgeLajas.className = "badge-container";
-            if (iLajas > 35.0) {
-                badgeLajas.innerText = "🚨 Índice de lajas excesivo (> 35%). Riesgo de pérdida de docilidad";
-                badgeLajas.classList.add("badge-danger");
-            } else {
-                badgeLajas.innerText = "✔️ Apto";
-                badgeLajas.classList.add("badge-success");
+        if (ev.iLajas === null) {
+            setElText("resILajas", "—");
+            setMutedBadge(badgeLajas);
+        } else {
+            setElText("resILajas", ev.iLajas.toFixed(1));
+            if (badgeLajas) {
+                badgeLajas.className = "badge-container";
+                if (ev.iLajas > 35.0) {
+                    badgeLajas.innerText = "🚨 Índice de lajas excesivo (> 35%). Riesgo de pérdida de docilidad";
+                    badgeLajas.classList.add("badge-danger");
+                } else {
+                    badgeLajas.innerText = "✔️ Apto";
+                    badgeLajas.classList.add("badge-success");
+                }
             }
         }
-
-        const vGranos = parseFloat(document.getElementById("inputVgranos").value) || 0;
-        const sumL3 = parseFloat(document.getElementById("inputSumL3").value) || 1.0;
-        cf = (6.0 * vGranos) / (Math.PI * sumL3);
-        document.getElementById("resCf").innerText = cf.toFixed(3);
 
         const badgeForma = document.getElementById("badgeForma");
         const rheologyFormaImpact = document.getElementById("rheologyFormaImpact");
-        if (badgeForma) {
-            badgeForma.className = "badge-container";
-            if (cf >= 0.20) {
-                badgeForma.innerText = "🟢 Forma Cúbica / Excelente (C_f ≥ 0.20). Mínima fricción interna";
-                badgeForma.classList.add("badge-success");
-                if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "✨ <strong>Reología Óptima:</strong> La forma cúbica favorece la fluidez y reduce la demanda de agua de amasado.";
-            } else if (cf >= 0.15) {
-                badgeForma.innerText = "🟡 Forma Aceptable Normativa (0.15 ≤ C_f < 0.20). Apto para hormigón estructurado";
-                badgeForma.classList.add("badge-warning");
-                if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "ℹ️ <strong>Docilidad Normal:</strong> Cumple los requisitos estándar de la norma UNE 7104 / NCh.";
-            } else {
-                badgeForma.innerText = "🚨 Forma Inadecuada / Acicular (C_f < 0.15). Partículas laminares";
-                badgeForma.classList.add("badge-danger");
-                if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "⚠️ <strong>Alerta Reológica:</strong> Excesiva fricción por lajas. Se sugiere aumentar aditivo plastificante en +0.15% o ajustar agua (+4 L/m³).";
-            }
-        }
-
-        // MÓDULO 4: Ensayos Mecánicos Los Ángeles
-        const laIni = parseFloat(document.getElementById("inputLAInitial").value) || 1.0;
-        const laFin = parseFloat(document.getElementById("inputLAFinal").value) || 0.0;
-        laCoef = Math.max(0, ((laIni - laFin) / laIni) * 100);
-        document.getElementById("resLACoef").innerText = laCoef.toFixed(1);
-        
-        const badgeLA = document.getElementById("badgeLA");
-        if (badgeLA) {
-            badgeLA.className = "badge-container";
-            if (laCoef > 40) {
-                badgeLA.innerText = "🚨 Árido no apto para hormigón estructural ordinario";
-                badgeLA.classList.add("badge-danger");
-            } else if (laCoef > 25) {
-                badgeLA.innerText = "⚠️ No apto para hormigones de alta resistencia";
-                badgeLA.classList.add("badge-warning");
-            } else {
-                badgeLA.innerText = "✔️ Apto";
-                badgeLA.classList.add("badge-success");
-            }
-        }
-    }
-
-    const finosMuestra = parseFloat(document.getElementById("inputFinosMuestra").value) || 1.0;
-    const finosOlla = parseFloat(document.getElementById("inputFinosOlla").value) || 0.0;
-    const finosType = document.getElementById("selectFinosAggregateType").value;
-    const finosPct = (finosOlla / finosMuestra) * 100;
-    document.getElementById("resFinosPct").innerText = finosPct.toFixed(2);
-
-    const badgeFinos = document.getElementById("badgeFinos");
-    if (badgeFinos) {
-        badgeFinos.className = "badge-container";
-        if (finosType === "rodado" && finosPct > 6.0) {
-            badgeFinos.innerText = "⚠️ Exceso de finos para árido rodado. Riesgo de alta demanda de agua";
-            badgeFinos.classList.add("badge-warning");
-        } else if (finosType === "machaqueo" && finosPct > 16.0) {
-            badgeFinos.innerText = "🚨 Supera el límite normativo absoluto para machaqueo";
-            badgeFinos.classList.add("badge-danger");
+        if (ev.cf === null) {
+            setElText("resCf", "—");
+            setMutedBadge(badgeForma);
+            if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "";
         } else {
-            badgeFinos.innerText = "✔️ Apto";
-            badgeFinos.classList.add("badge-success");
+            setElText("resCf", ev.cf.toFixed(3));
+            if (badgeForma) {
+                badgeForma.className = "badge-container";
+                if (ev.cf >= 0.20) {
+                    badgeForma.innerText = "🟢 Forma Cúbica / Excelente (C_f ≥ 0.20). Mínima fricción interna";
+                    badgeForma.classList.add("badge-success");
+                    if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "✨ <strong>Reología Óptima:</strong> La forma cúbica favorece la fluidez y reduce la demanda de agua de amasado.";
+                } else if (ev.cf >= 0.15) {
+                    badgeForma.innerText = "🟡 Forma Aceptable Normativa (0.15 ≤ C_f < 0.20). Apto para hormigón estructurado";
+                    badgeForma.classList.add("badge-warning");
+                    if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "ℹ️ <strong>Docilidad Normal:</strong> Cumple los requisitos estándar de la norma UNE 7104.";
+                } else {
+                    badgeForma.innerText = "🚨 Forma Inadecuada / Acicular (C_f < 0.15). Partículas laminares";
+                    badgeForma.classList.add("badge-danger");
+                    if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "⚠️ <strong>Alerta Reológica:</strong> Excesiva fricción por lajas. Se sugiere aumentar aditivo plastificante en +0.15% o ajustar agua (+4 L/m³).";
+                }
+            }
+        }
+
+        const badgeLA = document.getElementById("badgeLA");
+        if (ev.laCoef === null) {
+            setElText("resLACoef", "—");
+            setMutedBadge(badgeLA);
+        } else {
+            setElText("resLACoef", ev.laCoef.toFixed(1));
+            if (badgeLA) {
+                badgeLA.className = "badge-container";
+                if (ev.laCoef > 40) {
+                    badgeLA.innerText = "🚨 Árido no apto para hormigón estructural ordinario";
+                    badgeLA.classList.add("badge-danger");
+                } else if (ev.laCoef > 25) {
+                    badgeLA.innerText = "⚠️ No apto para hormigones de alta resistencia";
+                    badgeLA.classList.add("badge-warning");
+                } else {
+                    badgeLA.innerText = "✔️ Apto";
+                    badgeLA.classList.add("badge-success");
+                }
+            }
         }
     }
 
-    const eaArcilla = parseFloat(document.getElementById("inputEAArcilla").value) || 1.0;
-    const eaArena = parseFloat(document.getElementById("inputEAArena").value) || 0.0;
-    const ea = Math.min(100, (eaArena / eaArcilla) * 100);
-    document.getElementById("resEA").innerText = ea.toFixed(1);
+    // Módulo 4 Química: Finos y EA
+    const finosType = document.getElementById("selectFinosAggregateType")?.value || "rodado";
+    const badgeFinos = document.getElementById("badgeFinos");
+    if (ev.finosPct === null) {
+        setElText("resFinosPct", "—");
+        setMutedBadge(badgeFinos);
+    } else {
+        setElText("resFinosPct", ev.finosPct.toFixed(2));
+        if (badgeFinos) {
+            badgeFinos.className = "badge-container";
+            if (finosType === "rodado" && ev.finosPct > 6.0) {
+                badgeFinos.innerText = "⚠️ Exceso de finos para árido rodado. Riesgo de alta demanda de agua";
+                badgeFinos.classList.add("badge-warning");
+            } else if (finosType === "machaqueo" && ev.finosPct > 16.0) {
+                badgeFinos.innerText = "🚨 Supera el límite normativo absoluto para machaqueo";
+                badgeFinos.classList.add("badge-danger");
+            } else {
+                badgeFinos.innerText = "✔️ Apto";
+                badgeFinos.classList.add("badge-success");
+            }
+        }
+    }
 
     const badgeEA = document.getElementById("badgeEA");
-    if (badgeEA) {
-        badgeEA.className = "badge-container";
-        if (ea < 70) {
-            badgeEA.innerText = "🚨 Rechazado. Contaminación por arcillas incompatible con hormigón estructural";
-            badgeEA.classList.add("badge-danger");
-        } else if (ea < 75) {
-            badgeEA.innerText = "⚠️ Permitido únicamente en ambientes de exposición no agresiva";
-            badgeEA.classList.add("badge-warning");
-        } else {
-            badgeEA.innerText = "✔️ Apto para cualquier clase de exposición";
-            badgeEA.classList.add("badge-success");
+    if (ev.ea === null) {
+        setElText("resEA", "—");
+        setMutedBadge(badgeEA);
+    } else {
+        setElText("resEA", ev.ea.toFixed(1));
+        if (badgeEA) {
+            badgeEA.className = "badge-container";
+            if (ev.ea < 70) {
+                badgeEA.innerText = "🚨 Rechazado. Contaminación por arcillas incompatible con hormigón estructural";
+                badgeEA.classList.add("badge-danger");
+            } else if (ev.ea < 75) {
+                badgeEA.innerText = "⚠️ Permitido únicamente en ambientes de exposición no agresiva";
+                badgeEA.classList.add("badge-warning");
+            } else {
+                badgeEA.innerText = "✔️ Apto para cualquier clase de exposición";
+                badgeEA.classList.add("badge-success");
+            }
         }
     }
 
-    const chlorides = parseFloat(document.getElementById("inputChlorides").value) || 0.0;
-    const sulfates = parseFloat(document.getElementById("inputSulfates").value) || 0.0;
-    const structureType = document.getElementById("selectConcreteStructureType").value;
-
+    // Módulo 7: Cloruros, Sulfatos, RAS y Piritas
+    const structureType = document.getElementById("selectConcreteStructureType")?.value || "armado";
     const badgeChlorides = document.getElementById("badgeChlorides");
-    if (badgeChlorides) {
+    if (ev.chlorides === null) {
+        setMutedBadge(badgeChlorides);
+    } else if (badgeChlorides) {
         badgeChlorides.className = "badge-container";
         let limit = 0.05;
         if (structureType === "masa") limit = 0.15;
         else if (structureType === "pretensado") limit = 0.03;
 
-        if (chlorides > limit) {
+        if (ev.chlorides > limit) {
             badgeChlorides.innerText = "🚨 Exceso de Cloruros. Supera el límite normativo de " + limit + "%";
             badgeChlorides.classList.add("badge-danger");
         } else {
@@ -8557,9 +9535,11 @@ function calculateAridosLab() {
     }
 
     const badgeSulfates = document.getElementById("badgeSulfates");
-    if (badgeSulfates) {
+    if (ev.sulfates === null) {
+        setMutedBadge(badgeSulfates);
+    } else if (badgeSulfates) {
         badgeSulfates.className = "badge-container";
-        if (sulfates > 0.8) {
+        if (ev.sulfates > 0.8) {
             badgeSulfates.innerText = "🚨 Riesgo de reacción expansiva interna destructiva (etringita)";
             badgeSulfates.classList.add("badge-danger");
         } else {
@@ -8568,18 +9548,18 @@ function calculateAridosLab() {
         }
     }
 
-    // MÓDULO 7: Reactividad RAS y Sulfuros Oxidables
-    const rasMineralogy = document.getElementById("selectRASMineralogy").value;
     const badgeRAS = document.getElementById("badgeRAS");
-    if (badgeRAS) {
+    if (!ev.rasMineralogy) {
+        setMutedBadge(badgeRAS);
+    } else if (badgeRAS) {
         badgeRAS.className = "badge-container";
-        if (rasMineralogy === "opalo") {
+        if (ev.rasMineralogy === "opalo") {
             badgeRAS.innerText = "🚨 Árido potencialmente reactivo a corto plazo (RAS visible a partir de los 5 años)";
             badgeRAS.classList.add("badge-danger");
-        } else if (rasMineralogy === "deformado") {
+        } else if (ev.rasMineralogy === "deformado") {
             badgeRAS.innerText = "⚠️ Árido reactivo a largo plazo (RAS visible a partir de los 10 años)";
             badgeRAS.classList.add("badge-warning");
-        } else if (rasMineralogy === "dolomitico") {
+        } else if (ev.rasMineralogy === "dolomitico") {
             badgeRAS.innerText = "⚠️ Riesgo de reacción álcali-carbonato (Disgregación por desdolomitización)";
             badgeRAS.classList.add("badge-warning");
         } else {
@@ -8588,97 +9568,103 @@ function calculateAridosLab() {
         }
     }
 
-    const sTotal = parseFloat(document.getElementById("inputStotal").value) || 0;
-    const so3 = parseFloat(document.getElementById("inputSO3").value) || 0;
-    const deltaS = Math.max(0, sTotal - so3);
-    document.getElementById("resDeltaS").innerText = deltaS.toFixed(2);
-
     const badgeSulfuros = document.getElementById("badgeSulfuros");
-    if (badgeSulfuros) {
-        badgeSulfuros.className = "badge-container";
-        if (deltaS > 0.25) {
-            badgeSulfuros.innerText = "🚨 Riesgo crítico de fisuración por sulfuros oxidables (piritas)";
-            badgeSulfuros.classList.add("badge-danger");
-        } else {
-            badgeSulfuros.innerText = "✔️ Sulfuros dentro de límites de seguridad";
-            badgeSulfuros.classList.add("badge-success");
+    if (ev.deltaS === null) {
+        setElText("resDeltaS", "—");
+        setMutedBadge(badgeSulfuros);
+    } else {
+        setElText("resDeltaS", ev.deltaS.toFixed(2));
+        if (badgeSulfuros) {
+            badgeSulfuros.className = "badge-container";
+            if (ev.deltaS > 0.25) {
+                badgeSulfuros.innerText = "🚨 Riesgo crítico de fisuración por sulfuros oxidables (piritas)";
+                badgeSulfuros.classList.add("badge-danger");
+            } else {
+                badgeSulfuros.innerText = "✔️ Sulfuros dentro de límites de seguridad";
+                badgeSulfuros.classList.add("badge-success");
+            }
         }
     }
 
-    // ASESOR TÉCNICO AATH DE MATERIALES
+    // ASESOR TÉCNICO DE MATERIALES (sin falsos estados para campos sin ensayar)
     const advisorContent = document.getElementById("labAATHAdvisorContent");
     if (advisorContent) {
         const warnings = [];
-        const aathType = document.getElementById("selectLabAggregateAATHType").value;
-        const lossVal = parseFloat(document.getElementById("inputSandDurabilityLoss")?.value) || 0.0;
-        const mortarRatio = parseFloat(document.getElementById("inputSandMortarRatio")?.value) || 0.0;
+        const aathType = document.getElementById("selectLabAggregateAATHType")?.value || "";
+        const anyMeasured = [
+            ev.rhoConj, ev.rhoRel, ev.humidity, ev.absCoef, ev.mf,
+            ev.laCoef, ev.iLajas, ev.cf, ev.sandDurabilityLoss, ev.sandMortarRatio,
+            ev.finosPct, ev.ea, ev.chlorides, ev.sulfates, ev.rasMineralogy, ev.deltaS
+        ].some(v => v !== null && v !== undefined && v !== "");
 
-        // 1. Análisis por procedencia AATH
-        if (activeLabAggregate === "arena") {
-            if (aathType.startsWith("rodado")) {
-                warnings.push("💧 <strong>Reología Natural:</strong> Los áridos rodados (" + aathType.replace("rodado_", "") + ") tienen partículas de forma redondeada que minimizan la fricción interna de la mezcla, requiriendo menor volumen de pasta y agua de amasado.");
-                if (finosPct > 5.0) {
-                    warnings.push("⚠️ <strong>Exceso de Finos en Arena Natural:</strong> El contenido de finos del " + finosPct.toFixed(1) + "% supera el límite del 3-5% para arenas de río. Esto incrementa de forma nociva la superficie específica y disparará la demanda de agua de diseño.");
-                }
-                if (aathType === "rodado_mar") {
-                    warnings.push("🌊 <strong>Lavado por Cloruros:</strong> El árido de mar requiere lavado obligatorio. Verifica que el contenido de cloruros (" + chlorides.toFixed(2) + "%) no supere el límite de la estructura (" + (structureType === "pretensado" ? "0.03" : structureType === "armado" ? "0.05" : "0.15") + "%).");
-                }
-            } else if (aathType.startsWith("triturado")) {
-                warnings.push("📐 <strong>Filler de Trituración:</strong> Al usar arena de machaqueo, los finos inertes actúan como filler lubricante (filler effect).");
-                if (finosPct >= 6.0 && finosPct <= 15.0) {
-                    warnings.push("✨ <strong>Efecto Filler Óptimo:</strong> El contenido de finos (" + finosPct.toFixed(1) + "%) está en el rango ideal (6% a 15%), mejorando la cohesión, la docilidad y reduciendo la exudación sin aumentar el consumo de agua.");
-                } else if (finosPct > 15.0) {
-                    warnings.push("🚨 <strong>Exceso de Polvo en Machaqueo:</strong> El pasante del tamiz N° 200 es " + finosPct.toFixed(1) + "% (Límite: 15-16%). Esto incrementará la demanda de agua y el riesgo de contracción.");
-                }
-            } else if (aathType === "especial_reciclado") {
-                warnings.push("♻️ <strong>Arena Reciclada (RCD):</strong> Presenta una absorción sumamente elevada (" + absCoef.toFixed(2) + "%). Se sugiere limitar el reemplazo a un máximo del 20% para evitar la pérdida brusca de asentamiento.");
-            }
-            
-            // Ensayos mecánicos y químicos de arena
-            if (ea < 70) {
-                warnings.push("🚨 <strong>Contaminación Arcillosa:</strong> Equivalente de Arena (" + ea.toFixed(1) + "%) menor a 70. Las arcillas interfieren con la hidratación y debilitan la zona de adherencia. Se recomienda lavado urgente.");
-            }
-            if (lossVal > 10.0) {
-                warnings.push("❄️ <strong>Riesgo de Intemperismo:</strong> La pérdida por durabilidad es del " + lossVal.toFixed(1) + "% (Límite IRAM 1525: 10%). Se desaconseja su uso en hormigones expuestos a ciclos de congelamiento.");
-            }
-            if (mortarRatio < 95.0) {
-                warnings.push("🧱 <strong>Bajo Desempeño del Mortero:</strong> La relación de resistencia del mortero de " + mortarRatio.toFixed(1) + "% (Límite: 95%) delata la presencia de impurezas orgánicas o mecánicas en la arena.");
-            }
+        if (!anyMeasured) {
+            advisorContent.innerHTML = "<p style='color: var(--text-muted); margin: 0;'>Cargá ensayos de este árido para recibir recomendaciones y alertas técnicas reales (los módulos vacíos no generan evaluaciones).</p>";
         } else {
-            // Gruesos
-            if (aathType.startsWith("triturado")) {
-                warnings.push("⛏️ <strong>Fricción de Triturados:</strong> El machaqueo grueso genera mayor fricción mecánica por su forma angulosa y rugosa. Esto puede aumentar la demanda de agua teórica en un 5-10%.");
-            } else if (aathType.startsWith("rodado")) {
-                warnings.push("💧 <strong>Fluidez por Forma:</strong> El árido rodado grueso disminuye el volumen de vacíos y reduce la fricción, permitiendo bajar el agua de diseño en ~10 litros/m³.");
-            } else if (aathType === "especial_reciclado") {
-                warnings.push("♻️ <strong>Grava Reciclada:</strong> Debido a su alta absorción (" + absCoef.toFixed(2) + "%), se recomienda pre-humedecer el agregado antes del mezclado.");
+            if (activeLabAggregate === "arena") {
+                if (aathType.startsWith("rodado")) {
+                    warnings.push("💧 <strong>Reología Natural:</strong> Los áridos rodados (" + aathType.replace("rodado_", "") + ") tienen partículas de forma redondeada que minimizan la fricción interna de la mezcla, requiriendo menor volumen de pasta y agua de amasado.");
+                    if (ev.finosPct !== null && ev.finosPct > 5.0) {
+                        warnings.push("⚠️ <strong>Exceso de Finos en Arena Natural:</strong> El contenido de finos del " + ev.finosPct.toFixed(1) + "% supera el límite del 3-5% para arenas de río. Esto incrementará la demanda de agua de diseño.");
+                    }
+                    if (aathType === "rodado_mar" && ev.chlorides !== null) {
+                        warnings.push("🌊 <strong>Lavado por Cloruros:</strong> El árido de mar requiere lavado obligatorio. Verificá que el contenido de cloruros (" + ev.chlorides.toFixed(2) + "%) no supere el límite de la estructura (" + (structureType === "pretensado" ? "0.03" : structureType === "armado" ? "0.05" : "0.15") + "%).");
+                    }
+                } else if (aathType.startsWith("triturado")) {
+                    warnings.push("📐 <strong>Filler de Trituración:</strong> Al usar arena de machaqueo, los finos inertes actúan como filler lubricante (filler effect).");
+                    if (ev.finosPct !== null) {
+                        if (ev.finosPct >= 6.0 && ev.finosPct <= 15.0) {
+                            warnings.push("✨ <strong>Efecto Filler Óptimo:</strong> El contenido de finos (" + ev.finosPct.toFixed(1) + "%) está en el rango ideal (6% a 15%), mejorando cohesión y docilidad.");
+                        } else if (ev.finosPct > 15.0) {
+                            warnings.push("🚨 <strong>Exceso de Polvo en Machaqueo:</strong> El pasante del tamiz N° 200 es " + ev.finosPct.toFixed(1) + "% (Límite: 15-16%). Aumenta la demanda de agua y la retracción.");
+                        }
+                    }
+                } else if (aathType === "especial_reciclado" && ev.absCoef !== null) {
+                    warnings.push("♻️ <strong>Arena Reciclada (RCD):</strong> Presenta una absorción de " + ev.absCoef.toFixed(2) + "%. Se sugiere limitar el reemplazo a un máximo del 20% para evitar pérdida brusca de asentamiento.");
+                }
+
+                if (ev.ea !== null && ev.ea < 70) {
+                    warnings.push("🚨 <strong>Contaminación Arcillosa:</strong> Equivalente de Arena (" + ev.ea.toFixed(1) + "%) menor a 70. Se recomienda lavado urgente.");
+                }
+                if (ev.sandDurabilityLoss !== null && ev.sandDurabilityLoss > 10.0) {
+                    warnings.push("❄️ <strong>Riesgo de Intemperismo:</strong> La pérdida por durabilidad es del " + ev.sandDurabilityLoss.toFixed(1) + "% (Límite IRAM 1525: 10%).");
+                }
+                if (ev.sandMortarRatio !== null && ev.sandMortarRatio < 95.0) {
+                    warnings.push("🧱 <strong>Bajo Desempeño del Mortero:</strong> La relación de resistencia del mortero de " + ev.sandMortarRatio.toFixed(1) + "% (Límite: 95%) delata impurezas orgánicas o mecánicas.");
+                }
+            } else {
+                if (aathType.startsWith("triturado")) {
+                    warnings.push("⛏️ <strong>Fricción de Triturados:</strong> El machaqueo grueso genera mayor fricción mecánica por su forma angulosa y rugosa (+5-10% demanda de agua frente a rodado).");
+                } else if (aathType.startsWith("rodado")) {
+                    warnings.push("💧 <strong>Fluidez por Forma:</strong> El árido rodado grueso disminuye el volumen de vacíos y reduce la fricción, permitiendo bajar el agua de diseño.");
+                } else if (aathType === "especial_reciclado" && ev.absCoef !== null) {
+                    warnings.push("♻️ <strong>Grava Reciclada:</strong> Con absorción de " + ev.absCoef.toFixed(2) + "%, se recomienda pre-humedecer el agregado antes del mezclado.");
+                }
+
+                if (ev.iLajas !== null && ev.iLajas > 35.0) {
+                    warnings.push("🚨 <strong>Lajas Excesivas:</strong> El índice del " + ev.iLajas.toFixed(1) + "% dificultará la docilidad y bombeabilidad del hormigón fresco.");
+                }
+                if (ev.cf !== null && ev.cf < 0.15) {
+                    warnings.push("⚠️ <strong>Partículas Alargadas:</strong> Coeficiente de forma inadecuado (" + ev.cf.toFixed(3) + "). Se aconseja aumentar plastificante en +0.15%.");
+                }
+                if (ev.laCoef !== null && ev.laCoef > 40.0) {
+                    warnings.push("🚨 <strong>Debilidad Mecánica:</strong> Desgaste Los Ángeles del " + ev.laCoef.toFixed(1) + "% supera el 40%. Inadecuado para hormigón estructural ordinario.");
+                }
             }
 
-            if (iLajas > 35.0) {
-                warnings.push("🚨 <strong>Lajas Excesivas:</strong> El índice del " + iLajas.toFixed(1) + "% dificultará la docilidad y bombeabilidad del hormigón fresco.");
+            if (ev.rasMineralogy && ev.rasMineralogy !== "sano") {
+                warnings.push("⚠️ <strong>Peligro RAS:</strong> Mineralogía clasificada como '" + ev.rasMineralogy + "'. Se recomienda usar cementos puzolánicos (CPP o CPF).");
             }
-            if (cf < 0.15) {
-                warnings.push("⚠️ <strong>Partículas Alargadas:</strong> Coeficiente de forma inadecuado (" + cf.toFixed(3) + "). Se aconseja aumentar dosis de aditivo plastificante en +0.15% para mantener trabajabilidad.");
+            if (ev.deltaS !== null && ev.deltaS > 0.25) {
+                warnings.push("🚨 <strong>Sulfuros Oxidables:</strong> Presencia de piritas superior al 0.25%. Riesgo de expansiones tardías y manchas.");
             }
-            if (laCoef > 40.0) {
-                warnings.push("🚨 <strong>Debilidad Mecánica:</strong> Desgaste Los Ángeles del " + laCoef.toFixed(1) + "% supera el 40%. Inadecuado para hormigón estructural ordinario.");
-            }
-        }
 
-        // Químicas (Comunes)
-        if (rasMineralogy !== "sano") {
-            warnings.push("⚠️ <strong>Peligro RAS:</strong> Mineralogía clasificada como '" + rasMineralogy + "'. Se recomienda el uso de cementos con adiciones puzolánicas activas (CPP o CPF) para mitigar la expansión.");
-        }
-        if (deltaS > 0.25) {
-            warnings.push("🚨 <strong>Sulfuros Oxidables:</strong> Presencia de piritas superior al 0.25%. Puede generar expansiones tardías y manchas óxidas.");
-        }
-
-        if (warnings.length > 0) {
-            advisorContent.innerHTML = "<ul style='margin: 0; padding-left: 15px; display: flex; flex-direction: column; gap: 6px;'>" + 
-                warnings.map(w => "<li>" + w + "</li>").join("") + 
-                "</ul>";
-        } else {
-            advisorContent.innerHTML = "<p style='color: var(--text-muted); margin: 0;'>✔️ No se registran alertas ni observaciones técnicas para los ensayos actuales de este árido.</p>";
+            if (warnings.length > 0) {
+                advisorContent.innerHTML = "<ul style='margin: 0; padding-left: 15px; display: flex; flex-direction: column; gap: 6px;'>" +
+                    warnings.map(w => "<li>" + w + "</li>").join("") +
+                    "</ul>";
+            } else {
+                advisorContent.innerHTML = "<p style='color: var(--text-muted); margin: 0;'>✔️ Los ensayos informados hasta el momento no presentan alertas técnicas.</p>";
+            }
         }
     }
 
@@ -8691,7 +9677,6 @@ function calculateAridosLab() {
         saveAridosLabStateFromUI(activeLabAggregate);
         saveAridosLotToLocalStorage();
         updateActiveLotStatusBar();
-        calculateAndUpdate();
     }
 }
 
