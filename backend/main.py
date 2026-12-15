@@ -17,7 +17,7 @@ load_dotenv(os.path.join(root_dir, ".env.local"))
 load_dotenv(os.path.join(root_dir, ".env"))
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Dict, Any, Optional, Literal
 
 from backend.dosificador import dosificar_mezcla, calcular_reologia_y_perdida, calcular_correcciones_reologia, recalcular_formula_validada, predecir_resistencia_ia, optimizar_mezcla_ia
@@ -35,6 +35,13 @@ from backend.geotecnia import (
 from backend.suelos.router import router as suelos_router
 from backend.aridos.router import router as aridos_router
 from backend.hormigon.router import router as hormigon_router
+from backend.produccion.router import (
+    ReologiaCorregirRequest,
+    ReologiaRecalcularRequest,
+    ReologiaSimularRequest,
+    router as produccion_router,
+)
+from backend.produccion.reologia import corregir_reologia, recalcular_reologia, simular_reologia
 from backend.hormigon.mezcla import dosificar_hormigon
 from backend.hormigon.validators import find_invalid_outputs
 
@@ -107,6 +114,7 @@ app.add_middleware(
 app.include_router(suelos_router)
 app.include_router(aridos_router)
 app.include_router(hormigon_router)
+app.include_router(produccion_router)
 
 # Pydantic schemas
 class DosificacionRequest(BaseModel):
@@ -164,10 +172,12 @@ class DosificacionRequest(BaseModel):
     cementCategory: Optional[str] = "CPC40"
 
 class WeatherRequest(BaseModel):
-    lat: float
-    lon: float
-    date: str
-    time: str
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
+
+    lat: float = Field(ge=-90.0, le=90.0)
+    lon: float = Field(ge=-180.0, le=180.0)
+    date: str = Field(min_length=8, max_length=16)
+    time: str = Field(min_length=4, max_length=10)
 
 class ChatRequest(BaseModel):
     messages: List[Dict[str, str]]
@@ -223,9 +233,18 @@ def api_dosificar(payload: DosificacionRequest):
 def api_weather(payload: WeatherRequest):
     try:
         result = fetch_weather_and_curing(payload.lat, payload.lon, payload.date, payload.time)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        if find_invalid_outputs(result):
+            raise HTTPException(status_code=500, detail="Error numérico interno al evaluar clima.")
+        return Response(
+            content=json.dumps(result, allow_nan=False, ensure_ascii=False),
+            status_code=200,
+            media_type="application/json",
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error inesperado en POST /api/weather")
+        raise HTTPException(status_code=500, detail="Error interno al consultar el servicio meteorológico.")
 
 @app.post("/api/chat")
 def api_chat(payload: ChatRequest):
@@ -345,26 +364,57 @@ def api_support_update_status(payload: UpdateStatusRequest, _: None = Depends(re
             raise e
         raise HTTPException(status_code=500, detail=str(e))
 
+def _legacy_produccion_response(res: Dict[str, Any], endpoint_label: str) -> Response:
+    if not res.get("ok"):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "ok": False,
+                "data": None,
+                "detail": "; ".join(res.get("errors") or []) or f"Parámetros inválidos en {endpoint_label}.",
+                "errors": res.get("errors") or [],
+                "warnings": res.get("warnings") or [],
+            },
+        )
+    data = res["data"]
+    if find_invalid_outputs(data):
+        raise HTTPException(status_code=500, detail=f"Error numérico interno en {endpoint_label}.")
+    return Response(
+        content=json.dumps(data, allow_nan=False, ensure_ascii=False),
+        status_code=200,
+        media_type="application/json",
+    )
+
+
 @app.post("/api/reologia/simular")
-def api_simular_reologia(payload: Dict[str, Any]):
+def api_simular_reologia(payload: ReologiaSimularRequest):
     try:
-        return calcular_reologia_y_perdida(payload)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return _legacy_produccion_response(simular_reologia(payload.model_dump()), "/api/reologia/simular")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error inesperado en POST /api/reologia/simular")
+        raise HTTPException(status_code=500, detail="Error interno en simulación reológica.")
 
 @app.post("/api/reologia/corregir")
-def api_corregir_reologia(payload: Dict[str, Any]):
+def api_corregir_reologia(payload: ReologiaCorregirRequest):
     try:
-        return calcular_correcciones_reologia(payload)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return _legacy_produccion_response(corregir_reologia(payload.model_dump()), "/api/reologia/corregir")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error inesperado en POST /api/reologia/corregir")
+        raise HTTPException(status_code=500, detail="Error interno en corrección reológica.")
 
 @app.post("/api/reologia/recalcular")
-def api_recalcular_reologia(payload: Dict[str, Any]):
+def api_recalcular_reologia(payload: ReologiaRecalcularRequest):
     try:
-        return recalcular_formula_validada(payload)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return _legacy_produccion_response(recalcular_reologia(payload.model_dump()), "/api/reologia/recalcular")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error inesperado en POST /api/reologia/recalcular")
+        raise HTTPException(status_code=500, detail="Error interno en re-escalado reológico.")
 
 @app.post("/api/ia/predecir")
 def api_predecir_resistencia_ia(payload: Dict[str, Any]):
@@ -416,6 +466,8 @@ class SandConeCalculateRequest(BaseModel):
     exigencia_compactacion_pct: Optional[float] = 95.0
 
 class FreshConcreteEvaluateRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     remito_numero: str
     clase_especificada: str
     asentamiento_medido_cm: float
