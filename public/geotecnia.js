@@ -35,6 +35,7 @@ let lastSandConeResult = null;
 let lastFreshConcreteResult = null;
 let lastSavedDcpCode = null;
 let lastSavedSoilCode = null;
+let freshSyncDirty = false;
 
 let dcpChartInstance = null;
 let proctorChartInstance = null;
@@ -120,7 +121,6 @@ function setupGeoSubtabsNavigation() {
         { btn: "btnSubtabDcp", content: "subtab-content-dcp" },
         { btn: "btnSubtabUscs", content: "subtab-content-uscs" },
         { btn: "btnSubtabProctor", content: "subtab-content-proctor" },
-        { btn: "btnSubtabHormigonInSitu", content: "subtab-content-hormigon-insitu" },
         { btn: "btnSubtabHistorialGeo", content: "subtab-content-historial-geo" }
     ];
 
@@ -1128,19 +1128,66 @@ function displaySandConeResults(res) {
 }
 
 // -----------------------------------------------------------------------------
-// 5. CONTROL DE HORMIGÓN FRESCO EN SITIO (IRAM 1536 / 1534 / 1666)
+// 5. CONTROL DE HORMIGÓN FRESCO EN OBRA (IRAM 1536 / 1534 / 1666)
 // -----------------------------------------------------------------------------
+function getLocalTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+function getIram1666ToleranceCm(nominalCm) {
+    const nom = Number(nominalCm) || 0;
+    if (nom <= 5.0) return 1.0;
+    if (nom <= 10.0) return 2.0;
+    return 3.0;
+}
+
+function escapeFreshHtml(val) {
+    return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
 function setupFreshConcreteHandlers() {
     document.getElementById("btnEvalFreshConcrete")?.addEventListener("click", evaluateFreshConcrete);
     document.getElementById("btnSaveFreshConcrete")?.addEventListener("click", saveFreshConcrete);
+    document.getElementById("btnSyncFreshFromMix")?.addEventListener("click", () => {
+        freshSyncDirty = false;
+        syncFreshConcreteFromActiveMix(false);
+    });
+    document.getElementById("btnSendFreshToRheology")?.addEventListener("click", sendFreshConcreteToRheology);
+    document.getElementById("btnExportFreshLogsJson")?.addEventListener("click", exportFreshLogsJSON);
+
+    const dateInp = document.getElementById("inputFreshPourDate");
+    if (dateInp) {
+        if (!dateInp.value) dateInp.value = getLocalTodayISO();
+        dateInp.addEventListener("change", updateFreshConcreteDates);
+    }
+    document.getElementById("inputFreshClass")?.addEventListener("input", () => { freshSyncDirty = true; });
+    document.getElementById("inputFreshSlumpNominal")?.addEventListener("input", () => { freshSyncDirty = true; });
+
     updateFreshConcreteDates();
+    renderFreshConcreteHistory();
 }
 
 function updateFreshConcreteDates() {
-    const today = new Date();
-    const d7 = new Date(today); d7.setDate(today.getDate() + 7);
-    const d14 = new Date(today); d14.setDate(today.getDate() + 14);
-    const d28 = new Date(today); d28.setDate(today.getDate() + 28);
+    const dateInp = document.getElementById("inputFreshPourDate");
+    let baseDate = new Date();
+    if (dateInp) {
+        if (!dateInp.value) dateInp.value = getLocalTodayISO();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateInp.value)) {
+            const parsed = new Date(`${dateInp.value}T12:00:00`);
+            if (!isNaN(parsed.getTime())) baseDate = parsed;
+        }
+    }
+    const d7 = new Date(baseDate); d7.setDate(baseDate.getDate() + 7);
+    const d14 = new Date(baseDate); d14.setDate(baseDate.getDate() + 14);
+    const d28 = new Date(baseDate); d28.setDate(baseDate.getDate() + 28);
     const fmt = (d) => d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
 
     const el7 = document.getElementById("dateFresh7d");
@@ -1151,8 +1198,63 @@ function updateFreshConcreteDates() {
     if (el28) el28.innerText = fmt(d28);
 }
 
+function syncFreshConcreteFromActiveMix(silent = false) {
+    if (silent && freshSyncDirty) return;
+
+    const targetStrength = document.getElementById("inputTargetStrength")?.value?.trim();
+    const slumpTarget = document.getElementById("inputSlumpTarget")?.value;
+    const tempConcrete = document.getElementById("inputTempConcrete")?.value;
+    const forecastDate = document.getElementById("inputForecastDate")?.value;
+
+    const elClass = document.getElementById("inputFreshClass");
+    const elSlumpNom = document.getElementById("inputFreshSlumpNominal");
+    const elTempConc = document.getElementById("inputFreshTempConcrete");
+    const elPourDate = document.getElementById("inputFreshPourDate");
+
+    if (elClass && targetStrength) {
+        elClass.value = /^H/i.test(targetStrength) ? targetStrength.toUpperCase() : `H-${targetStrength}`;
+    }
+    if (elSlumpNom && slumpTarget !== undefined && slumpTarget !== "") {
+        const parsedSlump = parseFloat(slumpTarget);
+        if (!isNaN(parsedSlump)) elSlumpNom.value = parsedSlump.toFixed(1);
+    }
+
+    if (!silent) {
+        if (elTempConc && tempConcrete !== undefined && tempConcrete !== "") {
+            const parsedTc = parseFloat(tempConcrete);
+            if (!isNaN(parsedTc)) elTempConc.value = parsedTc.toFixed(1);
+        }
+        if (elPourDate && forecastDate && /^\d{4}-\d{2}-\d{2}$/.test(forecastDate)) {
+            elPourDate.value = forecastDate;
+        }
+        updateFreshConcreteDates();
+        geoToast("Parámetros sincronizados desde el diseño activo.", "info");
+    }
+}
+
+function sendFreshConcreteToRheology() {
+    const slumpMed = document.getElementById("inputFreshSlumpMeasured")?.value;
+    const tempConc = document.getElementById("inputFreshTempConcrete")?.value;
+
+    const targetSlump = document.getElementById("inputSlumpMeasured");
+    const targetTemp = document.getElementById("inputTempConcrete");
+    if (targetSlump && slumpMed !== undefined && slumpMed !== "") targetSlump.value = slumpMed;
+    if (targetTemp && tempConc !== undefined && tempConc !== "") targetTemp.value = tempConc;
+
+    const qcAccordionBody = document.getElementById("qcAccordionBody");
+    const btnToggleQCAccordion = document.getElementById("btnToggleQCAccordion");
+    if (qcAccordionBody && qcAccordionBody.style.display === "none" && btnToggleQCAccordion) {
+        btnToggleQCAccordion.click();
+    }
+
+    document.getElementById("tabBtnRheology")?.click();
+    document.getElementById("qualityControlPanelUnified")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    geoToast("Asentamiento y temperatura enviados a Ajuste Reológico.", "info");
+}
+
 function evaluateFreshConcreteLocally(p) {
-    const conforme = Math.abs(p.asentamiento_medido_cm - p.asentamiento_nominal_cm) <= (p.tolerancia_cm || 2.0);
+    const tol = p.tolerancia_cm || getIram1666ToleranceCm(p.asentamiento_nominal_cm);
+    const conforme = Math.abs(p.asentamiento_medido_cm - p.asentamiento_nominal_cm) <= tol;
     const alertas = [];
     if (p.temp_hormigon_c > 32.0) {
         alertas.push("Alerta: Temperatura del hormigón superior a 32 °C (Riesgo de fraguado acelerado - CIRSOC 201).");
@@ -1168,7 +1270,7 @@ function evaluateFreshConcreteLocally(p) {
         asentamiento: {
             medido_cm: Number(p.asentamiento_medido_cm.toFixed(1)),
             nominal_cm: Number(p.asentamiento_nominal_cm.toFixed(1)),
-            tolerancia_cm: p.tolerancia_cm || 2.0,
+            tolerancia_cm: tol,
             conforme
         },
         temperaturas: { ambiente_c: p.temp_ambiente_c, hormigon_c: p.temp_hormigon_c },
@@ -1179,16 +1281,26 @@ function evaluateFreshConcreteLocally(p) {
 }
 
 async function evaluateFreshConcrete() {
+    const slumpMedRaw = parseFloat(document.getElementById("inputFreshSlumpMeasured")?.value);
+    const slumpNomRaw = parseFloat(document.getElementById("inputFreshSlumpNominal")?.value);
+    const tempAmbRaw = parseFloat(document.getElementById("inputFreshTempAmbient")?.value);
+    const tempConcRaw = parseFloat(document.getElementById("inputFreshTempConcrete")?.value);
+    const waterAddedRaw = parseFloat(document.getElementById("inputFreshWaterAdded")?.value);
+    const cylindersRaw = parseInt(document.getElementById("inputFreshCylinders")?.value, 10);
+
+    const slumpNom = !isNaN(slumpNomRaw) ? slumpNomRaw : 10.0;
+    const tolCm = getIram1666ToleranceCm(slumpNom);
+
     const payload = {
-        remito_numero: document.getElementById("inputFreshRemito")?.value || "R-001",
-        clase_especificada: document.getElementById("inputFreshClass")?.value || "H-25",
-        asentamiento_medido_cm: parseFloat(document.getElementById("inputFreshSlumpMeasured")?.value) || 10.0,
-        asentamiento_nominal_cm: parseFloat(document.getElementById("inputFreshSlumpNominal")?.value) || 10.0,
-        tolerancia_cm: 2.0,
-        temp_ambiente_c: parseFloat(document.getElementById("inputFreshTempAmbient")?.value) || 20.0,
-        temp_hormigon_c: parseFloat(document.getElementById("inputFreshTempConcrete")?.value) || 22.0,
-        agua_agregada_litros: parseFloat(document.getElementById("inputFreshWaterAdded")?.value) || 0.0,
-        probetas_moldeadas: parseInt(document.getElementById("inputFreshCylinders")?.value, 10) || 4
+        remito_numero: document.getElementById("inputFreshRemito")?.value?.trim() || "R-001",
+        clase_especificada: document.getElementById("inputFreshClass")?.value?.trim() || "H-21",
+        asentamiento_medido_cm: !isNaN(slumpMedRaw) ? slumpMedRaw : 10.0,
+        asentamiento_nominal_cm: slumpNom,
+        tolerancia_cm: tolCm,
+        temp_ambiente_c: !isNaN(tempAmbRaw) ? tempAmbRaw : 20.0,
+        temp_hormigon_c: !isNaN(tempConcRaw) ? tempConcRaw : 22.0,
+        agua_agregada_litros: !isNaN(waterAddedRaw) ? waterAddedRaw : 0.0,
+        probetas_moldeadas: !isNaN(cylindersRaw) ? cylindersRaw : 4
     };
 
     try {
@@ -1204,6 +1316,10 @@ async function evaluateFreshConcrete() {
         } catch (fetchErr) {
             lastFreshConcreteResult = evaluateFreshConcreteLocally(payload);
         }
+        if (lastFreshConcreteResult?.asentamiento && lastFreshConcreteResult.asentamiento.tolerancia_cm == null) {
+            lastFreshConcreteResult.asentamiento.tolerancia_cm = tolCm;
+        }
+        updateFreshConcreteDates();
         displayFreshConcreteResults(lastFreshConcreteResult);
         return lastFreshConcreteResult;
     } catch (e) {
@@ -1215,13 +1331,24 @@ async function evaluateFreshConcrete() {
 
 function displayFreshConcreteResults(res) {
     const badge = document.getElementById("badgeFreshVerdict");
+    const tolEl = document.getElementById("textFreshToleranceInfo");
     const alertsContainer = document.getElementById("freshAlertsContainer");
-    const isConforme = res.asentamiento.conforme;
+    if (!badge || !alertsContainer || !res) return;
+
+    const asen = res.asentamiento || {};
+    const isConforme = Boolean(asen.conforme);
+    const tol = Number(asen.tolerancia_cm ?? getIram1666ToleranceCm(asen.nominal_cm ?? 10));
+    const med = Number(asen.medido_cm ?? 0);
+    const nom = Number(asen.nominal_cm ?? 0);
 
     badge.innerText = isConforme ? "CONFORME (IRAM 1666)" : "FUERA DE TOLERANCIA";
     badge.style.background = isConforme ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)";
     badge.style.borderColor = isConforme ? "#10b981" : "#ef4444";
     badge.style.color = isConforme ? "#10b981" : "#ef4444";
+
+    if (tolEl) {
+        tolEl.innerText = `Tolerancia IRAM 1666: ±${tol.toFixed(1)} cm (Medido ${med.toFixed(1)} cm vs Nominal ${nom.toFixed(1)} cm)`;
+    }
 
     alertsContainer.innerHTML = "";
     if (res.alertas && res.alertas.length > 0) {
@@ -1240,24 +1367,117 @@ function displayFreshConcreteResults(res) {
 }
 
 async function saveFreshConcrete() {
-    if (!lastFreshConcreteResult) {
-        await evaluateFreshConcrete();
-        if (!lastFreshConcreteResult) return null;
-    }
+    await evaluateFreshConcrete();
+    if (!lastFreshConcreteResult) return null;
+
     const code = formatGeoCode("HF", geotecniaStore.nextFreshId++);
+    const mixName = document.getElementById("activeMixNameDisplay")?.innerText?.trim() || "";
+    const pourDate = document.getElementById("inputFreshPourDate")?.value || getLocalTodayISO();
     const record = {
         code,
         createdAt: new Date().toISOString(),
-        project_name: document.getElementById("inputDcpProject")?.value.trim() || "Obra Local",
-        delivery_note: document.getElementById("inputFreshRemito")?.value || "R-001",
-        concrete_class: document.getElementById("inputFreshClass")?.value || "H-25",
+        pour_date: pourDate,
+        mix_name: mixName,
+        project_name: mixName || "Obra Local",
+        delivery_note: document.getElementById("inputFreshRemito")?.value?.trim() || "R-001",
+        concrete_class: document.getElementById("inputFreshClass")?.value?.trim() || "H-21",
         result: JSON.parse(JSON.stringify(lastFreshConcreteResult)),
         archived: false
     };
     geotecniaStore.freshLogs.push(record);
     saveGeotecniaStore();
+    renderFreshConcreteHistory();
     geoToast(`Recepción ${code} (Remito ${record.delivery_note}) guardada en historial.`, "success");
     return record;
+}
+
+function loadSavedFreshRecord(code) {
+    const rec = geotecniaStore.freshLogs.find(item => item.code === code);
+    if (!rec) return;
+    const r = rec.result || {};
+    const asen = r.asentamiento || {};
+    const temps = r.temperaturas || {};
+
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && val !== undefined && val !== null) el.value = val;
+    };
+
+    setVal("inputFreshRemito", rec.delivery_note || r.remito || "");
+    setVal("inputFreshPourDate", rec.pour_date || (rec.createdAt ? rec.createdAt.slice(0, 10) : getLocalTodayISO()));
+    setVal("inputFreshClass", rec.concrete_class || r.clase || "");
+    setVal("inputFreshSlumpNominal", asen.nominal_cm ?? "");
+    setVal("inputFreshSlumpMeasured", asen.medido_cm ?? "");
+    setVal("inputFreshTempAmbient", temps.ambiente_c ?? "");
+    setVal("inputFreshTempConcrete", temps.hormigon_c ?? "");
+    setVal("inputFreshWaterAdded", r.agua_incorporada_l ?? 0);
+    setVal("inputFreshCylinders", r.probetas_moldeadas ?? 4);
+
+    freshSyncDirty = true;
+    lastFreshConcreteResult = JSON.parse(JSON.stringify(r));
+    updateFreshConcreteDates();
+    displayFreshConcreteResults(lastFreshConcreteResult);
+    geoToast(`Recepción ${rec.code} (Remito ${rec.delivery_note}) cargada.`, "info");
+}
+
+function renderFreshConcreteHistory() {
+    const tbody = document.getElementById("bodySavedFreshLogs");
+    if (!tbody) return;
+    if (!Array.isArray(geotecniaStore.freshLogs) || geotecniaStore.freshLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color: var(--text-muted); padding: 10px;">Sin recepciones registradas aún.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = "";
+    const items = [...geotecniaStore.freshLogs].reverse();
+    items.forEach(item => {
+        const r = item.result || {};
+        const asen = r.asentamiento || {};
+        const temps = r.temperaturas || {};
+        const dateStr = item.pour_date || (item.createdAt ? item.createdAt.slice(0, 10) : "-");
+        const medStr = asen.medido_cm !== undefined ? Number(asen.medido_cm).toFixed(1) : "-";
+        const nomStr = asen.nominal_cm !== undefined ? Number(asen.nominal_cm).toFixed(1) : "-";
+        const tempStr = temps.hormigon_c !== undefined ? `${Number(temps.hormigon_c).toFixed(1)} °C` : "-";
+        const probStr = r.probetas_moldeadas !== undefined ? String(r.probetas_moldeadas) : "-";
+        const ok = Boolean(asen.conforme);
+        const verdictText = ok ? "CONFORME" : "NO CONFORME";
+        const verdictColor = ok ? "#10b981" : "#ef4444";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><span class="lot-code-badge">${escapeFreshHtml(item.code)}</span></td>
+            <td>${escapeFreshHtml(dateStr)}</td>
+            <td><strong>${escapeFreshHtml(item.delivery_note || "-")}</strong></td>
+            <td>${escapeFreshHtml(item.concrete_class || "-")}</td>
+            <td>${medStr} / ${nomStr} cm</td>
+            <td>${tempStr}</td>
+            <td>${escapeFreshHtml(probStr)}</td>
+            <td style="color: ${verdictColor}; font-weight: bold;">${verdictText}</td>
+            <td><button type="button" class="btn btn-secondary btn-xs btn-load-fresh" data-code="${escapeFreshHtml(item.code)}">📂 Ver</button></td>
+        `;
+        tr.querySelector(".btn-load-fresh")?.addEventListener("click", () => loadSavedFreshRecord(item.code));
+        tbody.appendChild(tr);
+    });
+}
+
+function exportFreshLogsJSON() {
+    const payload = {
+        app: "HormigonIA-V2-RecepcionHormigon",
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        freshLogs: geotecniaStore.freshLogs || []
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hormigonia_recepcion_hormigon_${getLocalTodayISO()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    geoToast("Historial de recepciones de hormigón exportado (.json).", "success");
+    return payload;
 }
 
 // -----------------------------------------------------------------------------
@@ -1484,6 +1704,8 @@ window.evaluateFreshConcrete = evaluateFreshConcrete;
 window.saveDcpSurvey = saveDcpSurvey;
 window.saveSoilSample = saveSoilSample;
 window.saveFreshConcrete = saveFreshConcrete;
+window.syncFreshConcreteFromActiveMix = syncFreshConcreteFromActiveMix;
+window.renderFreshConcreteHistory = renderFreshConcreteHistory;
 window.printGeotechnicalReport = printGeotechnicalReport;
 window.buildGeotechExportPayload = buildGeotechExportPayload;
 

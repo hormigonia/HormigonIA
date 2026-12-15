@@ -2020,6 +2020,12 @@ function switchTab(tabName) {
     
     // Invalidate map size or initialize map if entering Producción tab to fix Leaflet layout
     if (tabName === "produccion") {
+        if (typeof window.syncFreshConcreteFromActiveMix === "function") {
+            window.syncFreshConcreteFromActiveMix(true);
+        }
+        if (typeof window.renderFreshConcreteHistory === "function") {
+            window.renderFreshConcreteHistory();
+        }
         setTimeout(() => {
             if (typeof curingMapInstance !== 'undefined' && curingMapInstance) {
                 curingMapInstance.invalidateSize();

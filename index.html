@@ -1013,6 +1013,130 @@
                             </div>
 
                     </section>
+
+                    <!-- PISO 8: CONTROL DE RECEPCIÓN DE HORMIGÓN FRESCO EN OBRA (IRAM 1536 / 1534 / 1666) -->
+                    <section class="panel" id="freshConcreteReceptionPanel" style="margin-top: 15px;">
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="panel-icon">🚛</span>
+                                <h2>Control de Recepción de Hormigón Fresco en Obra (IRAM 1536 / 1534 / 1666)</h2>
+                            </div>
+                            <button type="button" id="btnSyncFreshFromMix" class="btn btn-secondary btn-xs" style="cursor: pointer; font-weight: 600; border-color: var(--accent); color: var(--accent);">
+                                ⚡ Sincronizar con Diseño Activo
+                            </button>
+                        </div>
+                        <div class="panel-body">
+                            <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 15px;">
+                                Permite recepcionar el motohormigonero a pie de obra, registrar el remito, verificar el asentamiento con Cono de Abrams según tolerancias IRAM 1666, controlar temperatura según CIRSOC 201, programar las fechas de rotura de probetas y llevar historial permanente por remito.
+                            </p>
+
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 15px;">
+                                <div class="form-group">
+                                    <label for="inputFreshRemito" style="font-size: 0.75rem; font-weight: bold;">N° de Remito / Mixer:</label>
+                                    <input type="text" id="inputFreshRemito" class="form-input" placeholder="Ej: R-00984" value="R-98421">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshPourDate" style="font-size: 0.75rem; font-weight: bold;">Fecha de Hormigonado:</label>
+                                    <input type="date" id="inputFreshPourDate" class="form-input" style="background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color);">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshClass" style="font-size: 0.75rem; font-weight: bold;">Clase Especificada:</label>
+                                    <input type="text" id="inputFreshClass" class="form-input" placeholder="Ej: H-25, H-30" value="H-21">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshSlumpNominal" style="font-size: 0.75rem; font-weight: bold;">Asentamiento Nominal (cm):</label>
+                                    <input type="number" id="inputFreshSlumpNominal" class="form-input" step="0.5" min="0" value="10.0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshSlumpMeasured" style="font-size: 0.75rem; font-weight: bold;">Asentamiento Medido (cm):</label>
+                                    <input type="number" id="inputFreshSlumpMeasured" class="form-input" step="0.5" min="0" value="9.5" style="font-weight: bold; color: var(--accent);">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshTempAmbient" style="font-size: 0.75rem; font-weight: bold;">Temp. Ambiente (°C):</label>
+                                    <input type="number" id="inputFreshTempAmbient" class="form-input" step="0.5" value="23.0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshTempConcrete" style="font-size: 0.75rem; font-weight: bold;">Temp. Hormigón (°C):</label>
+                                    <input type="number" id="inputFreshTempConcrete" class="form-input" step="0.5" value="22.5">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshWaterAdded" style="font-size: 0.75rem; font-weight: bold;">Agua Agregada en Obra (L):</label>
+                                    <input type="number" id="inputFreshWaterAdded" class="form-input" step="1" min="0" value="0.0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshCylinders" style="font-size: 0.75rem; font-weight: bold;">Probetas Moldeadas:</label>
+                                    <input type="number" id="inputFreshCylinders" class="form-input" step="1" min="0" value="4">
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                                <button type="button" id="btnEvalFreshConcrete" class="btn btn-primary" style="font-weight: bold; padding: 10px 20px; cursor: pointer;">
+                                    📋 Evaluar Conformidad de Recepción
+                                </button>
+                                <button type="button" id="btnSaveFreshConcrete" class="btn btn-secondary" style="font-weight: bold; border-color: var(--accent); cursor: pointer;">
+                                    💾 Registrar Remito en Historial
+                                </button>
+                                <button type="button" id="btnSendFreshToRheology" class="btn btn-secondary" style="font-weight: 600; cursor: pointer;">
+                                    ➡️ Enviar a Ajuste Reológico
+                                </button>
+                            </div>
+
+                            <div id="freshConcreteResultPanel" class="geo-card-surface" style="padding: 14px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                                    <h3 style="font-size: 0.9rem; font-weight: bold; color: var(--text); margin: 0;">Dictamen de Recepción IRAM 1666:</h3>
+                                    <span id="badgeFreshVerdict" style="padding: 4px 12px; border-radius: 12px; font-weight: bold; font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981;">CONFORME</span>
+                                </div>
+                                <div id="textFreshToleranceInfo" style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">
+                                    Tolerancia IRAM 1666: ±2.0 cm según asentamiento nominal.
+                                </div>
+                                <div id="freshAlertsContainer" style="margin-bottom: 12px;"></div>
+                                <div style="border-top: 1px solid var(--border-color); padding-top: 10px;">
+                                    <h4 style="font-size: 0.78rem; font-weight: bold; color: var(--accent); margin: 0 0 6px 0;">📅 Calendario de Ensayo de Compresión de Probetas:</h4>
+                                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; font-size: 0.75rem;">
+                                        <div class="geo-card-surface" style="padding: 8px; text-align: center;">
+                                            <span style="color: var(--text-muted); display: block;">Rotura 7 Días</span>
+                                            <strong id="dateFresh7d" style="color: var(--text);">Fecha + 7d</strong>
+                                        </div>
+                                        <div class="geo-card-surface" style="padding: 8px; text-align: center;">
+                                            <span style="color: var(--text-muted); display: block;">Rotura 14 Días</span>
+                                            <strong id="dateFresh14d" style="color: var(--text);">Fecha + 14d</strong>
+                                        </div>
+                                        <div class="geo-card-surface" style="padding: 8px; text-align: center;">
+                                            <span style="color: var(--text-muted); display: block;">Rotura Contractual 28 Días</span>
+                                            <strong id="dateFresh28d" style="color: var(--accent);">Fecha + 28d</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 14px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+                                    <h3 style="font-size: 0.85rem; font-weight: bold; color: var(--accent); margin: 0;">📋 Historial de Recepciones en Obra (Trazabilidad Permanente)</h3>
+                                    <button type="button" id="btnExportFreshLogsJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬇️ Exportar Remitos (.json)</button>
+                                </div>
+                                <div class="table-responsive" style="max-height: 210px; overflow-y: auto;">
+                                    <table class="data-table" id="tableSavedFreshLogs" style="width: 100%; font-size: 0.75rem; text-align: center;">
+                                        <thead>
+                                            <tr>
+                                                <th>Código</th>
+                                                <th>Fecha</th>
+                                                <th>Remito</th>
+                                                <th>Clase</th>
+                                                <th>Asent. Med/Nom</th>
+                                                <th>T° Horm.</th>
+                                                <th>Probetas</th>
+                                                <th>Dictamen</th>
+                                                <th>Acción</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="bodySavedFreshLogs">
+                                            <tr><td colspan="9" style="color: var(--text-muted); padding: 10px;">Sin recepciones registradas aún.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </div>
 
@@ -1584,7 +1708,6 @@
                             </div>
                         </section>
                     </div>
-                    </div>
 
                     <!-- SUB-TAB CONTENT: QUÍMICA/CALIDAD -->
                     <div id="subtab-quimica" class="sub-tab-content">
@@ -1938,7 +2061,7 @@
             <!-- TAB 4: ESTUDIO DE SUELO / GEOTECNIA -->
             <div id="tab-geotecnia" class="tab-content">
                 <!-- Sub-navegación Estudio de Suelo -->
-                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; margin-bottom: 15px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; max-width: 1400px; margin: 0 auto 14px auto; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
                     <button type="button" class="subtab-geo-btn active" id="btnSubtabDcp">
                         <span>🚜</span> Sondeo Dinámico (DCP)
                     </button>
@@ -1948,9 +2071,6 @@
                     <button type="button" class="subtab-geo-btn" id="btnSubtabProctor">
                         <span>⚖️</span> Compactación &amp; Cono Arena
                     </button>
-                    <button type="button" class="subtab-geo-btn" id="btnSubtabHormigonInSitu">
-                        <span>🧱</span> Hormigón Fresco en Obra
-                    </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabHistorialGeo">
                         <span>📂</span> Historial &amp; Reportes
                     </button>
@@ -1958,7 +2078,7 @@
 
                 <!-- SUB-TAB 1: SONDEO DINÁMICO DCP (ASTM D6951) -->
                 <div id="subtab-content-dcp" class="subtab-geo-content">
-                    <div class="workspace-grid" style="margin-top: 10px;">
+                    <div class="workspace-grid" style="margin-top: 0;">
                         <section class="panel" style="grid-column: span 2;">
                             <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
@@ -2134,7 +2254,7 @@
 
                 <!-- SUB-TAB 2: CLASIFICACIÓN USCS Y AASHTO -->
                 <div id="subtab-content-uscs" class="subtab-geo-content" style="display: none;">
-                    <div class="workspace-grid" style="margin-top: 10px;">
+                    <div class="workspace-grid" style="margin-top: 0;">
                         <section class="panel" style="grid-column: span 1;">
                             <div class="panel-header">
                                 <span class="panel-icon">🔬</span>
@@ -2260,7 +2380,7 @@
 
                 <!-- SUB-TAB 3: COMPACTACIÓN PROCTOR & CONO DE ARENA -->
                 <div id="subtab-content-proctor" class="subtab-geo-content" style="display: none;">
-                    <div class="workspace-grid" style="margin-top: 10px;">
+                    <div class="workspace-grid" style="margin-top: 0;">
                         <section class="panel" style="grid-column: span 1;">
                             <div class="panel-header">
                                 <span class="panel-icon">📐</span>
@@ -2399,95 +2519,9 @@
                     </div>
                 </div>
 
-                <!-- SUB-TAB 4: CONTROL DE HORMIGÓN FRESCO EN SITIO -->
-                <div id="subtab-content-hormigon-insitu" class="subtab-geo-content" style="display: none;">
-                    <div class="workspace-grid" style="margin-top: 10px;">
-                        <section class="panel" style="grid-column: span 2;">
-                            <div class="panel-header">
-                                <span class="panel-icon">🧱</span>
-                                <h2>Control de Recepción de Hormigón Fresco en Obra (IRAM 1536 / 1534 / 1666)</h2>
-                            </div>
-                            <div class="panel-body">
-                                <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 15px;">
-                                    Permite recepcionar el motohormigonero a pie de obra, registrar remito, verificar el asentamiento mediante el Cono de Abrams, verificar alertas de temperatura según CIRSOC 201 y programar el moldeo de probetas cilíndricas para ensayo a rotura.
-                                </p>
-
-                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 15px;">
-                                    <div class="form-group">
-                                        <label for="inputFreshRemito" style="font-size: 0.75rem; font-weight: bold;">N° de Remito / Mixer:</label>
-                                        <input type="text" id="inputFreshRemito" class="form-input" placeholder="Ej: R-00984" value="R-98421">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputFreshClass" style="font-size: 0.75rem; font-weight: bold;">Clase Especificada:</label>
-                                        <input type="text" id="inputFreshClass" class="form-input" placeholder="Ej: H-25, H-30" value="H-30">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputFreshSlumpMeasured" style="font-size: 0.75rem; font-weight: bold;">Asentamiento Medido (cm):</label>
-                                        <input type="number" id="inputFreshSlumpMeasured" class="form-input" step="0.5" value="9.5" style="font-weight: bold; color: var(--accent);">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputFreshSlumpNominal" style="font-size: 0.75rem; font-weight: bold;">Asentamiento Nominal (cm):</label>
-                                        <input type="number" id="inputFreshSlumpNominal" class="form-input" step="0.5" value="10.0">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputFreshTempAmbient" style="font-size: 0.75rem; font-weight: bold;">Temp. Ambiente (°C):</label>
-                                        <input type="number" id="inputFreshTempAmbient" class="form-input" step="0.5" value="23.0">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputFreshTempConcrete" style="font-size: 0.75rem; font-weight: bold;">Temp. Hormigón (°C):</label>
-                                        <input type="number" id="inputFreshTempConcrete" class="form-input" step="0.5" value="22.5">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputFreshWaterAdded" style="font-size: 0.75rem; font-weight: bold;">Agua Agregada en Obra (L):</label>
-                                        <input type="number" id="inputFreshWaterAdded" class="form-input" step="1" value="0.0">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputFreshCylinders" style="font-size: 0.75rem; font-weight: bold;">Probetas Moldeadas:</label>
-                                        <input type="number" id="inputFreshCylinders" class="form-input" step="1" value="4">
-                                    </div>
-                                </div>
-
-                                <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
-                                    <button type="button" id="btnEvalFreshConcrete" class="btn btn-primary" style="font-weight: bold; padding: 10px 20px; cursor: pointer;">
-                                        📋 Evaluar Conformidad de Recepción
-                                    </button>
-                                    <button type="button" id="btnSaveFreshConcrete" class="btn btn-secondary" style="font-weight: bold; border-color: var(--accent); cursor: pointer;">
-                                        💾 Registrar en Historial
-                                    </button>
-                                </div>
-
-                                <div id="freshConcreteResultPanel" class="geo-card-surface" style="padding: 14px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                                        <h3 style="font-size: 0.9rem; font-weight: bold; color: var(--text); margin: 0;">Dictamen de Recepción IRAM 1666:</h3>
-                                        <span id="badgeFreshVerdict" style="padding: 4px 12px; border-radius: 12px; font-weight: bold; font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981;">CONFORME</span>
-                                    </div>
-                                    <div id="freshAlertsContainer" style="margin-bottom: 12px;"></div>
-                                    <div style="border-top: 1px solid var(--border-color); padding-top: 10px;">
-                                        <h4 style="font-size: 0.78rem; font-weight: bold; color: var(--accent); margin: 0 0 6px 0;">📅 Calendario de Ensayo de Compresión de Probetas:</h4>
-                                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; font-size: 0.75rem;">
-                                            <div class="geo-card-surface" style="padding: 8px; text-align: center;">
-                                                <span style="color: var(--text-muted); display: block;">Rotura 7 Días</span>
-                                                <strong id="dateFresh7d" style="color: var(--text);">Fecha + 7d</strong>
-                                            </div>
-                                            <div class="geo-card-surface" style="padding: 8px; text-align: center;">
-                                                <span style="color: var(--text-muted); display: block;">Rotura 14 Días</span>
-                                                <strong id="dateFresh14d" style="color: var(--text);">Fecha + 14d</strong>
-                                            </div>
-                                            <div class="geo-card-surface" style="padding: 8px; text-align: center;">
-                                                <span style="color: var(--text-muted); display: block;">Rotura Contractual 28 Días</span>
-                                                <strong id="dateFresh28d" style="color: var(--accent);">Fecha + 28d</strong>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
-                </div>
-
-                <!-- SUB-TAB 5: HISTORIAL Y REPORTES TÉCNICOS -->
+                <!-- SUB-TAB 4: HISTORIAL Y REPORTES TÉCNICOS -->
                 <div id="subtab-content-historial-geo" class="subtab-geo-content" style="display: none;">
-                    <div class="workspace-grid" style="margin-top: 10px;">
+                    <div class="workspace-grid" style="margin-top: 0;">
                         <section class="panel" style="grid-column: span 2;">
                             <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -2827,8 +2861,8 @@
     </div>
 
     <script src="/ai.js?v=3.5.0"></script>
-    <script src="/app_v2.js?v=3.6.0"></script>
-    <script src="/geotecnia.js?v=1.0.0"></script>
+    <script src="/app_v2.js?v=3.6.1"></script>
+    <script src="/geotecnia.js?v=1.1.0"></script>
     <!-- PRINTABLE CALCULATION MEMORY (HIDDEN ON SCREEN) -->
     <div id="printCalcMemory" class="print-only"></div>
 </body>
