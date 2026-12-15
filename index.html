@@ -173,16 +173,21 @@
 
                     <!-- HISTORIAL DE MEZCLAS GUARDADAS -->
                     <section class="panel panel-saved-mixes" id="savedMixesPanel">
-                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">💾</span>
                                 <h2>Historial de Mezclas Guardadas</h2>
                             </div>
-                            <button type="button" id="btnSaveCurrentMix" class="btn btn-primary btn-xs">💾 Guardar Mezcla Actual</button>
+                            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                <button type="button" id="btnExportMixesJson" class="btn btn-secondary btn-xs" title="Descargar respaldo JSON de mezclas guardadas">⬇️ Exportar (.json)</button>
+                                <button type="button" id="btnImportMixesJson" class="btn btn-secondary btn-xs" title="Importar respaldo JSON de mezclas (<= 5 MB)">⬆️ Importar (.json)</button>
+                                <input type="file" id="inputImportMixesJson" accept=".json,application/json" style="display: none;">
+                                <button type="button" id="btnSaveCurrentMix" class="btn btn-primary btn-xs">💾 Guardar Mezcla Actual</button>
+                            </div>
                         </div>
                         <div class="panel-body">
-                            <div id="aridosCloudSyncBar" class="suelos-sync-bar"></div>
-                            <div id="aridosImportStatusBox" style="margin-bottom: 8px;"></div>
+                            <div id="hormigonCloudSyncBar" class="suelos-sync-bar"></div>
+                            <div id="hormigonImportStatusBox" style="margin-bottom: 8px;"></div>
                             <div class="table-responsive">
                                 <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
                                     <thead>
@@ -2913,6 +2918,7 @@
     <script src="/app_v2.js?v=3.6.1"></script>
     <script src="/geotecnia.js?v=1.1.0"></script>
     <script type="module" src="/src/components/aridos/aridosHistoryStore.js"></script>
+    <script type="module" src="/src/components/hormigon/hormigonHistoryStore.js"></script>
     <script type="module" src="/src/components/aridos/aridosCharts.js"></script>
     <script type="module" src="/src/components/aridos/aridosFullerPanel.js"></script>
     <script type="module" src="/src/components/suelos/suelosController.js"></script>

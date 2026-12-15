@@ -84,7 +84,12 @@ Object.defineProperty(window, "activeUser", {
 });
 
 
-// Helper for Toast Notifications
+function parseNumInput(val, fallback = 0) {
+    const parsed = parseOptionalNum(val);
+    return parsed !== null ? parsed : fallback;
+}
+
+// Helper for Toast Notifications (construcción DOM segura sin innerHTML)
 function showToast(message, type = 'success', duration = 3500) {
     let container = document.getElementById("toastContainer");
     if (!container) {
@@ -102,7 +107,9 @@ function showToast(message, type = 'success', duration = 3500) {
     else if (type === 'info') icon = "ℹ️";
     else if (type === 'warning') icon = "⚠️";
     
-    toast.innerHTML = `<span style="font-size: 1.1rem;">${icon}</span> <span>${message}</span>`;
+    toast.appendChild(aridosEl("span", { style: { fontSize: "1.1rem" }, text: icon }));
+    toast.appendChild(document.createTextNode(" "));
+    toast.appendChild(aridosEl("span", { text: String(message ?? "") }));
     container.appendChild(toast);
     
     // Force reflow
@@ -118,7 +125,7 @@ function showToast(message, type = 'success', duration = 3500) {
     }, duration);
 }
 
-// Helper for custom choice modal
+// Helper for custom choice modal (construcción DOM segura sin innerHTML)
 function showChoiceModal(title, message, option1Text, option2Text, callback) {
     const modalId = "customChoiceModal";
     let modal = document.getElementById(modalId);
@@ -142,47 +149,67 @@ function showChoiceModal(title, message, option1Text, option2Text, callback) {
         `;
         document.body.appendChild(modal);
     }
-    
-    modal.innerHTML = `
-        <div style="
-            background: #1e293b;
-            border: 1px solid #334155;
-            padding: 24px;
-            border-radius: 12px;
-            width: 90%;
-            max-width: 400px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-            text-align: center;
-            color: #f8fafc;
-            transform: scale(0.9);
-            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        ">
-            <h3 style="margin-top: 0; font-family: 'Outfit', sans-serif; font-size: 1.1rem; color: var(--accent); font-weight: bold;">${title}</h3>
-            <p style="font-size: 0.85rem; color: #94a3b8; line-height: 1.5; margin: 15px 0 25px 0; white-space: pre-line;">${message}</p>
-            <div style="display: flex; gap: 12px; justify-content: center;">
-                <button id="customChoiceBtn1" class="btn btn-secondary" style="flex: 1; height: 36px; font-size: 0.8rem; cursor: pointer; border-radius: 6px;">${option1Text}</button>
-                <button id="customChoiceBtn2" class="btn btn-primary" style="flex: 1; height: 36px; font-size: 0.8rem; cursor: pointer; border-radius: 6px; background-color: var(--accent); border-color: var(--accent); color: #000; font-weight: bold;">${option2Text}</button>
-            </div>
-        </div>
-    `;
-    
+
+    clearDomNode(modal);
+
+    const card = aridosEl("div", {
+        style: {
+            background: "#1e293b",
+            border: "1px solid #334155",
+            padding: "24px",
+            borderRadius: "12px",
+            width: "90%",
+            maxWidth: "400px",
+            boxShadow: "0 20px 40px rgba(0,0,0,0.5)",
+            textAlign: "center",
+            color: "#f8fafc",
+            transform: "scale(0.9)",
+            transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
+        }
+    });
+
+    const cleanup = (val) => {
+        modal.style.opacity = "0";
+        if (modal.firstElementChild) modal.firstElementChild.style.transform = "scale(0.9)";
+        setTimeout(() => {
+            modal.style.display = "none";
+            if (typeof callback === "function") callback(val);
+        }, 250);
+    };
+
+    card.appendChild(aridosEl("h3", {
+        style: { marginTop: "0", fontFamily: "'Outfit', sans-serif", fontSize: "1.1rem", color: "var(--accent)", fontWeight: "bold" },
+        text: String(title ?? "")
+    }));
+    card.appendChild(aridosEl("p", {
+        style: { fontSize: "0.85rem", color: "#94a3b8", lineHeight: "1.5", margin: "15px 0 25px 0", whiteSpace: "pre-line" },
+        text: String(message ?? "")
+    }));
+    card.appendChild(aridosEl("div", { style: { display: "flex", gap: "12px", justifyContent: "center" } }, [
+        aridosEl("button", {
+            type: "button",
+            id: "customChoiceBtn1",
+            className: "btn btn-secondary",
+            style: { flex: "1", height: "36px", fontSize: "0.8rem", cursor: "pointer", borderRadius: "6px" },
+            text: String(option1Text ?? "Cancelar"),
+            onClick: () => cleanup(false)
+        }),
+        aridosEl("button", {
+            type: "button",
+            id: "customChoiceBtn2",
+            className: "btn btn-primary",
+            style: { flex: "1", height: "36px", fontSize: "0.8rem", cursor: "pointer", borderRadius: "6px", backgroundColor: "var(--accent)", borderColor: "var(--accent)", color: "#000", fontWeight: "bold" },
+            text: String(option2Text ?? "Aceptar"),
+            onClick: () => cleanup(true)
+        })
+    ]));
+
+    modal.appendChild(card);
     modal.style.display = "flex";
     setTimeout(() => {
         modal.style.opacity = "1";
-        modal.firstElementChild.style.transform = "scale(1)";
+        if (modal.firstElementChild) modal.firstElementChild.style.transform = "scale(1)";
     }, 10);
-    
-    const cleanup = (val) => {
-        modal.style.opacity = "0";
-        modal.firstElementChild.style.transform = "scale(0.9)";
-        setTimeout(() => {
-            modal.style.display = "none";
-            callback(val);
-        }, 250);
-    };
-    
-    document.getElementById("customChoiceBtn1")?.addEventListener("click", () => cleanup(false));
-    document.getElementById("customChoiceBtn2")?.addEventListener("click", () => cleanup(true));
 }
 
 // Bind to window for standard scripts integration
@@ -296,6 +323,26 @@ function handleStartProductionClick(e) {
     }
 }
 
+function buildServerErrorBannerNode() {
+    return aridosEl("div", {
+        style: {
+            marginBottom: "12px",
+            padding: "14px 18px",
+            fontSize: "0.85rem",
+            borderRadius: "8px",
+            borderLeft: "5px solid var(--error)",
+            backgroundColor: "rgba(239, 68, 68, 0.15)",
+            color: "var(--text)",
+            lineHeight: "1.5",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.2)"
+        }
+    }, [
+        document.createTextNode("⚠️ "),
+        aridosEl("strong", { text: "Servicio temporalmente no disponible:" }),
+        document.createTextNode(" No se pudo conectar con el servidor de cálculo de dosificación. Por favor, verifique su conexión a internet e intente de nuevo en unos minutos. Si el inconveniente persiste, contacte al soporte técnico de la plataforma.")
+    ]);
+}
+
 function showServerErrorOverlay() {
     const els = ["resCement", "resWaterCorrected", "resWaterTheoretical", "resSand", "resSandRatio", "resGravilla", "resGravillaRatio", "resGrava", "resGravaRatio", "resGrava2", "resGrava2Ratio", "resLarrardMPT", "resLarrardMFP", "resSlump", "resMF", "resTotalDiff"];
     els.forEach(id => {
@@ -303,11 +350,10 @@ function showServerErrorOverlay() {
         if (el) el.innerText = "---";
     });
 
-    const errorHTML = `<div style="margin-bottom: 12px; padding: 14px 18px; font-size: 0.85rem; border-radius: 8px; border-left: 5px solid var(--error); background-color: rgba(239, 68, 68, 0.15); color: var(--text); line-height: 1.5; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">⚠️ <strong>Servicio temporalmente no disponible:</strong> No se pudo conectar con el servidor de cálculo de dosificación. Por favor, verifique su conexión a internet e intente de nuevo en unos minutos. Si el inconveniente persiste, contacte al soporte técnico de la plataforma.</div>`;
-
     const manualAlertsDiv = document.getElementById("manualDesignAlerts");
     if (manualAlertsDiv) {
-        manualAlertsDiv.innerHTML = errorHTML;
+        clearDomNode(manualAlertsDiv);
+        manualAlertsDiv.appendChild(buildServerErrorBannerNode());
         manualAlertsDiv.style.display = "block";
     }
 
@@ -321,7 +367,8 @@ function showServerErrorOverlay() {
             mainEl.parentNode.insertBefore(globalBanner, mainEl);
         }
     }
-    globalBanner.innerHTML = errorHTML;
+    clearDomNode(globalBanner);
+    globalBanner.appendChild(buildServerErrorBannerNode());
     globalBanner.style.display = "block";
 
     if (typeof showToast === "function") {
@@ -332,7 +379,7 @@ function showServerErrorOverlay() {
 function hideServerErrorOverlay() {
     const globalBanner = document.getElementById("globalServerErrorBanner");
     if (globalBanner) {
-        globalBanner.innerHTML = "";
+        clearDomNode(globalBanner);
         globalBanner.style.display = "none";
     }
 }
@@ -1854,6 +1901,25 @@ document.addEventListener("DOMContentLoaded", () => {
     
     // Saved mixes & global action listeners
     document.getElementById("btnSaveCurrentMix")?.addEventListener("click", saveCurrentMix);
+    document.getElementById("btnExportMixesJson")?.addEventListener("click", exportSavedMixesJSON);
+    const btnImportMixesJson = document.getElementById("btnImportMixesJson");
+    const inputImportMixesJson = document.getElementById("inputImportMixesJson");
+    if (btnImportMixesJson && inputImportMixesJson) {
+        btnImportMixesJson.addEventListener("click", () => {
+            inputImportMixesJson.value = "";
+            inputImportMixesJson.click();
+        });
+        inputImportMixesJson.addEventListener("change", (e) => {
+            const file = e.target?.files?.[0];
+            if (file) importSavedMixesJSON(file);
+        });
+    }
+    window.addEventListener("hormigon:store-ready", () => {
+        loadSavedMixes();
+        if (window.HormigonHistoryStore && typeof window.HormigonHistoryStore.subscribeHormigonAuthChanges === "function") {
+            window.HormigonHistoryStore.subscribeHormigonAuthChanges(() => loadSavedMixes());
+        }
+    });
     window.addEventListener("beforeprint", updatePrintCalcMemory);
 
     // Tab switching logic
@@ -2218,80 +2284,48 @@ function unpackState(packed) {
 
 
 async function saveMixProgrammatically(name, importedState) {
-    const { supabase, saveConcreteMix, deleteMix } = window;
-    const concreteClass = `H${importedState.config.manualStrength || 21}`;
-    
-    const newMix = {
+    const concreteClass = `H${importedState?.config?.manualStrength || 21}`;
+    const newMixRaw = {
         name: name,
         concreteClass: concreteClass,
-        config: importedState.config,
+        norma: importedState?.norma || "CIRSOC_201",
+        config: importedState?.config || {},
         savedDate: Date.now(),
         state: {
-            structuralElement: "plate", // default
-            exposureClass: "a1", // default
+            structuralElement: importedState?.structuralElement || "plate",
+            exposureClass: importedState?.exposureClass || "a1",
             concreteClass: concreteClass,
-            batchVolume: "80", // default
-            currentClassIndex: 0,
-            config: importedState.config,
-            additives: importedState.additives,
-            lab: importedState.lab,
-            currentMixIteration: 0,
-            mixIterationHistory: []
+            batchVolume: importedState?.batchVolume || "80",
+            currentClassIndex: importedState?.currentClassIndex || 0,
+            norma: importedState?.norma || "CIRSOC_201",
+            sieveStandard: importedState?.sieveStandard || "ASTM",
+            selectedMixLots: importedState?.selectedMixLots || { arena: "", gravilla: "", grava: "", grava2: "" },
+            config: importedState?.config || {},
+            additives: importedState?.additives || [],
+            lab: importedState?.lab || {},
+            currentMixIteration: importedState?.currentMixIteration || 0,
+            mixIterationHistory: Array.isArray(importedState?.mixIterationHistory) ? importedState.mixIterationHistory : []
         },
         location: { lat: null, lon: null, displayName: "Importada por Enlace" },
         weather: null
     };
 
     try {
-        if (currentUserSession && supabase) {
-            // Save to Cloud (Supabase)
-            const mixData = {
-                name: newMix.name,
-                concrete_class: newMix.concreteClass,
-                design_method: newMix.config.designMethod || "bolomey",
-                exposure_class: "a1",
-                batch_volume: 80,
-                wc_ratio: parseFloat(newMix.config.customWC) || 0.45,
-                cement_base: parseFloat(newMix.config.customCement) || 350,
-                sieve_data: {
-                    sandPassing: newMix.state.lab.sandSieves,
-                    gravillaPassing: newMix.state.lab.gravillaSieves,
-                    gravaPassing: newMix.state.lab.gravaSieves
-                },
-                additives: newMix.state.additives,
-                materials: {
-                    config: newMix.config,
-                    lab: newMix.state.lab,
-                    state: newMix.state,
-                    location: newMix.location,
-                    weather: newMix.weather
-                }
-            };
-            
-            // Check if a mix with this name already exists in Cloud
-            try {
-                const { data: existingMixes } = await supabase
-                    .from("concrete_mixes")
-                    .select("id, name")
-                    .eq("name", name);
-                    
-                if (existingMixes && existingMixes.length > 0) {
-                    await deleteMix(existingMixes[0].id);
-                }
-            } catch (e) {
-                console.warn("Could not query existing mix to overwrite:", e);
-            }
-            await saveConcreteMix(mixData);
-        } else {
-            // Save to LocalStorage
-            const existingIdx = savedMixes.findIndex(m => m.name.toLowerCase() === name.toLowerCase());
-            if (existingIdx !== -1) {
-                savedMixes[existingIdx] = newMix;
-            } else {
-                savedMixes.push(newMix);
-            }
-            saveSavedMixesToLocalStorage();
+        const storeApi = window.HormigonHistoryStore;
+        let persistedMix = storeApi?.normalizeHormigonMix ? storeApi.normalizeHormigonMix(newMixRaw) : newMixRaw;
+
+        if (storeApi && typeof storeApi.saveMixToCloudAsync === "function") {
+            const res = await storeApi.saveMixToCloudAsync(persistedMix);
+            if (res && res.mix) persistedMix = res.mix;
         }
+
+        const existingIdx = savedMixes.findIndex(m => m.name.toLowerCase() === name.toLowerCase());
+        if (existingIdx !== -1) {
+            savedMixes[existingIdx] = persistedMix;
+        } else {
+            savedMixes.unshift(persistedMix);
+        }
+        saveSavedMixesToLocalStorage();
         await loadSavedMixes();
     } catch (err) {
         console.error("Error al guardar la mezcla importada automáticamente:", err);
@@ -2305,13 +2339,13 @@ async function importSharedMixFromUrl() {
     
     if (!mixId && !sharePayload) return;
     
-    // Wait for Supabase to be ready (up to 3 seconds)
-    if (mixId && (!window.supabase || typeof window.getMixById !== "function")) {
+    // Wait for Supabase / HormigonHistoryStore to be ready (up to 3 seconds)
+    if (mixId && (!window.supabase || (typeof window.getMixById !== "function" && !window.HormigonHistoryStore))) {
         let attempts = 0;
         await new Promise((resolve) => {
             const interval = setInterval(() => {
                 attempts++;
-                if ((window.supabase && typeof window.getMixById === "function") || attempts >= 60) {
+                if ((window.supabase && (typeof window.getMixById === "function" || window.HormigonHistoryStore)) || attempts >= 60) {
                     clearInterval(interval);
                     resolve();
                 }
@@ -2324,45 +2358,56 @@ async function importSharedMixFromUrl() {
         let importedName = "Mezcla Importada";
         
         if (mixId) {
-            if (!window.supabase || typeof window.getMixById !== "function") {
+            if (!window.supabase && !window.HormigonHistoryStore) {
                 throw new Error("El sistema de base de datos de Supabase no está listo.");
             }
             
             showToast("Descargando mezcla compartida desde la nube...", "info");
-            const dbMix = await window.getMixById(mixId);
-            if (!dbMix) {
+            let loadedMix = null;
+            if (window.HormigonHistoryStore && typeof window.HormigonHistoryStore.fetchMixByIdAsync === "function") {
+                loadedMix = await window.HormigonHistoryStore.fetchMixByIdAsync(mixId);
+            } else if (typeof window.getMixById === "function") {
+                const dbMix = await window.getMixById(mixId);
+                if (dbMix) {
+                    let materials = dbMix.materials;
+                    if (typeof materials === "string") {
+                        try { materials = JSON.parse(materials); } catch (e) { materials = {}; }
+                    }
+                    materials = materials || {};
+                    let additives = dbMix.additives;
+                    if (typeof additives === "string") {
+                        try { additives = JSON.parse(additives); } catch (e) { additives = []; }
+                    }
+                    additives = additives || [];
+                    const mState = materials.state || {};
+                    loadedMix = {
+                        id: dbMix.id,
+                        name: dbMix.name,
+                        state: {
+                            structuralElement: mState.structuralElement || "",
+                            exposureClass: mState.exposureClass || dbMix.exposure_class || "",
+                            concreteClass: mState.concreteClass || dbMix.concrete_class || "H21",
+                            batchVolume: mState.batchVolume || dbMix.batch_volume || "80",
+                            norma: mState.norma || materials.config?.norma || "CIRSOC_201",
+                            sieveStandard: mState.sieveStandard || "ASTM",
+                            selectedMixLots: mState.selectedMixLots || { arena: "", gravilla: "", grava: "", grava2: "" },
+                            config: mState.config || materials.config || {},
+                            additives: mState.additives || additives,
+                            lab: mState.lab || materials.lab || {},
+                            currentMixIteration: mState.currentMixIteration || 0,
+                            mixIterationHistory: mState.mixIterationHistory || []
+                        }
+                    };
+                }
+            }
+
+            if (!loadedMix) {
                 throw new Error("La mezcla no existe o fue eliminada por su creador.");
             }
             
-            // Defensively parse materials and additives
-            let materials = dbMix.materials;
-            if (typeof materials === "string") {
-                try { materials = JSON.parse(materials); } catch (e) { materials = {}; }
-            }
-            materials = materials || {};
-            
-            let additives = dbMix.additives;
-            if (typeof additives === "string") {
-                try { additives = JSON.parse(additives); } catch (e) { additives = []; }
-            }
-            additives = additives || [];
-            
-            importedName = dbMix.name;
-            
-            // Reconstruct the full state
-            const mState = materials.state || {};
-            state = {
-                structuralElement: mState.structuralElement || "",
-                exposureClass: mState.exposureClass || dbMix.exposure_class || "",
-                concreteClass: mState.concreteClass || dbMix.concrete_class || "H21",
-                batchVolume: mState.batchVolume || dbMix.batch_volume || "80",
-                config: mState.config || materials.config || {},
-                additives: mState.additives || additives,
-                lab: mState.lab || materials.lab || {}
-            };
-            
-            // Set global active ID
-            activeSharedMixId = dbMix.id;
+            importedName = loadedMix.name || "Mezcla Importada";
+            state = loadedMix.state || {};
+            activeSharedMixId = loadedMix.cloud_id || loadedMix.id || mixId;
         } else if (sharePayload) {
             const jsonString = decodeURIComponent(escape(atob(sharePayload)));
             let unpacked = JSON.parse(jsonString);
@@ -2380,7 +2425,7 @@ async function importSharedMixFromUrl() {
         if (!state) return;
         
         // Data Migration: Sanitise legacy specific gravity densities to bulk densities in shared state
-        if (state.lab && parseFloat(state.lab.densCement) < 100) {
+        if (state.lab && parseNumInput(state.lab.densCement, 1400) < 100) {
             state.lab.densCement = "1400";
             state.lab.coefCement = "0.47";
             state.lab.densSand = "1650";
@@ -3130,17 +3175,21 @@ function setupEventListeners() {
 
     // Additive buttons
     document.getElementById("btnExportPDF")?.addEventListener("click", () => {
-        saveCurrentMix((savedName) => {
+        const triggerPrint = (reportTitle) => {
+            const safeTitle = String(reportTitle || currentCustomName || "Memoria_Calculo_HormigonIA");
             document.body.classList.add("printing-active");
-            updatePrintCalcMemory(savedName);
+            updatePrintCalcMemory(safeTitle);
             const originalTitle = document.title;
-            document.title = savedName;
+            document.title = safeTitle;
             window.print();
             setTimeout(() => {
                 document.body.classList.remove("printing-active");
                 document.title = originalTitle;
             }, 4000);
-        });
+        };
+        saveCurrentMix((savedName) => {
+            triggerPrint(savedName);
+        }, { allowAnonymousLocal: true });
     });
     window.addEventListener("afterprint", () => {
         document.body.classList.remove("printing-active");
@@ -3342,7 +3391,7 @@ function computeRealMaxSieveSizeFromTable() {
         const sz = parseFloat(row.dataset.sieve);
         if (isNaN(sz)) return;
         colClasses.forEach(cls => {
-            const val = parseFloat(row.querySelector(`.${cls}`)?.value) || 0;
+            const val = parseNumInput(row.querySelector(`.${cls}`)?.value, 0);
             colMaps[cls][sz] = (colMaps[cls][sz] || 0) + val;
             colTotals[cls] += val;
         });
@@ -3416,7 +3465,7 @@ function updateSieveSeriesAndSizes() {
     document.querySelectorAll("#tableSieves tbody tr").forEach(row => {
         const sz = parseFloat(row.dataset.sieve);
         if (isNaN(sz)) return;
-        rowHasMaterial[sz] = activeCols.some(cls => (parseFloat(row.querySelector(`.${cls}`)?.value) || 0) > 0);
+        rowHasMaterial[sz] = activeCols.some(cls => parseNumInput(row.querySelector(`.${cls}`)?.value, 0) > 0);
     });
 
     let activeSieves = STANDARD_SIEVES[standard] || STANDARD_SIEVES["ASTM"];
@@ -3464,103 +3513,151 @@ function updateSieveTableLabels() {
         if (newText) {
             const firstCell = row.cells[0];
             if (firstCell) {
-                firstCell.innerHTML = `<strong>${newText}</strong>`;
+                clearDomNode(firstCell);
+                firstCell.appendChild(aridosEl("strong", { text: newText }));
             }
         }
     });
 }
 
-// Additives list render
+// Additives list render (construcción DOM segura sin innerHTML)
 function renderAdditivesList() {
     const container = document.getElementById("additivesList");
-    container.innerHTML = "";
+    if (!container) return;
+    clearDomNode(container);
     
-    additives.forEach((add, idx) => {
+    additives.forEach((add) => {
         const item = document.createElement("div");
         item.className = "additive-item";
         
         const spec = PREDEFINED_ADDITIVES[add.typeKey] || fallbackSpec;
-        
-        // Generate options for dropdown
-        let selectOptions = "";
+        const basisLabel = (spec.dosageBasis === "water") ? "% agua" : "% cto.";
+
+        const headerRow = aridosEl("div", {
+            style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }
+        }, [
+            aridosEl("span", {
+                style: { fontWeight: "600", fontSize: "0.82rem", color: "var(--text)" },
+                text: `${add.name} (${basisLabel})`
+            }),
+            aridosEl("button", {
+                type: "button",
+                className: "btn btn-danger-xs btn-del-add",
+                dataset: { id: add.id },
+                style: {
+                    height: "24px",
+                    padding: "0 6px",
+                    fontSize: "0.72rem",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    margin: "0",
+                    border: "none",
+                    background: "none",
+                    cursor: "pointer",
+                    color: "var(--error)"
+                },
+                text: "🗑️",
+                onClick: (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    additives = additives.filter(a => a.id !== id);
+                    renderAdditivesList();
+                    checkSikaFumeVisibility();
+                    if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
+                    calculateAndUpdate();
+                }
+            })
+        ]);
+
+        const selectEl = aridosEl("select", {
+            className: "form-input add-select-in",
+            dataset: { id: add.id },
+            style: { fontSize: "0.8rem", height: "28px", padding: "4px", borderRadius: "4px" }
+        });
         Object.keys(PREDEFINED_ADDITIVES).forEach(key => {
             if (key === "personalizado") return;
             const s = PREDEFINED_ADDITIVES[key];
-            const selected = (add.typeKey === key) ? "selected" : "";
-            selectOptions += `<option value="${key}" ${selected}>${s.name}</option>`;
+            selectEl.appendChild(aridosEl("option", {
+                value: key,
+                selected: add.typeKey === key,
+                text: s.name
+            }));
         });
-        
-        const basisLabel = (spec.dosageBasis === "water") ? "% agua" : "% cto.";
-        item.innerHTML = `
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <span style="font-weight: 600; font-size: 0.82rem; color: var(--text);">${add.name} (${basisLabel})</span>
-                <button class="btn btn-danger-xs btn-del-add" data-id="${add.id}" style="height: 24px; padding: 0 6px; font-size: 0.72rem; display: flex; align-items: center; justify-content: center; margin: 0; border: none; background: none; cursor: pointer; color: var(--error);">🗑️</button>
-            </div>
-            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; align-items: center;">
-                <select class="form-input add-select-in" data-id="${add.id}" style="font-size: 0.8rem; height: 28px; padding: 4px; border-radius: 4px;">
-                    ${selectOptions}
-                </select>
-                <input type="number" value="${add.dosage}" step="0.05" min="${spec.minDosage}" max="${spec.maxDosage}" class="form-input add-dose-in" data-id="${add.id}" title="Dosis (${basisLabel})" style="text-align: center; height: 28px; font-size: 0.8rem; padding: 4px; border-radius: 4px;">
-            </div>
-            ${add.typeKey === "personalizado" ? `
-                <input type="text" value="${add.name}" class="form-input add-name-in" data-id="${add.id}" placeholder="Nombre personalizado" style="font-size: 0.8rem; height: 28px; margin-top: -2px; border-radius: 4px;">
-            ` : ""}
-            <span class="range-helper" style="font-size: 0.68rem; color: var(--text-muted); display: block; margin-top: -2px;">Recomendado: ${spec.minDosage}% a ${spec.maxDosage}% ${spec.dosageBasis === "water" ? "del agua de amasado" : "del cemento"}</span>
-        `;
-        container.appendChild(item);
-    });
-
-    // Listeners for select dropdown change
-    document.querySelectorAll(".add-select-in").forEach(select => {
-        select.addEventListener("change", (e) => {
-            const add = additives.find(a => a.id === e.target.dataset.id);
+        selectEl.value = add.typeKey;
+        selectEl.addEventListener("change", (e) => {
+            const targetAdd = additives.find(a => a.id === e.target.dataset.id);
+            if (!targetAdd) return;
             const key = e.target.value;
-            const spec = PREDEFINED_ADDITIVES[key];
-            
-            add.typeKey = key;
-            add.name = spec.name;
-            add.dosage = spec.defaultDosage;
-            add.density = spec.density;
-            add.minDosage = spec.minDosage;
-            add.maxDosage = spec.maxDosage;
-            add.type = spec.type;
-            add.dosageBasis = spec.dosageBasis || "cement";
-            
+            const nextSpec = PREDEFINED_ADDITIVES[key];
+            if (!nextSpec) return;
+
+            targetAdd.typeKey = key;
+            targetAdd.name = nextSpec.name;
+            targetAdd.dosage = nextSpec.defaultDosage;
+            targetAdd.density = nextSpec.density;
+            targetAdd.minDosage = nextSpec.minDosage;
+            targetAdd.maxDosage = nextSpec.maxDosage;
+            targetAdd.type = nextSpec.type;
+            targetAdd.dosageBasis = nextSpec.dosageBasis || "cement";
+
             renderAdditivesList();
             checkSikaFumeVisibility();
             if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
             calculateAndUpdate();
         });
-    });
 
-    // Listeners for name edit (custom only)
-    document.querySelectorAll(".add-name-in").forEach(input => {
-        input.addEventListener("change", (e) => {
-            const add = additives.find(a => a.id === e.target.dataset.id);
-            add.name = e.target.value;
-            checkSikaFumeVisibility();
-            calculateAndUpdate();
+        const doseInput = aridosEl("input", {
+            type: "number",
+            value: String(add.dosage ?? 0),
+            step: "0.05",
+            min: String(spec.minDosage),
+            max: String(spec.maxDosage),
+            className: "form-input add-dose-in",
+            dataset: { id: add.id },
+            title: `Dosis (${basisLabel})`,
+            style: { textAlign: "center", height: "28px", fontSize: "0.8rem", padding: "4px", borderRadius: "4px" },
+            onInput: (e) => {
+                const targetAdd = additives.find(a => a.id === e.target.dataset.id);
+                if (!targetAdd) return;
+                targetAdd.dosage = parseNumInput(e.target.value, 0);
+                if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
+                calculateAndUpdate();
+            }
         });
-    });
-    
-    document.querySelectorAll(".add-dose-in").forEach(input => {
-        input.addEventListener("input", (e) => {
-            const add = additives.find(a => a.id === e.target.dataset.id);
-            add.dosage = parseFloat(e.target.value) || 0;
-            if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
-            calculateAndUpdate();
-        });
-    });
 
-    document.querySelectorAll(".btn-del-add").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-            const id = e.currentTarget.dataset.id;
-            additives = additives.filter(a => a.id !== id);
-            renderAdditivesList();
-            checkSikaFumeVisibility();
-            if (!isManualCementOverride) autoAdjustCustomParamsFromStrength();
-            calculateAndUpdate();
-        });
+        const controlsRow = aridosEl("div", {
+            style: { display: "grid", gridTemplateColumns: "2fr 1fr", gap: "8px", alignItems: "center" }
+        }, [selectEl, doseInput]);
+
+        item.appendChild(headerRow);
+        item.appendChild(controlsRow);
+
+        if (add.typeKey === "personalizado") {
+            const customNameIn = aridosEl("input", {
+                type: "text",
+                value: String(add.name ?? ""),
+                className: "form-input add-name-in",
+                dataset: { id: add.id },
+                placeholder: "Nombre personalizado",
+                style: { fontSize: "0.8rem", height: "28px", marginTop: "-2px", borderRadius: "4px" },
+                onChange: (e) => {
+                    const targetAdd = additives.find(a => a.id === e.target.dataset.id);
+                    if (!targetAdd) return;
+                    targetAdd.name = e.target.value;
+                    checkSikaFumeVisibility();
+                    calculateAndUpdate();
+                }
+            });
+            item.appendChild(customNameIn);
+        }
+
+        item.appendChild(aridosEl("span", {
+            className: "range-helper",
+            style: { fontSize: "0.68rem", color: "var(--text-muted)", display: "block", marginTop: "-2px" },
+            text: `Recomendado: ${spec.minDosage}% a ${spec.maxDosage}% ${spec.dosageBasis === "water" ? "del agua de amasado" : "del cemento"}`
+        }));
+
+        container.appendChild(item);
     });
 }
 
@@ -3585,11 +3682,13 @@ function addAdditive() {
 function checkSikaFumeVisibility() {
     const container = document.getElementById("additivesInfoGuideContainer");
     if (!container) return;
-    
-    let htmlContent = "";
+    clearDomNode(container);
     
     if (additives.length === 0) {
-        container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.8rem; line-height: 1.4; padding: 10px; text-align: center; margin: 0;">Agregue aditivos para ver el resumen de su ficha técnica y funcionamiento.</p>`;
+        container.appendChild(aridosEl("p", {
+            style: { color: "var(--text-muted)", fontSize: "0.8rem", lineHeight: "1.4", padding: "10px", textAlign: "center", margin: "0" },
+            text: "Agregue aditivos para ver el resumen de su ficha técnica y funcionamiento."
+        }));
         return;
     }
     
@@ -3610,7 +3709,8 @@ function checkSikaFumeVisibility() {
             icon: "🧱",
             function: "Adición puzolánica ultrafina a base de microsílice de alta pureza.",
             howItWorks: "Reacciona químicamente con el hidróxido de calcio libre del cemento para formar silicato de calcio hidratado (gel C-S-H) estable de alta resistencia. Aporta compacidad extrema al rellenar los vacíos microscópicos entre partículas de cemento, aumentando drásticamente la resistencia al desgaste, ataque por sulfatos, cloruros y ácidos.",
-            instructions: "<strong>Mezclado especial obligatorio:</strong> Ver guía detallada al pie de esta tarjeta."
+            instructionsPrefix: "Mezclado especial obligatorio:",
+            instructions: " Ver guía detallada al pie de esta tarjeta."
         },
         "protex_plast_plus": {
             icon: "🧪",
@@ -3724,47 +3824,110 @@ function checkSikaFumeVisibility() {
     
     additives.forEach(add => {
         const spec = TECHNICAL_SHEETS[add.typeKey] || TECHNICAL_SHEETS["personalizado"];
-        const realDose = add.dosage;
+        const realDose = parseNumInput(add.dosage, 0);
         const colorClass = add.type === "plasticizer" ? "rgba(59, 130, 246, 0.05)" : (add.type === "fume" ? "rgba(245, 158, 11, 0.05)" : "rgba(16, 185, 129, 0.05)");
         const borderClass = add.type === "plasticizer" ? "rgba(59, 130, 246, 0.2)" : (add.type === "fume" ? "rgba(245, 158, 11, 0.2)" : "rgba(16, 185, 129, 0.2)");
         const titleColor = add.type === "plasticizer" ? "#60a5fa" : (add.type === "fume" ? "var(--warning)" : "#34d399");
-        
-        htmlContent += `
-            <div style="background-color: ${colorClass}; border: 1px solid ${borderClass}; padding: 12px; border-radius: 8px; font-size: 0.78rem; line-height: 1.45; margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px;">
-                <div style="display: flex; align-items: center; gap: 6px; font-weight: bold; font-size: 0.85rem; color: ${titleColor}; border-bottom: 1px solid ${borderClass}; padding-bottom: 4px; margin-bottom: 4px;">
-                    <span>${spec.icon}</span>
-                    <span>${add.name} (${realDose.toFixed(2)}%)</span>
-                </div>
-                <div><strong>Función Principal:</strong> ${spec.function}</div>
-                <div><strong>Ficha Técnica & Funcionamiento:</strong> ${spec.howItWorks}</div>
-                <div><strong>Instrucciones de Uso:</strong> ${spec.instructions}</div>
-            </div>
-        `;
+
+        const instrChildren = [aridosEl("strong", { text: "Instrucciones de Uso: " })];
+        if (spec.instructionsPrefix) {
+            instrChildren.push(aridosEl("strong", { text: spec.instructionsPrefix }));
+        }
+        instrChildren.push(document.createTextNode(spec.instructions));
+
+        const card = aridosEl("div", {
+            style: {
+                backgroundColor: colorClass,
+                border: `1px solid ${borderClass}`,
+                padding: "12px",
+                borderRadius: "8px",
+                fontSize: "0.78rem",
+                lineHeight: "1.45",
+                marginBottom: "12px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "4px"
+            }
+        }, [
+            aridosEl("div", {
+                style: {
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontWeight: "bold",
+                    fontSize: "0.85rem",
+                    color: titleColor,
+                    borderBottom: `1px solid ${borderClass}`,
+                    paddingBottom: "4px",
+                    marginBottom: "4px"
+                }
+            }, [
+                aridosEl("span", { text: spec.icon }),
+                aridosEl("span", { text: `${add.name} (${realDose.toFixed(2)}%)` })
+            ]),
+            aridosEl("div", {}, [aridosEl("strong", { text: "Función Principal: " }), document.createTextNode(spec.function)]),
+            aridosEl("div", {}, [aridosEl("strong", { text: "Ficha Técnica & Funcionamiento: " }), document.createTextNode(spec.howItWorks)]),
+            aridosEl("div", {}, instrChildren)
+        ]);
+        container.appendChild(card);
     });
     
     const hasFume = additives.some(a => {
-        const name = a.name.toLowerCase();
+        const name = String(a.name || "").toLowerCase();
         return name.includes("fume") || name.includes("silice") || name.includes("sílice") || name.includes("humo");
     });
     
     if (hasFume) {
-        htmlContent += `
-            <div style="background-color: rgba(245, 158, 11, 0.08); border: 2px dashed var(--warning); padding: 12px; border-radius: 8px; font-size: 0.78rem; line-height: 1.45; margin-top: 10px;">
-                <strong style="color: var(--warning); display: flex; align-items: center; gap: 5px; margin-bottom: 6px;">
-                    ⚠️ ORDEN CRÍTICO DE MEZCLADO (Microsílice)
-                </strong>
-                Para garantizar la correcta dispersión y evitar la formación de grumos insolubles:
-                <ol style="margin-left: 15px; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; padding-left: 0;">
-                    <li><strong>1. Agua Base:</strong> Cargar el 90% del agua del pastón + toda la dosis de <strong>Microsílice</strong> + 1/3 (33%) del plastificante. Mezclar durante 1 minuto completo.</li>
-                    <li><strong>2. Pasta Cementicia:</strong> Incorporar todo el <strong>Cemento</strong> + el siguiente 1/3 (33%) del plastificante. Mezclar hasta obtener una pasta uniforme.</li>
-                    <li><strong>3. Incorporación de Áridos:</strong> Agregar la <strong>Arena</strong>, la <strong>Gravilla</strong> y la <strong>Grava</strong>. Mezclar durante 2 minutos.</li>
-                    <li><strong>4. Ajuste Final:</strong> Añadir el resto de Plastificante/Hidrófugo. Mezclar 1 min a máxima velocidad antes de vaciar.</li>
-                </ol>
-            </div>
-        `;
+        const ol = aridosEl("ol", {
+            style: { marginLeft: "15px", marginTop: "6px", display: "flex", flexDirection: "column", gap: "4px", paddingLeft: "0" }
+        }, [
+            aridosEl("li", {}, [
+                aridosEl("strong", { text: "1. Agua Base:" }),
+                document.createTextNode(" Cargar el 90% del agua del pastón + toda la dosis de "),
+                aridosEl("strong", { text: "Microsílice" }),
+                document.createTextNode(" + 1/3 (33%) del plastificante. Mezclar durante 1 minuto completo.")
+            ]),
+            aridosEl("li", {}, [
+                aridosEl("strong", { text: "2. Pasta Cementicia:" }),
+                document.createTextNode(" Incorporar todo el "),
+                aridosEl("strong", { text: "Cemento" }),
+                document.createTextNode(" + el siguiente 1/3 (33%) del plastificante. Mezclar hasta obtener una pasta uniforme.")
+            ]),
+            aridosEl("li", {}, [
+                aridosEl("strong", { text: "3. Incorporación de Áridos:" }),
+                document.createTextNode(" Agregar la "),
+                aridosEl("strong", { text: "Arena" }),
+                document.createTextNode(", la "),
+                aridosEl("strong", { text: "Gravilla" }),
+                document.createTextNode(" y la "),
+                aridosEl("strong", { text: "Grava" }),
+                document.createTextNode(". Mezclar durante 2 minutos.")
+            ]),
+            aridosEl("li", {}, [
+                aridosEl("strong", { text: "4. Ajuste Final:" }),
+                document.createTextNode(" Añadir el resto de Plastificante/Hidrófugo. Mezclar 1 min a máxima velocidad antes de vaciar.")
+            ])
+        ]);
+
+        container.appendChild(aridosEl("div", {
+            style: {
+                backgroundColor: "rgba(245, 158, 11, 0.08)",
+                border: "2px dashed var(--warning)",
+                padding: "12px",
+                borderRadius: "8px",
+                fontSize: "0.78rem",
+                lineHeight: "1.45",
+                marginTop: "10px"
+            }
+        }, [
+            aridosEl("strong", {
+                style: { color: "var(--warning)", display: "flex", alignItems: "center", gap: "5px", marginBottom: "6px" },
+                text: "⚠️ ORDEN CRÍTICO DE MEZCLADO (Microsílice)"
+            }),
+            document.createTextNode("Para garantizar la correcta dispersión y evitar la formación de grumos insolubles:"),
+            ol
+        ]));
     }
-    
-    container.innerHTML = htmlContent;
 }
 
 function getACICoarseAggregateVolume(maxSieve, sandFM) {
@@ -3816,10 +3979,11 @@ function calculateTheoreticalStrength(overrideWC = null) {
     const cementCategory = document.getElementById("selectCementCategory")?.value || "CPC40";
     const K = (window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96;
     
-    const wc = (overrideWC !== null && !isNaN(overrideWC) && overrideWC > 0)
-        ? overrideWC
-        : (parseFloat(document.getElementById("inputCustomWC")?.value) || 0.45);
-    const airPct = parseFloat(document.getElementById("inputAirPercentage")?.value) || 1.5;
+    const parsedOverride = overrideWC !== null ? parseOptionalNum(overrideWC) : null;
+    const wc = (parsedOverride !== null && parsedOverride > 0)
+        ? parsedOverride
+        : parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45);
+    const airPct = parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5);
     const airCorrection = Math.max(0.40, 1 - 0.05 * Math.max(0, airPct - 1.5));
     
     const fcm_cemento = K / Math.pow(8.5, wc);
@@ -3834,7 +3998,7 @@ function autoAdjustCustomParamsFromStrength() {
     lastStrengthGoverningReason = "";
 
     const targetInput = document.getElementById("inputTargetStrength");
-    const fce = targetInput ? (parseFloat(targetInput.value) || 21) : 21;
+    const fce = targetInput ? parseNumInput(targetInput.value, 21) : 21;
     const S = 4.0;
     const fcm = Math.max(1.0, fce + 1.65 * S);
     
@@ -3842,7 +4006,7 @@ function autoAdjustCustomParamsFromStrength() {
     const K = (window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96;
     
     // Air content check
-    let airPct = parseFloat(document.getElementById("inputAirPercentage")?.value) || 1.5;
+    let airPct = parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5);
     const airCorrection = Math.max(0.40, 1 - 0.05 * Math.max(0, airPct - 1.5));
     
     // Abrams' formula inversion: wc_abrams = ln(K / fcm_cemento) / ln(8.5)
@@ -3857,7 +4021,7 @@ function autoAdjustCustomParamsFromStrength() {
     let targetWC = Math.min(wc_abrams, maxAllowedWC);
     
     // Now calculate estimated water demand to find minimum cement
-    const maxSieveSizeD = Math.max(1.0, parseFloat(document.getElementById("inputMaxSieveSize")?.value) || 38.0);
+    const maxSieveSizeD = Math.max(1.0, parseNumInput(document.getElementById("inputMaxSieveSize")?.value, 38.0));
     
     // Determine estimated slump based on structural element
     let slumpCm = 8.0;
@@ -4260,7 +4424,7 @@ async function calculateAndUpdate() {
     // Update target slump display in Rheology card
     const slumpTargetInput = document.getElementById("inputSlumpTarget");
     if (slumpTargetInput) {
-        const slumpTargetCm = parseFloat(slumpTargetInput.value) || 10.0;
+        const slumpTargetCm = parseNumInput(slumpTargetInput.value, 10.0);
         const displaySlumpTargetCm = document.getElementById("displaySlumpTargetCm");
         const displaySlumpTargetMm = document.getElementById("displaySlumpTargetMm");
         if (displaySlumpTargetCm) displaySlumpTargetCm.innerText = slumpTargetCm;
@@ -4268,20 +4432,20 @@ async function calculateAndUpdate() {
     }
     
     const numAggregates = parseInt(document.getElementById("selectNumAggregates")?.value || 3);
-    const prevDVal = parseFloat(document.getElementById("inputMaxSieveSize")?.value || "0") || 0;
+    const prevDVal = parseNumInput(document.getElementById("inputMaxSieveSize")?.value, 0);
     if (typeof updateSieveSeriesAndSizes === "function") {
         updateSieveSeriesAndSizes();
     }
-    const splitSieveSize = parseFloat(document.getElementById("inputSplitSieveSize")?.value || 4.75);
-    const maxSieveSizeD = parseFloat(document.getElementById("inputMaxSieveSize")?.value || 19.0);
+    const splitSieveSize = parseNumInput(document.getElementById("inputSplitSieveSize")?.value, 4.75);
+    const maxSieveSizeD = parseNumInput(document.getElementById("inputMaxSieveSize")?.value, 19.0);
     if (Math.abs(maxSieveSizeD - prevDVal) > 0.05 && !isManualCementOverride && typeof autoAdjustCustomParamsFromStrength === "function") {
         autoAdjustCustomParamsFromStrength();
     }
-    const bolomeyA = parseFloat(document.getElementById("inputCustomBolomeyA")?.value || 12.0);
+    const bolomeyA = parseNumInput(document.getElementById("inputCustomBolomeyA")?.value, 12.0);
     
     const concreteClass = "H" + (document.getElementById("inputTargetStrength")?.value || "21");
     const inputBatchVolumeEl = document.getElementById("inputBatchVolume");
-    const batchVolumeL = Math.max(1.0, parseFloat(inputBatchVolumeEl?.value) || 80);
+    const batchVolumeL = Math.max(1.0, parseNumInput(inputBatchVolumeEl?.value, 80));
     const volM3 = batchVolumeL / 1000;
     
     // Update dynamic volume display in results card
@@ -4296,39 +4460,39 @@ async function calculateAndUpdate() {
     }
     
     // Target WC, Air, Materials continue below
-    const targetWC = parseFloat(document.getElementById("inputCustomWC")?.value || 0.50);
-    const airPct = parseFloat(document.getElementById("inputAirPercentage")?.value || 1.5);
+    const targetWC = parseNumInput(document.getElementById("inputCustomWC")?.value, 0.50);
+    const airPct = parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5);
     
-    const densCement = parseFloat(document.getElementById("densCement")?.value || 1400.0);
-    const coefCement = parseFloat(document.getElementById("coefCement")?.value || 0.47);
+    const densCement = parseNumInput(document.getElementById("densCement")?.value, 1400.0);
+    const coefCement = parseNumInput(document.getElementById("coefCement")?.value, 0.47);
     
-    const densSand = parseFloat(document.getElementById("densSand")?.value || 1650.0);
-    const coefSand = parseFloat(document.getElementById("coefSand")?.value || 0.63);
+    const densSand = parseNumInput(document.getElementById("densSand")?.value, 1650.0);
+    const coefSand = parseNumInput(document.getElementById("coefSand")?.value, 0.63);
     
-    const densGravilla = parseFloat(document.getElementById("densGravilla")?.value || 1600.0);
-    const coefGravilla = parseFloat(document.getElementById("coefGravilla")?.value || 0.51);
+    const densGravilla = parseNumInput(document.getElementById("densGravilla")?.value, 1600.0);
+    const coefGravilla = parseNumInput(document.getElementById("coefGravilla")?.value, 0.51);
     
-    const densGrava = parseFloat(document.getElementById("densGrava")?.value || 1600.0);
-    const coefGrava = parseFloat(document.getElementById("coefGrava")?.value || 0.51);
+    const densGrava = parseNumInput(document.getElementById("densGrava")?.value, 1600.0);
+    const coefGrava = parseNumInput(document.getElementById("coefGrava")?.value, 0.51);
     
-    const densGrava2 = parseFloat(document.getElementById("densGrava2")?.value || 1600.0);
-    const coefGrava2 = parseFloat(document.getElementById("coefGrava2")?.value || 0.51);
+    const densGrava2 = parseNumInput(document.getElementById("densGrava2")?.value, 1600.0);
+    const coefGrava2 = parseNumInput(document.getElementById("coefGrava2")?.value, 0.51);
 
     const cementDensitySolid = densCement / (Math.max(0.1, coefCement) * 1000);
     const sandDensitySolid = densSand / (Math.max(0.1, coefSand) * 1000);
     const stoneDensitySolid = densGrava / (Math.max(0.1, coefGrava) * 1000);
     const grava2DensitySolid = densGrava2 / (Math.max(0.1, coefGrava2) * 1000);
     
-    const moistSand = parseFloat(document.getElementById("moistSand")?.value || 0.0);
-    const absSand = parseFloat(document.getElementById("absSand")?.value || 0.0);
-    const moistGravilla = parseFloat(document.getElementById("moistGravilla")?.value || 0.0);
-    const absGravilla = parseFloat(document.getElementById("absGravilla")?.value || 0.0);
-    const moistGrava = parseFloat(document.getElementById("moistGrava")?.value || 0.0);
-    const absGrava = parseFloat(document.getElementById("absGrava")?.value || 0.0);
-    const moistGrava2 = parseFloat(document.getElementById("moistGrava2")?.value || 0.0);
-    const absGrava2 = parseFloat(document.getElementById("absGrava2")?.value || 0.0);
+    const moistSand = parseNumInput(document.getElementById("moistSand")?.value, 0.0);
+    const absSand = parseNumInput(document.getElementById("absSand")?.value, 0.0);
+    const moistGravilla = parseNumInput(document.getElementById("moistGravilla")?.value, 0.0);
+    const absGravilla = parseNumInput(document.getElementById("absGravilla")?.value, 0.0);
+    const moistGrava = parseNumInput(document.getElementById("moistGrava")?.value, 0.0);
+    const absGrava = parseNumInput(document.getElementById("absGrava")?.value, 0.0);
+    const moistGrava2 = parseNumInput(document.getElementById("moistGrava2")?.value, 0.0);
+    const absGrava2 = parseNumInput(document.getElementById("absGrava2")?.value, 0.0);
     
-    const customCement = parseFloat(document.getElementById("inputCustomCement")?.value || 350.0);
+    const customCement = parseNumInput(document.getElementById("inputCustomCement")?.value, 350.0);
     
     // Sieve curves inputs (Retained weight to Passing percentage) - Filtered by active rows
     const activeRows = Array.from(document.querySelectorAll("#tableSieves tbody tr")).filter(row => {
@@ -4351,10 +4515,10 @@ async function calculateAndUpdate() {
     let totalGrava2Wt = 0;
     
     for (let i = 0; i < sandInputs.length; i++) {
-        const sandVal = parseFloat(sandInputs[i].value) || 0;
-        const gravillaVal = parseFloat(gravillaInputs[i].value) || 0;
-        const gravaVal = parseFloat(gravaInputs[i].value) || 0;
-        const grava2Val = parseFloat(grava2Inputs[i]?.value) || 0;
+        const sandVal = parseNumInput(sandInputs[i]?.value, 0);
+        const gravillaVal = parseNumInput(gravillaInputs[i]?.value, 0);
+        const gravaVal = parseNumInput(gravaInputs[i]?.value, 0);
+        const grava2Val = parseNumInput(grava2Inputs[i]?.value, 0);
         sandRetained.push(sandVal);
         gravillaRetained.push(gravillaVal);
         gravaRetained.push(gravaVal);
@@ -4460,7 +4624,7 @@ async function calculateAndUpdate() {
         concreteClass: concreteClass,
         batchVolume: volM3,
         targetWC: targetWC,
-        slumpTarget: parseFloat(document.getElementById("inputSlumpTarget")?.value) || null,
+        slumpTarget: parseOptionalNum(document.getElementById("inputSlumpTarget")?.value),
         airPct: airPct,
         densCement: densCement,
         coefCement: coefCement,
@@ -4564,7 +4728,7 @@ async function calculateAndUpdate() {
 
         const lblGovNote = document.getElementById("valStrengthGoverningNote");
         if (lblGovNote) {
-            const targetFcVal = parseFloat(document.getElementById("inputTargetStrength")?.value) || 21;
+            const targetFcVal = parseNumInput(document.getElementById("inputTargetStrength")?.value, 21);
             if (isManualCementOverride) {
                 lblGovNote.innerText = `Modo cemento manual activo (${Math.round(cementBaseM3)} kg/m³, a/c ${Number(effectiveWC).toFixed(2)})`;
                 lblGovNote.style.display = "block";
@@ -4660,17 +4824,18 @@ async function calculateAndUpdate() {
         
         const addResultsGrid = document.getElementById("additivesResultsGrid");
         if (addResultsGrid) {
-            addResultsGrid.innerHTML = "";
+            clearDomNode(addResultsGrid);
             admixtureRecipes.forEach(rec => {
-                const card = document.createElement("div");
-                card.className = "additive-res-card";
-                card.innerHTML = `
-                    <div class="add-name">${rec.name}</div>
-                    <div style="text-align: right;">
-                        <div class="add-val-ml">${(rec.volume * 1000).toFixed(0)} <span style="font-size: 0.75rem;">ml</span></div>
-                        <div class="add-val-g">${(rec.weight * 1000).toFixed(0)} g</div>
-                    </div>
-                `;
+                const card = aridosEl("div", { className: "additive-res-card" }, [
+                    aridosEl("div", { className: "add-name", text: String(rec.name ?? "") }),
+                    aridosEl("div", { style: { textAlign: "right" } }, [
+                        aridosEl("div", { className: "add-val-ml" }, [
+                            document.createTextNode(`${(rec.volume * 1000).toFixed(0)} `),
+                            aridosEl("span", { style: { fontSize: "0.75rem" }, text: "ml" })
+                        ]),
+                        aridosEl("div", { className: "add-val-g", text: `${(rec.weight * 1000).toFixed(0)} g` })
+                    ])
+                ]);
                 addResultsGrid.appendChild(card);
             });
         }
@@ -4744,95 +4909,113 @@ async function calculateAndUpdate() {
         hideServerErrorOverlay();
         const manualAlertsDiv = document.getElementById("manualDesignAlerts");
         if (manualAlertsDiv) {
-            manualAlertsDiv.innerHTML = "";
+            clearDomNode(manualAlertsDiv);
             manualAlertsDiv.style.display = "none";
             
-            if (true) {
-                const alerts = [];
-                const elemSelectEl = document.getElementById("selectStructuralElement");
-                const elemValForAlert = elemSelectEl?.value || "";
-                const elemSettingsForAlert = ELEMENT_SETTINGS[elemValForAlert];
-                const compatLbl = document.getElementById("lblMaxSieveCompat");
-                const maxSieveInputEl = document.getElementById("inputMaxSieveSize");
-                if (elemValForAlert && elemValForAlert !== "personalizado" && elemSettingsForAlert && elemSettingsForAlert.maxSieve) {
-                    const elemMaxAdm = elemSettingsForAlert.maxSieve;
-                    const elemLabel = elemSelectEl.selectedOptions?.[0]?.textContent || elemValForAlert;
-                    if (maxSieveSizeD > elemMaxAdm + 0.1) {
-                        alerts.push({
-                            type: "error",
-                            text: `🚨 <strong>Tamaño Máximo Incompatible (${maxSieveSizeD} mm &gt; ${elemMaxAdm} mm):</strong> Tus áridos activos tienen un Tamaño Máx. D de ${maxSieveSizeD} mm, superior al límite recomendado de ${elemMaxAdm} mm para <em>${elemLabel}</em> (riesgo de atoramiento entre armaduras y nidos de abeja). Elegí un lote de piedra más chica en Laboratorio de Hormigón.`
-                        });
-                        if (compatLbl) {
-                            compatLbl.innerText = `⚠️ Supera máx. admisible (${elemMaxAdm} mm)`;
-                            compatLbl.style.color = "var(--error)";
-                        }
-                        if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "var(--error)";
-                    } else {
-                        if (compatLbl) {
-                            compatLbl.innerText = `✔️ Compatible (máx. elem.: ${elemMaxAdm} mm)`;
-                            compatLbl.style.color = "var(--accent)";
-                        }
-                        if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "";
+            const alerts = [];
+            const elemSelectEl = document.getElementById("selectStructuralElement");
+            const elemValForAlert = elemSelectEl?.value || "";
+            const elemSettingsForAlert = ELEMENT_SETTINGS[elemValForAlert];
+            const compatLbl = document.getElementById("lblMaxSieveCompat");
+            const maxSieveInputEl = document.getElementById("inputMaxSieveSize");
+            if (elemValForAlert && elemValForAlert !== "personalizado" && elemSettingsForAlert && elemSettingsForAlert.maxSieve) {
+                const elemMaxAdm = elemSettingsForAlert.maxSieve;
+                const elemLabel = elemSelectEl.selectedOptions?.[0]?.textContent || elemValForAlert;
+                if (maxSieveSizeD > elemMaxAdm + 0.1) {
+                    alerts.push({
+                        type: "error",
+                        parts: [
+                            document.createTextNode("🚨 "),
+                            aridosEl("strong", { text: `Tamaño Máximo Incompatible (${maxSieveSizeD} mm > ${elemMaxAdm} mm):` }),
+                            document.createTextNode(` Tus áridos activos tienen un Tamaño Máx. D de ${maxSieveSizeD} mm, superior al límite recomendado de ${elemMaxAdm} mm para `),
+                            aridosEl("em", { text: elemLabel }),
+                            document.createTextNode(" (riesgo de atoramiento entre armaduras y nidos de abeja). Elegí un lote de piedra más chica en Laboratorio de Hormigón.")
+                        ]
+                    });
+                    if (compatLbl) {
+                        compatLbl.innerText = `⚠️ Supera máx. admisible (${elemMaxAdm} mm)`;
+                        compatLbl.style.color = "var(--error)";
                     }
+                    if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "var(--error)";
                 } else {
                     if (compatLbl) {
-                        compatLbl.innerText = "Calculado automáticamente de tus lotes";
-                        compatLbl.style.color = "var(--text-muted)";
+                        compatLbl.innerText = `✔️ Compatible (máx. elem.: ${elemMaxAdm} mm)`;
+                        compatLbl.style.color = "var(--accent)";
                     }
                     if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "";
                 }
+            } else {
+                if (compatLbl) {
+                    compatLbl.innerText = "Calculado automáticamente de tus lotes";
+                    compatLbl.style.color = "var(--text-muted)";
+                }
+                if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "";
+            }
 
-                const minReqCement = 300;
-                const targetFcForAlert = parseFloat(document.getElementById("inputTargetStrength")?.value) || 21;
-                const isPersMode = (document.getElementById("selectStructuralElement")?.value === "personalizado");
-                if (cementBaseM3 < minReqCement && targetFcForAlert >= 10) {
-                    alerts.push({
-                        type: isPersMode ? "warning" : "error",
-                        text: `⚠️ <strong>Contenido de Cemento &lt; 300 kg/m³ (CIRSOC 201):</strong> ${Math.round(cementBaseM3)} kg/m³ es menor al mínimo reglamentario estructural (300 kg/m³). ${isPersMode ? "Permitido en modo Personalizado, pero evaluar durabilidad y cohesión." : "Riesgo de baja durabilidad y segregación."}`
-                    });
-                }
-                
-                const cementCategory = document.getElementById("selectCementCategory").value;
-                const K = (window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96;
-                const fce = targetFcForAlert;
-                const fcm_calc = fce + 6.6;
-                const airPctAlert = parseFloat(document.getElementById("inputAirPercentage")?.value) || 1.5;
-                const airCorrAlert = Math.max(0.40, 1 - 0.05 * Math.max(0, airPctAlert - 1.5));
-                const maxSafeWC = Math.max(0.30, Math.min(0.85, Math.log(K / (fcm_calc / (1.20 * airCorrAlert))) / Math.log(8.5)));
-                
-                if (effectiveWC > maxSafeWC + 0.02) {
-                    alerts.push({
-                        type: "error",
-                        text: `❌ <strong>Relación A/C Excesiva:</strong> La relación a/c de ${Number(effectiveWC).toFixed(2)} es muy alta para garantizar una resistencia de ${fce} MPa. Se sugiere reducirla a ${maxSafeWC.toFixed(2)} o aumentar el cemento.`
-                    });
-                }
-                
-                const requiredCementForWC = waterTargetM3 / effectiveWC;
-                if (cementBaseM3 < requiredCementForWC - 15) {
-                    alerts.push({
-                        type: "warning",
-                        text: `⚠️ <strong>Pasta Insuficiente:</strong> Con una relación a/c de ${Number(effectiveWC).toFixed(2)} y agua de ${waterTargetM3.toFixed(0)} L, se requieren teóricamente ${Math.round(requiredCementForWC)} kg/m³ de cemento. Tu valor de ${Math.round(cementBaseM3)} kg/m³ es insuficiente.`
-                    });
-                }
-                
-                const exposureVal = document.getElementById("selectExposureClass").value;
-                const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
-                if (expSettings && parseFloat(document.getElementById("inputCustomWC").value) > expSettings.maxWC) {
-                    alerts.push({
-                        type: "info",
-                        text: `ℹ️ <strong>Límite de Exposición:</strong> Relación A/C limitada automáticamente a ${expSettings.maxWC.toFixed(2)} por clase de exposición ambiental (${exposureVal.toUpperCase()}).`
-                    });
-                }
-                
-                if (alerts.length > 0) {
-                    manualAlertsDiv.style.display = "block";
-                    alerts.forEach(item => {
-                        const alertCard = document.createElement("div");
-                        alertCard.className = `alert-card alert-${item.type}`;
-                        alertCard.innerHTML = item.text;
-                        manualAlertsDiv.appendChild(alertCard);
-                    });
-                }
+            const minReqCement = 300;
+            const targetFcForAlert = parseNumInput(document.getElementById("inputTargetStrength")?.value, 21);
+            const isPersMode = (document.getElementById("selectStructuralElement")?.value === "personalizado");
+            if (cementBaseM3 < minReqCement && targetFcForAlert >= 10) {
+                alerts.push({
+                    type: isPersMode ? "warning" : "error",
+                    parts: [
+                        document.createTextNode("⚠️ "),
+                        aridosEl("strong", { text: "Contenido de Cemento < 300 kg/m³ (CIRSOC 201):" }),
+                        document.createTextNode(` ${Math.round(cementBaseM3)} kg/m³ es menor al mínimo reglamentario estructural (300 kg/m³). ${isPersMode ? "Permitido en modo Personalizado, pero evaluar durabilidad y cohesión." : "Riesgo de baja durabilidad y segregación."}`)
+                    ]
+                });
+            }
+            
+            const cementCategory = document.getElementById("selectCementCategory").value;
+            const K = (window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96;
+            const fce = targetFcForAlert;
+            const fcm_calc = fce + 6.6;
+            const airPctAlert = parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5);
+            const airCorrAlert = Math.max(0.40, 1 - 0.05 * Math.max(0, airPctAlert - 1.5));
+            const maxSafeWC = Math.max(0.30, Math.min(0.85, Math.log(K / (fcm_calc / (1.20 * airCorrAlert))) / Math.log(8.5)));
+            
+            if (effectiveWC > maxSafeWC + 0.02) {
+                alerts.push({
+                    type: "error",
+                    parts: [
+                        document.createTextNode("❌ "),
+                        aridosEl("strong", { text: "Relación A/C Excesiva:" }),
+                        document.createTextNode(` La relación a/c de ${Number(effectiveWC).toFixed(2)} es muy alta para garantizar una resistencia de ${fce} MPa. Se sugiere reducirla a ${maxSafeWC.toFixed(2)} o aumentar el cemento.`)
+                    ]
+                });
+            }
+            
+            const requiredCementForWC = waterTargetM3 / effectiveWC;
+            if (cementBaseM3 < requiredCementForWC - 15) {
+                alerts.push({
+                    type: "warning",
+                    parts: [
+                        document.createTextNode("⚠️ "),
+                        aridosEl("strong", { text: "Pasta Insuficiente:" }),
+                        document.createTextNode(` Con una relación a/c de ${Number(effectiveWC).toFixed(2)} y agua de ${waterTargetM3.toFixed(0)} L, se requieren teóricamente ${Math.round(requiredCementForWC)} kg/m³ de cemento. Tu valor de ${Math.round(cementBaseM3)} kg/m³ es insuficiente.`)
+                    ]
+                });
+            }
+            
+            const exposureVal = document.getElementById("selectExposureClass").value;
+            const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
+            if (expSettings && parseNumInput(document.getElementById("inputCustomWC").value, 0.45) > expSettings.maxWC) {
+                alerts.push({
+                    type: "info",
+                    parts: [
+                        document.createTextNode("ℹ️ "),
+                        aridosEl("strong", { text: "Límite de Exposición:" }),
+                        document.createTextNode(` Relación A/C limitada automáticamente a ${expSettings.maxWC.toFixed(2)} por clase de exposición ambiental (${exposureVal.toUpperCase()}).`)
+                    ]
+                });
+            }
+            
+            if (alerts.length > 0) {
+                manualAlertsDiv.style.display = "block";
+                alerts.forEach(item => {
+                    const alertCard = aridosEl("div", { className: `alert-card alert-${item.type}` }, item.parts);
+                    manualAlertsDiv.appendChild(alertCard);
+                });
             }
         }
         
@@ -5956,13 +6139,220 @@ function resetCementK() {
     window.CEMENT_K = { ...STANDARD_CEMENT_K };
 }
 
-// LocalStorage Persistence for Saved Mixes
+// LocalStorage + Supabase Persistence for Saved Mixes
 let LOCAL_STORAGE_MIXES_KEY = "hormigonmix_saved_mixes";
+let lastKnownHormigonAuth = { loggedIn: false, email: null, userId: null };
+
+function readLocalMixesFromKey(key) {
+    try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function readAllLocalPendingMixes() {
+    const baseKey = "hormigonmix_saved_mixes";
+    const listA = readLocalMixesFromKey(LOCAL_STORAGE_MIXES_KEY);
+    const listB = LOCAL_STORAGE_MIXES_KEY !== baseKey ? readLocalMixesFromKey(baseKey) : [];
+    const seen = new Set();
+    const merged = [];
+    for (const raw of [...listA, ...listB]) {
+        if (!raw || typeof raw !== "object") continue;
+        const norm = window.HormigonHistoryStore?.normalizeHormigonMix
+            ? window.HormigonHistoryStore.normalizeHormigonMix(raw)
+            : raw;
+        const dedupKey = `${norm.id || ""}::${String(norm.name || "").toLowerCase()}`;
+        if (seen.has(dedupKey)) continue;
+        seen.add(dedupKey);
+        merged.push(norm);
+    }
+    return merged;
+}
+
+function renderHormigonImportStatus(errors = [], warnings = [], successMsg = "") {
+    const box = document.getElementById("hormigonImportStatusBox");
+    if (!box) return;
+    clearDomNode(box);
+
+    if (successMsg) {
+        box.appendChild(aridosEl("div", {
+            className: "aridos-status-card aridos-status-ok",
+            text: `✅ ${successMsg}`
+        }));
+    }
+    if (Array.isArray(warnings) && warnings.length > 0) {
+        box.appendChild(aridosEl("div", {
+            className: "aridos-status-card aridos-status-warn",
+            text: `⚠️ ${warnings.join(" | ")}`
+        }));
+    }
+    if (Array.isArray(errors) && errors.length > 0) {
+        box.appendChild(aridosEl("div", {
+            className: "aridos-status-card aridos-status-err",
+            text: `❌ ${errors.join(" | ")}`
+        }));
+    }
+}
+
+function renderHormigonCloudSyncBar(authState = lastKnownHormigonAuth, cloudError = null) {
+    const bar = document.getElementById("hormigonCloudSyncBar");
+    if (!bar) return;
+    clearDomNode(bar);
+
+    const pendingCount = (savedMixes || []).filter(m => m && !m.cloud_id && m.source !== "saved_mixes").length;
+    if (!authState || !authState.loggedIn) {
+        bar.appendChild(aridosEl("span", {
+            className: "suelos-sync-note",
+            text: "💾 Modo local: las mezclas se guardan en este navegador. Iniciá sesión para sincronizarlas con tu cuenta."
+        }));
+        return;
+    }
+
+    const msg = cloudError
+        ? `⚠️ Sin conexión con Supabase (${cloudError}); trabajando en modo local.`
+        : `☁️ Cuenta conectada (${authState.email || "Sesión activa"}) · Persistencia activa en Supabase (disciplina: hormigon)`;
+    bar.appendChild(aridosEl("span", { className: "suelos-sync-note", text: msg }));
+
+    if (pendingCount > 0 && window.HormigonHistoryStore && typeof window.HormigonHistoryStore.syncLocalMixesToCloudAsync === "function") {
+        const btnSync = aridosEl("button", {
+            type: "button",
+            id: "btnSyncLocalHormigonToCloud",
+            className: "btn btn-primary btn-xs",
+            text: `☁️ Sincronizar mezclas locales con mi cuenta (${pendingCount})`,
+            onClick: async () => {
+                btnSync.disabled = true;
+                btnSync.textContent = "⏳ Sincronizando...";
+                const res = await window.HormigonHistoryStore.syncLocalMixesToCloudAsync(savedMixes);
+                savedMixes = res.updatedMixes || savedMixes;
+                saveSavedMixesToLocalStorage();
+                // Limpiar también clave base anónima si quedaron copias pendientes sincronizadas
+                if (LOCAL_STORAGE_MIXES_KEY !== "hormigonmix_saved_mixes") {
+                    try {
+                        const basePending = readLocalMixesFromKey("hormigonmix_saved_mixes")
+                            .filter(b => !savedMixes.some(s => (s.id === b.id || String(s.name || "").toLowerCase() === String(b.name || "").toLowerCase()) && s.cloud_id));
+                        localStorage.setItem("hormigonmix_saved_mixes", JSON.stringify(basePending));
+                    } catch { /* noop */ }
+                }
+                await loadSavedMixes();
+                if (res.ok) {
+                    renderHormigonImportStatus([], [], `Sincronización completada: ${res.synced} subida(s), ${res.skipped} ya existente(s) omitida(s).`);
+                } else {
+                    renderHormigonImportStatus(res.errors || ["No se pudieron sincronizar todas las mezclas."]);
+                }
+            }
+        });
+        bar.appendChild(btnSync);
+    }
+}
+
+function exportSavedMixesJSON() {
+    const storeApi = window.HormigonHistoryStore;
+    const payload = storeApi && typeof storeApi.buildHormigonBackupPayload === "function"
+        ? storeApi.buildHormigonBackupPayload(savedMixes)
+        : { schemaVersion: 1, disciplina: "hormigon", exportedAt: new Date().toISOString(), mixes: savedMixes };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `hormigonia_mezclas_respaldo_${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    renderHormigonImportStatus([], [], `Respaldo exportado (${payload.mixes.length} mezcla(s)).`);
+}
+
+async function importSavedMixesJSON(file) {
+    const storeApi = window.HormigonHistoryStore;
+    if (!storeApi || typeof storeApi.validateHormigonBackupFile !== "function" || typeof storeApi.importHormigonBackupJson !== "function") {
+        renderHormigonImportStatus(["El módulo de respaldo de Hormigón todavía está cargando."]);
+        return;
+    }
+
+    const fileCheck = storeApi.validateHormigonBackupFile(file);
+    if (!fileCheck.ok) {
+        renderHormigonImportStatus([fileCheck.error]);
+        return;
+    }
+
+    let rawText = "";
+    try {
+        rawText = await file.text();
+    } catch {
+        renderHormigonImportStatus(["No se pudo leer el archivo JSON seleccionado."]);
+        return;
+    }
+
+    const res = storeApi.importHormigonBackupJson(rawText, savedMixes);
+    if (!res.ok && res.imported === 0 && res.skippedDuplicates === 0) {
+        renderHormigonImportStatus(res.errors || ["Error al importar respaldo JSON."]);
+        return;
+    }
+
+    if (Array.isArray(res.newMixes) && res.newMixes.length > 0) {
+        savedMixes = [...res.newMixes, ...savedMixes];
+        saveSavedMixesToLocalStorage();
+        renderSavedMixesTable();
+        renderHormigonCloudSyncBar(lastKnownHormigonAuth, null);
+    }
+
+    const warns = [];
+    if (res.skippedDuplicates > 0) {
+        warns.push(`${res.skippedDuplicates} mezcla(s) duplicada(s) omitida(s) para no sobrescribir tus diseños.`);
+    }
+    if (res.rejectedInvalid > 0) {
+        warns.push(`${res.rejectedInvalid} entrada(s) inválida(s) descartada(s).`);
+    }
+    const summaryMsg = res.imported > 0
+        ? `Importación completada: ${res.imported} mezcla(s) agregada(s).`
+        : "No se agregaron mezclas nuevas (todas ya existían en tu historial).";
+    renderHormigonImportStatus(res.errors || [], warns, summaryMsg);
+}
 
 async function loadSavedMixes() {
-    const { supabase, getUserMixes } = window;
+    const storeApi = window.HormigonHistoryStore;
+    const localList = readAllLocalPendingMixes();
+
     try {
-        if (currentUserSession && supabase) {
+        if (storeApi && typeof storeApi.fetchCloudHormigonMixesAsync === "function") {
+            const { auth, cloudMixes, cloudError } = await storeApi.fetchCloudHormigonMixesAsync();
+            lastKnownHormigonAuth = auth || { loggedIn: false, email: null, userId: null };
+
+            if (lastKnownHormigonAuth.loggedIn && !cloudError) {
+                const cloudIds = new Set();
+                const cloudNames = new Set();
+                for (const cm of cloudMixes) {
+                    if (cm.id) cloudIds.add(String(cm.id));
+                    if (cm.cloud_id) cloudIds.add(String(cm.cloud_id));
+                    if (cm.legacy_saved_mix_id) cloudIds.add(String(cm.legacy_saved_mix_id));
+                    if (cm.name) cloudNames.add(String(cm.name).trim().toLowerCase());
+                }
+                const unsyncedLocals = localList.filter(lm => {
+                    if (!lm || lm.cloud_id || lm.source === "saved_mixes") return false;
+                    const idHit = lm.id && cloudIds.has(String(lm.id));
+                    const nameHit = lm.name && cloudNames.has(String(lm.name).trim().toLowerCase());
+                    return !idHit && !nameHit;
+                });
+                savedMixes = [...unsyncedLocals, ...cloudMixes].sort((a, b) => (b.savedDate || 0) - (a.savedDate || 0));
+                saveSavedMixesToLocalStorage();
+            } else if (lastKnownHormigonAuth.loggedIn && cloudError) {
+                savedMixes = localList;
+            } else {
+                savedMixes = localList;
+            }
+            renderSavedMixesTable();
+            renderHormigonCloudSyncBar(lastKnownHormigonAuth, cloudError);
+            return;
+        }
+
+        // Fallback previo a store-ready
+        const { supabase, getUserMixes } = window;
+        if (currentUserSession && supabase && typeof getUserMixes === "function") {
             const mixes = await getUserMixes();
             savedMixes = mixes.map(dbMix => {
                 let materials = dbMix.materials;
@@ -5979,8 +6369,7 @@ async function loadSavedMixes() {
 
                 const mState = materials.state || {};
                 const lab = mState.lab || materials.lab || {};
-                
-                // Data Migration: Sanitise legacy specific gravity densities to bulk densities
+
                 if (lab.densCement && parseFloat(lab.densCement) < 100) {
                     lab.densCement = "1400";
                     lab.coefCement = "0.47";
@@ -5995,11 +6384,17 @@ async function loadSavedMixes() {
                         lab.coefGrava2 = "0.51";
                     }
                 }
-                
+
                 return {
                     id: dbMix.id,
+                    cloud_id: null,
+                    legacy_saved_mix_id: dbMix.id,
+                    source: "saved_mixes",
+                    disciplina: "hormigon",
+                    sync_status: "synced",
                     name: dbMix.name,
                     concreteClass: dbMix.concrete_class,
+                    norma: mState.norma || materials.config?.norma || "CIRSOC_201",
                     config: materials.config || {},
                     savedDate: new Date(dbMix.created_at).getTime(),
                     state: {
@@ -6007,23 +6402,28 @@ async function loadSavedMixes() {
                         exposureClass: mState.exposureClass || dbMix.exposure_class || "",
                         concreteClass: mState.concreteClass || dbMix.concrete_class || "",
                         batchVolume: mState.batchVolume || dbMix.batch_volume || "80",
+                        norma: mState.norma || materials.config?.norma || "CIRSOC_201",
+                        sieveStandard: mState.sieveStandard || "ASTM",
+                        selectedMixLots: mState.selectedMixLots || { arena: "", gravilla: "", grava: "", grava2: "" },
                         config: mState.config || materials.config || {},
                         additives: mState.additives || additives,
-                        lab: lab
+                        lab: lab,
+                        currentMixIteration: mState.currentMixIteration || 0,
+                        mixIterationHistory: mState.mixIterationHistory || []
                     },
                     location: materials.location || { lat: null, lon: null, displayName: "" },
                     weather: materials.weather || null
                 };
             });
         } else {
-            const stored = localStorage.getItem(LOCAL_STORAGE_MIXES_KEY);
-            savedMixes = stored ? JSON.parse(stored) : [];
+            savedMixes = localList;
         }
     } catch (e) {
         console.error("Error loading saved mixes", e);
-        savedMixes = [];
+        savedMixes = localList;
     }
     renderSavedMixesTable();
+    renderHormigonCloudSyncBar(lastKnownHormigonAuth, null);
 }
 
 function saveSavedMixesToLocalStorage() {
@@ -6039,7 +6439,7 @@ function renderSavedMixesTable() {
     const noSavedMsg = document.getElementById("noSavedMixesMessage");
     if (!tableBody) return;
     
-    tableBody.innerHTML = "";
+    clearDomNode(tableBody);
     
     if (savedMixes.length === 0) {
         if (noSavedMsg) noSavedMsg.style.display = "block";
@@ -6060,48 +6460,75 @@ function renderSavedMixesTable() {
             minute: "2-digit"
         }) : "N/A";
         
-        const cementKg = mix.config.customCement || "N/A";
-        const wcVal = mix.config.customWC || "N/A";
-        const maxSieve = mix.config.maxSieveSize || "N/A";
-        const methodNice = mix.config.designMethod ? mix.config.designMethod.charAt(0).toUpperCase() + mix.config.designMethod.slice(1) : "N/A";
+        const cfg = mix.config || mix.state?.config || {};
+        const cementKg = cfg.customCement || "N/A";
+        const wcVal = cfg.customWC || "N/A";
+        const maxSieve = cfg.maxSieveSize || "N/A";
+        const methodNice = cfg.designMethod ? cfg.designMethod.charAt(0).toUpperCase() + cfg.designMethod.slice(1) : "N/A";
         
         let strengthNice = "";
         if (mix.concreteClass === "Personalizado") {
-            strengthNice = `Manual (${mix.config.manualStrength} MPa)`;
+            strengthNice = `Manual (${cfg.manualStrength || 21} MPa)`;
         } else {
-            strengthNice = mix.concreteClass;
+            strengthNice = String(mix.concreteClass || "H21");
         }
-        
-        let locText = "";
+
+        const nameChildren = [
+            aridosEl("span", { text: String(mix.name || "Mezcla Sin Nombre") })
+        ];
+        if (mix.sync_status === "pending_sync") {
+            nameChildren.push(aridosEl("span", {
+                style: { marginLeft: "6px", fontSize: "0.68rem", color: "#f59e0b", fontWeight: "normal" },
+                text: "⏳ Pendiente"
+            }));
+        } else if (mix.cloud_id || mix.source === "saved_mixes") {
+            nameChildren.push(aridosEl("span", {
+                style: { marginLeft: "6px", fontSize: "0.68rem", color: "var(--text-muted)", fontWeight: "normal" },
+                text: "☁️"
+            }));
+        }
         if (mix.location && mix.location.displayName) {
-            const shortLoc = mix.location.displayName.split(',')[0];
-            locText = `<div style="font-size: 0.68rem; color: var(--text-muted); font-weight: normal; margin-top: 2px;">📍 ${shortLoc}</div>`;
+            const shortLoc = String(mix.location.displayName).split(",")[0];
+            nameChildren.push(aridosEl("div", {
+                style: { fontSize: "0.68rem", color: "var(--text-muted)", fontWeight: "normal", marginTop: "2px" },
+                text: `📍 ${shortLoc}`
+            }));
         }
-        
-        tr.innerHTML = `
-            <td style="padding: 8px; font-weight: 600; color: var(--accent);">${mix.name}${locText}</td>
-            <td style="padding: 8px;">${strengthNice}</td>
-            <td style="padding: 8px;">${methodNice}</td>
-            <td style="padding: 8px;">${cementKg} kg/m³</td>
-            <td style="padding: 8px;">${wcVal}</td>
-            <td style="padding: 8px;">${maxSieve} mm</td>
-            <td style="padding: 8px; color: var(--text-muted); font-size: 0.75rem;">${dateStr}</td>
-            <td style="padding: 8px; text-align: center; white-space: nowrap;">
-                <button type="button" class="saved-mix-btn-load" data-index="${index}">📂 Cargar</button>
-                <button type="button" class="saved-mix-btn-share" data-index="${index}">🔗 Compartir</button>
-                <button type="button" class="saved-mix-btn-del" data-index="${index}">🗑️ Borrar</button>
-            </td>
-        `;
-        
-        tr.querySelector(".saved-mix-btn-load").addEventListener("click", () => {
-            loadSavedMixByIndex(index);
-        });
-        tr.querySelector(".saved-mix-btn-share").addEventListener("click", () => {
-            shareSavedMixByIndex(index);
-        });
-        tr.querySelector(".saved-mix-btn-del").addEventListener("click", () => {
-            deleteSavedMixByIndex(index);
-        });
+
+        const actionsTd = aridosEl("td", { style: { padding: "8px", textAlign: "center", whiteSpace: "nowrap" } }, [
+            aridosEl("button", {
+                type: "button",
+                className: "saved-mix-btn-load",
+                dataset: { index },
+                text: "📂 Cargar",
+                onClick: () => loadSavedMixByIndex(index)
+            }),
+            document.createTextNode(" "),
+            aridosEl("button", {
+                type: "button",
+                className: "saved-mix-btn-share",
+                dataset: { index },
+                text: "🔗 Compartir",
+                onClick: () => shareSavedMixByIndex(index)
+            }),
+            document.createTextNode(" "),
+            aridosEl("button", {
+                type: "button",
+                className: "saved-mix-btn-del",
+                dataset: { index },
+                text: "🗑️ Borrar",
+                onClick: () => deleteSavedMixByIndex(index)
+            })
+        ]);
+
+        tr.appendChild(aridosEl("td", { style: { padding: "8px", fontWeight: "600", color: "var(--accent)" } }, nameChildren));
+        tr.appendChild(aridosEl("td", { style: { padding: "8px" }, text: strengthNice }));
+        tr.appendChild(aridosEl("td", { style: { padding: "8px" }, text: methodNice }));
+        tr.appendChild(aridosEl("td", { style: { padding: "8px" }, text: `${cementKg} kg/m³` }));
+        tr.appendChild(aridosEl("td", { style: { padding: "8px" }, text: String(wcVal) }));
+        tr.appendChild(aridosEl("td", { style: { padding: "8px" }, text: `${maxSieve} mm` }));
+        tr.appendChild(aridosEl("td", { style: { padding: "8px", color: "var(--text-muted)", fontSize: "0.75rem" }, text: dateStr }));
+        tr.appendChild(actionsTd);
         
         tableBody.appendChild(tr);
     });
@@ -6111,12 +6538,13 @@ function shareSavedMixByIndex(index) {
     const mix = savedMixes[index];
     if (!mix) return;
     
-    if (!mix.id) {
+    const shareId = mix.cloud_id || (mix.source === "saved_mixes" ? mix.id : null);
+    if (!shareId) {
         showToast("Para poder compartir esta mezcla, debes estar conectado e iniciar sesión para que se guarde en tu perfil en la nube.", "warning");
         return;
     }
     
-    const link = window.location.origin + window.location.pathname + "?mixId=" + mix.id;
+    const link = window.location.origin + window.location.pathname + "?mixId=" + shareId;
     
     activeSharedMixName = mix.name;
     
@@ -6154,7 +6582,7 @@ function syncLitersFromUI() {
     const inputBatchVolumeValue = document.getElementById("inputBatchVolumeValue");
     const selectBatchVolumeUnit = document.getElementById("selectBatchVolumeUnit");
     if (!inputBatchVolumeValue || !selectBatchVolumeUnit || !inputBatchVolume) return;
-    const val = parseFloat(inputBatchVolumeValue.value) || 80;
+    const val = parseNumInput(inputBatchVolumeValue.value, 80);
     const unit = selectBatchVolumeUnit.value;
     const liters = unit === "m3" ? val * 1000 : val;
 
@@ -6250,11 +6678,14 @@ function restoreFullState(state) {
     }
     
     if (state.batchVolume) {
-        syncVolumeFields(parseFloat(state.batchVolume));
+        syncVolumeFields(parseNumInput(state.batchVolume, 80));
     }
     
     currentClassIndex = state.currentClassIndex !== undefined ? state.currentClassIndex : 0;
     
+    if (state.norma && document.getElementById("selectNorma")) {
+        document.getElementById("selectNorma").value = state.norma;
+    }
     if (state.config) historyManager.config.restoreState(state.config);
     if (state.additives) historyManager.additives.restoreState(state.additives);
     if (state.lab) historyManager.lab.restoreState(state.lab);
@@ -6308,11 +6739,15 @@ function loadSavedMixByIndex(index) {
         lastWeatherData = null;
         const detailsDiv = document.getElementById("curingWeatherInfo");
         if (detailsDiv) {
-            detailsDiv.innerHTML = '<div style="font-style: italic; opacity: 0.6; text-align: center; padding: 40px 10px;">Consulta las coordenadas o haz clic en el mapa para ver el clima y pronóstico detallado.</div>';
+            clearDomNode(detailsDiv);
+            detailsDiv.appendChild(aridosEl("div", {
+                style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "40px 10px" },
+                text: "Consulta las coordenadas o haz clic en el mapa para ver el clima y pronóstico detallado."
+            }));
         }
         const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
         if (alertsDiv) {
-            alertsDiv.innerHTML = "";
+            clearDomNode(alertsDiv);
         }
     }
     
@@ -6320,7 +6755,6 @@ function loadSavedMixByIndex(index) {
 }
 
 async function deleteSavedMixByIndex(index) {
-    const { supabase, deleteMix } = window;
     const mix = savedMixes[index];
     if (!mix) return;
     
@@ -6332,16 +6766,18 @@ async function deleteSavedMixByIndex(index) {
         async (confirmDelete) => {
             if (confirmDelete) {
                 try {
-                    if (currentUserSession && supabase && mix.id) {
-                        await deleteMix(mix.id);
-                    } else {
-                        savedMixes.splice(index, 1);
-                        saveSavedMixesToLocalStorage();
+                    const storeApi = window.HormigonHistoryStore;
+                    if (storeApi && typeof storeApi.deleteMixFromCloudAsync === "function") {
+                        await storeApi.deleteMixFromCloudAsync(mix);
+                    } else if (currentUserSession && window.supabase && mix.id && typeof window.deleteMix === "function") {
+                        await window.deleteMix(mix.id);
                     }
+                    savedMixes.splice(index, 1);
+                    saveSavedMixesToLocalStorage();
                     await loadSavedMixes();
                     showToast(`Mezcla "${mix.name}" eliminada del historial.`, "info");
                 } catch (err) {
-                    alert("Error al eliminar la mezcla: " + err.message);
+                    showToast("Error al eliminar la mezcla: " + (err?.message || "desconocido"), "error");
                 }
             }
         }
@@ -6349,15 +6785,6 @@ async function deleteSavedMixByIndex(index) {
 }
 
 async function saveCurrentMix(onSaveSuccess) {
-    const { supabase, saveConcreteMix, deleteMix } = window;
-    
-    if (supabase && !currentUserSession) {
-        alert("Para poder guardar tu mezcla en la nube de forma segura, por favor inicia sesión o crea una cuenta.");
-        const authModal = document.getElementById("authModal");
-        if (authModal) authModal.classList.add("open");
-        return;
-    }
-    
     const ELEMENT_SHORT_NAMES = {
         fund_pilotes: "Pilotes",
         fund_directas: "Fundaciones Directas",
@@ -6384,7 +6811,7 @@ async function saveCurrentMix(onSaveSuccess) {
     const regex = new RegExp(`^${baseName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')} - (\\d{4})$`, "i");
     
     savedMixes.forEach(mix => {
-        const match = mix.name.match(regex);
+        const match = String(mix.name || "").match(regex);
         if (match) {
             const num = parseInt(match[1], 10);
             if (num > maxNum) {
@@ -6401,6 +6828,8 @@ async function saveCurrentMix(onSaveSuccess) {
     if (rawName === null) return;
     
     const name = rawName.trim() || "Mezcla Sin Nombre";
+    const normaVal = document.getElementById("selectNorma")?.value || "CIRSOC_201";
+    const sieveStdVal = document.getElementById("selectSieveSeries")?.value || "ASTM";
     
     const state = {
         structuralElement: document.getElementById("selectStructuralElement").value,
@@ -6408,142 +6837,103 @@ async function saveCurrentMix(onSaveSuccess) {
         concreteClass: `H${document.getElementById("inputTargetStrength")?.value || 21}`,
         batchVolume: document.getElementById("inputBatchVolume").value,
         currentClassIndex: currentClassIndex,
-        config: historyManager.config.getState(),
-        additives: historyManager.additives.getState(),
-        lab: historyManager.lab.getState(),
-        sieveStandard: document.getElementById("selectSieveSeries")?.value || "ASTM",
+        norma: normaVal,
+        sieveStandard: sieveStdVal,
         selectedMixLots: (typeof aridosLotsStore !== "undefined" && aridosLotsStore.selectedMixLots)
             ? { ...aridosLotsStore.selectedMixLots }
             : { arena: "", gravilla: "", grava: "", grava2: "" },
+        config: {
+            ...historyManager.config.getState(),
+            norma: normaVal
+        },
+        additives: historyManager.additives.getState(),
+        lab: historyManager.lab.getState(),
         currentMixIteration: currentMixIteration,
         mixIterationHistory: mixIterationHistory
     };
     
     const concreteClass = `H${document.getElementById("inputTargetStrength")?.value || 21}`;
-    
-    const newMix = {
-        name: name,
-        concreteClass: concreteClass,
-        config: state.config,
-        savedDate: Date.now(),
-        state: state,
-        location: lastLocationData ? {...lastLocationData} : { lat: null, lon: null, displayName: "" },
-        weather: lastWeatherData ? {...lastWeatherData} : null
+    const existingIdx = savedMixes.findIndex(m => String(m.name || "").toLowerCase() === name.toLowerCase());
+    const existingMix = existingIdx !== -1 ? savedMixes[existingIdx] : null;
+
+    const buildMixCandidate = (prevMix) => {
+        const candidate = {
+            id: prevMix?.id || `mix_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            cloud_id: prevMix?.cloud_id || null,
+            legacy_saved_mix_id: prevMix?.legacy_saved_mix_id || (prevMix?.source === "saved_mixes" ? prevMix.id : null),
+            source: prevMix?.source || "local",
+            project_id: prevMix?.project_id || null,
+            proyecto: prevMix?.proyecto || "Obra Personal",
+            disciplina: "hormigon",
+            name: name,
+            concreteClass: concreteClass,
+            norma: normaVal,
+            config: state.config,
+            savedDate: Date.now(),
+            state: state,
+            location: lastLocationData ? { ...lastLocationData } : { lat: null, lon: null, displayName: "" },
+            weather: lastWeatherData ? { ...lastWeatherData } : null
+        };
+        return window.HormigonHistoryStore?.normalizeHormigonMix
+            ? window.HormigonHistoryStore.normalizeHormigonMix(candidate)
+            : candidate;
     };
 
-    try {
-        if (currentUserSession && supabase) {
-            const mixData = {
-                name: newMix.name,
-                concrete_class: newMix.concreteClass,
-                design_method: newMix.config.designMethod || "bolomey",
-                exposure_class: state.exposureClass,
-                batch_volume: parseFloat(state.batchVolume),
-                wc_ratio: parseFloat(newMix.config.customWC) || 0.45,
-                cement_base: parseFloat(newMix.config.customCement) || 350,
-                sieve_data: {
-                    sandPassing: newMix.state.lab.sandSieves,
-                    gravillaPassing: newMix.state.lab.gravillaSieves,
-                    gravaPassing: newMix.state.lab.gravaSieves
-                },
-                additives: newMix.state.additives,
-                materials: {
-                    config: newMix.config,
-                    lab: newMix.state.lab,
-                    state: newMix.state,
-                    location: newMix.location,
-                    weather: newMix.weather
-                }
-            };
-            
-            const performSave = async (mDetails, idToDelete, isCloud) => {
-                try {
-                    if (isCloud) {
-                        if (idToDelete) await deleteMix(idToDelete);
-                        const savedRows = await saveConcreteMix(mDetails);
-                        if (savedRows && savedRows.length > 0) {
-                            activeSharedMixId = savedRows[0].id;
-                        }
-                        showToast(`Mezcla "${name}" guardada correctamente en la nube.`);
-                    } else {
-                        const existingIdx = savedMixes.findIndex(m => m.name.toLowerCase() === name.toLowerCase());
-                        if (existingIdx !== -1) {
-                            savedMixes[existingIdx] = newMix;
-                        } else {
-                            savedMixes.push(newMix);
-                        }
-                        saveSavedMixesToLocalStorage();
-                        showToast(`Mezcla "${name}" guardada correctamente en el historial local.`);
-                    }
-                    currentCustomName = name;
-                    await loadSavedMixes();
-                    if (typeof onSaveSuccess === "function") {
-                        onSaveSuccess(name);
-                    }
-                } catch (err) {
-                    alert("Error al guardar la mezcla: " + err.message);
-                }
-            };
+    const executePersist = async (mixObj, overwriteIndex) => {
+        try {
+            const storeApi = window.HormigonHistoryStore;
+            let finalMix = mixObj;
+            let toastMsg = `Mezcla "${name}" guardada localmente.`;
+            let toastType = "success";
 
-            const existing = savedMixes.find(m => m.name.toLowerCase() === name.toLowerCase());
-            if (existing && existing.id) {
-                showChoiceModal(
-                    "Sobrescribir Mezcla",
-                    `Ya existe una mezcla con el nombre "${name}". ¿Deseas sobrescribirla?`,
-                    "Cancelar",
-                    "Sobrescribir",
-                    (confirmOverwrite) => {
-                        if (confirmOverwrite) {
-                            performSave(mixData, existing.id, true);
-                        }
-                    }
-                );
+            if (storeApi && typeof storeApi.saveMixToCloudAsync === "function") {
+                const res = await storeApi.saveMixToCloudAsync(mixObj, { proyecto: mixObj.proyecto || "Obra Personal" });
+                finalMix = res.mix || mixObj;
+                if (res.storage === "cloud") {
+                    activeSharedMixId = finalMix.cloud_id || finalMix.id;
+                    toastMsg = `Mezcla "${name}" guardada en Supabase.`;
+                } else if (res.storage === "local_fallback") {
+                    toastMsg = res.notice || "Guardado localmente; pendiente de sincronizar";
+                    toastType = "warning";
+                } else {
+                    toastMsg = res.notice || `Mezcla "${name}" guardada localmente en este navegador.`;
+                    toastType = "info";
+                }
             } else {
-                const savedRows = await saveConcreteMix(mixData);
-                if (savedRows && savedRows.length > 0) {
-                    activeSharedMixId = savedRows[0].id;
-                }
-                currentCustomName = name;
-                showToast(`Mezcla "${name}" guardada correctamente en la nube.`);
-                await loadSavedMixes();
-                if (typeof onSaveSuccess === "function") {
-                    onSaveSuccess(name);
-                }
+                finalMix.sync_status = "local";
             }
-        } else {
-            const existingIdx = savedMixes.findIndex(m => m.name.toLowerCase() === name.toLowerCase());
-            if (existingIdx !== -1) {
-                showChoiceModal(
-                    "Sobrescribir Mezcla",
-                    `Ya existe una mezcla con el nombre "${name}". ¿Deseas sobrescribirla?`,
-                    "Cancelar",
-                    "Sobrescribir",
-                    (confirmOverwrite) => {
-                        if (confirmOverwrite) {
-                            savedMixes[existingIdx] = newMix;
-                            saveSavedMixesToLocalStorage();
-                            currentCustomName = name;
-                            showToast(`Mezcla "${name}" guardada correctamente en el historial local.`);
-                            loadSavedMixes();
-                            if (typeof onSaveSuccess === "function") {
-                                onSaveSuccess(name);
-                            }
-                        }
-                    }
-                );
+
+            if (overwriteIndex !== -1) {
+                savedMixes[overwriteIndex] = finalMix;
             } else {
-                savedMixes.push(newMix);
-                saveSavedMixesToLocalStorage();
-                currentCustomName = name;
-                showToast(`Mezcla "${name}" guardada correctamente en el historial local.`);
-                await loadSavedMixes();
-                if (typeof onSaveSuccess === "function") {
-                    onSaveSuccess(name);
-                }
+                savedMixes.unshift(finalMix);
             }
+            saveSavedMixesToLocalStorage();
+            currentCustomName = name;
+            showToast(toastMsg, toastType);
+            await loadSavedMixes();
+            if (typeof onSaveSuccess === "function") {
+                onSaveSuccess(name);
+            }
+        } catch (err) {
+            showToast("Error al guardar la mezcla: " + (err?.message || "desconocido"), "error");
         }
-    } catch (err) {
-        alert("Error al guardar la mezcla: " + err.message);
+    };
+
+    if (existingMix) {
+        showChoiceModal(
+            "Sobrescribir Mezcla",
+            `Ya existe una mezcla con el nombre "${name}". ¿Deseas sobrescribirla?`,
+            "Cancelar",
+            "Sobrescribir",
+            (confirmOverwrite) => {
+                if (confirmOverwrite) {
+                    executePersist(buildMixCandidate(existingMix), existingIdx);
+                }
+            }
+        );
+    } else {
+        await executePersist(buildMixCandidate(null), -1);
     }
 }
 
@@ -6587,11 +6977,15 @@ function resetAppFields() {
                 }
                 const gpsDetails = document.getElementById("curingWeatherInfo");
                 if (gpsDetails) {
-                    gpsDetails.innerHTML = '<div style="font-style: italic; opacity: 0.6; text-align: center; padding: 40px 10px;">Consulta las coordenadas o haz clic en el mapa para ver el clima y pronóstico detallado.</div>';
+                    clearDomNode(gpsDetails);
+                    gpsDetails.appendChild(aridosEl("div", {
+                        style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "40px 10px" },
+                        text: "Consulta las coordenadas o haz clic en el mapa para ver el clima y pronóstico detallado."
+                    }));
                 }
                 const gpsAlerts = document.getElementById("curingWeatherAlertsBlock");
                 if (gpsAlerts) {
-                    gpsAlerts.innerHTML = "";
+                    clearDomNode(gpsAlerts);
                 }
                 
                 currentCustomName = "M-Personalizada";
@@ -6622,28 +7016,45 @@ function resetAppFields() {
     );
 }
 
+function buildMemoryParagraphWithLines(lines, attrs = {}) {
+    const p = aridosEl("p", { className: "calc-mem-text", ...attrs });
+    lines.forEach((lineParts, idx) => {
+        if (idx > 0) p.appendChild(document.createElement("br"));
+        const parts = Array.isArray(lineParts) ? lineParts : [lineParts];
+        parts.forEach((part) => {
+            if (part === null || part === undefined || part === false) return;
+            if (typeof part === "string" || typeof part === "number") {
+                p.appendChild(document.createTextNode(String(part)));
+            } else if (part instanceof Node) {
+                p.appendChild(part);
+            }
+        });
+    });
+    return p;
+}
+
 function updatePrintCalcMemory(customName = null) {
     if (window.__printingGeotechReport) return;
     const calcDiv = document.getElementById("printCalcMemory");
     if (!calcDiv) return;
     
     const concreteClass = "H" + (document.getElementById("inputTargetStrength")?.value || "21");
-    const exposureVal = document.getElementById("selectExposureClass").value;
-    const elementVal = document.getElementById("selectStructuralElement").value;
-    const designMethod = document.getElementById("selectDesignMethod").value;
-    const cementCategory = document.getElementById("selectCementCategory").value;
-    const maxSieve = parseFloat(document.getElementById("inputMaxSieveSize").value) || 19.0;
-    const airPct = parseFloat(document.getElementById("inputAirPercentage").value) || 1.5;
+    const exposureVal = document.getElementById("selectExposureClass")?.value || "ninguna";
+    const elementVal = document.getElementById("selectStructuralElement")?.value || "";
+    const designMethod = document.getElementById("selectDesignMethod")?.value || "bolomey";
+    const cementCategory = document.getElementById("selectCementCategory")?.value || "CPC40";
+    const maxSieve = Math.max(1.0, parseNumInput(document.getElementById("inputMaxSieveSize")?.value, 19.0));
+    const airPct = Math.max(0.0, parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5));
     
     const strengthVals = getStrengthValuesForClass(concreteClass);
     const fce = strengthVals.fce;
     const fcm = strengthVals.fcm;
     
-    const customWC = parseFloat(document.getElementById("inputCustomWC").value) || 0.45;
+    const customWC = Math.max(0.10, parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45));
     
     const getSlotHumidityInfo = (slot, moistInputId, densInputId) => {
-        const heq = parseFloat(document.getElementById(moistInputId)?.value) || 0.0;
-        const dens = parseFloat(document.getElementById(densInputId)?.value) || 0.0;
+        const heq = Math.max(0.0, parseNumInput(document.getElementById(moistInputId)?.value, 0.0));
+        const dens = Math.max(0.0, parseNumInput(document.getElementById(densInputId)?.value, 0.0));
         const lotCode = (typeof aridosLotsStore !== "undefined" && aridosLotsStore.selectedMixLots)
             ? aridosLotsStore.selectedMixLots[slot] : "";
         const lotObj = (lotCode && typeof findAggregateLotByCode === "function") ? findAggregateLotByCode(lotCode) : null;
@@ -6655,14 +7066,13 @@ function updatePrintCalcMemory(customName = null) {
     };
 
     const sandHum = getSlotHumidityInfo("arena", "moistSand", "densSand");
-    const sandAbsorption = parseFloat(document.getElementById("absSand").value) || 0.0;
+    const sandAbsorption = Math.max(0.0, parseNumInput(document.getElementById("absSand")?.value, 0.0));
 
     const gravillaHum = getSlotHumidityInfo("gravilla", "moistGravilla", "densGravilla");
-    const absGravillaEl = document.getElementById("absGravilla");
-    const gravillaAbsorption = absGravillaEl ? parseFloat(absGravillaEl.value) || 0.0 : 0.0;
+    const gravillaAbsorption = Math.max(0.0, parseNumInput(document.getElementById("absGravilla")?.value, 0.0));
 
     const selectNumAgg = document.getElementById("selectNumAggregates");
-    const numAgg = selectNumAgg ? parseInt(selectNumAgg.value) : 3;
+    const numAgg = selectNumAgg ? (parseInt(selectNumAgg.value, 10) || 3) : 3;
 
     let gravaHum = { pct: 0.0, heq: 0.0 };
     let gravaAbsorption = 0.0;
@@ -6670,65 +7080,51 @@ function updatePrintCalcMemory(customName = null) {
     let grava2Absorption = 0.0;
     if (numAgg === 4) {
         gravaHum = getSlotHumidityInfo("grava", "moistGrava", "densGrava");
-        const absGravaEl = document.getElementById("absGrava");
-        gravaAbsorption = absGravaEl ? parseFloat(absGravaEl.value) || 0.0 : 0.0;
+        gravaAbsorption = Math.max(0.0, parseNumInput(document.getElementById("absGrava")?.value, 0.0));
 
         grava2Hum = getSlotHumidityInfo("grava2", "moistGrava2", "densGrava2");
-        const absGrava2El = document.getElementById("absGrava2");
-        grava2Absorption = absGrava2El ? parseFloat(absGrava2El.value) || 0.0 : 0.0;
+        grava2Absorption = Math.max(0.0, parseNumInput(document.getElementById("absGrava2")?.value, 0.0));
     } else if (numAgg === 3) {
         gravaHum = getSlotHumidityInfo("grava", "moistGrava", "densGrava");
-        const absGravaEl = document.getElementById("absGrava");
-        gravaAbsorption = absGravaEl ? parseFloat(absGravaEl.value) || 0.0 : 0.0;
+        gravaAbsorption = Math.max(0.0, parseNumInput(document.getElementById("absGrava")?.value, 0.0));
     }
     
-    const resCement = document.getElementById("resCement").innerText;
-    const resCementPerM3 = document.getElementById("resCementPerM3").innerText;
-    const resWaterCorrected = document.getElementById("resWaterCorrected").innerText;
-    const resWaterTheoretical = document.getElementById("resWaterTheoretical").innerText;
-    const resSand = document.getElementById("resSand").innerText;
-    const resSandRatio = document.getElementById("resSandRatio").innerText;
-    const resGravilla = document.getElementById("resGravilla").innerText;
-    const resGravillaRatio = document.getElementById("resGravillaRatio").innerText;
-    const resGrava = document.getElementById("resGrava").innerText;
-    const resGravaRatio = document.getElementById("resGravaRatio").innerText;
-    const resGrava2 = document.getElementById("resGrava2") ? document.getElementById("resGrava2").innerText : "0.0";
-    const resGrava2Ratio = document.getElementById("resGrava2Ratio") ? document.getElementById("resGrava2Ratio").innerText : "0.0";
+    const resCementText = document.getElementById("resCement")?.innerText || "0";
+    const resCementPerM3Text = document.getElementById("resCementPerM3")?.innerText || "0";
+    const resWaterCorrectedText = document.getElementById("resWaterCorrected")?.innerText || "0.00";
+    const resWaterTheoreticalText = document.getElementById("resWaterTheoretical")?.innerText || "0.00";
+    const resSandText = document.getElementById("resSand")?.innerText || "0.0";
+    const resSandRatioText = document.getElementById("resSandRatio")?.innerText || "0.0";
+    const resGravillaText = document.getElementById("resGravilla")?.innerText || "0.0";
+    const resGravillaRatioText = document.getElementById("resGravillaRatio")?.innerText || "0.0";
+    const resGravaText = document.getElementById("resGrava")?.innerText || "0.0";
+    const resGravaRatioText = document.getElementById("resGravaRatio")?.innerText || "0.0";
+    const resGrava2Text = document.getElementById("resGrava2")?.innerText || "0.0";
+    const resGrava2RatioText = document.getElementById("resGrava2Ratio")?.innerText || "0.0";
     
-    const resSlump = document.getElementById("resSlump").innerText;
-    const resMF = document.getElementById("resMF").innerText;
-    const resTotalDiff = document.getElementById("resTotalDiff").innerText;
-    const batchVol = document.getElementById("inputBatchVolume").value;
+    const resSlumpText = document.getElementById("resSlump")?.innerText || "0.0";
+    const batchVolVal = Math.max(1.0, parseNumInput(document.getElementById("inputBatchVolume")?.value, 80.0));
     
     const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
     const maxAllowedWC = expSettings ? expSettings.maxWC : 0.85;
     
     const classLabel = concreteClass === "Personalizado" ? currentCustomName : concreteClass;
     
-    let kValue = 42.0;
-    if (cementCategory === "CP50" || cementCategory === "CPN50") kValue = 54.0;
-    else if (cementCategory === "CPC40" || cementCategory === "CP40") kValue = 42.0;
-    else if (cementCategory === "LC3") kValue = 38.0;
-    else if (cementCategory === "CP30" || cementCategory === "CPC30") kValue = 32.0;
-    
-    const airCorrectionFactor = 1.0 + 0.03 * (airPct - 1.5);
-    const fcm_corrected = fcm * airCorrectionFactor;
-    
-    const stoneCoefEl = document.getElementById("coefGrava") || document.getElementById("coefGravilla") || document.getElementById("inputCoefGrava");
-    const stoneCoef = stoneCoefEl ? parseFloat(stoneCoefEl.value) || 0.60 : 0.60;
-    const frictionLabel = stoneCoef < 0.65 ? "Piedra Triturada (Rugosa)" : "Canto Rodado (Redondeado)";
-    const frictionFactor = stoneCoef < 0.65 ? 1.07 : 1.00;
+    // Sección 3 alineada con el motor real (Abrams + K estándar/calibrada + corrección de aire)
+    const K = (window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96;
+    const airCorr = Math.max(0.40, 1 - 0.05 * Math.max(0, airPct - 1.5));
+    const fcm_cemento = Math.max(1.0, fcm / (1.20 * airCorr));
+    const wc_abrams = Math.max(0.30, Math.min(0.85, Math.log(K / fcm_cemento) / Math.log(8.5)));
     
     let additivesListText = "Ninguno";
-    let activeReductions = [];
-    let totalReductionPct = 0;
+    const activeReductions = [];
     additives.forEach(add => {
-        if (add.dosage > 0) {
+        const dose = parseNumInput(add.dosage, 0);
+        if (dose > 0) {
             const spec = PREDEFINED_ADDITIVES[add.typeKey];
             if (spec) {
-                const red = spec.getReduction(add.dosage);
-                activeReductions.push(`${spec.name} (${add.dosage}%): -${red.toFixed(1)}%`);
-                totalReductionPct += red;
+                const red = spec.getReduction(dose);
+                activeReductions.push(`${spec.name} (${dose}%): -${red.toFixed(1)}%`);
             }
         }
     });
@@ -6736,48 +7132,52 @@ function updatePrintCalcMemory(customName = null) {
         additivesListText = activeReductions.join(", ");
     }
     
-    const safeBatchVol = Math.max(1.0, parseFloat(batchVol) || 1000.0);
-    const waterDemandPerM3 = (parseFloat(resWaterTheoretical) || 0.0) * (1000.0 / safeBatchVol);
-    const densCement = parseFloat(document.getElementById("densCement")?.value || 1400.0);
-    const coefCement = parseFloat(document.getElementById("coefCement")?.value || 0.47);
-    const densSand = parseFloat(document.getElementById("densSand")?.value || 1650.0);
-    const coefSand = parseFloat(document.getElementById("coefSand")?.value || 0.63);
+    const safeBatchVol = Math.max(1.0, batchVolVal);
+    const cementPerM3Val = Math.max(0.0, parseNumInput(resCementPerM3Text, 0.0));
+    const waterDemandPerM3 = Math.max(0.0, parseNumInput(resWaterTheoreticalText, 0.0)) * (1000.0 / safeBatchVol);
+    const densCement = Math.max(1.0, parseNumInput(document.getElementById("densCement")?.value, 1400.0));
+    const coefCement = Math.max(0.05, parseNumInput(document.getElementById("coefCement")?.value, 0.47));
+    const densSand = Math.max(1.0, parseNumInput(document.getElementById("densSand")?.value, 1650.0));
+    const coefSand = Math.max(0.05, parseNumInput(document.getElementById("coefSand")?.value, 0.63));
     
-    const densGravilla = parseFloat(document.getElementById("densGravilla")?.value || 1600.0);
-    const coefGravilla = parseFloat(document.getElementById("coefGravilla")?.value || 0.51);
+    const densGravilla = Math.max(1.0, parseNumInput(document.getElementById("densGravilla")?.value, 1600.0));
+    const coefGravilla = Math.max(0.05, parseNumInput(document.getElementById("coefGravilla")?.value, 0.51));
     
-    const densGrava = parseFloat(document.getElementById("densGrava")?.value || 1600.0);
-    const coefGrava = parseFloat(document.getElementById("coefGrava")?.value || 0.51);
+    const densGrava = Math.max(1.0, parseNumInput(document.getElementById("densGrava")?.value, 1600.0));
+    const coefGrava = Math.max(0.05, parseNumInput(document.getElementById("coefGrava")?.value, 0.51));
     
-    const densGrava2 = parseFloat(document.getElementById("densGrava2")?.value || 1600.0);
-    const coefGrava2 = parseFloat(document.getElementById("coefGrava2")?.value || 0.51);
+    const densGrava2 = Math.max(1.0, parseNumInput(document.getElementById("densGrava2")?.value, 1600.0));
+    const coefGrava2 = Math.max(0.05, parseNumInput(document.getElementById("coefGrava2")?.value, 0.51));
 
     const cementDensitySolid = densCement / (Math.max(0.1, coefCement) * 1000);
     const sandDensitySolid = densSand / (Math.max(0.1, coefSand) * 1000);
+    const gravillaDensitySolid = densGravilla / (Math.max(0.1, coefGravilla) * 1000);
     const stoneDensitySolid = densGrava / (Math.max(0.1, coefGrava) * 1000);
     const grava2DensitySolid = densGrava2 / (Math.max(0.1, coefGrava2) * 1000);
     
-    const volCement = (parseFloat(resCementPerM3) / densCement) * coefCement * 1000;
+    const volCement = (cementPerM3Val / densCement) * coefCement * 1000;
     const volWater = waterDemandPerM3;
     const volAir = airPct * 10;
     
     let volAdditives = 0;
     additives.forEach(add => {
-        if (add.dosage > 0) {
+        const dose = parseNumInput(add.dosage, 0);
+        if (dose > 0) {
             const spec = PREDEFINED_ADDITIVES[add.typeKey] || {};
             const basis = add.dosageBasis || spec.dosageBasis || "cement";
-            const baseWeightPerM3 = (basis === "water") ? waterDemandPerM3 : parseFloat(resCementPerM3);
-            const addWeight = baseWeightPerM3 * (add.dosage / 100);
-            volAdditives += addWeight / (add.density || 1.0);
+            const baseWeightPerM3 = (basis === "water") ? waterDemandPerM3 : cementPerM3Val;
+            const addWeight = baseWeightPerM3 * (dose / 100);
+            const addDens = Math.max(0.1, parseNumInput(add.density, 1.0));
+            volAdditives += addWeight / addDens;
         }
     });
     
-    const volAggregates = 1000 - (volCement + volWater + volAir + volAdditives);
+    const volAggregates = Math.max(0, 1000 - (volCement + volWater + volAir + volAdditives));
     
-    const sRatio = parseFloat(resSandRatio) / 100;
-    const gRatio = parseFloat(resGravillaRatio) / 100;
-    const G_Ratio = parseFloat(resGravaRatio) / 100;
-    const G2_Ratio = parseFloat(resGrava2Ratio) / 100;
+    const sRatio = Math.max(0, parseNumInput(resSandRatioText, 0)) / 100;
+    const gRatio = Math.max(0, parseNumInput(resGravillaRatioText, 0)) / 100;
+    const G_Ratio = Math.max(0, parseNumInput(resGravaRatioText, 0)) / 100;
+    const G2_Ratio = Math.max(0, parseNumInput(resGrava2RatioText, 0)) / 100;
     
     const volSand = volAggregates * sRatio;
     const volGravilla = volAggregates * gRatio;
@@ -6789,165 +7189,225 @@ function updatePrintCalcMemory(customName = null) {
     const dryGravaPerM3 = (volGrava / 1000 / coefGrava) * densGrava;
     const dryGrava2PerM3 = (volGrava2 / 1000 / coefGrava2) * densGrava2;
     
-    const volM3 = batchVol / 1000;
-    
     let methodNice = "Bolomey";
     if (designMethod === "fuller") methodNice = "Fuller";
     else if (designMethod === "delapena" || designMethod === "la_pena") methodNice = "De la Peña";
     else if (designMethod === "aci") methodNice = "ACI 211.1 (Volúmenes Absolutos)";
     else if (designMethod === "larrard") methodNice = "Larrard (LPDM — Empaquetamiento Compresible)";
-    
-    calcDiv.innerHTML = `
-        <h1 class="calc-mem-title">Memoria de Cálculo de Dosificación de Hormigón</h1>
-        <p style="font-size: 0.85rem; color: #555; margin-bottom: 25px; border-bottom: 2px solid #333; padding-bottom: 10px; text-align: center;">
-            <strong>HormigónIA - Software de Ingeniería de Mezclas</strong><br>
-            Fecha del Reporte: ${new Date().toLocaleString("es-AR")} | ID de Simulación: ${customName || currentCustomName || ("MIX-" + Math.floor(Math.random()*100000))}
-        </p>
-        
-        <div class="calc-mem-section">
-            <h2 class="calc-mem-subtitle">1. Criterios de Diseño y Datos de Entrada</h2>
-            <p class="calc-mem-text">
-                El diseño de la mezcla se realiza en base a la metodología de volúmenes absolutos de la ACI 211.1 y Larrard, optimizando el esqueleto granular.
-            </p>
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 12px 0;">
-                <thead>
-                    <tr>
-                        <th style="width: 50%;">Parámetro de Diseño</th>
-                        <th style="width: 50%;">Valor Adoptado / Especificado</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td><strong>Clase de Hormigón:</strong></td><td>${classLabel}</td></tr>
-                    <tr><td><strong>Elemento Estructural:</strong></td><td>${elementVal ? elementVal.toUpperCase() : "General"}</td></tr>
-                    <tr><td><strong>Exposición Ambiental:</strong></td><td>${exposureVal.toUpperCase()} (${expSettings ? "Clase Reglamentaria" : "Sin exposición"})</td></tr>
-                    <tr><td><strong>Metodología de Curvas:</strong></td><td>${methodNice}</td></tr>
-                    <tr><td><strong>Tipo de Cemento:</strong></td><td>${cementCategory} (K=${(window.CEMENT_K && window.CEMENT_K[cementCategory]) || 96})</td></tr>
-                    <tr><td><strong>Lotes de Áridos Activos:</strong></td><td>${typeof getActiveMixLotsSummaryText === "function" ? getActiveMixLotsSummaryText() : "Valores base estándar"}</td></tr>
-                    <tr><td><strong>Diámetro Máx. Árido (D):</strong></td><td>${maxSieve} mm</td></tr>
-                    <tr><td><strong>Contenido de Aire:</strong></td><td>${airPct.toFixed(1)}%</td></tr>
-                </tbody>
-            </table>
-        </div>
-        <div id="printCalcMemoryLotsSlot"></div>
-        
-        <div class="calc-mem-section">
-            <h2 class="calc-mem-subtitle">2. Análisis Estadístico y Resistencia Objetivo</h2>
-            <p class="calc-mem-text">
-                Para garantizar que la resistencia característica especificada ($f'_{c}$) sea superada por el 95% de los ensayos, se calcula la resistencia media objetivo ($f'_{cm}$) según la recomendación del reglamento CIRSOC 201 y ACI 318 adoptando una desviación estándar esperada $S = 4.0\\text{ MPa}$ para un control riguroso:
-            </p>
-            <div class="calc-mem-equation">
-                $$f'_{cm} = f'_{c} + 1.65 \\cdot S$$
-            </div>
-            <p class="calc-mem-text">
-                • Resistencia Característica Especificada ($f'_{c}$): <strong>$${fce.toFixed(1)}\\text{ MPa}$</strong><br>
-                • Desviación Estándar de Control ($S$): <strong>$4.0\\text{ MPa}$</strong><br>
-                • Resistencia de Diseño Objetivo ($f'_{cm}$): <strong>$${fce.toFixed(1)}\\text{ MPa} + 1.65 \\cdot 4.0\\text{ MPa} = $${fcm.toFixed(1)}\\text{ MPa}$</strong>
-            </p>
-        </div>
-        
-        <div class="calc-mem-section">
-            <h2 class="calc-mem-subtitle">3. Relación Agua/Cemento (A/C)</h2>
-            <p class="calc-mem-text">
-                Calculada por la Ley de Abrams para la resistencia mecánica del hormigón según el tipo de cemento, y corregida por el aire atrapado:
-            </p>
-            <div class="calc-mem-equation">
-                $$\\frac{w}{c} = \\frac{\\ln\\left( \\frac{K}{f'_{cm} \\cdot [1.0 + 0.03 \\cdot (\\text{Aire} - 1.5)]} \\right)}{\\ln(8.5)}$$
-            </div>
-            <p class="calc-mem-text">
-                • Resistencia Objetivo Corregida por Aire ($f'_{cm,corr}$): <strong>$${fcm_corrected.toFixed(2)}\\text{ MPa}$</strong><br>
-                • Relación A/C Teórica por Resistencia: <strong>$${customWC.toFixed(2)}$</strong><br>
-                • Relación A/C Máxima por Exposición (Durabilidad): <strong>$${maxAllowedWC.toFixed(2)}$</strong><br>
-                • <strong>Relación Agua/Cemento Adoptada Final:</strong> <strong>$${customWC.toFixed(2)}$</strong> (menor valor entre resistencia y durabilidad).
-            </p>
-        </div>
-        
-        <div class="calc-mem-section" style="page-break-before: always;">
-            <h2 class="calc-mem-subtitle">4. Volúmenes Absolutos de Mezcla (por m³ de Hormigón Fresco)</h2>
-            <p class="calc-mem-text">
-                Se calcula la composición del pastón unitario resolviendo la ecuación de volúmenes absolutos para un volumen consolidado total de 1000 Litros de hormigón fresco:
-            </p>
-            <div class="calc-mem-equation">
-                $$V_{\\text{agregados}} = 1000\\text{ L} - \\left( V_{\\text{cemento}} + V_{\\text{agua}} + V_{\\text{aire}} + V_{\\text{aditivos}} \\right)$$
-            </div>
-            
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 12px 0;">
-                <thead>
-                    <tr>
-                        <th>Componente</th>
-                        <th>Proporción (%)</th>
-                        <th>Volumen Absoluto (L/m³)</th>
-                        <th>Densidad Real (kg/L)</th>
-                        <th>Peso Seco Unitario (kg/m³)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td><strong>Cemento (${cementCategory})</strong></td><td>-</td><td>${volCement.toFixed(1)} L</td><td>${cementDensitySolid.toFixed(2)}</td><td>${resCementPerM3} kg</td></tr>
-                    <tr><td><strong>Agua de Diseño</strong></td><td>-</td><td>${waterDemandPerM3.toFixed(1)} L</td><td>1.00</td><td>${waterDemandPerM3.toFixed(1)} kg</td></tr>
-                    <tr><td><strong>Aire Atrapado</strong></td><td>-</td><td>${volAir.toFixed(1)} L</td><td>-</td><td>-</td></tr>
-                    <tr><td><strong>Aditivos Químicos</strong></td><td>-</td><td>${volAdditives.toFixed(1)} L</td><td>-</td><td>-</td></tr>
-                    <tr><td><strong>Arena Fina</strong></td><td>${resSandRatio}%</td><td>${volSand.toFixed(1)} L</td><td>${sandDensitySolid.toFixed(2)}</td><td>${drySandPerM3.toFixed(1)} kg</td></tr>
-                    <tr><td><strong>Gravilla (Árido Grueso 1)</strong></td><td>${resGravillaRatio}%</td><td>${volGravilla.toFixed(1)} L</td><td>${stoneDensitySolid.toFixed(2)}</td><td>${dryGravillaPerM3.toFixed(1)} kg</td></tr>
-                    ${numAgg === 3 ? `<tr><td><strong>Grava (Árido Grueso 2)</strong></td><td>${resGravaRatio}%</td><td>${volGrava.toFixed(1)} L</td><td>${stoneDensitySolid.toFixed(2)}</td><td>${dryGravaPerM3.toFixed(1)} kg</td></tr>` : ""}
-                    ${numAgg === 4 ? `<tr><td><strong>Grava 1 (Árido Grueso 2)</strong></td><td>${resGravaRatio}%</td><td>${volGrava.toFixed(1)} L</td><td>${stoneDensitySolid.toFixed(2)}</td><td>${dryGravaPerM3.toFixed(1)} kg</td></tr>
-                    <tr><td><strong>Grava 2 (Árido Grueso 3)</strong></td><td>${resGrava2Ratio}%</td><td>${volGrava2.toFixed(1)} L</td><td>${grava2DensitySolid.toFixed(2)}</td><td>${dryGrava2PerM3.toFixed(1)} kg</td></tr>` : ""}
-                    <tr style="font-weight: bold; background-color: #f8fafc;">
-                        <td>Total Mezcla</td>
-                        <td>100%</td>
-                        <td>1000.0 L</td>
-                        <td>-</td>
-                        <td>${(parseFloat(resCementPerM3) + waterDemandPerM3 + drySandPerM3 + dryGravillaPerM3 + (numAgg >= 3 ? dryGravaPerM3 : 0) + (numAgg === 4 ? dryGrava2PerM3 : 0)).toFixed(1)} kg/m³</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="calc-mem-section">
-            <h2 class="calc-mem-subtitle">5. Dosificación Real y Ajuste por Humedad del Árido (Bachada de ${batchVol} L)</h2>
-            <p class="calc-mem-text">
-                Los agregados en la obra contienen agua libre superficial y capacidad de absorción. Se corrigen los pesos secos unitarios a pesos húmedos de balanza para cargar en la mezcladora, descontando del agua de amasado el aporte de agua libre superficial de los áridos:
-            </p>
-            <div class="calc-mem-equation">
-                $$\\text{Agua Aportada} = \\text{Peso Seco} \\cdot \\frac{\\text{Humedad} - \\text{Absorción}}{100}$$
-            </div>
-            
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 12px 0;">
-                <thead>
-                    <tr>
-                        <th>Material</th>
-                        <th>Humedad (% / kg/m³)</th>
-                        <th>Absorción (%)</th>
-                        <th>Peso Seco Unitario (kg/m³)</th>
-                        <th>Peso Húmedo Final por Bachada (${safeBatchVol} L)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td><strong>Cemento</strong></td><td>-</td><td>-</td><td>${resCementPerM3}</td><td><strong>${resCement} kg</strong></td></tr>
-                    <tr><td><strong>Arena Fina</strong></td><td>${sandHum.pct.toFixed(1)}% (${sandHum.heq.toFixed(1)} kg/m³)</td><td>${sandAbsorption}%</td><td>${drySandPerM3.toFixed(1)}</td><td><strong>${resSand} kg</strong></td></tr>
-                    <tr><td><strong>Gravilla</strong></td><td>${gravillaHum.pct.toFixed(1)}% (${gravillaHum.heq.toFixed(1)} kg/m³)</td><td>${gravillaAbsorption}%</td><td>${dryGravillaPerM3.toFixed(1)}</td><td><strong>${resGravilla} kg</strong></td></tr>
-                    ${numAgg === 3 ? `<tr><td><strong>Grava</strong></td><td>${gravaHum.pct.toFixed(1)}% (${gravaHum.heq.toFixed(1)} kg/m³)</td><td>${gravaAbsorption}%</td><td>${dryGravaPerM3.toFixed(1)}</td><td><strong>${resGrava} kg</strong></td></tr>` : ""}
-                    ${numAgg === 4 ? `<tr><td><strong>Grava 1</strong></td><td>${gravaHum.pct.toFixed(1)}% (${gravaHum.heq.toFixed(1)} kg/m³)</td><td>${gravaAbsorption}%</td><td>${dryGravaPerM3.toFixed(1)}</td><td><strong>${resGrava} kg</strong></td></tr>
-                    <tr><td><strong>Grava 2</strong></td><td>${grava2Hum.pct.toFixed(1)}% (${grava2Hum.heq.toFixed(1)} kg/m³)</td><td>${grava2Absorption}%</td><td>${dryGrava2PerM3.toFixed(1)}</td><td><strong>${resGrava2} kg</strong></td></tr>` : ""}
-                    <tr style="font-weight: bold; background-color: #f8fafc;">
-                        <td>Agua de Amasado Neta</td>
-                        <td colspan="2" style="text-align: center; font-weight: normal; font-size: 0.75rem;">Ajustada por humedad libre de áridos</td>
-                        <td>${waterDemandPerM3.toFixed(1)}</td>
-                        <td><strong>${resWaterCorrected} L</strong></td>
-                    </tr>
-                </tbody>
-            </table>
-            
-            <p class="calc-mem-text" style="font-size: 0.8rem; margin-top: 15px; color: #555;">
-                * Aditivos químicos cargados: <strong>${additivesListText}</strong>.<br>
-                * Consistencia del hormigón estimada: <strong>${resSlump} cm</strong> (Asentamiento de cono de Abrams).<br>
-                * Soporte al Usuario: <strong>hormixia@gmail.com</strong>
-            </p>
-        </div>
-    `;
-    
-    const lotsSlot = document.getElementById("printCalcMemoryLotsSlot");
-    if (lotsSlot && typeof buildMixLotsMemorySectionNode === "function") {
+
+    const simId = (typeof customName === "string" && customName.trim())
+        ? customName.trim()
+        : (currentCustomName || `MIX-${Math.floor(Math.random() * 100000)}`);
+
+    clearDomNode(calcDiv);
+
+    calcDiv.appendChild(aridosEl("h1", {
+        className: "calc-mem-title",
+        text: "Memoria de Cálculo de Dosificación de Hormigón"
+    }));
+    calcDiv.appendChild(buildMemoryParagraphWithLines([
+        [aridosEl("strong", { text: "HormigónIA - Software de Ingeniería de Mezclas" })],
+        [`Fecha del Reporte: ${new Date().toLocaleString("es-AR")} | ID de Simulación: ${simId}`]
+    ], {
+        className: "",
+        style: { fontSize: "0.85rem", color: "#555", marginBottom: "25px", borderBottom: "2px solid #333", paddingBottom: "10px", textAlign: "center" }
+    }));
+
+    // Sección 1
+    const lotsSummary = typeof getActiveMixLotsSummaryText === "function" ? getActiveMixLotsSummaryText() : "Valores base estándar";
+    const sec1Rows = [
+        ["Clase de Hormigón:", String(classLabel)],
+        ["Elemento Estructural:", elementVal ? elementVal.toUpperCase() : "General"],
+        ["Exposición Ambiental:", `${exposureVal.toUpperCase()} (${expSettings ? "Clase Reglamentaria" : "Sin exposición"})`],
+        ["Metodología de Curvas:", methodNice],
+        ["Tipo de Cemento:", `${cementCategory} (K=${K})`],
+        ["Lotes de Áridos Activos:", lotsSummary],
+        ["Diámetro Máx. Árido (D):", `${maxSieve} mm`],
+        ["Contenido de Aire:", `${airPct.toFixed(1)}%`]
+    ];
+    const sec1Table = aridosEl("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", margin: "12px 0" } }, [
+        aridosEl("thead", {}, [
+            aridosEl("tr", {}, [
+                aridosEl("th", { style: { width: "50%" }, text: "Parámetro de Diseño" }),
+                aridosEl("th", { style: { width: "50%" }, text: "Valor Adoptado / Especificado" })
+            ])
+        ]),
+        aridosEl("tbody", {}, sec1Rows.map(([k, v]) => aridosEl("tr", {}, [
+            aridosEl("td", {}, [aridosEl("strong", { text: k })]),
+            aridosEl("td", { text: v })
+        ])))
+    ]);
+    calcDiv.appendChild(aridosEl("div", { className: "calc-mem-section" }, [
+        aridosEl("h2", { className: "calc-mem-subtitle", text: "1. Criterios de Diseño y Datos de Entrada" }),
+        aridosEl("p", {
+            className: "calc-mem-text",
+            text: "El diseño de la mezcla se realiza en base a la metodología de volúmenes absolutos de la ACI 211.1 y Larrard, optimizando el esqueleto granular."
+        }),
+        sec1Table
+    ]));
+
+    // Slot de Lotes de Áridos
+    const lotsSlot = aridosEl("div", { id: "printCalcMemoryLotsSlot" });
+    if (typeof buildMixLotsMemorySectionNode === "function") {
         lotsSlot.appendChild(buildMixLotsMemorySectionNode(numAgg));
     }
+    calcDiv.appendChild(lotsSlot);
+
+    // Sección 2
+    calcDiv.appendChild(aridosEl("div", { className: "calc-mem-section" }, [
+        aridosEl("h2", { className: "calc-mem-subtitle", text: "2. Análisis Estadístico y Resistencia Objetivo" }),
+        aridosEl("p", {
+            className: "calc-mem-text",
+            text: "Para garantizar que la resistencia característica especificada ($f'_{c}$) sea superada por el 95% de los ensayos, se calcula la resistencia media objetivo ($f'_{cm}$) según la recomendación del reglamento CIRSOC 201 y ACI 318 adoptando una desviación estándar esperada $S = 4.0\\text{ MPa}$ para un control riguroso:"
+        }),
+        aridosEl("div", { className: "calc-mem-equation", text: "$$f'_{cm} = f'_{c} + 1.65 \\cdot S$$" }),
+        buildMemoryParagraphWithLines([
+            ["• Resistencia Característica Especificada ($f'_{c}$): ", aridosEl("strong", { text: `$${fce.toFixed(1)}\\text{ MPa}$` })],
+            ["• Desviación Estándar de Control ($S$): ", aridosEl("strong", { text: "$4.0\\text{ MPa}$" })],
+            ["• Resistencia de Diseño Objetivo ($f'_{cm}$): ", aridosEl("strong", { text: `$${fce.toFixed(1)}\\text{ MPa} + 1.65 \\cdot 4.0\\text{ MPa} = $${fcm.toFixed(1)}\\text{ MPa}$` })]
+        ])
+    ]));
+
+    // Sección 3
+    calcDiv.appendChild(aridosEl("div", { className: "calc-mem-section" }, [
+        aridosEl("h2", { className: "calc-mem-subtitle", text: "3. Relación Agua/Cemento (A/C)" }),
+        aridosEl("p", {
+            className: "calc-mem-text",
+            text: "Calculada por la Ley de Abrams para la resistencia mecánica del hormigón según el tipo de cemento (constante K), y corregida por el contenido de aire atrapado o incorporado:"
+        }),
+        aridosEl("div", {
+            className: "calc-mem-equation",
+            text: "$$\\frac{w}{c} = \\frac{\\ln\\left(\\frac{K}{f'_{cm} / (1.20 \\cdot \\max(0.40, 1 - 0.05 \\cdot \\max(0, \\text{Aire} - 1.5)))}\\right)}{\\ln(8.5)}$$"
+        }),
+        buildMemoryParagraphWithLines([
+            ["• Factor de Corrección por Aire: ", aridosEl("strong", { text: `$${airCorr.toFixed(2)}$ (${airPct.toFixed(1)}% aire)` })],
+            ["• Resistencia Equivalente sobre Matriz Cementicia ($f'_{cm,corr}$): ", aridosEl("strong", { text: `$${fcm_cemento.toFixed(2)}\\text{ MPa}$` })],
+            ["• Relación A/C Teórica por Resistencia (Abrams): ", aridosEl("strong", { text: `$${wc_abrams.toFixed(2)}$` })],
+            ["• Relación A/C Máxima por Exposición (Durabilidad): ", aridosEl("strong", { text: `$${maxAllowedWC.toFixed(2)}$` })],
+            [aridosEl("strong", { text: "• Relación Agua/Cemento Adoptada Final: " }), aridosEl("strong", { text: `$${customWC.toFixed(2)}$` }), " (criterio gobernante entre resistencia, durabilidad y ajuste manual)."]
+        ])
+    ]));
+
+    // Sección 4
+    const totalDryM3 = cementPerM3Val + waterDemandPerM3 + drySandPerM3 + dryGravillaPerM3 + (numAgg >= 3 ? dryGravaPerM3 : 0) + (numAgg === 4 ? dryGrava2PerM3 : 0);
+    const totalVolL = volCement + volWater + volAir + volAdditives + volAggregates;
+    const sec4Rows = [
+        [`Cemento (${cementCategory})`, "-", `${volCement.toFixed(1)} L`, cementDensitySolid.toFixed(2), `${cementPerM3Val.toFixed(0)} kg`],
+        ["Agua de Diseño", "-", `${waterDemandPerM3.toFixed(1)} L`, "1.00", `${waterDemandPerM3.toFixed(1)} kg`],
+        ["Aire Atrapado", "-", `${volAir.toFixed(1)} L`, "-", "-"],
+        ["Aditivos Químicos", "-", `${volAdditives.toFixed(1)} L`, "-", "-"],
+        ["Arena Fina", `${resSandRatioText}%`, `${volSand.toFixed(1)} L`, sandDensitySolid.toFixed(2), `${drySandPerM3.toFixed(1)} kg`],
+        [numAgg === 2 ? "Piedra (Árido Grueso)" : "Gravilla (Árido Grueso 1)", `${resGravillaRatioText}%`, `${volGravilla.toFixed(1)} L`, gravillaDensitySolid.toFixed(2), `${dryGravillaPerM3.toFixed(1)} kg`]
+    ];
+    if (numAgg === 3) {
+        sec4Rows.push(["Grava (Árido Grueso 2)", `${resGravaRatioText}%`, `${volGrava.toFixed(1)} L`, stoneDensitySolid.toFixed(2), `${dryGravaPerM3.toFixed(1)} kg`]);
+    } else if (numAgg === 4) {
+        sec4Rows.push(["Grava 1 (Árido Grueso 2)", `${resGravaRatioText}%`, `${volGrava.toFixed(1)} L`, stoneDensitySolid.toFixed(2), `${dryGravaPerM3.toFixed(1)} kg`]);
+        sec4Rows.push(["Grava 2 (Árido Grueso 3)", `${resGrava2RatioText}%`, `${volGrava2.toFixed(1)} L`, grava2DensitySolid.toFixed(2), `${dryGrava2PerM3.toFixed(1)} kg`]);
+    }
+
+    const sec4Tbody = aridosEl("tbody", {}, [
+        ...sec4Rows.map(([comp, prop, vol, dens, dry]) => aridosEl("tr", {}, [
+            aridosEl("td", {}, [aridosEl("strong", { text: comp })]),
+            aridosEl("td", { text: prop }),
+            aridosEl("td", { text: vol }),
+            aridosEl("td", { text: dens }),
+            aridosEl("td", { text: dry })
+        ])),
+        aridosEl("tr", { style: { fontWeight: "bold", backgroundColor: "#f8fafc" } }, [
+            aridosEl("td", { text: "Total Mezcla" }),
+            aridosEl("td", { text: "100%" }),
+            aridosEl("td", { text: `${totalVolL.toFixed(1)} L` }),
+            aridosEl("td", { text: "-" }),
+            aridosEl("td", { text: `${totalDryM3.toFixed(1)} kg/m³` })
+        ])
+    ]);
+
+    calcDiv.appendChild(aridosEl("div", { className: "calc-mem-section", style: { pageBreakBefore: "always" } }, [
+        aridosEl("h2", { className: "calc-mem-subtitle", text: "4. Volúmenes Absolutos de Mezcla (por m³ de Hormigón Fresco)" }),
+        aridosEl("p", {
+            className: "calc-mem-text",
+            text: "Se calcula la composición del pastón unitario resolviendo la ecuación de volúmenes absolutos para un volumen consolidado total de 1000 Litros de hormigón fresco:"
+        }),
+        aridosEl("div", {
+            className: "calc-mem-equation",
+            text: "$$V_{\\text{agregados}} = 1000\\text{ L} - \\left( V_{\\text{cemento}} + V_{\\text{agua}} + V_{\\text{aire}} + V_{\\text{aditivos}} \\right)$$"
+        }),
+        aridosEl("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", margin: "12px 0" } }, [
+            aridosEl("thead", {}, [
+                aridosEl("tr", {}, [
+                    aridosEl("th", { text: "Componente" }),
+                    aridosEl("th", { text: "Proporción (%)" }),
+                    aridosEl("th", { text: "Volumen Absoluto (L/m³)" }),
+                    aridosEl("th", { text: "Densidad Real (kg/L)" }),
+                    aridosEl("th", { text: "Peso Seco Unitario (kg/m³)" })
+                ])
+            ]),
+            sec4Tbody
+        ])
+    ]));
+
+    // Sección 5
+    const sec5AggRows = [
+        ["Cemento", "-", "-", `${cementPerM3Val.toFixed(0)}`, `${resCementText} kg`],
+        ["Arena Fina", `${sandHum.pct.toFixed(1)}% (${sandHum.heq.toFixed(1)} kg/m³)`, `${sandAbsorption.toFixed(2)}%`, drySandPerM3.toFixed(1), `${resSandText} kg`],
+        [numAgg === 2 ? "Piedra" : "Gravilla", `${gravillaHum.pct.toFixed(1)}% (${gravillaHum.heq.toFixed(1)} kg/m³)`, `${gravillaAbsorption.toFixed(2)}%`, dryGravillaPerM3.toFixed(1), `${resGravillaText} kg`]
+    ];
+    if (numAgg === 3) {
+        sec5AggRows.push(["Grava", `${gravaHum.pct.toFixed(1)}% (${gravaHum.heq.toFixed(1)} kg/m³)`, `${gravaAbsorption.toFixed(2)}%`, dryGravaPerM3.toFixed(1), `${resGravaText} kg`]);
+    } else if (numAgg === 4) {
+        sec5AggRows.push(["Grava 1", `${gravaHum.pct.toFixed(1)}% (${gravaHum.heq.toFixed(1)} kg/m³)`, `${gravaAbsorption.toFixed(2)}%`, dryGravaPerM3.toFixed(1), `${resGravaText} kg`]);
+        sec5AggRows.push(["Grava 2", `${grava2Hum.pct.toFixed(1)}% (${grava2Hum.heq.toFixed(1)} kg/m³)`, `${grava2Absorption.toFixed(2)}%`, dryGrava2PerM3.toFixed(1), `${resGrava2Text} kg`]);
+    }
+
+    const sec5Tbody = aridosEl("tbody", {}, [
+        ...sec5AggRows.map(([mat, hum, abs, dry, batch]) => aridosEl("tr", {}, [
+            aridosEl("td", {}, [aridosEl("strong", { text: mat })]),
+            aridosEl("td", { text: hum }),
+            aridosEl("td", { text: abs }),
+            aridosEl("td", { text: dry }),
+            aridosEl("td", {}, [aridosEl("strong", { text: batch })])
+        ])),
+        aridosEl("tr", { style: { fontWeight: "bold", backgroundColor: "#f8fafc" } }, [
+            aridosEl("td", { text: "Agua de Amasado Neta" }),
+            aridosEl("td", {
+                colspan: "2",
+                style: { textAlign: "center", fontWeight: "normal", fontSize: "0.75rem" },
+                text: "Ajustada por humedad libre de áridos"
+            }),
+            aridosEl("td", { text: waterDemandPerM3.toFixed(1) }),
+            aridosEl("td", {}, [aridosEl("strong", { text: `${resWaterCorrectedText} L` })])
+        ])
+    ]);
+
+    calcDiv.appendChild(aridosEl("div", { className: "calc-mem-section" }, [
+        aridosEl("h2", { className: "calc-mem-subtitle", text: `5. Dosificación Real y Ajuste por Humedad del Árido (Bachada de ${safeBatchVol} L)` }),
+        aridosEl("p", {
+            className: "calc-mem-text",
+            text: "Los agregados en la obra contienen agua libre superficial y capacidad de absorción. Se corrigen los pesos secos unitarios a pesos húmedos de balanza para cargar en la mezcladora, descontando del agua de amasado el aporte de agua libre superficial de los áridos:"
+        }),
+        aridosEl("div", {
+            className: "calc-mem-equation",
+            text: "$$\\text{Agua Aportada} = \\text{Peso Seco} \\cdot \\frac{\\text{Humedad} - \\text{Absorción}}{100}$$"
+        }),
+        aridosEl("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", margin: "12px 0" } }, [
+            aridosEl("thead", {}, [
+                aridosEl("tr", {}, [
+                    aridosEl("th", { text: "Material" }),
+                    aridosEl("th", { text: "Humedad (% / kg/m³)" }),
+                    aridosEl("th", { text: "Absorción (%)" }),
+                    aridosEl("th", { text: "Peso Seco Unitario (kg/m³)" }),
+                    aridosEl("th", { text: `Peso Húmedo Final por Bachada (${safeBatchVol} L)` })
+                ])
+            ]),
+            sec5Tbody
+        ]),
+        buildMemoryParagraphWithLines([
+            ["* Aditivos químicos cargados: ", aridosEl("strong", { text: additivesListText }), "."],
+            ["* Consistencia del hormigón estimada: ", aridosEl("strong", { text: `${resSlumpText} cm` }), " (Asentamiento de cono de Abrams)."],
+            ["* Soporte al Usuario: ", aridosEl("strong", { text: "hormixia@gmail.com" })]
+        ], { style: { fontSize: "0.8rem", marginTop: "15px", color: "#555" } })
+    ]));
 
     // Render mathematical formulas using KaTeX if available
     if (window.renderMathInElement) {
@@ -8964,10 +9424,6 @@ function buildMixLotsMemorySectionNode(numAgg) {
         }));
     }
     return section;
-}
-
-function buildMixLotsMemorySectionHTML(numAgg) {
-    return buildMixLotsMemorySectionNode(numAgg).outerHTML;
 }
 
 function getActiveMixLotsSummaryText() {
