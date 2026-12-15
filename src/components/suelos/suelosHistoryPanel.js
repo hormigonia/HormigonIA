@@ -1,6 +1,8 @@
 /**
  * Panel unificado en "Historial & Reportes" (#suelosUnifiedHistoryMount):
  * - Lista ensayos de los 7 submódulos nuevos + DCP y USCS/AASHTO heredados
+ * - Persistencia en cuenta Supabase (cuando hay sesión) o modo local + sincronización manual
+ * - Exportación e Importación segura de respaldos (.json <= 5 MB, anti-prototype-pollution)
  * - Filtro por tipo_ensayo y búsqueda por obra / muestra / código
  * - Acciones por registro: Ver detalle (con gráficos regenerados), Cargar en formulario y Eliminar
  * - Selección múltiple por obra y emisión de Informe Técnico Consolidado imprimible/PDF
@@ -11,11 +13,15 @@ import { renderDetailChartsForRecord } from "./charts.js";
 import { clearNode, el, formatNum, renderStatusBox } from "./domUtils.js";
 import {
   buildResumenCorto,
-  deleteSueloRecord,
+  deleteSueloRecordAsync,
   exportUnifiedHistoryJSON,
-  getUnifiedGeotechRecords,
+  fetchUnifiedGeotechRecordsAsync,
+  importSuelosBackupJson,
+  subscribeSuelosAuthChanges,
   SUELOS_HISTORY_EVENT,
-  TIPOS_ENSAYO_SUELOS
+  syncLocalRecordsToCloud,
+  TIPOS_ENSAYO_SUELOS,
+  validateBackupFileMeta
 } from "./suelosHistoryStore.js";
 import { printConsolidatedSoilReport } from "./suelosReportBuilder.js";
 
@@ -63,8 +69,11 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
   clearNode(container);
 
   const selectedIds = new Set();
-  let pendingDeleteId = null;
+  let pendingDeleteKey = null;
+  let currentRows = [];
+  let refreshTicket = 0;
 
+  const syncBar = el("div", { id: "suelosCloudSyncBar", className: "suelos-sync-bar" });
   const statusBox = el("div");
   const detailPanel = el("div", { id: "suelosHistoryDetailPanel", className: "geo-card-surface suelos-detail-panel", style: { display: "none" } });
 
@@ -102,17 +111,124 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
     className: "btn btn-secondary btn-xs",
     text: "⬇️ Exportar Suelos (.json)",
     onClick: () => {
-      exportUnifiedHistoryJSON();
+      exportUnifiedHistoryJSON(currentRows);
       renderStatusBox(statusBox, { successMsg: "Respaldo JSON del historial de suelos descargado." });
+    }
+  });
+
+  const fileInputImport = el("input", {
+    id: "inputImportSuelosLabJson",
+    type: "file",
+    accept: ".json,application/json",
+    style: { display: "none" }
+  });
+
+  const btnImportJson = el("button", {
+    type: "button",
+    id: "btnImportSuelosLabJson",
+    className: "btn btn-secondary btn-xs",
+    text: "⬆️ Importar respaldo (.json)",
+    onClick: () => {
+      fileInputImport.click();
+    }
+  });
+
+  fileInputImport.addEventListener("change", async () => {
+    const file = fileInputImport.files && fileInputImport.files[0];
+    if (!file) return;
+
+    const metaCheck = validateBackupFileMeta(file);
+    if (!metaCheck.ok) {
+      fileInputImport.value = "";
+      renderStatusBox(statusBox, { errors: [metaCheck.error] });
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const result = importSuelosBackupJson(text, {
+        existingIds: currentRows.filter((r) => !r.legacy).map((r) => r.id)
+      });
+      fileInputImport.value = "";
+
+      if (!result.ok && result.imported === 0 && result.skippedDuplicates === 0) {
+        renderStatusBox(statusBox, { errors: result.errors });
+        return;
+      }
+
+      const summaryParts = [
+        `Importados: ${result.imported}`,
+        `duplicados omitidos: ${result.skippedDuplicates}`
+      ];
+      if (result.rejectedInvalid > 0) {
+        summaryParts.push(`inválidos descartados: ${result.rejectedInvalid}`);
+      }
+      renderStatusBox(statusBox, {
+        warnings: result.rejectedInvalid > 0 ? [`Se descartaron ${result.rejectedInvalid} registro(s) por estructura incompleta.`] : [],
+        successMsg: `Respaldo procesado (${summaryParts.join(", ")}).`
+      });
+      await refreshTable();
+    } catch {
+      fileInputImport.value = "";
+      renderStatusBox(statusBox, { errors: ["No se pudo leer el archivo JSON seleccionado."] });
     }
   });
 
   const tbody = el("tbody", { id: "bodyUnifiedSuelosHistory" });
 
+  function getRowSelectionKey(rec) {
+    return rec.cloud_id ? `cloud:${rec.cloud_id}` : `local:${rec.id}`;
+  }
+
   function updatePrintButtonLabel() {
     const count = selectedIds.size;
     btnPrintConsolidated.textContent = `🖨️ Emitir Informe Consolidado (${count})`;
     btnPrintConsolidated.disabled = count === 0;
+  }
+
+  function renderSyncBanner({ auth, pendingLocalCount, cloudError }) {
+    clearNode(syncBar);
+
+    if (!auth?.loggedIn) {
+      syncBar.appendChild(
+        el("span", {
+          className: "suelos-sync-note",
+          text: "💾 Modo local: los ensayos se guardan en este navegador. Iniciá sesión para guardar en tu cuenta y compartir por obra."
+        })
+      );
+      return;
+    }
+
+    const leftMsg = cloudError
+      ? `⚠️ ${cloudError}`
+      : `☁️ Cuenta conectada (${auth.email || "Sesión activa"}) · Persistencia activa en Supabase`;
+    syncBar.appendChild(el("span", { className: "suelos-sync-note", text: leftMsg }));
+
+    if (pendingLocalCount > 0) {
+      const btnSync = el("button", {
+        type: "button",
+        id: "btnSyncLocalSuelosToCloud",
+        className: "btn btn-primary btn-xs",
+        text: `☁️ Sincronizar ensayos locales con mi cuenta (${pendingLocalCount})`,
+        onClick: async () => {
+          btnSync.disabled = true;
+          btnSync.textContent = "⏳ Sincronizando...";
+          const res = await syncLocalRecordsToCloud();
+          if (res.ok) {
+            renderStatusBox(statusBox, {
+              successMsg: `Sincronización completada: ${res.synced} subido(s), ${res.skipped} ya existente(s) omitido(s).`
+            });
+          } else {
+            renderStatusBox(statusBox, {
+              errors: res.errors?.length ? res.errors : ["Error durante la sincronización con Supabase."],
+              warnings: res.synced > 0 ? [`Se subieron ${res.synced} ensayo(s) antes del error.`] : []
+            });
+          }
+          await refreshTable();
+        }
+      });
+      syncBar.appendChild(btnSync);
+    }
   }
 
   function showDetail(record) {
@@ -132,8 +248,16 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
       })
     ]);
 
+    const originText = record.legacy
+      ? "Heredado"
+      : record.cloud_id
+        ? "Cuenta Supabase"
+        : record.sync_status === "pending_sync"
+          ? "Local (pendiente de sincronizar)"
+          : "Local";
+
     const metaLine = el("p", {
-      text: `Obra: ${record.proyecto} · Muestra/Punto: ${record.muestra} · Fecha: ${String(record.fecha || "").slice(0, 10)}${record.profundidad ? ` · Prof.: ${record.profundidad}` : ""}${record.observaciones ? ` · Obs.: ${record.observaciones}` : ""}`,
+      text: `Obra: ${record.proyecto} · Muestra/Punto: ${record.muestra} · Fecha: ${String(record.fecha || "").slice(0, 10)} · Origen: ${originText}${record.profundidad ? ` · Prof.: ${record.profundidad}` : ""}${record.observaciones ? ` · Obs.: ${record.observaciones}` : ""}`,
       style: { fontSize: "0.78rem", color: "var(--text-muted)", margin: "0 0 10px 0" }
     });
 
@@ -184,16 +308,11 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
     }
   }
 
-  function renderTable() {
+  function renderRows(rows) {
     clearNode(tbody);
-    const rows = getUnifiedGeotechRecords({
-      tipo: selTipo.value,
-      busqueda: inSearch.value
-    });
-
-    const visibleIds = new Set(rows.map((r) => r.id));
-    for (const id of Array.from(selectedIds)) {
-      if (!visibleIds.has(id)) selectedIds.delete(id);
+    const visibleKeys = new Set(rows.map((r) => getRowSelectionKey(r)));
+    for (const key of Array.from(selectedIds)) {
+      if (!visibleKeys.has(key)) selectedIds.delete(key);
     }
     updatePrintButtonLabel();
 
@@ -211,14 +330,15 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
     }
 
     for (const rec of rows) {
+      const rowKey = getRowSelectionKey(rec);
       const tipoInfo = TIPOS_ENSAYO_SUELOS[rec.tipo_ensayo];
       const chk = el("input", {
         type: "checkbox",
         className: "suelos-hist-select",
-        checked: selectedIds.has(rec.id),
+        checked: selectedIds.has(rowKey),
         onChange: (e) => {
-          if (e.target.checked) selectedIds.add(rec.id);
-          else selectedIds.delete(rec.id);
+          if (e.target.checked) selectedIds.add(rowKey);
+          else selectedIds.delete(rowKey);
           updatePrintButtonLabel();
         }
       });
@@ -242,7 +362,7 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
 
       if (rec.legacy) {
         actionCells.push(el("span", { className: "suelos-legacy-tag", text: "Heredado" }));
-      } else if (pendingDeleteId === rec.id) {
+      } else if (pendingDeleteKey === rowKey) {
         actionCells.push(
           el("button", {
             type: "button",
@@ -250,13 +370,18 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
             text: "Confirmar",
             style: { color: "#ef4444", borderColor: "#ef4444", fontWeight: "700" },
             dataset: { id: rec.id },
-            onClick: () => {
-              deleteSueloRecord(rec.id);
-              selectedIds.delete(rec.id);
-              pendingDeleteId = null;
+            onClick: async () => {
+              const delRes = await deleteSueloRecordAsync(rec);
+              pendingDeleteKey = null;
+              if (!delRes.ok) {
+                renderStatusBox(statusBox, { errors: [delRes.error || "No se pudo eliminar el registro."] });
+                renderRows(currentRows);
+                return;
+              }
+              selectedIds.delete(rowKey);
               detailPanel.style.display = "none";
               renderStatusBox(statusBox, { successMsg: `Registro ${rec.id} eliminado del historial.` });
-              renderTable();
+              await refreshTable();
             }
           }),
           el("button", {
@@ -264,8 +389,8 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
             className: "btn btn-secondary btn-xs",
             text: "Cancelar",
             onClick: () => {
-              pendingDeleteId = null;
-              renderTable();
+              pendingDeleteKey = null;
+              renderRows(currentRows);
             }
           })
         );
@@ -279,17 +404,25 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
             style: { color: "#ef4444" },
             dataset: { id: rec.id },
             onClick: () => {
-              pendingDeleteId = rec.id;
-              renderTable();
+              pendingDeleteKey = rowKey;
+              renderRows(currentRows);
             }
           })
         );
       }
 
+      const originBadge = rec.legacy
+        ? null
+        : rec.cloud_id
+          ? el("span", { className: "suelos-origin-badge cloud", text: "☁️" })
+          : rec.sync_status === "pending_sync"
+            ? el("span", { className: "suelos-origin-badge pending", text: "⏳" })
+            : null;
+
       tbody.appendChild(
         el("tr", {}, [
           el("td", {}, [chk]),
-          el("td", {}, [el("span", { className: "lot-code-badge", text: rec.id })]),
+          el("td", {}, [el("span", { className: "lot-code-badge", text: rec.id }), originBadge]),
           el("td", { text: String(rec.fecha || "").slice(0, 10) }),
           el("td", { text: tipoInfo ? tipoInfo.label : rec.tipo_ensayo }),
           el("td", { text: `${rec.proyecto} · ${rec.muestra}`, style: { textAlign: "left" } }),
@@ -300,27 +433,37 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
     }
   }
 
+  async function refreshTable() {
+    const myTicket = ++refreshTicket;
+    const res = await fetchUnifiedGeotechRecordsAsync({
+      tipo: selTipo.value,
+      busqueda: inSearch.value
+    });
+    if (myTicket !== refreshTicket) return;
+    currentRows = res.records;
+    renderSyncBanner(res);
+    renderRows(currentRows);
+  }
+
   btnSelectSameProject.addEventListener("click", () => {
-    const rows = getUnifiedGeotechRecords({ tipo: selTipo.value, busqueda: inSearch.value });
-    if (rows.length === 0) return;
-    let targetProj = rows[0].proyecto;
+    if (currentRows.length === 0) return;
+    let targetProj = currentRows[0].proyecto;
     if (selectedIds.size > 0) {
-      const firstSelected = rows.find((r) => selectedIds.has(r.id));
+      const firstSelected = currentRows.find((r) => selectedIds.has(getRowSelectionKey(r)));
       if (firstSelected) targetProj = firstSelected.proyecto;
     }
     selectedIds.clear();
-    rows
+    currentRows
       .filter((r) => r.proyecto === targetProj)
-      .forEach((r) => selectedIds.add(r.id));
-    renderTable();
+      .forEach((r) => selectedIds.add(getRowSelectionKey(r)));
+    renderRows(currentRows);
     renderStatusBox(statusBox, {
       successMsg: `Seleccionados ${selectedIds.size} ensayo(s) de la obra "${targetProj}".`
     });
   });
 
   btnPrintConsolidated.addEventListener("click", async () => {
-    const all = getUnifiedGeotechRecords();
-    const chosen = all.filter((r) => selectedIds.has(r.id));
+    const chosen = currentRows.filter((r) => selectedIds.has(getRowSelectionKey(r)));
     if (chosen.length === 0) {
       renderStatusBox(statusBox, { errors: ["Seleccioná al menos un ensayo para emitir el Informe Técnico Consolidado."] });
       return;
@@ -328,18 +471,21 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
     await printConsolidatedSoilReport(chosen);
   });
 
-  selTipo.addEventListener("change", renderTable);
-  inSearch.addEventListener("input", renderTable);
+  selTipo.addEventListener("change", refreshTable);
+  inSearch.addEventListener("input", refreshTable);
 
   const wrapper = el("div", { className: "geo-card-surface", style: { padding: "14px" } }, [
-    el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "10px" } }, [
+    el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "8px" } }, [
       el("h3", { text: "📊 Historial Unificado de Laboratorio de Suelos (Módulos 0–6 + DCP/USCS)", style: { fontSize: "0.92rem", margin: 0, color: "var(--accent)" } }),
       el("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap" } }, [
         btnSelectSameProject,
         btnPrintConsolidated,
-        btnExportJson
+        btnExportJson,
+        btnImportJson,
+        fileInputImport
       ])
     ]),
+    syncBar,
     el("div", { className: "suelos-history-toolbar" }, [selTipo, inSearch]),
     statusBox,
     el("div", { className: "table-responsive", style: { maxHeight: "260px", overflowY: "auto" } }, [
@@ -362,11 +508,12 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
   ]);
 
   container.appendChild(wrapper);
-  renderTable();
+  refreshTable();
 
-  window.addEventListener(SUELOS_HISTORY_EVENT, renderTable);
-  document.getElementById("btnSubtabHistorialGeo")?.addEventListener("click", renderTable);
-  document.getElementById("btnRefreshGeoHistory")?.addEventListener("click", renderTable);
+  window.addEventListener(SUELOS_HISTORY_EVENT, refreshTable);
+  subscribeSuelosAuthChanges(refreshTable);
+  document.getElementById("btnSubtabHistorialGeo")?.addEventListener("click", refreshTable);
+  document.getElementById("btnRefreshGeoHistory")?.addEventListener("click", refreshTable);
 
-  return { refresh: renderTable };
+  return { refresh: refreshTable };
 }

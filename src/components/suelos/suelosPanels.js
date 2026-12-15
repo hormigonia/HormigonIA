@@ -32,7 +32,7 @@ import {
   renderKpiGrid,
   renderStatusBox
 } from "./domUtils.js";
-import { saveSueloRecord } from "./suelosHistoryStore.js";
+import { saveSueloRecordAsync } from "./suelosHistoryStore.js";
 
 const CONDICIONES_T3_DEF = [
   { key: "suelosExpansivos", label: "Suelos expansivos (hinchamiento/retracción)" },
@@ -135,14 +135,17 @@ function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
     className: "btn btn-secondary",
     text: "💾 Guardar en Historial",
     disabled: true,
-    onClick: () => {
+    onClick: async () => {
       const snap = getSnapshot();
       if (!snap || !snap.resultados) {
         renderStatusBox(statusBox, { errors: ["Primero calculá el ensayo para guardar resultados válidos."] });
         return;
       }
+      const prevLabel = btnSave.textContent;
+      btnSave.disabled = true;
+      btnSave.textContent = "⏳ Guardando...";
       try {
-        const saved = saveSueloRecord({
+        const res = await saveSueloRecordAsync({
           tipo_ensayo: tipoEnsayo,
           proyecto: inProj.value,
           muestra: inMuestra.value,
@@ -152,12 +155,30 @@ function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
           resultados: snap.resultados,
           warnings: snap.warnings || []
         });
-        renderStatusBox(statusBox, {
-          warnings: snap.warnings || [],
-          successMsg: `Ensayo guardado en Historial con código ${saved.id} (${saved.proyecto} · ${saved.muestra}).`
-        });
+        const rec = res.record;
+        const warningsList = [...(snap.warnings || [])];
+        if (res.storage === "local_fallback" && res.notice) {
+          warningsList.push(res.notice);
+          renderStatusBox(statusBox, {
+            warnings: warningsList,
+            successMsg: `Ensayo guardado localmente con código ${rec.id} (${rec.proyecto} · ${rec.muestra}).`
+          });
+        } else if (res.storage === "cloud") {
+          renderStatusBox(statusBox, {
+            warnings: warningsList,
+            successMsg: `Ensayo guardado en tu cuenta con código ${rec.id} (${rec.proyecto} · ${rec.muestra}).`
+          });
+        } else {
+          renderStatusBox(statusBox, {
+            warnings: warningsList,
+            successMsg: `Ensayo guardado localmente con código ${rec.id} (${rec.proyecto} · ${rec.muestra}). ${res.notice || ""}`.trim()
+          });
+        }
       } catch (err) {
         renderStatusBox(statusBox, { errors: [err?.message || "No se pudo guardar el ensayo en Historial."] });
+      } finally {
+        btnSave.textContent = prevLabel;
+        btnSave.disabled = !getSnapshot()?.resultados;
       }
     }
   });

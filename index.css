@@ -2462,5 +2462,28 @@ body.printing-active .print-only {
     }
 }
 
+.suelos-sync-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border: 1px dashed var(--border-color);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+.suelos-sync-note {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.suelos-origin-badge {
+    margin-left: 4px;
+    font-size: 0.72rem;
+}
+
 
 
