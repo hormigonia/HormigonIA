@@ -1,0 +1,120 @@
+/**
+ * Controlador principal de Fase 3 para el módulo de Geotecnia y Laboratorio de Suelos.
+ * Conecta las 7 sub-pestañas dentro de #tab-geotecnia a /api/suelos/*,
+ * mantiene compatibilidad intacta con las sub-pestañas heredadas de public/geotecnia.js
+ * y gestiona el banner desacoplado de agresividad en Dosificación de Hormigón.
+ */
+
+import { obtenerEjemplosSuelos } from "../../lib/suelosApi.js";
+import { initAggressiveSoilBanner } from "./aggressiveSoilBanner.js";
+import { resizeChartsByKeys } from "./charts.js";
+import {
+  mountAtterbergPanel,
+  mountBaseCtePanel,
+  mountFisicasPanel,
+  mountGranulometriaPanel,
+  mountProctorPanel,
+  mountReconocimientoPanel,
+  mountSptPanel
+} from "./suelosPanels.js";
+
+let cachedEjemplos = null;
+let isInitialized = false;
+
+async function getEjemplosCached() {
+  if (cachedEjemplos && cachedEjemplos.ok) {
+    return cachedEjemplos;
+  }
+  const res = await obtenerEjemplosSuelos();
+  if (res.ok) {
+    cachedEjemplos = res;
+  }
+  return res;
+}
+
+const SUBTABS_SUELOS = [
+  { btn: "btnSubtabSuelosBaseCte", content: "subtab-content-suelos-base-cte", charts: [] },
+  { btn: "btnSubtabSuelosFisicas", content: "subtab-content-suelos-fisicas", charts: [] },
+  { btn: "btnSubtabSuelosAtterberg", content: "subtab-content-suelos-atterberg", charts: ["atterbergFlow", "casagrande"] },
+  { btn: "btnSubtabSuelosGranulometria", content: "subtab-content-suelos-granulometria", charts: ["granulometria"] },
+  { btn: "btnSubtabSuelosReconocimiento", content: "subtab-content-suelos-reconocimiento", charts: [] },
+  { btn: "btnSubtabSuelosSpt", content: "subtab-content-suelos-spt", charts: ["spt"] },
+  { btn: "btnSubtabSuelosProctor", content: "subtab-content-suelos-proctor", charts: ["proctor"] }
+];
+
+function activateSuelosSubtab(btnId) {
+  const item = SUBTABS_SUELOS.find((s) => s.btn === btnId);
+  if (!item) return;
+
+  const targetBtn = document.getElementById(item.btn);
+  if (!targetBtn) return;
+
+  document.querySelectorAll(".subtab-geo-btn").forEach((b) => b.classList.remove("active"));
+  targetBtn.classList.add("active");
+
+  document.querySelectorAll(".subtab-geo-content").forEach((c) => {
+    c.style.display = "none";
+  });
+
+  const targetContent = document.getElementById(item.content);
+  if (targetContent) {
+    targetContent.style.display = "block";
+  }
+
+  if (item.charts.length > 0) {
+    setTimeout(() => resizeChartsByKeys(item.charts), 50);
+  }
+}
+
+function setupSuelosSubtabNavigation() {
+  for (const item of SUBTABS_SUELOS) {
+    const btn = document.getElementById(item.btn);
+    if (!btn) continue;
+    btn.addEventListener("click", () => activateSuelosSubtab(item.btn));
+  }
+}
+
+export function initSuelosSuite() {
+  if (isInitialized) return;
+  isInitialized = true;
+
+  initAggressiveSoilBanner();
+  setupSuelosSubtabNavigation();
+
+  const recHandle = mountReconocimientoPanel(
+    document.getElementById("subtab-content-suelos-reconocimiento"),
+    { getEjemplos: getEjemplosCached }
+  );
+
+  mountBaseCtePanel(document.getElementById("subtab-content-suelos-base-cte"), {
+    getEjemplos: getEjemplosCached,
+    onTerrainGroupUpdated: (grupo) => recHandle.setGrupoTerreno(grupo)
+  });
+
+  mountFisicasPanel(document.getElementById("subtab-content-suelos-fisicas"), {
+    getEjemplos: getEjemplosCached
+  });
+
+  mountAtterbergPanel(document.getElementById("subtab-content-suelos-atterberg"), {
+    getEjemplos: getEjemplosCached
+  });
+
+  mountGranulometriaPanel(document.getElementById("subtab-content-suelos-granulometria"), {
+    getEjemplos: getEjemplosCached,
+    onNavigateAtterberg: () => activateSuelosSubtab("btnSubtabSuelosAtterberg")
+  });
+
+  mountSptPanel(document.getElementById("subtab-content-suelos-spt"), {
+    getEjemplos: getEjemplosCached
+  });
+
+  mountProctorPanel(document.getElementById("subtab-content-suelos-proctor"), {
+    getEjemplos: getEjemplosCached
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initSuelosSuite);
+} else {
+  initSuelosSuite();
+}

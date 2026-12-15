@@ -1,0 +1,1856 @@
+/**
+ * Constructores de interfaz de usuario (7 submódulos de Geotecnia y Laboratorio de Suelos).
+ * 100% DOM seguro mediante el() / textContent (sin innerHTML).
+ * Todos los cálculos delegan exclusivamente al backend FastAPI vía src/lib/suelosApi.js.
+ */
+
+import {
+  calcularAtterberg,
+  calcularBaseCte,
+  calcularFisicas,
+  calcularGranulometria,
+  calcularProctor,
+  calcularReconocimiento,
+  calcularSpt,
+  gCm3ToKgM3,
+  gCm3ToKnM3
+} from "../../lib/suelosApi.js";
+import { publishSoilContext } from "./aggressiveSoilBanner.js";
+import {
+  renderAtterbergFlowChart,
+  renderCasagrandeChart,
+  renderGranulometriaChart,
+  renderProctorChart,
+  renderSptChart
+} from "./charts.js";
+import {
+  clearNode,
+  el,
+  formatNum,
+  parseOptionalNumber,
+  renderKpiGrid,
+  renderStatusBox
+} from "./domUtils.js";
+
+const CONDICIONES_T3_DEF = [
+  { key: "suelosExpansivos", label: "Suelos expansivos (hinchamiento/retracción)" },
+  { key: "suelosColapsables", label: "Suelos colapsables (limo-yesíferos, metaestables)" },
+  { key: "suelosBlandosOSueltos", label: "Suelos blandos o sueltos" },
+  { key: "terrenoKarstico", label: "Terrenos kársticos en yesos, sales o calizas" },
+  { key: "terrenoMuyVariable", label: "Terrenos muy variables en composición y estado" },
+  { key: "rellenosIncontroladosMayor3m", label: "Rellenos antrópicos incontrolados > 3.0 m" },
+  { key: "zonaDeslizamientos", label: "Zonas susceptibles a deslizamientos" },
+  { key: "rocasVolcanicasColadasDelgadas", label: "Rocas volcánicas en coladas delgadas / cavidades" },
+  { key: "pendienteMayor15", label: "Terrenos con pendiente / desnivel > 15°" },
+  { key: "suelosResidualesOMarismas", label: "Suelos residuales o terrenos de marismas" }
+];
+
+const PROCTOR_PRESETS_DEF = {
+  UNE_NORMAL: { nombre: "Proctor Normal (UNE)", v: 1000, golpes: 26, capas: 3 },
+  UNE_MODIFICADO: { nombre: "Proctor Modificado (UNE)", v: 2320, golpes: 60, capas: 5 },
+  ASTM_ESTANDAR: { nombre: "Proctor Estándar (ASTM / IRAM)", v: 944, golpes: 25, capas: 3 },
+  ASTM_MODIFICADO: { nombre: "Proctor Modificado (ASTM / IRAM)", v: 2124, golpes: 56, capas: 5 }
+};
+
+function createPanelShell(icon, title, subtitle, headerActions = []) {
+  const titleBlock = el("div", {}, [
+    el("h2", { text: title, style: { margin: 0 } }),
+    subtitle
+      ? el("span", {
+          text: subtitle,
+          style: { fontSize: "0.72rem", color: "var(--text-muted)", display: "block", marginTop: "2px" }
+        })
+      : null
+  ]);
+
+  const left = el("div", { style: { display: "flex", alignItems: "center", gap: "10px" } }, [
+    el("span", { className: "panel-icon", text: icon }),
+    titleBlock
+  ]);
+
+  const right = el("div", { className: "suelos-header-actions" }, headerActions);
+  const header = el(
+    "div",
+    {
+      className: "panel-header",
+      style: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }
+    },
+    [left, right]
+  );
+
+  const body = el("div", { className: "panel-body" });
+  const section = el("section", { className: "panel" }, [header, body]);
+  return { section, body };
+}
+
+function makeField(labelText, inputEl, forId) {
+  return el("div", { className: "form-group" }, [
+    el("label", { for: forId, text: labelText, style: { fontSize: "0.75rem", fontWeight: "700" } }),
+    inputEl
+  ]);
+}
+
+function makeCheckbox(id, labelText, onChange = null) {
+  const input = el("input", { type: "checkbox", id, onChange });
+  return el("label", { className: "suelos-check-item", for: id }, [
+    input,
+    el("span", { text: labelText })
+  ]);
+}
+
+function displayDensity(valGCm3, unitMode) {
+  if (valGCm3 === null || valGCm3 === undefined) return { value: "—", unit: "" };
+  if (unitMode === "kg_m3") return { value: formatNum(gCm3ToKgM3(valGCm3), 1), unit: "kg/m³" };
+  if (unitMode === "kn_m3") return { value: formatNum(gCm3ToKnM3(valGCm3), 2), unit: "kN/m³" };
+  return { value: formatNum(valGCm3, 3), unit: "g/cm³" };
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 0 y 0B: CLASIFICACIÓN CTE (T1/T2/T3) Y PRESIONES ADMISIBLES
+// ---------------------------------------------------------------------------
+export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdated }) {
+  if (!container) return;
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
+  const statusBox = el("div");
+  const kpiBox = el("div");
+  const extraBox = el("div");
+  const pressTableWrap = el("div", { className: "table-responsive" });
+  const pressAvisoBox = el("div", { className: "suelos-status-card suelos-status-warning" });
+
+  const selVar = el("select", { id: "suelosCteVariabilidad", className: "form-select" }, [
+    el("option", { value: "baja", text: "Baja (homogéneo)" }),
+    el("option", { value: "media", text: "Media (heterogeneidad moderada)" }),
+    el("option", { value: "alta", text: "Alta (muy variable -> T3)" })
+  ]);
+  const selCim = el("select", { id: "suelosCteCimentacion", className: "form-select" }, [
+    el("option", { value: "directa", text: "Directa habitual (zapatas aisladas)" }),
+    el("option", { value: "variada", text: "Variada en la zona (posible T2)" })
+  ]);
+  const inRelleno = el("input", {
+    id: "suelosCteRellenoM",
+    type: "number",
+    className: "form-input",
+    step: "0.1",
+    min: "0",
+    placeholder: "Ej: 0.0"
+  });
+  const inPendiente = el("input", {
+    id: "suelosCtePendiente",
+    type: "number",
+    className: "form-input",
+    step: "0.5",
+    min: "0",
+    max: "90",
+    placeholder: "Ej: 3.0"
+  });
+  const inPh = el("input", {
+    id: "suelosCtePh",
+    type: "number",
+    className: "form-input",
+    step: "0.1",
+    min: "0",
+    max: "14",
+    placeholder: "Vacío = no informado"
+  });
+
+  const chkSales = el("input", { type: "checkbox", id: "suelosCteSales" });
+  const chkAcida = el("input", { type: "checkbox", id: "suelosCteAcida" });
+  const t3Checkboxes = {};
+  for (const cond of CONDICIONES_T3_DEF) {
+    t3Checkboxes[cond.key] = el("input", { type: "checkbox", id: `suelosCte_${cond.key}` });
+  }
+
+  const selCatPresion = el("select", { id: "suelosPresionCategoria", className: "form-select" }, [
+    el("option", { value: "", text: "Todas las categorías" }),
+    el("option", { value: "Rocas sanas", text: "Rocas sanas" }),
+    el("option", { value: "Rocas", text: "Rocas diaclasadas" }),
+    el("option", { value: "Granulares", text: "Suelos Granulares" }),
+    el("option", { value: "Cohesivos", text: "Suelos Cohesivos" })
+  ]);
+
+  function collectPayload() {
+    const payload = {
+      variabilidad: selVar.value,
+      cimentacionHabitual: selCim.value,
+      presenciaSalesSolubles: chkSales.checked,
+      tendenciaAcida: chkAcida.checked
+    };
+    const rell = parseOptionalNumber(inRelleno.value);
+    const pend = parseOptionalNumber(inPendiente.value);
+    const ph = parseOptionalNumber(inPh.value);
+    if (rell !== undefined) payload.rellenoAntropicoEspesorM = rell;
+    if (pend !== undefined) payload.pendienteGrados = pend;
+    if (ph !== undefined) payload.phSolucionSaturada = ph;
+    for (const cond of CONDICIONES_T3_DEF) {
+      payload[cond.key] = t3Checkboxes[cond.key].checked;
+    }
+    if (selCatPresion.value) payload.categoriaPresion = selCatPresion.value;
+    return payload;
+  }
+
+  function renderPresionesTable(presionesData) {
+    clearNode(pressAvisoBox);
+    clearNode(pressTableWrap);
+    if (!presionesData) return;
+
+    pressAvisoBox.appendChild(el("strong", { text: presionesData.avisoObligatorio || "" }));
+
+    const tbody = el("tbody");
+    for (const item of presionesData.items || []) {
+      const kgText =
+        item.minKgCm2 !== null && item.maxKgCm2 !== null
+          ? `${item.minKgCm2} – ${item.maxKgCm2}`
+          : item.maxKgCm2 !== null
+            ? `${item.comparador === "menor" ? "<" : "hasta"} ${item.maxKgCm2}`
+            : `> ${item.minKgCm2}`;
+      const knText =
+        item.minKnM2 !== null && item.maxKnM2 !== null
+          ? `${item.minKnM2} – ${item.maxKnM2}`
+          : item.maxKnM2 !== null
+            ? `${item.comparador === "menor" ? "<" : "hasta"} ${item.maxKnM2}`
+            : `> ${item.minKnM2}`;
+
+      tbody.appendChild(
+        el("tr", {}, [
+          el("td", { text: item.categoria }),
+          el("td", { text: item.tipo, style: { textAlign: "left" } }),
+          el("td", { text: item.presionTextoMPa, style: { fontWeight: "700", color: "var(--accent)" } }),
+          el("td", { text: `${kgText} kg/cm²` }),
+          el("td", { text: `${knText} kN/m²` }),
+          el("td", { text: item.condiciones, style: { textAlign: "left", fontSize: "0.72rem" } })
+        ])
+      );
+    }
+
+    const table = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.76rem", textAlign: "center" } }, [
+      el("thead", {}, [
+        el("tr", {}, [
+          el("th", { text: "Categoría" }),
+          el("th", { text: "Tipo / Compacidad / Consistencia" }),
+          el("th", { text: "Presión Adm. (MPa)" }),
+          el("th", { text: "Equiv. (kg/cm²)" }),
+          el("th", { text: "Equiv. (kN/m²)" }),
+          el("th", { text: "Condiciones / Notas" })
+        ])
+      ]),
+      tbody
+    ]);
+    pressTableWrap.appendChild(table);
+  }
+
+  function applyBaseCteForm(ex) {
+    if (!ex) return;
+    selVar.value = ex.variabilidad || "baja";
+    selCim.value = ex.cimentacionHabitual || "directa";
+    inRelleno.value = ex.rellenoAntropicoEspesorM !== undefined ? String(ex.rellenoAntropicoEspesorM) : "";
+    inPendiente.value = ex.pendienteGrados !== undefined ? String(ex.pendienteGrados) : "";
+    inPh.value = ex.phSolucionSaturada !== undefined ? String(ex.phSolucionSaturada) : "";
+    chkSales.checked = Boolean(ex.presenciaSalesSolubles);
+    chkAcida.checked = Boolean(ex.tendenciaAcida);
+    for (const cond of CONDICIONES_T3_DEF) {
+      t3Checkboxes[cond.key].checked = Boolean(ex[cond.key]);
+    }
+  }
+
+  async function runBaseCte(emitContext = true) {
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularBaseCte(collectPayload());
+    if (!res.ok) {
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      clearNode(kpiBox);
+      clearNode(extraBox);
+      return;
+    }
+
+    const d = res.data;
+    renderStatusBox(statusBox, {
+      warnings: res.warnings,
+      successMsg: `Clasificación CTE completada: Grupo ${d.grupoTerreno}`
+    });
+
+    renderKpiGrid(kpiBox, [
+      {
+        label: "Grupo de Terreno (CTE)",
+        value: d.grupoTerreno,
+        subtext: d.aplicaCuadroEstandarCte ? "Aplica cuadro estándar CTE" : "No aplica cuadro estándar CTE",
+        tone: d.grupoTerreno === "T3" ? "danger" : d.grupoTerreno === "T2" ? "warn" : "ok"
+      },
+      {
+        label: "Agresividad Química",
+        value: d.suelo_salino_o_agresivo ? "SÍ (Salino/Ácido)" : "No detectada",
+        subtext: d.phSolucionSaturada !== null ? `pH sat.: ${d.phSolucionSaturada}` : "pH no informado",
+        tone: d.suelo_salino_o_agresivo ? "danger" : "ok"
+      },
+      {
+        label: "Condicionantes T3",
+        value: String((d.motivosT3 || []).length),
+        subtext: (d.motivosT3 || []).length > 0 ? "Campaña especial" : "Ninguno activo"
+      }
+    ]);
+
+    clearNode(extraBox);
+    extraBox.appendChild(el("p", { text: d.descripcionGrupo, style: { fontSize: "0.82rem", margin: "8px 0" } }));
+
+    if (Array.isArray(d.motivosT3) && d.motivosT3.length > 0) {
+      const ul = el("ul", { className: "suelos-bullets" });
+      d.motivosT3.forEach((m) => ul.appendChild(el("li", { text: m })));
+      extraBox.appendChild(el("div", { className: "geo-card-surface suelos-subcard" }, [
+        el("strong", { text: "Condiciones T3 activas:" }),
+        ul
+      ]));
+    }
+    if (Array.isArray(d.ensayosSugeridos) && d.ensayosSugeridos.length > 0) {
+      const ul = el("ul", { className: "suelos-bullets" });
+      d.ensayosSugeridos.forEach((m) => ul.appendChild(el("li", { text: m })));
+      extraBox.appendChild(el("div", { className: "geo-card-surface suelos-subcard", style: { marginTop: "8px" } }, [
+        el("strong", { text: "Ensayos de expansividad sugeridos:" }),
+        ul
+      ]));
+    }
+
+    renderPresionesTable(d.presionesAdmisibles);
+
+    if (typeof onTerrainGroupUpdated === "function") {
+      onTerrainGroupUpdated(d.grupoTerreno);
+    }
+
+    if (emitContext) {
+      const motivos = [];
+      if (chkSales.checked) motivos.push("Presencia de sales solubles");
+      if (chkAcida.checked) motivos.push("Tendencia ácida");
+      if (d.phSolucionSaturada !== null && d.phSolucionSaturada <= 8.5) {
+        motivos.push(`pH en solución saturada = ${d.phSolucionSaturada} (<= 8.5)`);
+      }
+      publishSoilContext({
+        agresivo: d.suelo_salino_o_agresivo,
+        grupoTerreno: d.grupoTerreno,
+        motivo: motivos.join(" · ") || (d.suelo_salino_o_agresivo ? "Suelo salino o agresivo" : "")
+      });
+    }
+  }
+
+  const btnExT1 = el("button", {
+    type: "button",
+    id: "btnLoadEjemploBaseCteT1",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo del ensayo (T1)",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) {
+        renderStatusBox(statusBox, { errors: bundle.errors });
+        return;
+      }
+      applyBaseCteForm(bundle.data.ejemplos.baseCte.favorableT1);
+      renderStatusBox(statusBox, { successMsg: "Ejemplo T1 favorable cargado desde el servidor." });
+    }
+  });
+
+  const btnExT3 = el("button", {
+    type: "button",
+    id: "btnLoadEjemploBaseCteT3",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo T3 (Expansivo + Salino)",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) {
+        renderStatusBox(statusBox, { errors: bundle.errors });
+        return;
+      }
+      applyBaseCteForm(bundle.data.ejemplos.baseCte.desfavorableT3ExpansivoSalino);
+      renderStatusBox(statusBox, { successMsg: "Ejemplo T3 expansivo y salino cargado desde el servidor." });
+    }
+  });
+
+  const { section: panelCte, body: bodyCte } = createPanelShell(
+    "🧭",
+    "Módulo 0: Clasificación Base de Terreno (T1 / T2 / T3 — CTE DB-SE-C)",
+    "Determina el grupo de terreno para el reconocimiento y detecta agresividad química vinculada a Hormigón.",
+    [btnExT1, btnExT3]
+  );
+
+  const formGrid = el("div", { className: "suelos-form-grid" }, [
+    makeField("Variabilidad litológica:", selVar, "suelosCteVariabilidad"),
+    makeField("Práctica de cimentación en la zona:", selCim, "suelosCteCimentacion"),
+    makeField("Espesor relleno antrópico (m):", inRelleno, "suelosCteRellenoM"),
+    makeField("Pendiente del terreno (°):", inPendiente, "suelosCtePendiente"),
+    makeField("pH en solución saturada:", inPh, "suelosCtePh")
+  ]);
+
+  const aggrGroup = el("div", { className: "geo-card-surface", style: { padding: "10px 12px", marginBottom: "12px" } }, [
+    el("strong", { text: "Agresividad química y salinidad (vinculada a Dosificación de Hormigón):", style: { fontSize: "0.8rem", display: "block", marginBottom: "6px" } }),
+    el("div", { className: "suelos-check-grid" }, [
+      el("label", { className: "suelos-check-item", for: "suelosCteSales" }, [chkSales, el("span", { text: "Presencia de sales solubles" })]),
+      el("label", { className: "suelos-check-item", for: "suelosCteAcida" }, [chkAcida, el("span", { text: "Tendencia ácida / agresiva" })])
+    ])
+  ]);
+
+  const t3Group = el("div", { className: "geo-card-surface", style: { padding: "10px 12px", marginBottom: "12px" } }, [
+    el("strong", { text: "Condicionantes automáticos de Grupo T3 (Desfavorable):", style: { fontSize: "0.8rem", display: "block", marginBottom: "6px" } }),
+    el(
+      "div",
+      { className: "suelos-check-grid" },
+      CONDICIONES_T3_DEF.map((c) =>
+        el("label", { className: "suelos-check-item", for: `suelosCte_${c.key}` }, [
+          t3Checkboxes[c.key],
+          el("span", { text: c.label })
+        ])
+      )
+    )
+  ]);
+
+  const btnCalc = el("button", {
+    type: "button",
+    id: "btnCalcSuelosBaseCte",
+    className: "btn btn-primary",
+    text: "🧭 Clasificar Terreno y Consultar Presiones",
+    onClick: () => runBaseCte(true)
+  });
+
+  bodyCte.append(formGrid, aggrGroup, t3Group, el("div", { style: { marginBottom: "12px" } }, [btnCalc]), statusBox, kpiBox, extraBox);
+
+  // Panel 0B: Presiones Admisibles Orientativas
+  selCatPresion.addEventListener("change", () => runBaseCte(false));
+  const { section: panelPres, body: bodyPres } = createPanelShell(
+    "🏛️",
+    "Módulo 0B: Presiones Admisibles Orientativas (Pre-dimensionado)",
+    "1 MPa = 1 N/mm² ≈ 10 kg/cm² = 1000 kN/m²",
+    [selCatPresion]
+  );
+  bodyPres.append(pressAvisoBox, pressTableWrap);
+
+  grid.append(panelCte, panelPres);
+  container.appendChild(grid);
+
+  // Cargar catálogo inicial de presiones sin disparar alerta agresiva falsa
+  runBaseCte(false);
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 1: PROPIEDADES FÍSICAS Y MODELO TRIFÁSICO (LECCIÓN 3)
+// ---------------------------------------------------------------------------
+export function mountFisicasPanel(container, { getEjemplos }) {
+  if (!container) return;
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
+  const statusBox = el("div");
+  const kpiBox = el("div");
+  const phaseBarWrap = el("div");
+
+  let lastData = null;
+
+  const selGeom = el("select", { id: "suelosFisGeom", className: "form-select" }, [
+    el("option", { value: "cilindro", text: "Probeta cilíndrica (D y h)" }),
+    el("option", { value: "directo", text: "Volumen total directo Vt (cm³)" })
+  ]);
+  const selUnit = el("select", { id: "suelosFisUnit", className: "form-select" }, [
+    el("option", { value: "g_cm3", text: "Mostrar densidades en g/cm³" }),
+    el("option", { value: "kg_m3", text: "Mostrar densidades en kg/m³" }),
+    el("option", { value: "kn_m3", text: "Mostrar peso esp. en kN/m³" })
+  ]);
+
+  const inD = el("input", { id: "suelosFisD", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 5" });
+  const inH = el("input", { id: "suelosFisH", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
+  const inVt = el("input", { id: "suelosFisVt", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 196.35", disabled: true });
+  const inPs = el("input", { id: "suelosFisPs", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 365.75" });
+  const inGammaS = el("input", { id: "suelosFisGammaS", type: "number", className: "form-input", step: "0.01", min: "0", value: "2.70", placeholder: "Ej: 2.70" });
+  const inPt = el("input", { id: "suelosFisPt", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Opcional (peso natural)" });
+  const inW = el("input", { id: "suelosFisW", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional (%)" });
+
+  selGeom.addEventListener("change", () => {
+    const isCil = selGeom.value === "cilindro";
+    inD.disabled = !isCil;
+    inH.disabled = !isCil;
+    inVt.disabled = isCil;
+  });
+
+  function renderFisicasResult(d) {
+    if (!d) return;
+    const u = selUnit.value;
+    const gd = displayDensity(d.gammaDGcm3, u);
+    const gs = displayDensity(d.gammaSGcm3, u);
+    const gn = displayDensity(d.gammaNatGcm3, u);
+    const gsum = displayDensity(d.gammaSumGcm3, u);
+
+    renderKpiGrid(kpiBox, [
+      { label: "Volumen Total (Vt)", value: formatNum(d.vtCm3, 2), unit: "cm³" },
+      { label: "Volumen Sólidos (Vs)", value: formatNum(d.vsCm3, 2), unit: "cm³", tone: "ok" },
+      { label: "Volumen Poros (Vp)", value: formatNum(d.vpCm3, 2), unit: "cm³" },
+      { label: "Porosidad (n)", value: formatNum(d.nPct, 2), unit: "%", tone: "accent" },
+      { label: "Índice de Poros (e)", value: formatNum(d.eDecimal, 4), unit: `(${formatNum(d.ePct, 2)}%)`, tone: "accent" },
+      { label: "Densidad Seca (γd)", value: gd.value, unit: gd.unit },
+      { label: "Densidad Real (γs)", value: gs.value, unit: gs.unit },
+      { label: "Densidad Natural (γnat)", value: gn.value, unit: gn.unit },
+      { label: "Peso Específico Sum. (γsum)", value: gsum.value, unit: gsum.unit },
+      { label: "Humedad (w)", value: formatNum(d.wPct, 2), unit: "%" },
+      { label: "Grado Saturación (Sr)", value: formatNum(d.srPct, 2), unit: "%", tone: "ok" },
+      { label: "Agua / Aire (Vw / Vg)", value: `${formatNum(d.vwCm3, 2)} / ${formatNum(d.vgCm3, 2)}`, unit: "cm³" }
+    ]);
+
+    clearNode(phaseBarWrap);
+    if (d.vtCm3 > 0) {
+      const pctS = (d.vsCm3 / d.vtCm3) * 100;
+      const pctW = (d.vwCm3 / d.vtCm3) * 100;
+      const pctG = Math.max(0, 100 - pctS - pctW);
+
+      phaseBarWrap.appendChild(
+        el("div", { className: "geo-card-surface", style: { padding: "12px", marginTop: "12px" } }, [
+          el("div", { style: { fontSize: "0.78rem", fontWeight: "700", marginBottom: "8px" }, text: "Diagrama Volumétrico Trifásico (% del Volumen Total Vt)" }),
+          el("div", { className: "suelos-phase-bar" }, [
+            el("div", { className: "suelos-phase-solid", style: { width: `${pctS.toFixed(1)}%` }, title: `Sólidos Vs: ${pctS.toFixed(1)}%` }, [
+              el("span", { text: `Sólidos ${pctS.toFixed(1)}%` })
+            ]),
+            pctW > 0.5
+              ? el("div", { className: "suelos-phase-water", style: { width: `${pctW.toFixed(1)}%` }, title: `Agua Vw: ${pctW.toFixed(1)}%` }, [
+                  el("span", { text: `Agua ${pctW.toFixed(1)}%` })
+                ])
+              : null,
+            pctG > 0.5
+              ? el("div", { className: "suelos-phase-air", style: { width: `${pctG.toFixed(1)}%` }, title: `Aire Vg: ${pctG.toFixed(1)}%` }, [
+                  el("span", { text: `Aire ${pctG.toFixed(1)}%` })
+                ])
+              : null
+          ])
+        ])
+      );
+    }
+  }
+
+  selUnit.addEventListener("change", () => {
+    if (lastData) renderFisicasResult(lastData);
+  });
+
+  async function runFisicas() {
+    const payload = {};
+    if (selGeom.value === "cilindro") {
+      const d = parseOptionalNumber(inD.value);
+      const h = parseOptionalNumber(inH.value);
+      if (d !== undefined) payload.diametroCm = d;
+      if (h !== undefined) payload.alturaCm = h;
+    } else {
+      const vt = parseOptionalNumber(inVt.value);
+      if (vt !== undefined) payload.vtCm3 = vt;
+    }
+    const ps = parseOptionalNumber(inPs.value);
+    const gs = parseOptionalNumber(inGammaS.value);
+    const pt = parseOptionalNumber(inPt.value);
+    const w = parseOptionalNumber(inW.value);
+    if (ps !== undefined) payload.psG = ps;
+    if (gs !== undefined) payload.gammaSGcm3 = gs;
+    if (pt !== undefined) payload.ptG = pt;
+    if (w !== undefined) payload.humedadPct = w;
+
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularFisicas(payload);
+    if (!res.ok) {
+      lastData = null;
+      clearNode(kpiBox);
+      clearNode(phaseBarWrap);
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+    lastData = res.data;
+    renderStatusBox(statusBox, {
+      warnings: res.warnings,
+      successMsg: "Modelo trifásico calculado en servidor."
+    });
+    renderFisicasResult(lastData);
+  }
+
+  const btnEjemplo = el("button", {
+    type: "button",
+    id: "btnLoadEjemploFisicas",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo del ensayo",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) {
+        renderStatusBox(statusBox, { errors: bundle.errors });
+        return;
+      }
+      const ex = bundle.data.ejemplos.fisicas;
+      selGeom.value = "cilindro";
+      inD.disabled = false;
+      inH.disabled = false;
+      inVt.disabled = true;
+      inD.value = String(ex.diametroCm);
+      inH.value = String(ex.alturaCm);
+      inPs.value = String(ex.psG);
+      inGammaS.value = String(ex.gammaSGcm3);
+      inPt.value = "";
+      inW.value = "";
+      renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 3 cargado desde el servidor (D=5 cm, h=10 cm, Ps=365.75 g, γs=2.7 g/cm³)." });
+    }
+  });
+
+  const { section, body } = createPanelShell(
+    "🧪",
+    "Módulo 1: Propiedades Físicas y Modelo Trifásico (Lección 3)",
+    "Unidades internas en g y cm³; conversión explícita a kg/m³ o kN/m³ al renderizar.",
+    [selUnit, btnEjemplo]
+  );
+
+  const inputsGrid = el("div", { className: "suelos-form-grid" }, [
+    makeField("Geometría:", selGeom, "suelosFisGeom"),
+    makeField("Diámetro D (cm):", inD, "suelosFisD"),
+    makeField("Altura h (cm):", inH, "suelosFisH"),
+    makeField("Volumen Total Vt (cm³):", inVt, "suelosFisVt"),
+    makeField("Peso Seco Ps (g):", inPs, "suelosFisPs"),
+    makeField("Densidad Partículas γs (g/cm³):", inGammaS, "suelosFisGammaS"),
+    makeField("Peso Natural Pt (g, opc.):", inPt, "suelosFisPt"),
+    makeField("Humedad w (%, opc. si no hay Pt):", inW, "suelosFisW")
+  ]);
+
+  const btnCalc = el("button", {
+    type: "button",
+    id: "btnCalcSuelosFisicas",
+    className: "btn btn-primary",
+    text: "🧪 Calcular Modelo Trifásico",
+    onClick: runFisicas
+  });
+
+  body.append(inputsGrid, el("div", { style: { marginBottom: "12px" } }, [btnCalc]), statusBox, kpiBox, phaseBarWrap);
+  grid.appendChild(section);
+  container.appendChild(grid);
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 2: ATTERBERG, CASAGRANDE E ÍNDICE DE CONSISTENCIA (LECCIONES 4 Y 5)
+// ---------------------------------------------------------------------------
+export function mountAtterbergPanel(container, { getEjemplos }) {
+  if (!container) return;
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
+  const statusBox = el("div");
+  const kpiBox = el("div");
+  const flowCanvas = el("canvas", { id: "chartSuelosFlowCurve" });
+  const casagrandeCanvas = el("canvas", { id: "chartSuelosCasagrande" });
+
+  let llRows = [
+    { golpes: 37, humedadPct: 15 },
+    { golpes: 28, humedadPct: 22 },
+    { golpes: 19, humedadPct: 26 },
+    { golpes: 13, humedadPct: 33 }
+  ];
+  let lpRows = [
+    { pesoRecipiente: 10, pesoRecipienteHumedo: 15.8, pesoRecipienteSeco: 15.0 }
+  ];
+
+  const selMetodo = el("select", { id: "suelosAttMetodo", className: "form-select" }, [
+    el("option", { value: "astm", text: "ASTM (regresión semi-log w vs log10(N))" }),
+    el("option", { value: "une", text: "UNE (regresión doble-log log10(w) vs log10(N))" }),
+    el("option", { value: "lineal", text: "Lineal directa (w vs N)" })
+  ]);
+  const selLpModo = el("select", { id: "suelosAttLpModo", className: "form-select" }, [
+    el("option", { value: "directo", text: "Ingresar LP (%) directo" }),
+    el("option", { value: "recipientes", text: "Calcular LP desde pesadas de recipientes" })
+  ]);
+  const inLpDirecto = el("input", { id: "suelosAttLpDirecto", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 5.42" });
+  const inWNat = el("input", { id: "suelosAttWNat", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional para IC (%)" });
+
+  const llTbody = el("tbody");
+  const lpTbody = el("tbody");
+  const lpRecWrap = el("div", { style: { display: "none", marginTop: "8px" } });
+
+  function renderLlTable() {
+    clearNode(llTbody);
+    llRows.forEach((row, idx) => {
+      const inG = el("input", {
+        type: "number",
+        className: "table-input",
+        value: row.golpes ?? "",
+        min: "1",
+        step: "1",
+        style: { width: "80px", textAlign: "center" },
+        onInput: (e) => { row.golpes = parseOptionalNumber(e.target.value); }
+      });
+      const inH = el("input", {
+        type: "number",
+        className: "table-input",
+        value: row.humedadPct ?? "",
+        min: "0",
+        step: "0.01",
+        style: { width: "90px", textAlign: "center" },
+        onInput: (e) => { row.humedadPct = parseOptionalNumber(e.target.value); }
+      });
+      const btnDel = el("button", {
+        type: "button",
+        className: "btn btn-secondary btn-xs",
+        text: "✖",
+        onClick: () => {
+          if (llRows.length <= 2) return;
+          llRows.splice(idx, 1);
+          renderLlTable();
+        }
+      });
+      llTbody.appendChild(el("tr", {}, [
+        el("td", { text: `#${idx + 1}` }),
+        el("td", {}, [inG]),
+        el("td", {}, [inH]),
+        el("td", {}, [btnDel])
+      ]));
+    });
+  }
+
+  function renderLpTable() {
+    clearNode(lpTbody);
+    lpRows.forEach((row, idx) => {
+      const mkNum = (field) => el("input", {
+        type: "number",
+        className: "table-input",
+        value: row[field] ?? "",
+        step: "0.01",
+        style: { width: "75px", textAlign: "center" },
+        onInput: (e) => { row[field] = parseOptionalNumber(e.target.value); }
+      });
+      const btnDel = el("button", {
+        type: "button",
+        className: "btn btn-secondary btn-xs",
+        text: "✖",
+        onClick: () => {
+          if (lpRows.length <= 1) return;
+          lpRows.splice(idx, 1);
+          renderLpTable();
+        }
+      });
+      lpTbody.appendChild(el("tr", {}, [
+        el("td", { text: `#${idx + 1}` }),
+        el("td", {}, [mkNum("pesoRecipiente")]),
+        el("td", {}, [mkNum("pesoRecipienteHumedo")]),
+        el("td", {}, [mkNum("pesoRecipienteSeco")]),
+        el("td", {}, [btnDel])
+      ]));
+    });
+  }
+
+  selLpModo.addEventListener("change", () => {
+    const isRec = selLpModo.value === "recipientes";
+    lpRecWrap.style.display = isRec ? "block" : "none";
+    inLpDirecto.disabled = isRec;
+  });
+
+  async function runAtterberg() {
+    const puntosLL = llRows
+      .filter((r) => r.golpes !== undefined && r.humedadPct !== undefined)
+      .map((r) => ({ golpes: r.golpes, humedadPct: r.humedadPct }));
+
+    const payload = {
+      metodoLL: selMetodo.value,
+      puntosLL
+    };
+
+    if (selLpModo.value === "recipientes") {
+      payload.determinacionesLP = lpRows.map((r) => ({
+        pesoRecipiente: r.pesoRecipiente,
+        pesoRecipienteHumedo: r.pesoRecipienteHumedo,
+        pesoRecipienteSeco: r.pesoRecipienteSeco
+      }));
+    } else {
+      const lpVal = parseOptionalNumber(inLpDirecto.value);
+      if (lpVal !== undefined) payload.lpPct = lpVal;
+    }
+
+    const wNat = parseOptionalNumber(inWNat.value);
+    if (wNat !== undefined) payload.humedadNaturalPct = wNat;
+
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularAtterberg(payload);
+    if (!res.ok) {
+      clearNode(kpiBox);
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+
+    const d = res.data;
+    renderStatusBox(statusBox, {
+      warnings: res.warnings,
+      successMsg: `Clasificación Carta de Casagrande: ${d.clasificacionCasagrande.simbolo} — ${d.clasificacionCasagrande.descripcion}`
+    });
+
+    const comp = d.detalleLL?.comparativa;
+    const compSub = comp ? `ASTM ${formatNum(comp.astm, 2)}% | UNE ${formatNum(comp.une, 2)}% | Lineal ${formatNum(comp.lineal, 2)}%` : "";
+
+    renderKpiGrid(kpiBox, [
+      { label: "Límite Líquido (LL)", value: formatNum(d.llPct, 2), unit: "%", subtext: compSub },
+      { label: "Límite Plástico (LP)", value: formatNum(d.lpPct, 2), unit: "%" },
+      { label: "Índice Plasticidad (IP)", value: formatNum(d.ipPct, 2), unit: "%", subtext: d.descripcionPlasticidad, tone: "accent" },
+      { label: "Carta Casagrande", value: d.clasificacionCasagrande.simbolo, subtext: d.clasificacionCasagrande.descripcion, tone: "ok" },
+      {
+        label: "Índice Consistencia (IC)",
+        value: d.consistencia?.ic !== null && d.consistencia?.ic !== undefined ? formatNum(d.consistencia.ic, 3) : "—",
+        subtext: d.consistencia ? `${d.consistencia.estado} (${d.consistencia.resistenciaRef})` : "Informe w_nat para IC"
+      }
+    ]);
+
+    if (d.detalleLL) renderAtterbergFlowChart(flowCanvas, d.detalleLL);
+    renderCasagrandeChart(casagrandeCanvas, d);
+  }
+
+  function loadEjemplo(ex, label) {
+    selMetodo.value = ex.metodoLL || "astm";
+    llRows = (ex.puntosLL || []).map((p) => ({ golpes: p.golpes, humedadPct: p.humedadPct }));
+    renderLlTable();
+    selLpModo.value = "directo";
+    lpRecWrap.style.display = "none";
+    inLpDirecto.disabled = false;
+    inLpDirecto.value = String(ex.lpPct);
+    inWNat.value = ex.humedadNaturalPct !== undefined ? String(ex.humedadNaturalPct) : "";
+    renderStatusBox(statusBox, { successMsg: `${label} cargado desde el servidor.` });
+  }
+
+  const btnL4 = el("button", {
+    type: "button",
+    id: "btnLoadEjemploAtterbergL4",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo del ensayo (L4)",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
+      loadEjemplo(bundle.data.ejemplos.atterbergL4, "Ejemplo Atterberg Lección 4");
+    }
+  });
+  const btnL5 = el("button", {
+    type: "button",
+    id: "btnLoadEjemploAtterbergL5",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo L5",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
+      loadEjemplo(bundle.data.ejemplos.atterbergL5, "Ejemplo Atterberg Lección 5");
+    }
+  });
+
+  const { section, body } = createPanelShell(
+    "💧",
+    "Módulo 2: Límites de Atterberg, Casagrande e Índice de Consistencia (Lecciones 4 y 5)",
+    "Aplica a suelos cohesivos / grano fino. Curva de fluidez (N=25) y Carta de Plasticidad.",
+    [btnL4, btnL5]
+  );
+
+  renderLlTable();
+  renderLpTable();
+
+  const llTable = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
+    el("thead", {}, [el("tr", {}, [el("th", { text: "Punto" }), el("th", { text: "Golpes (N)" }), el("th", { text: "Humedad (%)" }), el("th", { text: "Acción" })])]),
+    llTbody
+  ]);
+  const lpTable = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
+    el("thead", {}, [el("tr", {}, [el("th", { text: "Rec." }), el("th", { text: "Tara (g)" }), el("th", { text: "Húm.+Tara" }), el("th", { text: "Sec.+Tara" }), el("th", { text: "Acción" })])]),
+    lpTbody
+  ]);
+  lpRecWrap.append(
+    el("div", { className: "table-responsive" }, [lpTable]),
+    el("button", {
+      type: "button",
+      className: "btn btn-secondary btn-xs",
+      text: "➕ Agregar recipiente LP",
+      onClick: () => {
+        lpRows.push({ pesoRecipiente: 10, pesoRecipienteHumedo: 16, pesoRecipienteSeco: 15 });
+        renderLpTable();
+      }
+    })
+  );
+
+  const controlsTop = el("div", { className: "suelos-form-grid" }, [
+    makeField("Método ajuste LL (N=25):", selMetodo, "suelosAttMetodo"),
+    makeField("Modo de ingreso LP:", selLpModo, "suelosAttLpModo"),
+    makeField("Límite Plástico LP (%):", inLpDirecto, "suelosAttLpDirecto"),
+    makeField("Humedad Natural w_nat (%, opc.):", inWNat, "suelosAttWNat")
+  ]);
+
+  const btnAddLl = el("button", {
+    type: "button",
+    className: "btn btn-secondary btn-xs",
+    text: "➕ Agregar punto LL",
+    onClick: () => {
+      llRows.push({ golpes: 25, humedadPct: 24 });
+      renderLlTable();
+    }
+  });
+  const btnCalc = el("button", {
+    type: "button",
+    id: "btnCalcSuelosAtterberg",
+    className: "btn btn-primary",
+    text: "💧 Evaluar Atterberg y Casagrande",
+    onClick: runAtterberg
+  });
+
+  const chartsGrid = el("div", { className: "geo-grid-2 suelos-charts-grid" }, [
+    el("div", { className: "geo-card-surface suelos-chart-card" }, [
+      el("h4", { text: "Curva de Fluidez (Límite Líquido en N = 25)" }),
+      el("div", { className: "suelos-chart-box" }, [flowCanvas])
+    ]),
+    el("div", { className: "geo-card-surface suelos-chart-card" }, [
+      el("h4", { text: "Carta de Plasticidad de Casagrande (Línea A / LL = 50)" }),
+      el("div", { className: "suelos-chart-box" }, [casagrandeCanvas])
+    ])
+  ]);
+
+  body.append(
+    controlsTop,
+    el("div", { className: "geo-card-surface", style: { padding: "12px", marginBottom: "12px" } }, [
+      el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } }, [
+        el("strong", { text: "Determinaciones de Cuchara de Casagrande (LL)", style: { fontSize: "0.82rem" } }),
+        btnAddLl
+      ]),
+      el("div", { className: "table-responsive" }, [llTable]),
+      lpRecWrap
+    ]),
+    el("div", { style: { marginBottom: "12px" } }, [btnCalc]),
+    statusBox,
+    kpiBox,
+    chartsGrid
+  );
+
+  grid.appendChild(section);
+  container.appendChild(grid);
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 3: GRANULOMETRÍA USCS / UNE (LECCIONES 6 Y 7)
+// ---------------------------------------------------------------------------
+export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtterberg }) {
+  if (!container) return;
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
+  const statusBox = el("div");
+  const kpiBox = el("div");
+  const fineAlertWrap = el("div");
+  const granCanvas = el("canvas", { id: "chartSuelosGranulometria" });
+
+  let sieveRows = [
+    { tamiz: "20 mm", aberturaMm: 20, pasantePct: 100 },
+    { tamiz: "12.5 mm", aberturaMm: 12.5, pasantePct: 75 },
+    { tamiz: "4.75 mm (Nº 4)", aberturaMm: 4.75, pasantePct: 58 },
+    { tamiz: "2.0 mm", aberturaMm: 2.0, pasantePct: 42 },
+    { tamiz: "0.40 mm", aberturaMm: 0.4, pasantePct: 18 },
+    { tamiz: "0.075 mm (Nº 200)", aberturaMm: 0.075, pasantePct: 4 }
+  ];
+
+  const selNorma = el("select", { id: "suelosGranNorma", className: "form-select" }, [
+    el("option", { value: "ASTM", text: "ASTM / USCS (corte Nº 4 = 4.75 mm | Nº 200 = 0.075 mm)" }),
+    el("option", { value: "UNE", text: "UNE / CTE (corte 2.0 mm | 0.08 mm)" })
+  ]);
+  const selModo = el("select", { id: "suelosGranModo", className: "form-select" }, [
+    el("option", { value: "pasante", text: "Tamices con % Pasante directo" }),
+    el("option", { value: "retenido", text: "Tamices con Peso Retenido (g)" }),
+    el("option", { value: "parametros", text: "Parámetros directos (D10/D30/D60 y % fracciones)" })
+  ]);
+
+  const inMasaTotal = el("input", { id: "suelosGranMasa", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Auto (suma + fondo)" });
+  const inFondo = el("input", { id: "suelosGranFondo", type: "number", className: "form-input", step: "0.1", min: "0", value: "0" });
+
+  const inD10 = el("input", { id: "suelosGranD10", type: "number", className: "form-input", step: "0.001", min: "0", placeholder: "Ej: 0.16" });
+  const inD30 = el("input", { id: "suelosGranD30", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.25" });
+  const inD60 = el("input", { id: "suelosGranD60", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 6.30" });
+  const inGrava = el("input", { id: "suelosGranGravaPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 54" });
+  const inArena = el("input", { id: "suelosGranArenaPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 44" });
+  const inFinos = el("input", { id: "suelosGranFinosPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 2" });
+
+  const tbody = el("tbody");
+  const tamicesBox = el("div", { className: "geo-card-surface", style: { padding: "12px", marginBottom: "12px" } });
+  const paramsBox = el("div", { className: "geo-card-surface suelos-form-grid", style: { padding: "12px", marginBottom: "12px", display: "none" } }, [
+    makeField("D10 (mm):", inD10, "suelosGranD10"),
+    makeField("D30 (mm):", inD30, "suelosGranD30"),
+    makeField("D60 (mm):", inD60, "suelosGranD60"),
+    makeField("% Grava total:", inGrava, "suelosGranGravaPct"),
+    makeField("% Arena total:", inArena, "suelosGranArenaPct"),
+    makeField("% Finos:", inFinos, "suelosGranFinosPct")
+  ]);
+
+  function renderSieveTable() {
+    clearNode(tbody);
+    const isRet = selModo.value === "retenido";
+    sieveRows.forEach((row, idx) => {
+      const inName = el("input", {
+        type: "text",
+        className: "table-input",
+        value: row.tamiz || "",
+        style: { width: "110px" },
+        onInput: (e) => { row.tamiz = e.target.value; }
+      });
+      const inAb = el("input", {
+        type: "number",
+        className: "table-input",
+        value: row.aberturaMm ?? "",
+        step: "0.001",
+        min: "0.001",
+        style: { width: "85px", textAlign: "center" },
+        onInput: (e) => { row.aberturaMm = parseOptionalNumber(e.target.value); }
+      });
+      const inVal = el("input", {
+        type: "number",
+        className: "table-input",
+        value: isRet ? (row.retenidoG ?? 0) : (row.pasantePct ?? ""),
+        step: "0.01",
+        min: "0",
+        style: { width: "90px", textAlign: "center" },
+        onInput: (e) => {
+          const v = parseOptionalNumber(e.target.value);
+          if (isRet) row.retenidoG = v;
+          else row.pasantePct = v;
+        }
+      });
+      const btnDel = el("button", {
+        type: "button",
+        className: "btn btn-secondary btn-xs",
+        text: "✖",
+        onClick: () => {
+          if (sieveRows.length <= 2) return;
+          sieveRows.splice(idx, 1);
+          renderSieveTable();
+        }
+      });
+      tbody.appendChild(el("tr", {}, [
+        el("td", {}, [inName]),
+        el("td", {}, [inAb]),
+        el("td", {}, [inVal]),
+        el("td", {}, [btnDel])
+      ]));
+    });
+  }
+
+  const thValLabel = el("th", { text: "% Pasante" });
+  const retenidoExtras = el("div", { className: "suelos-form-grid", style: { display: "none", marginBottom: "8px" } }, [
+    makeField("Masa Total Seca (g, opc.):", inMasaTotal, "suelosGranMasa"),
+    makeField("Fondo / Cazoleta (g):", inFondo, "suelosGranFondo")
+  ]);
+
+  function syncModoUI() {
+    const m = selModo.value;
+    tamicesBox.style.display = m === "parametros" ? "none" : "block";
+    paramsBox.style.display = m === "parametros" ? "grid" : "none";
+    retenidoExtras.style.display = m === "retenido" ? "grid" : "none";
+    thValLabel.textContent = m === "retenido" ? "Retenido (g)" : "% Pasante";
+    renderSieveTable();
+  }
+  selModo.addEventListener("change", syncModoUI);
+
+  async function runGranulometria() {
+    const payload = { norma: selNorma.value };
+    if (selModo.value === "parametros") {
+      const f = parseOptionalNumber(inFinos.value);
+      const g = parseOptionalNumber(inGrava.value);
+      const a = parseOptionalNumber(inArena.value);
+      const d10 = parseOptionalNumber(inD10.value);
+      const d30 = parseOptionalNumber(inD30.value);
+      const d60 = parseOptionalNumber(inD60.value);
+      if (f !== undefined) payload.finosPct = f;
+      if (g !== undefined) payload.gravaTotalPct = g;
+      if (a !== undefined) payload.arenaTotalPct = a;
+      if (d10 !== undefined) payload.d10 = d10;
+      if (d30 !== undefined) payload.d30 = d30;
+      if (d60 !== undefined) payload.d60 = d60;
+    } else {
+      const isRet = selModo.value === "retenido";
+      payload.tamices = sieveRows
+        .filter((r) => r.aberturaMm !== undefined)
+        .map((r) => (
+          isRet
+            ? { tamiz: r.tamiz || `${r.aberturaMm} mm`, aberturaMm: r.aberturaMm, retenidoG: r.retenidoG ?? 0 }
+            : { tamiz: r.tamiz || `${r.aberturaMm} mm`, aberturaMm: r.aberturaMm, pasantePct: r.pasantePct }
+        ));
+      if (isRet) {
+        const m = parseOptionalNumber(inMasaTotal.value);
+        const bg = parseOptionalNumber(inFondo.value);
+        if (m !== undefined) payload.masaTotalG = m;
+        if (bg !== undefined) payload.fondoG = bg;
+      }
+    }
+
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularGranulometria(payload);
+    clearNode(fineAlertWrap);
+    if (!res.ok) {
+      clearNode(kpiBox);
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+
+    const d = res.data;
+    renderStatusBox(statusBox, {
+      warnings: res.warnings,
+      successMsg: `Clasificación ${d.normaNombre}: ${d.simbolo} — ${d.descripcion}`
+    });
+
+    renderKpiGrid(kpiBox, [
+      { label: "Símbolo USCS / Gradación", value: d.simbolo, subtext: d.descripcion, tone: d.esSueloFino ? "warn" : "ok" },
+      { label: "% Grava / % Arena / % Finos", value: `${formatNum(d.gravaTotalPct, 1)} / ${formatNum(d.arenaTotalPct, 1)} / ${formatNum(d.finosPct, 1)}`, unit: "%" },
+      { label: "Sobre Frac. Gruesa (G / S)", value: `${formatNum(d.gravaFraccionGruesaPct, 1)} / ${formatNum(d.arenaFraccionGruesaPct, 1)}`, unit: "%" },
+      { label: "D10 (mm)", value: d.d10Mm !== null ? formatNum(d.d10Mm, 3) : "Fuera de rango", tone: "accent" },
+      { label: "D30 (mm)", value: d.d30Mm !== null ? formatNum(d.d30Mm, 3) : "Fuera de rango", tone: "accent" },
+      { label: "D60 (mm)", value: d.d60Mm !== null ? formatNum(d.d60Mm, 3) : "Fuera de rango", tone: "accent" },
+      { label: "Coef. Uniformidad (Cu)", value: d.cu !== null ? formatNum(d.cu, 2) : "—" },
+      { label: "Coef. Curvatura (Cc)", value: d.cc !== null ? formatNum(d.cc, 2) : "—" }
+    ]);
+
+    if (d.requiereAtterberg) {
+      fineAlertWrap.appendChild(
+        el("div", { className: "suelos-status-card suelos-status-warning", style: { marginTop: "8px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" } }, [
+          el("span", { text: "Suelo fino (> 50% finos): continuá la clasificación en Módulo 2 (Atterberg & Casagrande)." }),
+          el("button", {
+            type: "button",
+            className: "btn btn-secondary btn-xs",
+            text: "Ir a Atterberg & Casagrande",
+            onClick: () => { if (typeof onNavigateAtterberg === "function") onNavigateAtterberg(); }
+          })
+        ])
+      );
+    }
+
+    if (Array.isArray(d.tablaTamices) && d.tablaTamices.length > 0) {
+      renderGranulometriaChart(granCanvas, d);
+    }
+  }
+
+  const btnL7 = el("button", {
+    type: "button",
+    id: "btnLoadEjemploGranL7",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo del ensayo (L7 UNE)",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
+      const ex = bundle.data.ejemplos.granulometriaL7;
+      selNorma.value = ex.norma || "UNE";
+      selModo.value = "pasante";
+      sieveRows = (ex.tamices || []).map((t) => ({ ...t }));
+      syncModoUI();
+      renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 7 (UNE -> GP) cargado desde el servidor." });
+    }
+  });
+
+  const btnL6 = el("button", {
+    type: "button",
+    id: "btnLoadEjemploGranL6",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo L6 (Parámetros)",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
+      const ex = bundle.data.ejemplos.granulometriaL6;
+      selNorma.value = ex.norma || "UNE";
+      selModo.value = "parametros";
+      syncModoUI();
+      inD10.value = String(ex.d10);
+      inD30.value = String(ex.d30);
+      inD60.value = String(ex.d60);
+      inGrava.value = String(ex.gravaTotalPct);
+      inArena.value = String(ex.arenaTotalPct);
+      inFinos.value = String(ex.finosPct);
+      renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 6 (D10=0.16, D30=1.25, D60=6.3 -> GW) cargado." });
+    }
+  });
+
+  const { section, body } = createPanelShell(
+    "🪨",
+    "Módulo 3: Granulometría de Suelos y Clasificación USCS / UNE (Lecciones 6 y 7)",
+    "Interpolación logarítmica sin extrapolación fuera de rango. Curva semilogarítmica con D10, D30 y D60.",
+    [btnL7, btnL6]
+  );
+
+  const table = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
+    el("thead", {}, [el("tr", {}, [el("th", { text: "Tamiz" }), el("th", { text: "Abertura (mm)" }), thValLabel, el("th", { text: "Acción" })])]),
+    tbody
+  ]);
+  tamicesBox.append(
+    retenidoExtras,
+    el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } }, [
+      el("strong", { text: "Serie de Tamices", style: { fontSize: "0.82rem" } }),
+      el("button", {
+        type: "button",
+        className: "btn btn-secondary btn-xs",
+        text: "➕ Agregar tamiz",
+        onClick: () => {
+          sieveRows.push({ tamiz: "1.0 mm", aberturaMm: 1.0, pasantePct: 30, retenidoG: 0 });
+          renderSieveTable();
+        }
+      })
+    ]),
+    el("div", { className: "table-responsive" }, [table])
+  );
+
+  syncModoUI();
+
+  body.append(
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("Normativa de tamices de corte:", selNorma, "suelosGranNorma"),
+      makeField("Modo de carga:", selModo, "suelosGranModo")
+    ]),
+    tamicesBox,
+    paramsBox,
+    el("div", { style: { marginBottom: "12px" } }, [
+      el("button", {
+        type: "button",
+        id: "btnCalcSuelosGranulometria",
+        className: "btn btn-primary",
+        text: "🪨 Analizar Granulometría y Graficar",
+        onClick: runGranulometria
+      })
+    ]),
+    statusBox,
+    kpiBox,
+    fineAlertWrap,
+    el("div", { className: "geo-card-surface suelos-chart-card", style: { marginTop: "12px" } }, [
+      el("h4", { text: "Curva Granulométrica Semilogarítmica (D10, D30, D60)" }),
+      el("div", { className: "suelos-chart-box", style: { height: "280px" } }, [granCanvas])
+    ])
+  );
+
+  grid.appendChild(section);
+  container.appendChild(grid);
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 4: PLANIFICACIÓN DE RECONOCIMIENTO DEL TERRENO (LECCIÓN 8)
+// ---------------------------------------------------------------------------
+export function mountReconocimientoPanel(container, { getEjemplos }) {
+  if (!container) return { setGrupoTerreno: () => {} };
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
+  const statusBox = el("div");
+  const kpiBox = el("div");
+  const detailBox = el("div");
+
+  const selGrupo = el("select", { id: "suelosRecGrupo", className: "form-select" }, [
+    el("option", { value: "T1", text: "T1 - Favorable (Módulo 0)" }),
+    el("option", { value: "T2", text: "T2 - Intermedio (Módulo 0)" }),
+    el("option", { value: "T3", text: "T3 - Desfavorable (Campaña especial)" })
+  ]);
+  const selTipo = el("select", { id: "suelosRecTipo", className: "form-select" }, [
+    el("option", { value: "", text: "Auto-deducir según plantas / superficie" }),
+    el("option", { value: "C0", text: "C0 (< 4 plantas y < 300 m²)" }),
+    el("option", { value: "C1", text: "C1 (< 4 plantas y >= 300 m²)" }),
+    el("option", { value: "C2", text: "C2 (4 a 10 plantas)" }),
+    el("option", { value: "C3", text: "C3 (11 a 20 plantas)" }),
+    el("option", { value: "C4", text: "C4 (> 20 plantas o singular)" })
+  ]);
+  const inPlantas = el("input", { id: "suelosRecPlantas", type: "number", className: "form-input", min: "1", step: "1", placeholder: "Ej: 6" });
+  const inSup = el("input", { id: "suelosRecSup", type: "number", className: "form-input", min: "1", step: "10", placeholder: "Ej: 450" });
+  const inProfPrev = el("input", { id: "suelosRecProfPrev", type: "number", className: "form-input", min: "0.5", step: "0.5", placeholder: "Vacío = usar P tabla CTE" });
+
+  const chkFreatico = el("input", { type: "checkbox", id: "suelosRecFreatico" });
+  const chkExcavable = el("input", { type: "checkbox", id: "suelosRecExcavable", checked: true });
+  const chkSpt = el("input", { type: "checkbox", id: "suelosRecSpt" });
+  const chkInalt = el("input", { type: "checkbox", id: "suelosRecInalt" });
+
+  async function runReconocimiento() {
+    const payload = {
+      grupoTerreno: selGrupo.value,
+      nivelFreatico: chkFreatico.checked,
+      terrenoExcavable: chkExcavable.checked,
+      requiereSPT: chkSpt.checked,
+      requiereMuestrasInalteradas: chkInalt.checked
+    };
+    if (selTipo.value) payload.tipoConstruccion = selTipo.value;
+    const plantas = parseOptionalNumber(inPlantas.value);
+    const sup = parseOptionalNumber(inSup.value);
+    const prof = parseOptionalNumber(inProfPrev.value);
+    if (plantas !== undefined) payload.plantas = plantas;
+    if (sup !== undefined) payload.superficiePlantaM2 = sup;
+    if (prof !== undefined) payload.profundidadPrevistaM = prof;
+
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularReconocimiento(payload);
+    clearNode(detailBox);
+    if (!res.ok) {
+      clearNode(kpiBox);
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+
+    const d = res.data;
+    renderStatusBox(statusBox, {
+      warnings: res.warnings,
+      successMsg: `Planificación CTE ${d.tipoConstruccion} + ${d.grupoTerreno}: ${d.metodoReconocimiento}`
+    });
+
+    renderKpiGrid(kpiBox, [
+      { label: "Categoría Edificación", value: d.tipoConstruccion, subtext: d.descripcionConstruccion },
+      { label: "Distancia Máxima (d_max)", value: d.dMaxM !== null ? String(d.dMaxM) : "No aplica", unit: d.dMaxM !== null ? "m" : "" },
+      { label: "Profundidad Mínima (P)", value: d.profundidadMinM !== null ? String(d.profundidadMinM) : "Estrato firme", unit: d.profundidadMinM !== null ? "m" : "" },
+      { label: "Puntos Mínimos", value: `${d.puntosRecomendados}`, subtext: `Mínimo absoluto: ${d.puntosMinimosAbsolutos}`, tone: "accent" },
+      { label: "Método Recomendado", value: d.metodoReconocimiento, tone: d.esCalicata ? "ok" : "accent" }
+    ]);
+
+    const card = el("div", { className: "geo-card-surface suelos-subcard", style: { marginTop: "10px" } }, [
+      el("p", { text: `Distribución en planta: ${d.criterioDistribucion}`, style: { margin: "0 0 8px 0", fontSize: "0.8rem" } })
+    ]);
+    if (Array.isArray(d.motivosSondeo) && d.motivosSondeo.length > 0) {
+      const ul = el("ul", { className: "suelos-bullets" });
+      d.motivosSondeo.forEach((m) => ul.appendChild(el("li", { text: m })));
+      card.append(el("strong", { text: "Motivos que requieren Sondeo Mecánico:", style: { fontSize: "0.78rem" } }), ul);
+    }
+    detailBox.appendChild(card);
+  }
+
+  const btnEj = el("button", {
+    type: "button",
+    id: "btnLoadEjemploReconocimiento",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo del ensayo",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
+      const ex = bundle.data.ejemplos.reconocimiento;
+      selGrupo.value = ex.grupoTerreno || "T1";
+      selTipo.value = ex.tipoConstruccion || "C2";
+      inPlantas.value = "";
+      inSup.value = ex.superficiePlantaM2 ? String(ex.superficiePlantaM2) : "";
+      inProfPrev.value = "";
+      chkFreatico.checked = Boolean(ex.nivelFreatico);
+      chkExcavable.checked = ex.terrenoExcavable !== false;
+      chkSpt.checked = Boolean(ex.requiereSPT);
+      chkInalt.checked = Boolean(ex.requiereMuestrasInalteradas);
+      renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 8 (C2 + T1) cargado desde el servidor." });
+    }
+  });
+
+  const { section, body } = createPanelShell(
+    "📋",
+    "Módulo 4: Planificación de Reconocimiento del Terreno (CTE DB-SE-C — Lección 8)",
+    "Cálculo de puntos mínimos, distancia máxima, profundidad y selector Calicata vs. Sondeo Mecánico.",
+    [btnEj]
+  );
+
+  body.append(
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("Grupo de Terreno (desde Módulo 0):", selGrupo, "suelosRecGrupo"),
+      makeField("Tipo de Construcción:", selTipo, "suelosRecTipo"),
+      makeField("Plantas (si auto-deduce):", inPlantas, "suelosRecPlantas"),
+      makeField("Superficie en planta (m²):", inSup, "suelosRecSup"),
+      makeField("Profundidad prevista (m, opc.):", inProfPrev, "suelosRecProfPrev")
+    ]),
+    el("div", { className: "geo-card-surface", style: { padding: "10px 12px", marginBottom: "12px" } }, [
+      el("strong", { text: "Condiciones de campo (Selector Calicata vs. Sondeo):", style: { fontSize: "0.8rem", display: "block", marginBottom: "6px" } }),
+      el("div", { className: "suelos-check-grid" }, [
+        el("label", { className: "suelos-check-item", for: "suelosRecFreatico" }, [chkFreatico, el("span", { text: "Presencia de Nivel Freático" })]),
+        el("label", { className: "suelos-check-item", for: "suelosRecExcavable" }, [chkExcavable, el("span", { text: "Terreno excavable con retroexcavadora" })]),
+        el("label", { className: "suelos-check-item", for: "suelosRecSpt" }, [chkSpt, el("span", { text: "Requiere ensayo SPT" })]),
+        el("label", { className: "suelos-check-item", for: "suelosRecInalt" }, [chkInalt, el("span", { text: "Requiere muestras inalteradas" })])
+      ])
+    ]),
+    el("div", { style: { marginBottom: "12px" } }, [
+      el("button", {
+        type: "button",
+        id: "btnCalcSuelosReconocimiento",
+        className: "btn btn-primary",
+        text: "📋 Planificar Campaña de Reconocimiento",
+        onClick: runReconocimiento
+      })
+    ]),
+    statusBox,
+    kpiBox,
+    detailBox
+  );
+
+  grid.appendChild(section);
+  container.appendChild(grid);
+
+  return {
+    setGrupoTerreno: (g) => {
+      if (["T1", "T2", "T3"].includes(g)) selGrupo.value = g;
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 5: ENSAYO DE PENETRACIÓN ESTÁNDAR – SPT (LECCIÓN 9)
+// ---------------------------------------------------------------------------
+export function mountSptPanel(container, { getEjemplos }) {
+  if (!container) return;
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
+  const statusBox = el("div");
+  const kpiBox = el("div");
+  const resTbody = el("tbody");
+  const sptCanvas = el("canvas", { id: "chartSuelosSpt" });
+
+  let sptRows = [
+    { profundidadM: 2.0, n0_15: 3, n15_30: 5, n30_45: 6 },
+    { profundidadM: 5.0, n0_15: 10, n15_30: 13, n30_45: 16 }
+  ];
+
+  const inputTbody = el("tbody");
+
+  function renderInputTable() {
+    clearNode(inputTbody);
+    sptRows.forEach((row, idx) => {
+      const mkNum = (field, step = "1") => el("input", {
+        type: "number",
+        className: "table-input",
+        value: row[field] ?? "",
+        min: "0",
+        step,
+        style: { width: "75px", textAlign: "center" },
+        onInput: (e) => { row[field] = parseOptionalNumber(e.target.value); }
+      });
+      const btnDel = el("button", {
+        type: "button",
+        className: "btn btn-secondary btn-xs",
+        text: "✖",
+        onClick: () => {
+          if (sptRows.length <= 1) return;
+          sptRows.splice(idx, 1);
+          renderInputTable();
+        }
+      });
+      inputTbody.appendChild(el("tr", {}, [
+        el("td", {}, [mkNum("profundidadM", "0.5")]),
+        el("td", {}, [mkNum("n0_15")]),
+        el("td", {}, [mkNum("n15_30")]),
+        el("td", {}, [mkNum("n30_45")]),
+        el("td", {}, [btnDel])
+      ]));
+    });
+  }
+
+  async function runSpt() {
+    const lecturas = sptRows
+      .filter((r) => r.profundidadM !== undefined && r.n0_15 !== undefined && r.n15_30 !== undefined && r.n30_45 !== undefined)
+      .map((r) => ({
+        profundidadM: r.profundidadM,
+        n0_15: r.n0_15,
+        n15_30: r.n15_30,
+        n30_45: r.n30_45
+      }));
+
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularSpt({ lecturas });
+    clearNode(resTbody);
+    if (!res.ok) {
+      clearNode(kpiBox);
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+
+    const d = res.data;
+    renderStatusBox(statusBox, {
+      warnings: res.warnings,
+      successMsg: `Perfil SPT procesado (${d.resumen.cantidadEnsayos} cotas; norma ${d.especificacion.norma}).`
+    });
+
+    renderKpiGrid(kpiBox, [
+      { label: "Cotas Ensayadas", value: String(d.resumen.cantidadEnsayos) },
+      { label: "Profundidad Máxima", value: formatNum(d.resumen.profundidadMaximaM, 2), unit: "m" },
+      { label: "N_SPT Promedio Válidos", value: d.resumen.nPromedioValidos !== null ? formatNum(d.resumen.nPromedioValidos, 1) : "—", unit: "golpes" },
+      {
+        label: 'Rechazos ("R")',
+        value: String(d.resumen.cantidadRechazos),
+        subtext: 'Graficados como N = 100',
+        tone: d.resumen.cantidadRechazos > 0 ? "danger" : "ok"
+      }
+    ]);
+
+    for (const p of d.puntos) {
+      const badge = el("span", {
+        className: `suelos-spt-badge ${p.esRechazo ? "rechazo" : "valido"}`,
+        text: p.esRechazo ? "R (Rechazo)" : String(p.nSpt)
+      });
+      resTbody.appendChild(
+        el("tr", {}, [
+          el("td", { text: `${formatNum(p.profundidadM, 2)} m` }),
+          el("td", { text: `${p.n0_15} / ${p.n15_30} / ${p.n30_45}` }),
+          el("td", {}, [badge]),
+          el("td", { text: String(p.valorGrafico) }),
+          el("td", { text: p.compacidadOrientativa, style: { textAlign: "left" } })
+        ])
+      );
+    }
+
+    renderSptChart(sptCanvas, d);
+  }
+
+  const btnEj = el("button", {
+    type: "button",
+    id: "btnLoadEjemploSpt",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo del ensayo",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
+      sptRows = (bundle.data.ejemplos.spt.lecturas || []).map((l) => ({ ...l }));
+      renderInputTable();
+      renderStatusBox(statusBox, { successMsg: 'Ejemplo Lección 9 cargado (z=5.0 m -> 29, z=12.5 m -> "R").' });
+    }
+  });
+
+  const { section, body } = createPanelShell(
+    "🔨",
+    "Módulo 5: Ensayo de Penetración Estándar — SPT (UNE-EN ISO 22476-3 — Lección 9)",
+    "Maza 63.5 kg, caída 76.2 cm. N0-15 de asiento nunca se suma. Tramo >= 50 implica rechazo R (100 en gráfico).",
+    [btnEj]
+  );
+
+  renderInputTable();
+
+  const inputTable = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
+    el("thead", {}, [el("tr", {}, [el("th", { text: "Prof. z (m)" }), el("th", { text: "N0–15 (Asiento)" }), el("th", { text: "N15–30" }), el("th", { text: "N30–45" }), el("th", { text: "Acción" })])]),
+    inputTbody
+  ]);
+  const resTable = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
+    el("thead", {}, [el("tr", {}, [el("th", { text: "Cota z" }), el("th", { text: "Tramos" }), el("th", { text: "N_SPT / R" }), el("th", { text: "Valor Gráfico" }), el("th", { text: "Compacidad Orientativa" })])]),
+    resTbody
+  ]);
+
+  body.append(
+    el("div", { className: "geo-card-surface", style: { padding: "12px", marginBottom: "12px" } }, [
+      el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } }, [
+        el("strong", { text: "Lecturas de Golpeo por Profundidad", style: { fontSize: "0.82rem" } }),
+        el("button", {
+          type: "button",
+          className: "btn btn-secondary btn-xs",
+          text: "➕ Agregar cota",
+          onClick: () => {
+            const lastZ = sptRows.length ? Number(sptRows[sptRows.length - 1].profundidadM || 0) : 0;
+            sptRows.push({ profundidadM: lastZ + 2.0, n0_15: 8, n15_30: 12, n30_45: 15 });
+            renderInputTable();
+          }
+        })
+      ]),
+      el("div", { className: "table-responsive" }, [inputTable])
+    ]),
+    el("div", { style: { marginBottom: "12px" } }, [
+      el("button", {
+        type: "button",
+        id: "btnCalcSuelosSpt",
+        className: "btn btn-primary",
+        text: "🔨 Procesar Perfil SPT",
+        onClick: runSpt
+      })
+    ]),
+    statusBox,
+    kpiBox,
+    el("div", { className: "geo-grid-2 suelos-charts-grid", style: { marginTop: "12px" } }, [
+      el("div", { className: "geo-card-surface suelos-chart-card" }, [
+        el("h4", { text: "Perfil Geotécnico N_SPT vs Profundidad Invertida" }),
+        el("div", { className: "suelos-chart-box", style: { height: "280px" } }, [sptCanvas])
+      ]),
+      el("div", { className: "geo-card-surface suelos-chart-card" }, [
+        el("h4", { text: "Tabla de Resultados SPT" }),
+        el("div", { className: "table-responsive", style: { maxHeight: "280px", overflowY: "auto" } }, [resTable])
+      ])
+    ])
+  );
+
+  grid.appendChild(section);
+  container.appendChild(grid);
+}
+
+// ---------------------------------------------------------------------------
+// MÓDULO 6: PROCTOR Y CONTROL DE COMPACTACIÓN EN OBRA (LECCIÓN 10)
+// ---------------------------------------------------------------------------
+export function mountProctorPanel(container, { getEjemplos }) {
+  if (!container) return;
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
+  const statusProctorBox = el("div");
+  const kpiProctorBox = el("div");
+  const statusObraBox = el("div");
+  const kpiObraBox = el("div");
+  const dictamenBox = el("div");
+  const proctorCanvas = el("canvas", { id: "chartSuelosProctor" });
+
+  let lastCurva = null;
+  let lastControl = null;
+
+  let proctorRows = [
+    { pMoldeSueloAguaG: 6925, pMoldeG: 5230, humedadPct: 10.96 },
+    { pMoldeSueloAguaG: 7060, pMoldeG: 5230, humedadPct: 12.5 },
+    { pMoldeSueloAguaG: 7215, pMoldeG: 5230, humedadPct: 14.5 },
+    { pMoldeSueloAguaG: 7205, pMoldeG: 5230, humedadPct: 16.5 },
+    { pMoldeSueloAguaG: 7130, pMoldeG: 5230, humedadPct: 18.5 }
+  ];
+
+  const selPreset = el("select", { id: "suelosProcPreset", className: "form-select" },
+    Object.entries(PROCTOR_PRESETS_DEF).map(([k, v]) => el("option", { value: k, text: v.nombre }))
+  );
+  const selUnit = el("select", { id: "suelosProcUnit", className: "form-select" }, [
+    el("option", { value: "g_cm3", text: "Unidades UI: g/cm³" }),
+    el("option", { value: "kg_m3", text: "Unidades UI: kg/m³" }),
+    el("option", { value: "kn_m3", text: "Unidades UI: kN/m³" })
+  ]);
+  const inVolMolde = el("input", { id: "suelosProcVolMolde", type: "number", className: "form-input", value: "1000", min: "1", step: "1" });
+  const inGolpes = el("input", { id: "suelosProcGolpes", type: "number", className: "form-input", value: "26", min: "1", step: "1" });
+  const inCapas = el("input", { id: "suelosProcCapas", type: "number", className: "form-input", value: "3", min: "1", step: "1" });
+  const inGammaS = el("input", { id: "suelosProcGammaS", type: "number", className: "form-input", value: "2.65", min: "1", step: "0.01" });
+
+  selPreset.addEventListener("change", () => {
+    const p = PROCTOR_PRESETS_DEF[selPreset.value];
+    if (p) {
+      inVolMolde.value = String(p.v);
+      inGolpes.value = String(p.golpes);
+      inCapas.value = String(p.capas);
+    }
+  });
+
+  const tbody = el("tbody");
+  function renderRows() {
+    clearNode(tbody);
+    proctorRows.forEach((row, idx) => {
+      const mkNum = (field, step = "0.01") => el("input", {
+        type: "number",
+        className: "table-input",
+        value: row[field] ?? "",
+        step,
+        style: { width: "85px", textAlign: "center" },
+        onInput: (e) => { row[field] = parseOptionalNumber(e.target.value); }
+      });
+      const btnDel = el("button", {
+        type: "button",
+        className: "btn btn-secondary btn-xs",
+        text: "✖",
+        onClick: () => {
+          if (proctorRows.length <= 3) return;
+          proctorRows.splice(idx, 1);
+          renderRows();
+        }
+      });
+      tbody.appendChild(el("tr", {}, [
+        el("td", { text: `#${idx + 1}` }),
+        el("td", {}, [mkNum("pMoldeSueloAguaG", "1")]),
+        el("td", {}, [mkNum("pMoldeG", "1")]),
+        el("td", {}, [mkNum("humedadPct", "0.01")]),
+        el("td", {}, [btnDel])
+      ]));
+    });
+  }
+
+  // Inputs Control en Obra
+  const inObraRefMax = el("input", { id: "suelosObraRefMax", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.75" });
+  const inObraD = el("input", { id: "suelosObraD", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 6" });
+  const inObraH = el("input", { id: "suelosObraH", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
+  const inObraPNat = el("input", { id: "suelosObraPNat", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 534.94" });
+  const inObraPerdida = el("input", { id: "suelosObraPerdida", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 63" });
+  const inObraExig = el("input", { id: "suelosObraExig", type: "number", className: "form-input", value: "95", step: "0.5", min: "50", max: "105" });
+
+  function renderProctorKPIs() {
+    if (!lastCurva) return;
+    const gd = displayDensity(lastCurva.gammaDMaxGcm3, selUnit.value);
+    renderKpiGrid(kpiProctorBox, [
+      { label: "Densidad Seca Máxima (γd_max)", value: gd.value, unit: gd.unit, tone: "ok" },
+      { label: "Humedad Óptima (w_opt)", value: formatNum(lastCurva.wOptPct, 2), unit: "%", tone: "accent" },
+      {
+        label: "Molde / Energía",
+        value: `${lastCurva.configuracion.volumenMoldeCm3} cm³`,
+        subtext: `${lastCurva.configuracion.capas} capas × ${lastCurva.configuracion.golpesPorCapa} golpes`
+      }
+    ]);
+    renderProctorChart(proctorCanvas, lastCurva, lastControl, selUnit.value);
+  }
+
+  function renderControlKPIs() {
+    if (!lastControl) return;
+    const go = displayDensity(lastControl.gammaDObraGcm3, selUnit.value);
+    const gm = displayDensity(lastControl.gammaDMaxGcm3, selUnit.value);
+    renderKpiGrid(kpiObraBox, [
+      { label: "Densidad Seca en Obra (γd_obra)", value: go.value, unit: go.unit },
+      { label: "Referencia Proctor (γd_max)", value: gm.value, unit: gm.unit },
+      { label: "Grado de Compactación (GC)", value: formatNum(lastControl.gradoCompactacionPct, 2), unit: "%", subtext: `Exigencia >= ${lastControl.exigenciaPct}%`, tone: lastControl.aprobado ? "ok" : "danger" },
+      { label: "Peso Seco / Humedad", value: `${formatNum(lastControl.pSecG, 2)} g`, subtext: lastControl.humedadObraPct !== null ? `w = ${formatNum(lastControl.humedadObraPct, 2)}%` : "" }
+    ]);
+
+    clearNode(dictamenBox);
+    dictamenBox.appendChild(
+      el("div", {
+        className: `suelos-verdict-banner ${lastControl.aprobado ? "aprobado" : "rechazado"}`,
+        text: `${lastControl.dictamen} — GC = ${formatNum(lastControl.gradoCompactacionPct, 2)}% (Exigido ${lastControl.exigenciaPct}%)`
+      })
+    );
+    if (lastCurva) renderProctorChart(proctorCanvas, lastCurva, lastControl, selUnit.value);
+  }
+
+  selUnit.addEventListener("change", () => {
+    renderProctorKPIs();
+    renderControlKPIs();
+  });
+
+  async function runProctorCurve() {
+    const puntos = proctorRows
+      .filter((r) => r.pMoldeSueloAguaG !== undefined && r.pMoldeG !== undefined && r.humedadPct !== undefined)
+      .map((r) => ({ pMoldeSueloAguaG: r.pMoldeSueloAguaG, pMoldeG: r.pMoldeG, humedadPct: r.humedadPct }));
+
+    const payload = {
+      opciones: {
+        preset: selPreset.value,
+        volumenMoldeCm3: parseOptionalNumber(inVolMolde.value),
+        golpesPorCapa: parseOptionalNumber(inGolpes.value),
+        capas: parseOptionalNumber(inCapas.value),
+        gammaSGcm3: parseOptionalNumber(inGammaS.value)
+      },
+      puntos
+    };
+
+    renderStatusBox(statusProctorBox, { loading: true });
+    const res = await calcularProctor(payload);
+    if (!res.ok || !res.data?.curva) {
+      lastCurva = null;
+      clearNode(kpiProctorBox);
+      renderStatusBox(statusProctorBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+
+    lastCurva = res.data.curva;
+    if (!inObraRefMax.value) {
+      inObraRefMax.value = String(lastCurva.gammaDMaxGcm3);
+    }
+    renderStatusBox(statusProctorBox, {
+      warnings: res.warnings,
+      successMsg: `Curva Proctor ajustada: γd_max = ${lastCurva.gammaDMaxGcm3} g/cm³, w_opt = ${lastCurva.wOptPct}%`
+    });
+    renderProctorKPIs();
+  }
+
+  async function runControlObra() {
+    const ctrl = {};
+    const gmax = parseOptionalNumber(inObraRefMax.value);
+    const d = parseOptionalNumber(inObraD.value);
+    const h = parseOptionalNumber(inObraH.value);
+    const pnat = parseOptionalNumber(inObraPNat.value);
+    const perd = parseOptionalNumber(inObraPerdida.value);
+    const exig = parseOptionalNumber(inObraExig.value);
+    if (gmax !== undefined) ctrl.gammaDMaxGcm3 = gmax;
+    if (d !== undefined) ctrl.diametroCm = d;
+    if (h !== undefined) ctrl.alturaCm = h;
+    if (pnat !== undefined) ctrl.pNatG = pnat;
+    if (perd !== undefined) ctrl.perdidaAguaG = perd;
+    if (exig !== undefined) ctrl.exigenciaPct = exig;
+
+    renderStatusBox(statusObraBox, { loading: true });
+    const res = await calcularProctor({ controlObra: ctrl });
+    if (!res.ok || !res.data?.controlObra) {
+      lastControl = null;
+      clearNode(kpiObraBox);
+      clearNode(dictamenBox);
+      renderStatusBox(statusObraBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+    lastControl = res.data.controlObra;
+    renderStatusBox(statusObraBox, {
+      warnings: res.warnings,
+      successMsg: `Control en obra evaluado: ${lastControl.dictamen}`
+    });
+    renderControlKPIs();
+  }
+
+  const btnEj = el("button", {
+    type: "button",
+    id: "btnLoadEjemploProctor",
+    className: "btn btn-secondary btn-xs",
+    text: "Cargar ejemplo del ensayo",
+    onClick: async () => {
+      const bundle = await getEjemplos();
+      if (!bundle.ok) return renderStatusBox(statusProctorBox, { errors: bundle.errors });
+      const ex = bundle.data.ejemplos.proctor;
+      selPreset.value = ex.opciones.preset || "UNE_NORMAL";
+      inVolMolde.value = String(ex.opciones.volumenMoldeCm3);
+      inGolpes.value = String(ex.opciones.golpesPorCapa);
+      inCapas.value = String(ex.opciones.capas);
+      inGammaS.value = String(ex.opciones.gammaSGcm3);
+      proctorRows = (ex.puntos || []).map((p) => ({ ...p }));
+      renderRows();
+
+      const c = ex.controlObra;
+      inObraRefMax.value = String(c.gammaDMaxGcm3);
+      inObraD.value = String(c.diametroCm);
+      inObraH.value = String(c.alturaCm);
+      inObraPNat.value = String(c.pNatG);
+      inObraPerdida.value = String(c.perdidaAguaG);
+      inObraExig.value = String(c.exigenciaPct);
+
+      renderStatusBox(statusProctorBox, { successMsg: "Ejemplo Lección 10 (Proctor Normal UNE + Control de Obra GC≈95.4%) cargado." });
+    }
+  });
+
+  const { section: panelCurva, body: bodyCurva } = createPanelShell(
+    "⚖️",
+    "Módulo 6A: Ensayo de Compactación Proctor (Presets editables UNE y ASTM/IRAM — Lección 10)",
+    "Volumen del molde y golpes editables. Ajuste parabólico exigiendo >= 3 puntos a ambos lados del pico.",
+    [selUnit, btnEj]
+  );
+
+  renderRows();
+  const table = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
+    el("thead", {}, [el("tr", {}, [el("th", { text: "Punto" }), el("th", { text: "P_molde + suelo húmedo (g)" }), el("th", { text: "P_molde (g)" }), el("th", { text: "Humedad w (%)" }), el("th", { text: "Acción" })])]),
+    tbody
+  ]);
+
+  bodyCurva.append(
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("Preset de Norma:", selPreset, "suelosProcPreset"),
+      makeField("Volumen Molde (cm³):", inVolMolde, "suelosProcVolMolde"),
+      makeField("Golpes / capa:", inGolpes, "suelosProcGolpes"),
+      makeField("Capas:", inCapas, "suelosProcCapas"),
+      makeField("Densidad partículas γs (ZAV):", inGammaS, "suelosProcGammaS")
+    ]),
+    el("div", { className: "geo-card-surface", style: { padding: "12px", marginBottom: "12px" } }, [
+      el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } }, [
+        el("strong", { text: "Determinaciones de Compactación", style: { fontSize: "0.82rem" } }),
+        el("button", {
+          type: "button",
+          className: "btn btn-secondary btn-xs",
+          text: "➕ Agregar punto",
+          onClick: () => {
+            proctorRows.push({ pMoldeSueloAguaG: 7050, pMoldeG: 5230, humedadPct: 19.5 });
+            renderRows();
+          }
+        })
+      ]),
+      el("div", { className: "table-responsive" }, [table])
+    ]),
+    el("div", { style: { marginBottom: "12px" } }, [
+      el("button", {
+        type: "button",
+        id: "btnCalcSuelosProctor",
+        className: "btn btn-primary",
+        text: "⚖️ Ajustar Curva Proctor",
+        onClick: runProctorCurve
+      })
+    ]),
+    statusProctorBox,
+    kpiProctorBox,
+    el("div", { className: "geo-card-surface suelos-chart-card", style: { marginTop: "12px" } }, [
+      el("h4", { text: "Curva Proctor (w vs γd) marcando γd_max y w_opt" }),
+      el("div", { className: "suelos-chart-box", style: { height: "270px" } }, [proctorCanvas])
+    ])
+  );
+
+  const { section: panelObra, body: bodyObra } = createPanelShell(
+    "🎯",
+    "Módulo 6B: Control de Compactación en Obra (Testigo Cilíndrico)",
+    "Evalúa GC (%) = (γd_obra / γd_max) × 100 contra la exigencia de pliego (default 95%)."
+  );
+  bodyObra.append(
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("γd_max Referencia (g/cm³):", inObraRefMax, "suelosObraRefMax"),
+      makeField("Diámetro testigo D (cm):", inObraD, "suelosObraD"),
+      makeField("Altura testigo h (cm):", inObraH, "suelosObraH"),
+      makeField("Peso Natural P_nat (g):", inObraPNat, "suelosObraPNat"),
+      makeField("Pérdida de agua por secado (g):", inObraPerdida, "suelosObraPerdida"),
+      makeField("Exigencia mínima GC (%):", inObraExig, "suelosObraExig")
+    ]),
+    el("div", { style: { marginBottom: "12px" } }, [
+      el("button", {
+        type: "button",
+        id: "btnCalcSuelosControlObra",
+        className: "btn btn-primary",
+        text: "🎯 Evaluar Compactación en Obra",
+        onClick: runControlObra
+      })
+    ]),
+    statusObraBox,
+    dictamenBox,
+    kpiObraBox
+  );
+
+  grid.append(panelCurva, panelObra);
+  container.appendChild(grid);
+}
