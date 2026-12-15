@@ -5,7 +5,7 @@ import logging
 import math
 import time
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Header, Depends, Request
+from fastapi import FastAPI, HTTPException, Header, Depends, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -17,8 +17,8 @@ load_dotenv(os.path.join(root_dir, ".env.local"))
 load_dotenv(os.path.join(root_dir, ".env"))
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-from typing import List, Dict, Any, Optional
+from pydantic import BaseModel, ConfigDict
+from typing import List, Dict, Any, Optional, Literal
 
 from backend.dosificador import dosificar_mezcla, calcular_reologia_y_perdida, calcular_correcciones_reologia, recalcular_formula_validada, predecir_resistencia_ia, optimizar_mezcla_ia
 from backend.clima import fetch_weather_and_curing
@@ -34,6 +34,9 @@ from backend.geotecnia import (
 )
 from backend.suelos.router import router as suelos_router
 from backend.aridos.router import router as aridos_router
+from backend.hormigon.router import router as hormigon_router
+from backend.hormigon.mezcla import dosificar_hormigon
+from backend.hormigon.validators import find_invalid_outputs
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +45,11 @@ app = FastAPI(title="HormigónIA Backend", version="1.0.0")
 def _sanitize_validation_value(val):
     if isinstance(val, float) and not math.isfinite(val):
         return str(val)
+    if isinstance(val, BaseException):
+        return str(val)
     if isinstance(val, list):
+        return [_sanitize_validation_value(v) for v in val]
+    if isinstance(val, tuple):
         return [_sanitize_validation_value(v) for v in val]
     if isinstance(val, dict):
         return {k: _sanitize_validation_value(v) for k, v in val.items()}
@@ -99,9 +106,12 @@ app.add_middleware(
 
 app.include_router(suelos_router)
 app.include_router(aridos_router)
+app.include_router(hormigon_router)
 
 # Pydantic schemas
 class DosificacionRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     sieveSizes: List[float]
     sandPassing: List[float]
     gravillaPassing: List[float]
@@ -115,6 +125,7 @@ class DosificacionRequest(BaseModel):
     gravaRatio: float
     concreteClass: str
     batchVolume: float
+    batch_volume_unit: Optional[Literal["L", "m3"]] = "m3"
     targetWC: float
     airPct: float
     densCement: float
@@ -135,9 +146,9 @@ class DosificacionRequest(BaseModel):
     additives: List[Dict[str, Any]]
     grava2Passing: Optional[List[float]] = None
     grava2Ratio: Optional[float] = 0.20
-    densGrava2: Optional[float] = 2.70
-    coefGrava2: Optional[float] = 1.0
-    moistGrava2: Optional[float] = 1.0
+    densGrava2: Optional[float] = 1600.0
+    coefGrava2: Optional[float] = 0.51
+    moistGrava2: Optional[float] = 0.0
     absGrava2: Optional[float] = 0.5
     sandAATHType: Optional[str] = "rodado_rio"
     gravillaAATHType: Optional[str] = "triturado_granitico"
@@ -146,6 +157,11 @@ class DosificacionRequest(BaseModel):
     useCustomCement: Optional[bool] = False
     allowBelowMinCement: Optional[bool] = False
     slumpTarget: Optional[float] = None
+    sieveStandard: Optional[str] = None
+    norma: Optional[Literal["CIRSOC_201", "CODE_21_UNE"]] = "CIRSOC_201"
+    clasesExposicion: Optional[List[str]] = None
+    exposureClass: Optional[str] = None
+    cementCategory: Optional[str] = "CPC40"
 
 class WeatherRequest(BaseModel):
     lat: float
@@ -176,12 +192,32 @@ def health_check():
 @app.post("/api/dosificar")
 def api_dosificar(payload: DosificacionRequest):
     try:
-        # Convert Pydantic model to standard dict
         params = payload.model_dump()
-        result = dosificar_mezcla(params)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error en el servidor de dosificación: {str(e)}")
+        res = dosificar_hormigon(params)
+        if not res["ok"]:
+            return JSONResponse(
+                status_code=422,
+                content={
+                    "ok": False,
+                    "data": None,
+                    "detail": "; ".join(res["errors"]) or "Parámetros inválidos de dosificación.",
+                    "errors": res["errors"],
+                    "warnings": res["warnings"],
+                },
+            )
+        data = res["data"]
+        if find_invalid_outputs(data):
+            raise HTTPException(status_code=500, detail="Error numérico interno al generar dosificación.")
+        return Response(
+            content=json.dumps(data, allow_nan=False, ensure_ascii=False),
+            status_code=200,
+            media_type="application/json",
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error inesperado en POST /api/dosificar")
+        raise HTTPException(status_code=500, detail="Error interno en el servidor de dosificación.")
 
 @app.post("/api/weather")
 def api_weather(payload: WeatherRequest):
