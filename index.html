@@ -130,6 +130,9 @@
                         <button type="button" id="btnQuickUpdateMoisture" class="btn btn-secondary btn-xs" style="padding: 5px 10px; font-size: 0.76rem; cursor: pointer;">💧 Actualizar humedad del día</button>
                     </div>
 
+                    <!-- BANNER DESACOPLADO DE SUELO SALINO / AGRESIVO (MÓDULO 0 GEOTECNIA) -->
+                    <div id="aggressiveSoilBanner" style="display: none;"></div>
+
                     <!-- ASISTENTE DE IA (CHAT) -->
                     <section class="panel panel-chat">
                         <div class="panel-header">
@@ -2062,22 +2065,52 @@
             <div id="tab-geotecnia" class="tab-content">
                 <!-- Sub-navegación Estudio de Suelo -->
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; max-width: 1400px; margin: 0 auto 14px auto; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
-                    <button type="button" class="subtab-geo-btn active" id="btnSubtabDcp">
+                    <button type="button" class="subtab-geo-btn active" id="btnSubtabSuelosBaseCte">
+                        <span>🧭</span> Clasificación CTE &amp; Presiones
+                    </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosFisicas">
+                        <span>🧪</span> Propiedades Físicas
+                    </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosAtterberg">
+                        <span>💧</span> Atterberg &amp; Casagrande
+                    </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosGranulometria">
+                        <span>🪨</span> Granulometría USCS/UNE
+                    </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosReconocimiento">
+                        <span>📋</span> Reconocimiento CTE
+                    </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosSpt">
+                        <span>🔨</span> Ensayo SPT
+                    </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosProctor">
+                        <span>⚖️</span> Proctor &amp; Control de Obra
+                    </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabDcp">
                         <span>🚜</span> Sondeo Dinámico (DCP)
                     </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabUscs">
-                        <span>🔬</span> Clasificación USCS / AASHTO
+                        <span>🔬</span> USCS / AASHTO (Vial)
                     </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabProctor">
-                        <span>⚖️</span> Compactación &amp; Cono Arena
+                        <span>🎯</span> Cono de Arena (IRAM)
                     </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabHistorialGeo">
                         <span>📂</span> Historial &amp; Reportes
                     </button>
                 </div>
 
-                <!-- SUB-TAB 1: SONDEO DINÁMICO DCP (ASTM D6951) -->
-                <div id="subtab-content-dcp" class="subtab-geo-content">
+                <!-- NUEVOS SUBMÓDULOS LABORATORIO DE SUELOS (BACKEND FASTAPI /api/suelos) -->
+                <div id="subtab-content-suelos-base-cte" class="subtab-geo-content"></div>
+                <div id="subtab-content-suelos-fisicas" class="subtab-geo-content" style="display: none;"></div>
+                <div id="subtab-content-suelos-atterberg" class="subtab-geo-content" style="display: none;"></div>
+                <div id="subtab-content-suelos-granulometria" class="subtab-geo-content" style="display: none;"></div>
+                <div id="subtab-content-suelos-reconocimiento" class="subtab-geo-content" style="display: none;"></div>
+                <div id="subtab-content-suelos-spt" class="subtab-geo-content" style="display: none;"></div>
+                <div id="subtab-content-suelos-proctor" class="subtab-geo-content" style="display: none;"></div>
+
+                <!-- SUB-TAB EXISTENTE: SONDEO DINÁMICO DCP (ASTM D6951) -->
+                <div id="subtab-content-dcp" class="subtab-geo-content" style="display: none;">
                     <div class="workspace-grid" style="margin-top: 0;">
                         <section class="panel" style="grid-column: span 2;">
                             <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
@@ -2863,6 +2896,7 @@
     <script src="/ai.js?v=3.5.0"></script>
     <script src="/app_v2.js?v=3.6.1"></script>
     <script src="/geotecnia.js?v=1.1.0"></script>
+    <script type="module" src="/src/components/suelos/suelosController.js"></script>
     <!-- PRINTABLE CALCULATION MEMORY (HIDDEN ON SCREEN) -->
     <div id="printCalcMemory" class="print-only"></div>
 </body>
