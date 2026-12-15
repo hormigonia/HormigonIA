@@ -33,6 +33,7 @@ from backend.geotecnia import (
     registrar_control_hormigon_fresco,
 )
 from backend.suelos.router import router as suelos_router
+from backend.aridos.router import router as aridos_router
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +98,7 @@ app.add_middleware(
 )
 
 app.include_router(suelos_router)
+app.include_router(aridos_router)
 
 # Pydantic schemas
 class DosificacionRequest(BaseModel):
