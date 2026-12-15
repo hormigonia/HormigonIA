@@ -82,6 +82,8 @@ def test_fuller_2_3_y_4_aridos():
     p2 = {x["slot"]: x["porcentajePct"] for x in r2["data"]["proporciones"]}
     assert abs(p2["arena"] - 38.46) <= 0.1
     assert abs(p2["grava"] - 61.54) <= 0.1
+    assert len(r2["data"]["curvasIndividuales"]) == 2
+    assert len(r2["data"]["curvasIndividuales"][0]["puntos"]) == len(r2["data"]["curvaMezcla"])
 
     # Lección 7 (3 áridos): MG_A=4.56, MG_g=7.65 (D=16), MG_G=9.09 (D=32) -> A≈44.23%, g≈27.41%, G≈28.36%
     r3 = calcular_mezcla_fuller(
@@ -103,6 +105,8 @@ def test_fuller_2_3_y_4_aridos():
     assert abs(p3["arena"] - 44.23) <= 0.15
     assert abs(p3["gravilla"] - 27.41) <= 0.15
     assert abs(p3["grava"] - 28.36) <= 0.1
+    assert len(r3["data"]["curvasIndividuales"]) == 3
+    assert all(len(c["puntos"]) == len(r3["data"]["curvaMezcla"]) for c in r3["data"]["curvasIndividuales"])
 
     # 4 áridos (optimización restringida): todos >= 0, suma 100%, RMSE finito válido
     r4 = calcular_mezcla_fuller(
@@ -124,6 +128,8 @@ def test_fuller_2_3_y_4_aridos():
     assert all(p >= 0.0 for p in pcts)
     assert abs(sum(pcts) - 100.0) <= 0.05
     assert math.isfinite(r4["data"]["rmsePct"]) and r4["data"]["rmsePct"] >= 0.0
+    assert len(r4["data"]["curvasIndividuales"]) == 4
+    assert all(len(c["puntos"]) == len(r4["data"]["curvaMezcla"]) for c in r4["data"]["curvasIndividuales"])
 
 
 def test_mecanica_y_quimica():

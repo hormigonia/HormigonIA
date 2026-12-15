@@ -421,6 +421,22 @@ def calcular_mezcla_fuller(payload: dict[str, Any]) -> dict[str, Any]:
 
     mg_mezcla = sum(weights[i] * parsed_aridos[i]["mg"] for i in range(k))
 
+    curvas_individuales = [
+        {
+            "nombre": a["nombre"],
+            "slot": a["slot"],
+            "porcentajePct": pcts_rounded[i],
+            "puntos": [
+                {
+                    "aberturaMm": round_safe(d, 3),
+                    "pasantePct": round_safe(curves_eval[i][j], 2),
+                }
+                for j, d in enumerate(eval_grid)
+            ],
+        }
+        for i, a in enumerate(parsed_aridos)
+    ]
+
     return make_result(
         True,
         {
@@ -431,6 +447,7 @@ def calcular_mezcla_fuller(payload: dict[str, Any]) -> dict[str, Any]:
             "rmsePct": round_safe(rmse_val, 3),
             "proporciones": proporciones,
             "curvaMezcla": curva_mezcla,
+            "curvasIndividuales": curvas_individuales,
         },
         [],
         warnings,

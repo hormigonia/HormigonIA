@@ -7227,6 +7227,96 @@ function computeSieveTotalWeight(sievesMap) {
     return total;
 }
 
+let aridosFormDirty = false;
+let lastAridoGranulometrySnapshot = null;
+
+function setAridosFormDirtyState(dirty) {
+    aridosFormDirty = Boolean(dirty);
+    if (typeof document === "undefined") return;
+    document.querySelectorAll(".aridos-sync-status-hint").forEach(node => {
+        if (aridosFormDirty) {
+            node.textContent = "⏳ Cambios pendientes: guardá el lote para sincronizar con Dosificación";
+            node.style.color = "var(--warning, #f59e0b)";
+        } else {
+            node.textContent = "⚡ Sincronizado con Dosificación";
+            node.style.color = "var(--accent)";
+        }
+    });
+}
+
+function computeGranulometryFinosPassingPct(sievesMap, standard) {
+    if (!sievesMap || typeof sievesMap !== "object") return null;
+    const std = String(standard || "ASTM").trim().toUpperCase();
+    const isEuro = (std === "UNE" || std === "ISO");
+    const targetSieve = isEuro ? 0.063 : 0.075;
+    const isFine = (activeLabAggregate === "arena");
+    const hasFinosKey = Object.keys(sievesMap).some(k => Math.abs(parseFloat(k) - targetSieve) < 0.01);
+    if (!isFine && !hasFinosKey) return null;
+
+    const orderedSizes = isFine
+        ? (isEuro ? [4.0, 2.0, 1.0, 0.5, 0.25, 0.125, 0.063, 0.0] : [9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15, 0.075, 0.0])
+        : (isEuro ? [63.0, 40.0, 31.5, 22.4, 16.0, 12.5, 8.0, 5.6, 4.0, 2.0, 0.063, 0.0] : [75.0, 50.0, 37.5, 25.0, 19.0, 12.5, 9.5, 4.75, 2.36, 1.18, 0.075, 0.0]);
+
+    let totalWeight = 0;
+    const weights = {};
+    orderedSizes.forEach(sz => {
+        let v = 0;
+        for (const k of Object.keys(sievesMap)) {
+            if (Math.abs(parseFloat(k) - sz) < 0.01) {
+                const n = parseOptionalNum(sievesMap[k]);
+                if (n !== null && n >= 0) v = n;
+                break;
+            }
+        }
+        weights[sz] = v;
+        totalWeight += v;
+    });
+    if (totalWeight <= 0) return null;
+
+    let cumRet = 0;
+    for (const sz of orderedSizes) {
+        if (sz > 0) {
+            cumRet += (weights[sz] / totalWeight) * 100.0;
+            if (Math.abs(sz - targetSieve) < 0.01) {
+                return Math.max(0, 100.0 - cumRet);
+            }
+        }
+    }
+    return null;
+}
+
+function updateFinosGranulometryCrossCheck(finosPct, sievesMap, standard) {
+    const warnEl = document.getElementById("badgeFinosGranDiffWarning");
+    if (!warnEl) return;
+    if (finosPct === null || finosPct === undefined || !Number.isFinite(finosPct)) {
+        warnEl.style.display = "none";
+        warnEl.textContent = "";
+        return;
+    }
+    const granPassPct = computeGranulometryFinosPassingPct(sievesMap, standard);
+    if (granPassPct === null || !Number.isFinite(granPassPct)) {
+        warnEl.style.display = "none";
+        warnEl.textContent = "";
+        return;
+    }
+    const diff = Math.abs(finosPct - granPassPct);
+    if (diff > 2.0) {
+        const std = String(standard || "ASTM").trim().toUpperCase();
+        const isEuro = (std === "UNE" || std === "ISO");
+        const sieveLbl = isEuro ? "0.063 mm" : "N° 200 (0.075 mm)";
+        warnEl.style.display = "block";
+        warnEl.textContent = `⚠️ Discrepancia de ${diff.toFixed(1)}% entre Finos Módulo 4 (${finosPct.toFixed(1)}%) y pasante tamiz ${sieveLbl} en Granulometría (${granPassPct.toFixed(1)}%). Verificá lavado o tamizado.`;
+    } else {
+        warnEl.style.display = "none";
+        warnEl.textContent = "";
+    }
+}
+
+if (typeof window !== "undefined") {
+    window.getAridosActiveGranulometrySnapshot = () => lastAridoGranulometrySnapshot;
+    window.getAridosSavedLots = () => (aridosLotsStore && Array.isArray(aridosLotsStore.lots)) ? aridosLotsStore.lots : [];
+}
+
 function evaluateAggregateLabResults(agg, rawLab, sievesMap, standard) {
     const d = rawLab || {};
     const params = computeAridosAggregateParams(d) || {};
@@ -7559,7 +7649,7 @@ function consolidateLotIterations(lot) {
         }
     }
 
-    const coefAporteOut = (rhoConjOut !== null && rhoRelOut !== null && rhoRelOut > 0.5) ? (rhoConjOut / rhoRelOut) : null;
+    const coefAporteOut = (rhoConjOut !== null && rhoRelOut !== null && rhoRelOut > 0.1) ? (rhoConjOut / rhoRelOut) : null;
     const equivMoistOut = (rhoConjOut !== null && humidityOut !== null) ? (rhoConjOut * 1000 * (humidityOut / 100)) : null;
 
     lot.status = comp.status;
@@ -7600,6 +7690,9 @@ function saveAridosLotsStore() {
     try {
         localStorage.setItem(ARIDOS_LOTS_STORE_KEY, JSON.stringify(aridosLotsStore));
     } catch (e) { /* ignore quota errors */ }
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("aridos:lotes-actualizados"));
+    }
 }
 
 function loadAridosLotsStore() {
@@ -7901,6 +7994,7 @@ function saveNewAggregateLot() {
     loadedIterationId = 1;
     if (labelInput) labelInput.value = newLot.label;
     saveAridosLotsStore();
+    setAridosFormDirtyState(false);
     updateLotEditorBadgeUI();
     renderDailyMoistureHistoryUI(newLot);
     renderAggregateLotsTable();
@@ -8049,6 +8143,7 @@ function applyLotUpdateMutation(lot, payload, mode, targetIterId, moistureChange
 
     consolidateLotIterations(lot);
     saveAridosLotsStore();
+    setAridosFormDirtyState(false);
     updateLotEditorBadgeUI();
     renderDailyMoistureHistoryUI(lot);
     renderAggregateLotsTable();
@@ -8190,6 +8285,7 @@ function loadAggregateLotForEditing(code, targetIterationId = null) {
     loadAridosLabStateToUI(agg);
     renderLabActiveSieves();
     calculateAridosLab();
+    setAridosFormDirtyState(false);
     updateLotEditorBadgeUI();
     renderDailyMoistureHistoryUI(lot);
     if (typeof showToast === "function") {
@@ -8208,6 +8304,7 @@ function startNewBlankLot() {
     loadAridosLabStateToUI(agg);
     renderLabActiveSieves();
     calculateAridosLab();
+    setAridosFormDirtyState(false);
     updateLotEditorBadgeUI();
     renderDailyMoistureHistoryUI(null);
     saveAridosLotToLocalStorage();
@@ -8225,6 +8322,7 @@ function loadExampleIntoActiveLab() {
     loadAridosLabStateToUI(agg);
     renderLabActiveSieves();
     calculateAridosLab();
+    setAridosFormDirtyState(true);
     saveAridosLotToLocalStorage();
     if (typeof showToast === "function") {
         showToast("Valores de ejemplo cargados para pruebas.", "info");
@@ -8917,10 +9015,10 @@ function applySelectedMixLotsToCalculator(shouldRecalc = true) {
             const m = lot.metrics || {};
             if (document.getElementById(moistId)) document.getElementById(moistId).value = Number(m.equivMoistLm3 ?? 0).toFixed(1);
             if (document.getElementById(absId)) document.getElementById(absId).value = Number(m.absorptionPct ?? 0).toFixed(1);
-            if (document.getElementById(densId) && m.densBulk >= 500 && m.densBulk <= 3000) {
+            if (document.getElementById(densId) && m.densBulk >= 100 && m.densBulk <= 5000) {
                 document.getElementById(densId).value = Math.round(m.densBulk);
             }
-            if (document.getElementById(coefId) && m.coefAporte >= 0.30 && m.coefAporte <= 0.95) {
+            if (document.getElementById(coefId) && m.coefAporte >= 0.20 && m.coefAporte <= 1.00) {
                 document.getElementById(coefId).value = Number(m.coefAporte).toFixed(2);
             }
             if (lot.sieves) {
@@ -8937,10 +9035,10 @@ function applySelectedMixLotsToCalculator(shouldRecalc = true) {
             if (res) {
                 if (document.getElementById(moistId) && res.equivMoist !== null) document.getElementById(moistId).value = res.equivMoist.toFixed(1);
                 if (document.getElementById(absId) && res.absCoef !== null) document.getElementById(absId).value = res.absCoef.toFixed(1);
-                if (document.getElementById(densId) && res.rhoConj !== null && res.rhoConj >= 0.5 && res.rhoConj <= 3.0) {
+                if (document.getElementById(densId) && res.rhoConj !== null && res.rhoConj >= 0.10 && res.rhoConj <= 5.0) {
                     document.getElementById(densId).value = Math.round(res.rhoConj * 1000);
                 }
-                if (document.getElementById(coefId) && res.coefAporte !== null && res.coefAporte >= 0.30 && res.coefAporte <= 0.95) {
+                if (document.getElementById(coefId) && res.coefAporte !== null && res.coefAporte >= 0.20 && res.coefAporte <= 1.00) {
                     document.getElementById(coefId).value = res.coefAporte.toFixed(2);
                 }
             }
@@ -9082,6 +9180,7 @@ function renderLabActiveSieves() {
             }
             saveAridosLotToLocalStorage();
             recalculateLocalActiveSieves();
+            setAridosFormDirtyState(true);
             isEditingLabSieves = false;
         });
 
@@ -9117,6 +9216,7 @@ function recalculateLocalActiveSieves() {
 
     let cumRetainedPct = 0;
     let mfSum = 0;
+    const tabla = [];
 
     rows.forEach(tr => {
         const size = parseFloat(tr.dataset.sieve);
@@ -9137,15 +9237,25 @@ function recalculateLocalActiveSieves() {
         const passingPct = Math.max(0, 100 - cumRetainedPct);
         
         const cells = tr.cells;
+        const tamizLbl = (cells.length >= 1 ? cells[0].innerText : `${size} mm`).trim();
         if (cells.length >= 5) {
             cells[2].innerText = totalWeight > 0 ? partRetainedPct.toFixed(1) + "%" : "—";
             cells[3].innerText = totalWeight > 0 ? (size > 0 ? cumRetainedPct.toFixed(1) : "100.0") + "%" : "—";
             cells[4].innerText = totalWeight > 0 ? (size > 0 ? passingPct.toFixed(1) : "0.0") + "%" : "—";
         }
+        tabla.push({
+            aberturaMm: size,
+            tamiz: tamizLbl,
+            retenidoG: val,
+            retenidoParcialPct: Number(partRetainedPct.toFixed(2)),
+            retenidoAcumuladoPct: size > 0 ? Number(cumRetainedPct.toFixed(2)) : 100,
+            pasanteAcumuladoPct: size > 0 ? Number(passingPct.toFixed(2)) : 0
+        });
     });
 
     const elMF = document.getElementById("labActiveCalculatedFM");
     const elClass = document.getElementById("labActiveFMClass");
+    let mfCalc = null;
     if (totalWeight <= 0) {
         if (elMF) elMF.innerText = "—";
         if (elClass) {
@@ -9154,6 +9264,7 @@ function recalculateLocalActiveSieves() {
         }
     } else {
         const mf = mfSum / 100;
+        mfCalc = Number(mf.toFixed(2));
         if (elMF) elMF.innerText = mf.toFixed(2);
         if (elClass) {
             elClass.style.color = "var(--accent)";
@@ -9165,6 +9276,23 @@ function recalculateLocalActiveSieves() {
                 elClass.innerText = `Árido Grueso (MF: ${mf.toFixed(2)})`;
             }
         }
+    }
+
+    const curAggData = aridosLabData[activeLabAggregate] || {};
+    const curEv = evaluateAggregateLabResults(activeLabAggregate, curAggData, curAggData.sieves, standard);
+    updateFinosGranulometryCrossCheck(curEv?.finosPct ?? null, curAggData.sieves, standard);
+
+    lastAridoGranulometrySnapshot = {
+        tipoArido: activeLabAggregate || "arena",
+        norma: standard,
+        aathType: document.getElementById("selectLabAggregateAATHType")?.value || curAggData.aggregateAATHType || "",
+        finosType: document.getElementById("selectFinosAggregateType")?.value || curAggData.finosType || "rodado",
+        muestraTotalG: Number(totalWeight.toFixed(2)),
+        mf: mfCalc,
+        tabla
+    };
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("aridos:granulometria-actualizada", { detail: lastAridoGranulometrySnapshot }));
     }
 }
 
@@ -9203,7 +9331,7 @@ function computeAridosAggregateParams(d) {
         ? (rhoConj * 1000 * (humidity / 100))
         : null;
 
-    const coefAporte = (rhoConj !== null && rhoRel !== null && rhoRel > 0.5)
+    const coefAporte = (rhoConj !== null && rhoRel !== null && rhoRel > 0.1)
         ? (rhoConj / rhoRel)
         : null;
 
@@ -9319,6 +9447,7 @@ function initAridosLab() {
     populateMixLotDropdowns();
     applySelectedMixLotsToCalculator(false);
     renderDailyMoistureHistoryUI(draftLots.length > 0 ? draftLots[0] : null);
+    setAridosFormDirtyState(false);
     refreshAridosCloudBridge();
     window.addEventListener("aridos:store-ready", () => {
         refreshAridosCloudBridge();
@@ -9454,6 +9583,14 @@ function initAridosLab() {
         selectAATH.addEventListener("change", () => {
             saveAridosLabStateFromUI(activeLabAggregate);
             calculateAridosLab();
+            setAridosFormDirtyState(true);
+            if (lastAridoGranulometrySnapshot) {
+                lastAridoGranulometrySnapshot = {
+                    ...lastAridoGranulometrySnapshot,
+                    aathType: selectAATH.value || ""
+                };
+                window.dispatchEvent(new CustomEvent("aridos:granulometria-actualizada", { detail: lastAridoGranulometrySnapshot }));
+            }
             if (typeof calculateAndUpdate === "function") {
                 calculateAndUpdate();
             }
@@ -9480,6 +9617,11 @@ function initAridosLab() {
             const activeContent = document.getElementById(`subtab-${subtabName}`);
             if (activeContent) {
                 activeContent.classList.add("active");
+            }
+            if (subtabName === "mecanica") {
+                requestAnimationFrame(() => {
+                    window.AridosCharts?.resizeAridosCharts?.();
+                });
             }
         });
     });
@@ -9513,6 +9655,14 @@ function initAridosLab() {
                 saveAridosLotToLocalStorage();
                 updateActiveLotStatusBar();
                 saveHistoryState("lab");
+                setAridosFormDirtyState(true);
+                if (id === "selectFinosAggregateType" && lastAridoGranulometrySnapshot) {
+                    lastAridoGranulometrySnapshot = {
+                        ...lastAridoGranulometrySnapshot,
+                        finosType: document.getElementById("selectFinosAggregateType")?.value || "rodado"
+                    };
+                    window.dispatchEvent(new CustomEvent("aridos:granulometria-actualizada", { detail: lastAridoGranulometrySnapshot }));
+                }
             };
             el.addEventListener("input", onLabFieldEdit);
             el.addEventListener("change", onLabFieldEdit);
@@ -9747,6 +9897,11 @@ function loadAridosLabStateToUI(agg) {
         }
     }
     
+    const cardEA = document.getElementById("cardLabEquivalenteArena");
+    if (cardEA) {
+        cardEA.style.display = (agg === "arena") ? "block" : "none";
+    }
+
     updateLabMecanicaVisibility(agg);
 }
 
@@ -9998,6 +10153,7 @@ function calculateAridosLab() {
             }
         }
     }
+    updateFinosGranulometryCrossCheck(ev.finosPct, curData.sieves, std);
 
     const badgeEA = document.getElementById("badgeEA");
     if (ev.ea === null) {
