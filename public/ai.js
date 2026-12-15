@@ -3,6 +3,22 @@
 // Chat history in-memory
 let conversationHistory = [];
 
+function parseSafeNumAI(val, fallback = 0) {
+    if (val === null || val === undefined) return fallback;
+    const cleaned = String(val).trim().replace(",", ".");
+    if (cleaned === "") return fallback;
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : fallback;
+}
+
+const READONLY_AGGREGATE_IDS = new Set([
+    "densSand", "coefSand", "moistSand", "absSand",
+    "densGravilla", "coefGravilla", "moistGravilla", "absGravilla",
+    "densGrava", "coefGrava", "moistGrava", "absGrava",
+    "densGrava2", "coefGrava2", "moistGrava2", "absGrava2",
+    "inputMaxSieveSize"
+]);
+
 // Initialize Chat Event Listeners safely
 document.addEventListener("DOMContentLoaded", () => {
     const chatMessages = document.getElementById("chatMessages");
@@ -37,11 +53,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnClearChat) {
         btnClearChat.addEventListener("click", () => {
             if (chatMessages) {
-                chatMessages.innerHTML = `
-                    <div class="chat-bubble ai">
-                        <p>Conversación borrada. ¿En qué puedo ayudarte a diseñar hoy?</p>
-                    </div>
-                `;
+                while (chatMessages.firstChild) {
+                    chatMessages.removeChild(chatMessages.firstChild);
+                }
+                const bubble = document.createElement("div");
+                bubble.className = "chat-bubble ai";
+                const p = document.createElement("p");
+                p.textContent = "Conversación borrada. ¿En qué puedo ayudarte a diseñar hoy?";
+                bubble.appendChild(p);
+                chatMessages.appendChild(bubble);
             }
             conversationHistory = [];
         });
@@ -61,107 +81,144 @@ document.addEventListener("DOMContentLoaded", () => {
 // Capture entire UI State as JSON Context for the AI
 function getCalculatorStateContext() {
     const activeClass = "H" + (document.getElementById("inputTargetStrength")?.value || "21");
-    const batchVolumeL = parseFloat(document.getElementById("inputBatchVolume").value) || 80;
-    
-    const densCement = parseFloat(document.getElementById("densCement").value);
-    const coefCement = parseFloat(document.getElementById("coefCement").value);
-    const densSand = parseFloat(document.getElementById("densSand").value);
-    const coefSand = parseFloat(document.getElementById("coefSand").value);
-    const moistSand = parseFloat(document.getElementById("moistSand").value);
-    const absSand = parseFloat(document.getElementById("absSand").value);
-    const densGravilla = parseFloat(document.getElementById("densGravilla").value);
-    const coefGravilla = parseFloat(document.getElementById("coefGravilla").value);
-    const moistGravilla = parseFloat(document.getElementById("moistGravilla").value);
-    const absGravilla = parseFloat(document.getElementById("absGravilla").value);
-    const densGrava = parseFloat(document.getElementById("densGrava").value);
-    const coefGrava = parseFloat(document.getElementById("coefGrava").value);
-    const moistGrava = parseFloat(document.getElementById("moistGrava").value);
-    const absGrava = parseFloat(document.getElementById("absGrava").value);
+    const batchVolumeL = parseSafeNumAI(document.getElementById("inputBatchVolume")?.value, 80);
+    const numAggregates = parseInt(document.getElementById("selectNumAggregates")?.value || "3", 10);
+    const activeNorma = typeof window.getActiveNorma === "function"
+        ? window.getActiveNorma()
+        : (document.getElementById("selectNorma")?.value || "CIRSOC_201");
+    const activeExposureClasses = typeof window.getActiveExposureClasses === "function"
+        ? window.getActiveExposureClasses()
+        : [document.getElementById("selectExposureClass")?.value || "A1"];
+    const compensarMermaFresco = activeNorma === "CODE_21_UNE"
+        ? Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? true)
+        : false;
 
-    // Sieve data (captured as retained weights and calculated passing percentages)
+    const densCement = parseSafeNumAI(document.getElementById("densCement")?.value, 1400);
+    const coefCement = parseSafeNumAI(document.getElementById("coefCement")?.value, 0.47);
+    const densSand = parseSafeNumAI(document.getElementById("densSand")?.value, 1650);
+    const coefSand = parseSafeNumAI(document.getElementById("coefSand")?.value, 0.63);
+    const moistSand = parseSafeNumAI(document.getElementById("moistSand")?.value, 0);
+    const absSand = parseSafeNumAI(document.getElementById("absSand")?.value, 0);
+    const densGravilla = parseSafeNumAI(document.getElementById("densGravilla")?.value, 1600);
+    const coefGravilla = parseSafeNumAI(document.getElementById("coefGravilla")?.value, 0.51);
+    const moistGravilla = parseSafeNumAI(document.getElementById("moistGravilla")?.value, 0);
+    const absGravilla = parseSafeNumAI(document.getElementById("absGravilla")?.value, 0);
+    const densGrava = parseSafeNumAI(document.getElementById("densGrava")?.value, 1600);
+    const coefGrava = parseSafeNumAI(document.getElementById("coefGrava")?.value, 0.51);
+    const moistGrava = parseSafeNumAI(document.getElementById("moistGrava")?.value, 0);
+    const absGrava = parseSafeNumAI(document.getElementById("absGrava")?.value, 0);
+    const densGrava2 = parseSafeNumAI(document.getElementById("densGrava2")?.value, 1600);
+    const coefGrava2 = parseSafeNumAI(document.getElementById("coefGrava2")?.value, 0.51);
+    const moistGrava2 = parseSafeNumAI(document.getElementById("moistGrava2")?.value, 0);
+    const absGrava2 = parseSafeNumAI(document.getElementById("absGrava2")?.value, 0.5);
+
+    // Sieve data leído dinámicamente según serie activa (ASTM/IRAM/ACI o UNE/ISO)
     const sandSieves = [];
     const gravillaSieves = [];
     const gravaSieves = [];
-    const sandInputs = document.querySelectorAll(".sand-sieve");
-    const gravillaInputs = document.querySelectorAll(".gravilla-sieve");
-    const gravaInputs = document.querySelectorAll(".grava-sieve");
-    const allSieveLabels = [37.5, 25.0, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
-    
+    const grava2Sieves = [];
+
+    const activeRows = Array.from(document.querySelectorAll("#tableSieves tbody tr")).filter(row => {
+        const size = parseFloat(row.dataset.sieve);
+        return !isNaN(size) && size > 0 && row.style.display !== "none";
+    });
+
     const globalSandPass = window.lastCalculatedPassingSand || [];
     const globalGravillaPass = window.lastCalculatedPassingGravilla || [];
     const globalGravaPass = window.lastCalculatedPassingGrava || [];
-    
-    for (let i = 0; i < allSieveLabels.length; i++) {
+    const globalGrava2Pass = window.lastCalculatedPassingGrava2 || [];
+
+    activeRows.forEach((row, i) => {
+        const sz = parseFloat(row.dataset.sieve);
         sandSieves.push({
-            sieve: allSieveLabels[i],
-            retainedGrams: parseFloat(sandInputs[i]?.value || 0),
+            sieve: sz,
+            retainedGrams: parseSafeNumAI(row.querySelector(".sand-sieve")?.value, 0),
             passingPercent: globalSandPass[i] !== undefined ? globalSandPass[i] : 100
         });
-        
         gravillaSieves.push({
-            sieve: allSieveLabels[i],
-            retainedGrams: parseFloat(gravillaInputs[i]?.value || 0),
+            sieve: sz,
+            retainedGrams: parseSafeNumAI(row.querySelector(".gravilla-sieve")?.value, 0),
             passingPercent: globalGravillaPass[i] !== undefined ? globalGravillaPass[i] : 100
         });
-
         gravaSieves.push({
-            sieve: allSieveLabels[i],
-            retainedGrams: parseFloat(gravaInputs[i]?.value || 0),
+            sieve: sz,
+            retainedGrams: parseSafeNumAI(row.querySelector(".grava-sieve")?.value, 0),
             passingPercent: globalGravaPass[i] !== undefined ? globalGravaPass[i] : 100
         });
-    }
+        if (numAggregates === 4) {
+            grava2Sieves.push({
+                sieve: sz,
+                retainedGrams: parseSafeNumAI(row.querySelector(".grava2-sieve")?.value, 0),
+                passingPercent: globalGrava2Pass[i] !== undefined ? globalGrava2Pass[i] : 100
+            });
+        }
+    });
 
     // Results from DOM
-    const resCement = document.getElementById("resCement").innerText;
-    const resWater = document.getElementById("resWaterCorrected").innerText;
-    const resSand = document.getElementById("resSand").innerText;
-    const resGravilla = document.getElementById("resGravilla").innerText;
-    const resGrava = document.getElementById("resGrava").innerText;
-    const resSlump = document.getElementById("resSlump").innerText;
-    const resMF = document.getElementById("resMF").innerText;
+    const resCement = document.getElementById("resCement")?.innerText || "0";
+    const resWater = document.getElementById("resWaterCorrected")?.innerText || "0";
+    const resSand = document.getElementById("resSand")?.innerText || "0";
+    const resGravilla = document.getElementById("resGravilla")?.innerText || "0";
+    const resGrava = document.getElementById("resGrava")?.innerText || "0";
+    const resGrava2 = document.getElementById("resGrava2")?.innerText || "0";
+    const resSlump = document.getElementById("resSlump")?.innerText || "0";
+    const resMF = document.getElementById("resMF")?.innerText || "0";
 
     // Additives
-    const currentAdditives = additives.map(a => ({
+    const currentAdditives = (typeof additives !== "undefined" && Array.isArray(additives) ? additives : []).map(a => ({
         name: a.name,
         dosage: a.dosage,
         density: a.density
     }));
 
+    const granulometryObj = {
+        sand: sandSieves,
+        gravilla: gravillaSieves,
+        grava: gravaSieves
+    };
+    const materialsLabObj = {
+        cement: { bulkDensity: densCement, yieldCoef: coefCement },
+        sand: { bulkDensity: densSand, yieldCoef: coefSand, moistureLperM3: moistSand, absorptionPercent: absSand },
+        gravilla: { bulkDensity: densGravilla, yieldCoef: coefGravilla, moistureLperM3: moistGravilla, absorptionPercent: absGravilla },
+        grava: { bulkDensity: densGrava, yieldCoef: coefGrava, moistureLperM3: moistGrava, absorptionPercent: absGrava }
+    };
+    const recipeObj = {
+        cementKg: parseSafeNumAI(resCement, 0),
+        waterToAddLiters: parseSafeNumAI(resWater, 0),
+        wetSandKg: parseSafeNumAI(resSand, 0),
+        wetGravillaKg: parseSafeNumAI(resGravilla, 0),
+        wetGravaKg: parseSafeNumAI(resGrava, 0)
+    };
+    if (numAggregates === 4) {
+        granulometryObj.grava2 = grava2Sieves;
+        materialsLabObj.grava2 = { bulkDensity: densGrava2, yieldCoef: coefGrava2, moistureLperM3: moistGrava2, absorptionPercent: absGrava2 };
+        recipeObj.wetGrava2Kg = parseSafeNumAI(resGrava2, 0);
+    }
+
     return {
+        norma: activeNorma,
+        clasesExposicion: activeExposureClasses,
+        compensarMermaFresco,
+        numAggregates,
         selectedConcreteClass: activeClass,
-        selectedSieveSeries: document.getElementById("selectSieveSeries").value,
-        selectedDesignMethod: document.getElementById("selectDesignMethod").value,
+        selectedSieveSeries: document.getElementById("selectSieveSeries")?.value || "ASTM",
+        selectedDesignMethod: document.getElementById("selectDesignMethod")?.value || "bolomey",
         batchVolumeLiters: batchVolumeL,
         mixParameters: {
-            cementDryPerM3: parseFloat(document.getElementById("inputCustomCement").value),
-            waterCementRatio: parseFloat(document.getElementById("inputCustomWC").value),
-            bolomeyA: parseFloat(document.getElementById("inputCustomBolomeyA").value),
-            maxSieveD: parseFloat(document.getElementById("inputMaxSieveSize").value),
-            targetSlumpCm: parseFloat(document.getElementById("inputSlumpTarget").value),
-            targetAirPercentage: parseFloat(document.getElementById("inputAirPercentage").value)
+            cementDryPerM3: parseSafeNumAI(document.getElementById("inputCustomCement")?.value, 350),
+            waterCementRatio: parseSafeNumAI(document.getElementById("inputCustomWC")?.value, 0.45),
+            bolomeyA: parseSafeNumAI(document.getElementById("inputCustomBolomeyA")?.value, 13),
+            maxSieveD: parseSafeNumAI(document.getElementById("inputMaxSieveSize")?.value, 19),
+            targetSlumpCm: parseSafeNumAI(document.getElementById("inputSlumpTarget")?.value, 10),
+            targetAirPercentage: parseSafeNumAI(document.getElementById("inputAirPercentage")?.value, 1.5)
         },
-        materialsLabProperties: {
-            cement: { bulkDensity: densCement, yieldCoef: coefCement },
-            sand: { bulkDensity: densSand, yieldCoef: coefSand, moistureLperM3: moistSand, absorptionPercent: absSand },
-            gravilla: { bulkDensity: densGravilla, yieldCoef: coefGravilla, moistureLperM3: moistGravilla, absorptionPercent: absGravilla },
-            grava: { bulkDensity: densGrava, yieldCoef: coefGrava, moistureLperM3: moistGrava, absorptionPercent: absGrava }
-        },
+        materialsLabProperties: materialsLabObj,
         customAdditives: currentAdditives,
-        aggregatesGranulometry: {
-            sand: sandSieves,
-            gravilla: gravillaSieves,
-            grava: gravaSieves
-        },
-        calculatedRecipeForBatchVolume: {
-            cementKg: parseFloat(resCement),
-            waterToAddLiters: parseFloat(resWater),
-            wetSandKg: parseFloat(resSand),
-            wetGravillaKg: parseFloat(resGravilla),
-            wetGravaKg: parseFloat(resGrava)
-        },
+        aggregatesGranulometry: granulometryObj,
+        calculatedRecipeForBatchVolume: recipeObj,
         calculatedProperties: {
-            finenessModulus: parseFloat(resMF),
-            predictedSlumpCm: parseFloat(resSlump)
+            finenessModulus: parseSafeNumAI(resMF, 0),
+            predictedSlumpCm: parseSafeNumAI(resSlump, 0)
         }
     };
 }
@@ -193,9 +250,9 @@ Estás asesorando a un operador en la dosificación y calibración del pastón d
 Utilizas la información técnica del calculador adjunta en el JSON de contexto.
 
 ESTRUCTURA DE LA APLICACIÓN:
-1. Parámetros del Proyecto: Elemento a hormigonar, Clase de hormigón Hx (H8 a H45), Clase de Exposición Ambiental (CIRSOC 201), Volumen de pastón, Temperatura ambiente y panel de geolocalización/clima.
-2. Configuración Manual: Permite ajustar o forzar la Categoría de Cemento, la Resistencia especificada f'ce (MPa), el consumo de Cemento base, la Relación agua/cemento (w/c), el parámetro Bolomey A, el tamaño de tamiz máximo D y el Aire Objetivo.
-3. Laboratorio de Hormigón: Propiedades físicas de los materiales (densidades, coeficientes de aporte, humedad y absorción) y tamizado granulométrico de áridos.
+1. Parámetros del Proyecto: Perfil normativo (CIRSOC 201 o Código Estructural 2021 UNE-EN), Elemento a hormigonar, Resistencia f'c, Clase de Exposición Ambiental, Volumen de pastón y panel de geolocalización/clima.
+2. Configuración Manual: Permite ajustar la Categoría de Cemento, la Resistencia especificada f'c (MPa), el consumo de Cemento base, la Relación agua/cemento (w/c), el parámetro Bolomey A y el Aire Objetivo. (Nota: el Tamaño Máximo D y las propiedades físicas/tamices de los áridos son de solo lectura porque provienen de 1. Lab. Áridos.)
+3. Laboratorio de Hormigón: Propiedades físicas y tamizado de hasta 4 áridos (Arena, Gravilla, Grava 1, Grava 2) sincronizados desde lotes.
 
 DETALLES DEL MOTOR DE CÁLCULO FÍSICO ACTUAL (Dosificación de Precisión):
 1. El Agua de Amasado Base ($W_{base}$) se obtiene de tablas de consistencia y Módulo de Finura (MF) corregido por piedra partida (+7%) y aire.
@@ -213,18 +270,15 @@ El formato del JSON debe ser exactamente el siguiente, conteniendo solo las vari
 \`\`\`json
 {
   "updateInputs": {
+    "selectNorma": "CIRSOC_201", // CIRSOC_201 o CODE_21_UNE
     "selectConcreteClass": "Personalizado", // H8, H15, H21, H30, H45, Personalizado
-    "selectExposureClass": "ninguna", // ninguna, a2, a3, h1, c1, c2, q1, q2, q3, m1, m2
+    "selectExposureClass": "ninguna", // solo CIRSOC_201: ninguna, a2, a3, h1, c1, c2, q1, q2, q3, m1, m2
     "selectCementCategory": "CPC40", // CPC40, CPN50, CPC30, LC3
     "inputManualStrength": 30, // MPa
     "inputBatchVolume": 100, // número en Litros
     "inputCustomCement": 380, // kg/m³
     "inputCustomWC": 0.42,
     "inputCustomBolomeyA": 13.5,
-    "inputMaxSieveSize": 19.0,
-    "densSand": 1650,
-    "moistSand": 90, // Humedad de arena en L/m³
-    "moistStone": 45, // Humedad de piedra en L/m³
     "additives": [
       { "name": "Sikacrete (Plastificante)", "dosage": 0.8, "density": 1.11 },
       { "name": "Hidrófugo", "dosage": 1.5, "density": 1.0 }
@@ -316,6 +370,7 @@ function processAIUpdates(text) {
 
 // Apply values directly to the inputs and trigger calculation
 function applyUIUpdates(updates) {
+    if (!updates || typeof updates !== "object") return;
     let triggeredChange = false;
 
     // Map obsolete selectConcreteClass and inputManualStrength to inputTargetStrength
@@ -324,38 +379,50 @@ function applyUIUpdates(updates) {
     } else if (updates.selectConcreteClass !== undefined && updates.selectConcreteClass !== "Personalizado") {
         const match = String(updates.selectConcreteClass).match(/\d+/);
         if (match) {
-            updates.inputTargetStrength = parseInt(match[0]);
+            updates.inputTargetStrength = parseInt(match[0], 10);
         }
     }
 
-    // Simple mappings for direct inputs
+    if (updates.selectNorma === "CIRSOC_201" || updates.selectNorma === "CODE_21_UNE") {
+        if (typeof window.applyNormaUI === "function") {
+            window.applyNormaUI(updates.selectNorma, { switchSieveSeries: true });
+        } else {
+            const normEl = document.getElementById("selectNorma");
+            if (normEl) normEl.value = updates.selectNorma;
+        }
+        triggeredChange = true;
+    }
+
+    // Simple mappings for direct writable inputs (nunca sobrescribir inputs readonly de áridos)
     const simpleInputs = [
-        "inputTargetStrength", "inputBatchVolume", "inputCustomCement", 
-        "inputCustomWC", "inputCustomBolomeyA", "inputMaxSieveSize",
-        "densSand", "moistSand", "absSand", "densGravilla", "moistGravilla",
-        "absGravilla", "densGrava", "moistGrava", "absGrava", "densCement",
-        "coefCement", "coefSand", "coefGravilla", "coefGrava",
+        "inputTargetStrength", "inputBatchVolume", "inputCustomCement",
+        "inputCustomWC", "inputCustomBolomeyA",
+        "densCement", "coefCement",
         "selectExposureClass", "selectCementCategory",
         "selectSieveSeries", "inputSlumpTarget", "inputAirPercentage"
     ];
 
     simpleInputs.forEach(id => {
         if (updates[id] !== undefined) {
+            if (READONLY_AGGREGATE_IDS.has(id)) return;
             const el = document.getElementById(id);
-            if (el) {
-                el.value = updates[id];
-                // Trigger events
-                if (id === "inputBatchVolume") {
-                    const batchVolDisplay = document.getElementById("batchVolumeDisplay");
-                    if (batchVolDisplay) batchVolDisplay.innerText = updates[id];
-                }
-                if (id === "selectSieveSeries") {
-                    if (typeof updateSieveTableLabels === "function") {
-                        updateSieveTableLabels();
-                    }
-                }
-                triggeredChange = true;
+            if (!el || el.readOnly || el.hasAttribute("readonly")) return;
+            if (id === "selectExposureClass") {
+                const curNorma = typeof window.getActiveNorma === "function" ? window.getActiveNorma() : "CIRSOC_201";
+                if (curNorma !== "CIRSOC_201") return;
             }
+            if (id === "inputBatchVolume" && typeof syncVolumeFields === "function") {
+                const litersVal = parseSafeNumAI(updates[id], 80);
+                if (litersVal > 0) syncVolumeFields(litersVal);
+                const batchVolDisplay = document.getElementById("batchVolumeDisplay");
+                if (batchVolDisplay) batchVolDisplay.innerText = String(updates[id]);
+            } else {
+                el.value = updates[id];
+                if (id === "selectSieveSeries" && typeof updateSieveTableLabels === "function") {
+                    updateSieveTableLabels();
+                }
+            }
+            triggeredChange = true;
         }
     });
 
@@ -399,17 +466,48 @@ function applyUIUpdates(updates) {
     }
 }
 
-// Append bubble helpers
+// Append bubble helpers (construcción DOM segura sin innerHTML)
+function appendFormattedInlineMarkdown(parent, lineText) {
+    const tokenRegex = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = tokenRegex.exec(lineText)) !== null) {
+        if (match.index > lastIndex) {
+            parent.appendChild(document.createTextNode(lineText.slice(lastIndex, match.index)));
+        }
+        const tok = match[0];
+        if (tok.startsWith("**") || tok.startsWith("__")) {
+            const strong = document.createElement("strong");
+            strong.textContent = tok.slice(2, -2);
+            parent.appendChild(strong);
+        } else {
+            const em = document.createElement("em");
+            em.textContent = tok.slice(1, -1);
+            parent.appendChild(em);
+        }
+        lastIndex = tokenRegex.lastIndex;
+    }
+    if (lastIndex < lineText.length) {
+        parent.appendChild(document.createTextNode(lineText.slice(lastIndex)));
+    }
+}
+
+function renderSafeMarkdownParagraph(text) {
+    const p = document.createElement("p");
+    const lines = String(text ?? "").split("\n");
+    lines.forEach((line, idx) => {
+        if (idx > 0) p.appendChild(document.createElement("br"));
+        appendFormattedInlineMarkdown(p, line);
+    });
+    return p;
+}
+
 function appendMessageBubble(sender, markdownText) {
     const chatMessages = document.getElementById("chatMessages");
     if (!chatMessages) return;
     const bubble = document.createElement("div");
     bubble.className = `chat-bubble ${sender}`;
-    
-    // Simple markdown parsing for formatting in the chat bubble
-    const htmlContent = parseSimpleMarkdown(markdownText);
-    bubble.innerHTML = htmlContent;
-    
+    bubble.appendChild(renderSafeMarkdownParagraph(markdownText));
     chatMessages.appendChild(bubble);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
@@ -430,25 +528,4 @@ function appendSystemNotice(text) {
     
     chatMessages.appendChild(notice);
     chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-// Basic markdown parser for displaying clean text with bold/italic list blocks
-function parseSimpleMarkdown(text) {
-    let html = text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-
-    // Bold (**text** or __text__)
-    html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/__(.*?)__/g, "<strong>$1</strong>");
-
-    // Italic (*text* or _text_)
-    html = html.replace(/\*(.*?)\*/g, "<em>$1</em>");
-    html = html.replace(/_(.*?)_/g, "<em>$1</em>");
-
-    // Newlines to breaks
-    html = html.replace(/\n/g, "<br>");
-
-    return `<p>${html}</p>`;
 }

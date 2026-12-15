@@ -906,8 +906,7 @@ const historyManager = {
                 densGrava2: document.getElementById("densGrava2") ? document.getElementById("densGrava2").value : "1600",
                 coefGrava2: document.getElementById("coefGrava2") ? document.getElementById("coefGrava2").value : "0.51",
                 moistGrava2: document.getElementById("moistGrava2") ? document.getElementById("moistGrava2").value : "50",
-                absGrava2: document.getElementById("absGrava2") ? document.getElementById("absGrava2").value : "0.5",
-                aridosLabData: JSON.parse(JSON.stringify(aridosLabData))
+                absGrava2: document.getElementById("absGrava2") ? document.getElementById("absGrava2").value : "0.5"
             };
         },
         restoreState: function(state) {
@@ -970,16 +969,6 @@ const historyManager = {
                 if (state.coefGrava2 !== undefined && state.coefGrava2 !== null) document.getElementById("coefGrava2").value = state.coefGrava2;
                 if (state.moistGrava2 !== undefined && state.moistGrava2 !== null) document.getElementById("moistGrava2").value = state.moistGrava2;
                 if (state.absGrava2 !== undefined && state.absGrava2 !== null) document.getElementById("absGrava2").value = state.absGrava2;
-            }
-            if (state.aridosLabData) {
-                const restored = JSON.parse(JSON.stringify(state.aridosLabData));
-                for (const key in DEFAULT_ARIDOS_LAB_DATA) {
-                    if (!restored[key]) {
-                        restored[key] = JSON.parse(JSON.stringify(DEFAULT_ARIDOS_LAB_DATA[key]));
-                    }
-                }
-                aridosLabData = restored;
-                updateAridosLabUI();
             }
         }
     }
@@ -1358,18 +1347,170 @@ let currentMixIteration = 0;
 let mixIterationHistory = [];
 
 const EXPOSURE_CONSTRAINTS = {
-    "ninguna": { minClass: "H8", maxWC: 0.85, minAir: 1.0, additives: [] },
-    "a2": { minClass: "H21", maxWC: 0.60, minAir: 1.0, additives: [{ typeKey: "sikacrete_plus", dosage: 0.65 }] },
-    "a3": { minClass: "H25", maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
-    "h1": { minClass: "H25", maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_hidro", dosage: 2.00 }] },
-    "c1": { minClass: "H25", maxWC: 0.50, minAir: 5.0, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
-    "c2": { minClass: "H30", maxWC: 0.45, minAir: 6.0, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
-    "q1": { minClass: "H25", maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
-    "q2": { minClass: "H30", maxWC: 0.45, minAir: 1.0, additives: [{ typeKey: "protex_2011", dosage: 0.60 }] },
-    "q3": { minClass: "H35", maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.70 }] },
-    "m1": { minClass: "H30", maxWC: 0.45, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.60 }] },
-    "m2": { minClass: "H35", maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 10.00 }, { typeKey: "protex_2011", dosage: 0.70 }] }
+    "ninguna": { minClass: "H8", minFck: 8, minCement: 220, maxWC: 0.85, minAir: 1.0, additives: [] },
+    "a2": { minClass: "H21", minFck: 21, minCement: 300, maxWC: 0.60, minAir: 1.0, additives: [{ typeKey: "sikacrete_plus", dosage: 0.65 }] },
+    "a3": { minClass: "H25", minFck: 25, minCement: 300, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
+    "h1": { minClass: "H25", minFck: 25, minCement: 300, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_hidro", dosage: 2.00 }] },
+    "c1": { minClass: "H25", minFck: 25, minCement: 300, maxWC: 0.50, minAir: 5.0, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
+    "c2": { minClass: "H30", minFck: 30, minCement: 300, maxWC: 0.45, minAir: 6.0, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
+    "q1": { minClass: "H25", minFck: 25, minCement: 300, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
+    "q2": { minClass: "H30", minFck: 30, minCement: 300, maxWC: 0.45, minAir: 1.0, additives: [{ typeKey: "protex_2011", dosage: 0.60 }] },
+    "q3": { minClass: "H35", minFck: 35, minCement: 300, maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.70 }] },
+    "m1": { minClass: "H30", minFck: 30, minCement: 300, maxWC: 0.45, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.60 }] },
+    "m2": { minClass: "H35", minFck: 35, minCement: 300, maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 10.00 }, { typeKey: "protex_2011", dosage: 0.70 }] }
 };
+
+const CODE_21_EXPOSURE_CONSTRAINTS = {
+    "X0": { minFck: 25, maxWC: 0.65, minCement: 250, minAir: 0.0, additives: [] },
+    "XC1": { minFck: 25, maxWC: 0.60, minCement: 275, minAir: 0.0, additives: [] },
+    "XC2": { minFck: 25, maxWC: 0.60, minCement: 275, minAir: 0.0, additives: [] },
+    "XC3": { minFck: 30, maxWC: 0.55, minCement: 300, minAir: 0.0, additives: [] },
+    "XC4": { minFck: 30, maxWC: 0.55, minCement: 300, minAir: 0.0, additives: [] },
+    "XD1": { minFck: 30, maxWC: 0.55, minCement: 300, minAir: 0.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
+    "XD2": { minFck: 30, maxWC: 0.50, minCement: 325, minAir: 0.0, additives: [{ typeKey: "protex_2011", dosage: 0.55 }] },
+    "XD3": { minFck: 30, maxWC: 0.50, minCement: 325, minAir: 0.0, additives: [{ typeKey: "protex_2011", dosage: 0.60 }] },
+    "XS1": { minFck: 30, maxWC: 0.50, minCement: 300, minAir: 0.0, additives: [{ typeKey: "protex_2011", dosage: 0.55 }] },
+    "XS2": { minFck: 30, maxWC: 0.50, minCement: 325, minAir: 0.0, additives: [{ typeKey: "sikafume_silice", dosage: 6.00 }, { typeKey: "protex_2011", dosage: 0.60 }] },
+    "XS3": { minFck: 35, maxWC: 0.45, minCement: 350, minAir: 0.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.70 }] },
+    "XF1": { minFck: 30, maxWC: 0.55, minCement: 300, minAir: 0.0, additives: [] },
+    "XF2": { minFck: 30, maxWC: 0.55, minCement: 300, minAir: 4.5, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
+    "XF3": { minFck: 30, maxWC: 0.50, minCement: 325, minAir: 0.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.45 }] },
+    "XF4": { minFck: 30, maxWC: 0.50, minCement: 325, minAir: 4.5, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
+    "XA1": { minFck: 30, maxWC: 0.50, minCement: 325, minAir: 0.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.45 }] },
+    "XA2": { minFck: 30, maxWC: 0.50, minCement: 350, minAir: 0.0, additives: [{ typeKey: "protex_2011", dosage: 0.60 }] },
+    "XA3": { minFck: 35, maxWC: 0.45, minCement: 350, minAir: 0.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.70 }] },
+    "XM1": { minFck: 30, maxWC: 0.55, minCement: 300, minAir: 0.0, additives: [] },
+    "XM2": { minFck: 30, maxWC: 0.50, minCement: 325, minAir: 0.0, additives: [{ typeKey: "protex_2011", dosage: 0.55 }] },
+    "XM3": { minFck: 35, maxWC: 0.45, minCement: 350, minAir: 0.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.70 }] }
+};
+
+function getActiveNorma() {
+    const val = document.getElementById("selectNorma")?.value;
+    return val === "CODE_21_UNE" ? "CODE_21_UNE" : "CIRSOC_201";
+}
+
+function getActiveExposureClasses() {
+    const norma = getActiveNorma();
+    if (norma === "CODE_21_UNE") {
+        const checked = Array.from(document.querySelectorAll(".code21-exp-chk:checked"))
+            .map(chk => String(chk.value || "").trim().toUpperCase())
+            .filter(tok => Boolean(CODE_21_EXPOSURE_CONSTRAINTS[tok]));
+        return checked.length > 0 ? checked : ["X0"];
+    }
+    const rawVal = document.getElementById("selectExposureClass")?.value || "ninguna";
+    const upper = rawVal === "ninguna" ? "A1" : String(rawVal).trim().toUpperCase();
+    return [upper || "A1"];
+}
+
+function getActiveNormativeEnvelope() {
+    const norma = getActiveNorma();
+    const clases = getActiveExposureClasses();
+    if (norma === "CODE_21_UNE") {
+        const entries = clases.map(c => CODE_21_EXPOSURE_CONSTRAINTS[c] || CODE_21_EXPOSURE_CONSTRAINTS["X0"]);
+        const maxWC = Math.min(...entries.map(e => e.maxWC));
+        const minCement = Math.max(...entries.map(e => e.minCement));
+        const minFck = Math.max(...entries.map(e => e.minFck));
+        const minAir = Math.max(...entries.map(e => e.minAir || 0));
+        const additivesMap = new Map();
+        entries.forEach(e => {
+            (e.additives || []).forEach(a => {
+                if (!additivesMap.has(a.typeKey)) additivesMap.set(a.typeKey, a);
+            });
+        });
+        return {
+            norma,
+            clases,
+            maxWC,
+            minCement,
+            maxCement: 500,
+            minFck,
+            minAir,
+            additives: Array.from(additivesMap.values())
+        };
+    }
+
+    const rawVal = document.getElementById("selectExposureClass")?.value || "ninguna";
+    const expCfg = EXPOSURE_CONSTRAINTS[rawVal] || EXPOSURE_CONSTRAINTS["ninguna"];
+    return {
+        norma,
+        clases,
+        maxWC: expCfg.maxWC,
+        minCement: expCfg.minCement,
+        maxCement: null,
+        minFck: expCfg.minFck,
+        minAir: expCfg.minAir,
+        additives: expCfg.additives || []
+    };
+}
+
+function updateCode21EnvelopeSummaryUI() {
+    const lbl = document.getElementById("lblCode21EnvelopeSummary");
+    if (!lbl) return;
+    if (getActiveNorma() !== "CODE_21_UNE") return;
+    const env = getActiveNormativeEnvelope();
+    const airNote = env.minAir > 0 ? ` · aire ≥ ${env.minAir.toFixed(1)}%` : "";
+    lbl.textContent = `Envolvente CódE-21: ${env.clases.join("+")} (a/c ≤ ${env.maxWC.toFixed(2)} · cto ≥ ${env.minCement} kg/m³ · f'ck ≥ ${env.minFck} MPa${airNote})`;
+}
+
+function setCode21ExposureClasses(clases) {
+    const chks = Array.from(document.querySelectorAll(".code21-exp-chk"));
+    if (chks.length === 0) return;
+    const cleanSet = new Set(
+        (Array.isArray(clases) ? clases : [])
+            .map(c => String(c || "").trim().toUpperCase())
+            .filter(c => Boolean(CODE_21_EXPOSURE_CONSTRAINTS[c]))
+    );
+    if (cleanSet.size === 0 || (cleanSet.has("X0") && cleanSet.size > 1)) {
+        cleanSet.delete("X0");
+    }
+    if (cleanSet.size === 0) cleanSet.add("X0");
+    chks.forEach(chk => {
+        chk.checked = cleanSet.has(String(chk.value || "").trim().toUpperCase());
+    });
+    updateCode21EnvelopeSummaryUI();
+}
+
+function applyNormaUI(normaVal, { switchSieveSeries = true } = {}) {
+    const norma = normaVal === "CODE_21_UNE" ? "CODE_21_UNE" : "CIRSOC_201";
+    const selectNormaEl = document.getElementById("selectNorma");
+    if (selectNormaEl && selectNormaEl.value !== norma) {
+        selectNormaEl.value = norma;
+    }
+
+    const wrapCirsoc = document.getElementById("wrapExposureCirsoc");
+    const wrapCode21 = document.getElementById("wrapExposureCode21");
+    const wrapMerma = document.getElementById("wrapCompensarMermaFresco");
+    if (wrapCirsoc) wrapCirsoc.style.display = (norma === "CIRSOC_201") ? "flex" : "none";
+    if (wrapCode21) wrapCode21.style.display = (norma === "CODE_21_UNE") ? "flex" : "none";
+    if (wrapMerma) wrapMerma.style.display = (norma === "CODE_21_UNE") ? "flex" : "none";
+
+    if (switchSieveSeries) {
+        const selectSieveSeriesEl = document.getElementById("selectSieveSeries");
+        const mixBadge = document.getElementById("lblMixSieveStandardBadge");
+        if (selectSieveSeriesEl) {
+            const cur = selectSieveSeriesEl.value || "ASTM";
+            let nextStd = cur;
+            if (norma === "CODE_21_UNE" && cur !== "UNE" && cur !== "ISO") {
+                nextStd = "UNE";
+            } else if (norma === "CIRSOC_201" && (cur === "UNE" || cur === "ISO")) {
+                nextStd = "ASTM";
+            }
+            if (nextStd !== cur) {
+                selectSieveSeriesEl.value = nextStd;
+            }
+            if (mixBadge) mixBadge.innerText = `Norma: ${selectSieveSeriesEl.value}`;
+            if (typeof updateSieveSeriesAndSizes === "function") {
+                updateSieveSeriesAndSizes();
+            }
+        }
+    }
+
+    updateCode21EnvelopeSummaryUI();
+}
+
+window.getActiveNorma = getActiveNorma;
+window.getActiveExposureClasses = getActiveExposureClasses;
+window.applyNormaUI = applyNormaUI;
 
 
 
@@ -1592,6 +1733,9 @@ function saveActiveDraft() {
             config: historyManager.config.getState(),
             additives: historyManager.additives.getState(),
             lab: historyManager.lab.getState(),
+            norma: getActiveNorma(),
+            clasesExposicionCode21: Array.from(document.querySelectorAll(".code21-exp-chk:checked")).map(c => c.value),
+            compensarMermaFresco: Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? true),
             structuralElement: document.getElementById("selectStructuralElement")?.value || "",
             exposureClass: document.getElementById("selectExposureClass")?.value || "",
             batchVolume: document.getElementById("inputBatchVolume")?.value || "80",
@@ -1640,6 +1784,15 @@ function loadActiveDraft() {
         if (draft.additives) historyManager.additives.restoreState(draft.additives);
         if (draft.lab) historyManager.lab.restoreState(draft.lab);
         
+        if (draft.norma && document.getElementById("selectNorma")) {
+            applyNormaUI(draft.norma, { switchSieveSeries: false });
+        }
+        if (Array.isArray(draft.clasesExposicionCode21)) {
+            setCode21ExposureClasses(draft.clasesExposicionCode21);
+        }
+        if (draft.compensarMermaFresco !== undefined && document.getElementById("chkCompensarMermaFresco")) {
+            document.getElementById("chkCompensarMermaFresco").checked = Boolean(draft.compensarMermaFresco);
+        }
         if (draft.structuralElement && document.getElementById("selectStructuralElement")) {
             document.getElementById("selectStructuralElement").value = draft.structuralElement;
         }
@@ -2860,34 +3013,27 @@ function setupEventListeners() {
         });
     }
 
-    // Combined Project Constraints Solver (Element & Exposure)
+    // Combined Project Constraints Solver (Element & Exposure — CIRSOC 201 o CódE-21/UNE)
     const applyProjectConstraints = () => {
-        const elementVal = document.getElementById("selectStructuralElement").value;
-        const exposureVal = document.getElementById("selectExposureClass").value;
-        if (!elementVal && !exposureVal) return;
+        const elementVal = document.getElementById("selectStructuralElement")?.value || "";
+        const env = getActiveNormativeEnvelope();
+        if (!elementVal && env.norma === "CIRSOC_201" && !document.getElementById("selectExposureClass")?.value) return;
         
         const elemSettings = ELEMENT_SETTINGS[elementVal];
-        const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
+        const minStrength = getMinConcreteClassStrength();
+        updateConcreteClassDropdown(minStrength);
         
-        // Tamaño Máx. D se calcula automáticamente desde los tamices de los lotes activos;
-        // elemSettings.maxSieve se utiliza como límite de compatibilidad (alerta en #manualDesignAlerts).
-        
-        const overallMinClass = getMinConcreteClass();
-        updateConcreteClassDropdown(overallMinClass);
-        
-        // 3. Clear and repopulate additives (union of element and exposure recommendations)
+        // Repopulate additives (union of element and active normative exposure recommendations)
         additives = [];
         const recommendedAdditives = [];
         if (elemSettings) {
             elemSettings.additives.forEach(item => recommendedAdditives.push(item));
         }
-        if (expSettings) {
-            expSettings.additives.forEach(item => {
-                if (!recommendedAdditives.some(ra => ra.typeKey === item.typeKey)) {
-                    recommendedAdditives.push(item);
-                }
-            });
-        }
+        (env.additives || []).forEach(item => {
+            if (!recommendedAdditives.some(ra => ra.typeKey === item.typeKey)) {
+                recommendedAdditives.push(item);
+            }
+        });
         
         recommendedAdditives.forEach((item, idx) => {
             const spec = PREDEFINED_ADDITIVES[item.typeKey];
@@ -2900,15 +3046,16 @@ function setupEventListeners() {
                     minDosage: spec.minDosage,
                     maxDosage: spec.maxDosage,
                     density: spec.density,
-                    type: spec.type
+                    type: spec.type,
+                    dosageBasis: spec.dosageBasis || "cement"
                 });
             }
         });
         
         const airInput = document.getElementById("inputAirPercentage");
-        if (expSettings && airInput) {
-            if (parseFloat(airInput.value) < expSettings.minAir) {
-                airInput.value = expSettings.minAir;
+        if (airInput && env.minAir > 0) {
+            if (parseNumInput(airInput.value, 1.5) < env.minAir) {
+                airInput.value = env.minAir;
             }
         }
         
@@ -2919,6 +3066,7 @@ function setupEventListeners() {
         if (classDropdown && classDropdown.value !== "Personalizado") {
             autoAdjustCustomParamsFromStrength();
         }
+        updateCode21EnvelopeSummaryUI();
         calculateAndUpdate();
     };
 
@@ -2952,7 +3100,35 @@ function setupEventListeners() {
         }
     });
     document.getElementById("selectExposureClass")?.addEventListener("change", () => {
+        if (getActiveNorma() !== "CIRSOC_201") {
+            applyNormaUI("CIRSOC_201", { switchSieveSeries: true });
+        }
         applyProjectConstraints();
+    });
+    document.getElementById("selectNorma")?.addEventListener("change", (e) => {
+        applyNormaUI(e.target.value, { switchSieveSeries: true });
+        applyProjectConstraints();
+    });
+    document.getElementById("chkCompensarMermaFresco")?.addEventListener("change", () => {
+        calculateAndUpdate();
+    });
+    document.querySelectorAll(".code21-exp-chk").forEach(chk => {
+        chk.addEventListener("change", (e) => {
+            const val = String(e.target.value || "").toUpperCase();
+            const allChks = Array.from(document.querySelectorAll(".code21-exp-chk"));
+            if (val === "X0" && e.target.checked) {
+                allChks.forEach(c => { if (c.value !== "X0") c.checked = false; });
+            } else if (val !== "X0" && e.target.checked) {
+                const x0Chk = allChks.find(c => c.value === "X0");
+                if (x0Chk) x0Chk.checked = false;
+            }
+            if (!allChks.some(c => c.checked)) {
+                const x0Chk = allChks.find(c => c.value === "X0");
+                if (x0Chk) x0Chk.checked = true;
+            }
+            updateCode21EnvelopeSummaryUI();
+            applyProjectConstraints();
+        });
     });
     document.getElementById("selectDesignMethod")?.addEventListener("change", () => {
         const designMethod = document.getElementById("selectDesignMethod")?.value;
@@ -3307,14 +3483,16 @@ function setupEventListeners() {
     }
 }
 
-function updateConcreteClassDropdown(minClass) {
+function updateConcreteClassDropdown(minClassOrStrength) {
     const inputTarget = document.getElementById("inputTargetStrength");
     if (!inputTarget) return;
     
-    const minStrength = CLASS_STRENGTHS[minClass] || 8;
+    const minStrength = typeof minClassOrStrength === "number"
+        ? minClassOrStrength
+        : (CLASS_STRENGTHS[minClassOrStrength] || 8);
     inputTarget.min = minStrength;
     
-    const currentVal = parseInt(inputTarget.value) || 21;
+    const currentVal = parseNumInput(inputTarget.value, 21);
     if (currentVal < minStrength) {
         inputTarget.value = minStrength;
         autoAdjustCustomParamsFromStrength();
@@ -3322,24 +3500,17 @@ function updateConcreteClassDropdown(minClass) {
 }
 
 function getMinConcreteClass() {
-    const elementVal = document.getElementById("selectStructuralElement").value;
-    const exposureVal = document.getElementById("selectExposureClass").value;
-    
-    const elemSettings = ELEMENT_SETTINGS[elementVal];
-    const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
-    
-    const elemMin = elemSettings ? elemSettings.minClass : "H8";
-    const expMin = expSettings ? expSettings.minClass : "H8";
-    
-    const elemIdx = CLASS_SEQUENCE.indexOf(elemMin);
-    const expIdx = CLASS_SEQUENCE.indexOf(expMin);
-    
-    return (elemIdx > expIdx) ? elemMin : expMin;
+    const minFck = getMinConcreteClassStrength();
+    const matched = CLASS_SEQUENCE.find(cls => cls !== "Personalizado" && (CLASS_STRENGTHS[cls] || 0) >= minFck);
+    return matched || "H35";
 }
 
 function getMinConcreteClassStrength() {
-    const minClass = getMinConcreteClass();
-    return CLASS_STRENGTHS[minClass] || 8;
+    const elementVal = document.getElementById("selectStructuralElement")?.value || "";
+    const elemSettings = ELEMENT_SETTINGS[elementVal];
+    const elemMinFck = elemSettings ? (CLASS_STRENGTHS[elemSettings.minClass] || 8) : 8;
+    const env = getActiveNormativeEnvelope();
+    return Math.max(elemMinFck, env.minFck || 8);
 }
 
 function getStrengthValuesForClass(cClass) {
@@ -4014,9 +4185,8 @@ function autoAdjustCustomParamsFromStrength() {
     let wc_raw = Math.log(K / fcm_cemento) / Math.log(8.5);
     let wc_abrams = Math.max(0.30, Math.min(0.85, wc_raw));
     
-    const exposureVal = document.getElementById("selectExposureClass")?.value || "ninguna";
-    const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
-    const maxAllowedWC = expSettings ? expSettings.maxWC : 0.85;
+    const normEnv = getActiveNormativeEnvelope();
+    const maxAllowedWC = normEnv.maxWC;
     
     let targetWC = Math.min(wc_abrams, maxAllowedWC);
     
@@ -4055,7 +4225,9 @@ function autoAdjustCustomParamsFromStrength() {
     
     let cementBaseM3 = Math.round(designWaterM3 / targetWC);
     let clampedToMinCement = false;
-    const minCement = (fce < 10) ? 220 : 300;
+    const minCement = (normEnv.norma === "CODE_21_UNE")
+        ? Math.max(250, normEnv.minCement || 250)
+        : ((fce < 10) ? 220 : Math.max(300, normEnv.minCement || 300));
     if (!isPersonalizado) {
         if (cementBaseM3 < minCement) {
             cementBaseM3 = minCement;
@@ -4067,9 +4239,10 @@ function autoAdjustCustomParamsFromStrength() {
     }
 
     if (wc_abrams > maxAllowedWC + 0.005) {
-        lastStrengthGoverningReason = `Gobierna Exposición ${exposureVal.toUpperCase()} (a/c máx. ${maxAllowedWC.toFixed(2)})`;
+        lastStrengthGoverningReason = `Gobierna Exposición ${normEnv.clases.join("+")} (a/c máx. ${maxAllowedWC.toFixed(2)})`;
     } else if (!isPersonalizado && clampedToMinCement) {
-        lastStrengthGoverningReason = `Gobierna cemento mín. CIRSOC (${minCement} kg/m³)`;
+        const normTag = normEnv.norma === "CODE_21_UNE" ? "CódE-21" : "CIRSOC 201";
+        lastStrengthGoverningReason = `Gobierna cemento mín. ${normTag} (${minCement} kg/m³)`;
     } else if (wc_raw < 0.30) {
         lastStrengthGoverningReason = `Límite físico a/c mín. 0.30`;
     }
@@ -4163,9 +4336,12 @@ function calculateDosificacionLocal(p) {
 
     const calcFM = (passing) => {
         let sum = 0;
-        const fmSieves = [75.0, 37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
+        const isUneFamily = (p.sieveStandard === "UNE" || p.sieveStandard === "ISO" || p.norma === "CODE_21_UNE");
+        const fmSieves = isUneFamily
+            ? [63.0, 31.5, 16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125]
+            : [75.0, 37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
         sieveSizes.forEach((sz, i) => {
-            if (fmSieves.includes(sz)) {
+            if (fmSieves.some(f => Math.abs(f - sz) < 0.02)) {
                 sum += (100 - (passing[i] !== undefined ? passing[i] : 100));
             }
         });
@@ -4320,7 +4496,11 @@ function calculateDosificacionLocal(p) {
     const densGrava2 = p.densGrava2 || 1600.0;
     const coefGrava2 = p.coefGrava2 || 0.51;
 
-    const volM3 = p.batchVolume !== undefined ? p.batchVolume : 0.08;
+    const rawBatchVol = p.batchVolume !== undefined ? Number(p.batchVolume) : 80.0;
+    const volM3 = (p.batch_volume_unit === "L") ? (rawBatchVol / 1000.0) : rawBatchVol;
+    const isCode21 = p.norma === "CODE_21_UNE";
+    const freshBaseFactor = (isCode21 && p.compensar_merma_fresco !== false) ? 1.025 : 1.0;
+    const effectiveVolM3 = volM3 * freshBaseFactor;
     const cementWeightBatch = cementBaseM3 * volM3;
     const targetWaterBatch = waterTargetM3 * volM3;
 
@@ -4346,7 +4526,7 @@ function calculateDosificacionLocal(p) {
     const vsCement = (cementWeightBatch / densCement) * coefCement;
     const vsWater = (waterTargetM3 * volM3) / 1000.0;
     const vsAir = volM3 * ((p.airPct || 1.5) / 100.0);
-    const vsAggregates = Math.max(0.0, volM3 - vsCement - vsWater - vsAdmixtureTotal - vsAir);
+    const vsAggregates = Math.max(0.0, effectiveVolM3 - vsCement - vsWater - vsAdmixtureTotal - vsAir);
 
     const sandDryWeight = ((vsAggregates * sandRatio) / coefSand) * densSand;
     const gravillaDryWeight = ((vsAggregates * gravillaRatio) / coefGravilla) * densGravilla;
@@ -4395,6 +4575,7 @@ function calculateDosificacionLocal(p) {
     const mpt = (g_frac > 0.001 && agg_packing_density > g_frac) ? D * (Math.pow(agg_packing_density / g_frac, 1.0 / 3.0) - 1.0) : 0.0;
 
     const slumpPred = predictSlumpFromWater(combinedFM, waterTargetM3, waterReduction, isCrushed);
+    const theoreticalDensity = (cementWeightBatch + sandDryWeight + gravillaDryWeight + gravaDryWeight + grava2DryWeight + targetWaterBatch) / Math.max(0.001, volM3);
 
     return {
         gravillaRatio, gravaRatio, grava2Ratio, sandRatio,
@@ -4403,10 +4584,12 @@ function calculateDosificacionLocal(p) {
         sandDryWeight, gravillaDryWeight, gravaDryWeight, grava2DryWeight,
         sandWetWeight, gravillaWetWeight, gravaWetWeight, grava2WetWeight,
         netWaterFinal, netWaterTheoretical,
+        theoreticalDensity: Number(theoreticalDensity.toFixed(2)),
         slumpPred,
         admixtureRecipes,
         packingPoints,
-        mpt, mfp
+        mpt, mfp,
+        warnings: []
     };
 }
 
@@ -4593,62 +4776,93 @@ async function calculateAndUpdate() {
     
     const activeAdditives = additives.map(add => {
         const spec = PREDEFINED_ADDITIVES[add.typeKey] || fallbackSpec;
-        const clampedD = Math.max(spec.minDosage, Math.min(spec.maxDosage, parseFloat(add.dosage) || 0));
-        const redPct = (add.dosage > 0 && spec.getReduction) ? Math.max(0.0, spec.getReduction(clampedD)) : 0.0;
+        const doseNum = Math.max(0.0, Math.min(50.0, parseNumInput(add.dosage, 0)));
+        const minD = Math.max(0.0, Math.min(50.0, Number(add.minDosage ?? spec.minDosage ?? 0)));
+        const maxD = Math.max(minD, Math.min(50.0, Number(add.maxDosage ?? spec.maxDosage ?? 50)));
+        const clampedD = Math.max(minD, Math.min(maxD, doseNum));
+        const redPct = (doseNum > 0 && spec.getReduction) ? Math.max(0.0, Math.min(45.0, spec.getReduction(clampedD))) : 0.0;
+        const basisRaw = spec.dosageBasis || add.dosageBasis || "cement";
         return {
-            id: add.id,
-            typeKey: add.typeKey,
-            name: add.name,
-            dosage: add.dosage,
-            minDosage: add.minDosage,
-            maxDosage: add.maxDosage,
-            density: add.density,
-            type: spec.type || add.type,
-            dosageBasis: spec.dosageBasis || add.dosageBasis || "cement",
+            id: add.id ? String(add.id) : null,
+            typeKey: add.typeKey ? String(add.typeKey) : null,
+            name: String(add.name || spec.name || "Aditivo").slice(0, 100),
+            dosage: Number(doseNum.toFixed(4)),
+            minDosage: Number(minD.toFixed(4)),
+            maxDosage: Number(maxD.toFixed(4)),
+            density: Math.max(0.1, Math.min(10.0, parseNumInput(add.density, spec.density || 1.11))),
+            type: String(spec.type || add.type || "plasticizer").slice(0, 40),
+            dosageBasis: (basisRaw === "water") ? "water" : "cement",
             waterReductionPct: Number(redPct.toFixed(2))
         };
     });
-    
+
+    const clampPassingArr = (arr) => arr.map(v => Math.max(0, Math.min(100, Number(Number(v).toFixed(4)))));
+    const activeNorma = getActiveNorma();
+    const activeClases = getActiveExposureClasses();
+    const activeSieveStd = document.getElementById("selectSieveSeries")?.value || (activeNorma === "CODE_21_UNE" ? "UNE" : "ASTM");
+    const validSieveStd = ["ASTM", "IRAM", "ACI", "UNE", "ISO"].includes(activeSieveStd) ? activeSieveStd : "ASTM";
+    const batchVolUnitSel = document.getElementById("selectBatchVolumeUnit")?.value;
+    const batchVolumeUnit = (batchVolUnitSel === "m3" || batchVolUnitSel === "L") ? batchVolUnitSel : "L";
+    const batchVolumePayload = batchVolumeUnit === "m3"
+        ? Math.max(0.001, Number((batchVolumeL / 1000).toFixed(6)))
+        : Math.max(1.0, Number(batchVolumeL.toFixed(3)));
+    const rawCementCat = document.getElementById("selectCementCategory")?.value || "CPC40";
+    const validCementCat = ["CPC30", "CPC40", "CPN50", "LC3"].includes(rawCementCat) ? rawCementCat : "CPC40";
+    const targetStrengthMpaVal = Math.max(1.0, Math.min(120.0, parseNumInput(document.getElementById("inputTargetStrength")?.value, 21)));
+    const rawSlumpTarget = parseOptionalNum(document.getElementById("inputSlumpTarget")?.value);
+    const slumpTargetPayload = (rawSlumpTarget !== null && rawSlumpTarget > 0 && rawSlumpTarget <= 30) ? rawSlumpTarget : null;
+    const compensarMermaFresco = activeNorma === "CODE_21_UNE"
+        ? Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? true)
+        : false;
+
     const payload = {
-        sieveSizes: SIEVE_SIZES,
-        sandPassing: sandPassing,
-        gravillaPassing: gravillaPassing,
-        gravaPassing: gravaPassing,
-        numAggregates: numAggregates,
-        designMethod: designMethod,
-        splitSieveSize: splitSieveSize,
-        maxSieveSizeD: maxSieveSizeD,
-        bolomeyA: bolomeyA,
-        gravillaRatio: gravillaRatio,
-        gravaRatio: gravaRatio,
+        norma: activeNorma,
+        clasesExposicion: activeClases,
+        sieveStandard: validSieveStd,
+        compensar_merma_fresco: compensarMermaFresco,
+        moistUnit: "kg_m3",
+        cementCategory: validCementCat,
+        targetStrengthMpa: targetStrengthMpaVal,
+        sieveSizes: SIEVE_SIZES.filter(sz => sz > 0),
+        sandPassing: clampPassingArr(sandPassing),
+        gravillaPassing: clampPassingArr(gravillaPassing),
+        gravaPassing: numAggregates >= 3 ? clampPassingArr(gravaPassing) : null,
+        grava2Passing: numAggregates === 4 ? clampPassingArr(grava2Passing) : null,
+        numAggregates: Math.max(2, Math.min(4, parseInt(numAggregates, 10) || 3)),
+        designMethod: ["bolomey", "fuller", "delapena", "aci", "larrard", "manual"].includes(designMethod) ? designMethod : "bolomey",
+        splitSieveSize: Math.max(0.05, Math.min(150.0, splitSieveSize)),
+        maxSieveSizeD: Math.max(0.5, Math.min(150.0, maxSieveSizeD)),
+        bolomeyA: Math.max(0.0, Math.min(50.0, bolomeyA)),
+        gravillaRatio: Math.max(0.0, Math.min(1.0, gravillaRatio)),
+        gravaRatio: Math.max(0.0, Math.min(1.0, gravaRatio)),
+        grava2Ratio: Math.max(0.0, Math.min(1.0, grava2Ratio)),
         concreteClass: concreteClass,
-        batchVolume: volM3,
-        targetWC: targetWC,
-        slumpTarget: parseOptionalNum(document.getElementById("inputSlumpTarget")?.value),
-        airPct: airPct,
-        densCement: densCement,
-        coefCement: coefCement,
-        densSand: densSand,
-        coefSand: coefSand,
-        densGravilla: densGravilla,
-        coefGravilla: coefGravilla,
-        densGrava: densGrava,
-        coefGrava: coefGrava,
-        densGrava2: densGrava2,
-        coefGrava2: coefGrava2,
-        moistSand: moistSand,
-        absSand: absSand,
-        moistGravilla: moistGravilla,
-        absGravilla: absGravilla,
-        moistGrava: moistGrava,
-        absGrava: absGrava,
-        moistGrava2: moistGrava2,
-        absGrava2: absGrava2,
-        grava2Passing: grava2Passing,
-        grava2Ratio: grava2Ratio,
-        customCement: customCement,
+        batchVolume: batchVolumePayload,
+        batch_volume_unit: batchVolumeUnit,
+        targetWC: Math.max(0.10, Math.min(1.5, targetWC)),
+        airPct: Math.max(0.0, Math.min(25.0, airPct)),
+        slumpTarget: slumpTargetPayload,
+        densCement: Math.max(100.0, Math.min(6000.0, densCement)),
+        coefCement: Math.max(0.05, Math.min(1.0, coefCement)),
+        densSand: Math.max(100.0, Math.min(6000.0, densSand)),
+        coefSand: Math.max(0.05, Math.min(1.0, coefSand)),
+        densGravilla: Math.max(100.0, Math.min(6000.0, densGravilla)),
+        coefGravilla: Math.max(0.05, Math.min(1.0, coefGravilla)),
+        densGrava: Math.max(100.0, Math.min(6000.0, densGrava)),
+        coefGrava: Math.max(0.05, Math.min(1.0, coefGrava)),
+        densGrava2: Math.max(100.0, Math.min(6000.0, densGrava2)),
+        coefGrava2: Math.max(0.05, Math.min(1.0, coefGrava2)),
+        moistSand: Math.max(0.0, Math.min(1000.0, moistSand)),
+        absSand: Math.max(0.0, Math.min(100.0, absSand)),
+        moistGravilla: Math.max(0.0, Math.min(1000.0, moistGravilla)),
+        absGravilla: Math.max(0.0, Math.min(100.0, absGravilla)),
+        moistGrava: Math.max(0.0, Math.min(1000.0, moistGrava)),
+        absGrava: Math.max(0.0, Math.min(100.0, absGrava)),
+        moistGrava2: Math.max(0.0, Math.min(1000.0, moistGrava2)),
+        absGrava2: Math.max(0.0, Math.min(100.0, absGrava2)),
+        customCement: Math.max(50.0, Math.min(1200.0, customCement)),
         additives: activeAdditives,
-        useCustomCement: isManualCementOverride,
+        useCustomCement: Boolean(isManualCementOverride),
         allowBelowMinCement: (document.getElementById("selectStructuralElement")?.value === "personalizado"),
         sandAATHType: typeof getEffectiveSlotAATHType === "function" ? getEffectiveSlotAATHType("arena") : (aridosLabData.arena.aggregateAATHType || "rodado_rio"),
         gravillaAATHType: typeof getEffectiveSlotAATHType === "function" ? getEffectiveSlotAATHType("gravilla") : (aridosLabData.gravilla.aggregateAATHType || "triturado_granitico"),
@@ -4658,24 +4872,31 @@ async function calculateAndUpdate() {
 
     try {
         let data;
+        let backendWarnings = [];
         try {
-        const response = await fetch("/api/dosificar", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(payload)
-        });
-        
-        if (!response.ok) {
-            throw new Error("HTTP status " + response.status);
+            const response = await fetch("/api/hormigon/dosificar", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error("HTTP status " + response.status);
+            }
+
+            const body = await response.json();
+            if (!body || !body.ok || !body.data) {
+                throw new Error((Array.isArray(body?.errors) && body.errors[0]) || "Respuesta inválida de /api/hormigon/dosificar");
+            }
+            data = body.data;
+            backendWarnings = Array.isArray(body.warnings) ? body.warnings : (Array.isArray(data.warnings) ? data.warnings : []);
+        } catch (fetchErr) {
+            console.warn("API /api/hormigon/dosificar no disponible. Ejecutando motor local JS:", fetchErr);
+            data = calculateDosificacionLocal(payload);
+            backendWarnings = Array.isArray(data?.warnings) ? data.warnings : [];
         }
-        
-        data = await response.json();
-    } catch (fetchErr) {
-        console.warn("API de dosificación en servidor no disponible. Ejecutando motor de cálculo local JS:", fetchErr);
-        data = calculateDosificacionLocal(payload);
-    }
         if (requestSeq !== latestDosificarSeq) return;
         lastDosificarResponse = data;
         
@@ -4736,10 +4957,9 @@ async function calculateAndUpdate() {
                 lblGovNote.innerText = lastStrengthGoverningReason;
                 lblGovNote.style.display = "block";
             } else if (Math.abs(theoreticalStr.fce - targetFcVal) >= 1.5) {
-                const expVal = document.getElementById("selectExposureClass")?.value || "ninguna";
-                const expCfg = EXPOSURE_CONSTRAINTS[expVal];
-                if (expCfg && effectiveWC <= expCfg.maxWC + 0.005) {
-                    lblGovNote.innerText = `Gobierna Exposición ${expVal.toUpperCase()} (a/c máx. ${expCfg.maxWC.toFixed(2)})`;
+                const normEnv = getActiveNormativeEnvelope();
+                if (effectiveWC <= normEnv.maxWC + 0.005) {
+                    lblGovNote.innerText = `Gobierna Exposición ${normEnv.clases.join("+")} (a/c máx. ${normEnv.maxWC.toFixed(2)})`;
                     lblGovNote.style.display = "block";
                 } else {
                     lblGovNote.style.display = "none";
@@ -4754,8 +4974,10 @@ async function calculateAndUpdate() {
         if (resFc) resFc.innerText = theoreticalStr.fce.toFixed(1);
         if (resFcm) resFcm.innerText = theoreticalStr.fcm.toFixed(1);
         
-        // Dynamic update of densityRealHelpText and auto pre-fill
-        const theoreticalDensity = cementBaseM3 + sandDryWeight + gravillaDryWeight + (numAggregates >= 3 ? gravaDryWeight : 0) + (numAggregates === 4 ? grava2DryWeight : 0) + waterTargetM3;
+        // Densidad teórica siempre normalizada a 1 m³ desde backend (sin sumar pastón con m³)
+        const theoreticalDensity = (Number.isFinite(Number(data.theoreticalDensity)) && Number(data.theoreticalDensity) > 0)
+            ? Number(data.theoreticalDensity)
+            : ((cementBaseM3 * volM3 + sandDryWeight + gravillaDryWeight + (numAggregates >= 3 ? gravaDryWeight : 0) + (numAggregates === 4 ? grava2DryWeight : 0) + waterTargetM3 * volM3) / Math.max(0.001, volM3));
         const densityHelpTextEl = document.getElementById("densityRealHelpText");
         if (densityHelpTextEl) {
             densityHelpTextEl.innerText = `(Teórica: ${Math.round(theoreticalDensity)} kg/m³)`;
@@ -4863,7 +5085,10 @@ async function calculateAndUpdate() {
         document.getElementById("resMF").innerText = combinedFM.toFixed(2);
         
         let sumSieveDiffs = 0;
-        const deviationSieves = [37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
+        const isUneDeviations = (validSieveStd === "UNE" || validSieveStd === "ISO" || activeNorma === "CODE_21_UNE");
+        const deviationSieves = isUneDeviations
+            ? [31.5, 16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125]
+            : [37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
         for (let i = 0; i < SIEVE_SIZES.length; i++) {
             const size = SIEVE_SIZES[i];
             let ideal_compare = bolomeyIdealPassing[i];
@@ -4871,7 +5096,7 @@ async function calculateAndUpdate() {
             else if (designMethod === "delapena") ideal_compare = delapenaIdealPassing[i];
             
             const diff = Math.abs(combinedSievePassing[i] - ideal_compare);
-            if (deviationSieves.includes(size)) {
+            if (deviationSieves.some(ds => Math.abs(ds - size) < 0.02)) {
                 sumSieveDiffs += diff;
             }
         }
@@ -4952,16 +5177,30 @@ async function calculateAndUpdate() {
                 if (maxSieveInputEl) maxSieveInputEl.style.borderColor = "";
             }
 
-            const minReqCement = 300;
+            const normEnvAlert = getActiveNormativeEnvelope();
+            const normLabelAlert = normEnvAlert.norma === "CODE_21_UNE" ? "CódE-21 / UNE" : "CIRSOC 201";
+            const minReqCement = normEnvAlert.norma === "CODE_21_UNE"
+                ? Math.max(250, normEnvAlert.minCement || 250)
+                : Math.max(300, normEnvAlert.minCement || 300);
             const targetFcForAlert = parseNumInput(document.getElementById("inputTargetStrength")?.value, 21);
             const isPersMode = (document.getElementById("selectStructuralElement")?.value === "personalizado");
-            if (cementBaseM3 < minReqCement && targetFcForAlert >= 10) {
+            if (cementBaseM3 < minReqCement && (normEnvAlert.norma === "CODE_21_UNE" || targetFcForAlert >= 10)) {
                 alerts.push({
                     type: isPersMode ? "warning" : "error",
                     parts: [
                         document.createTextNode("⚠️ "),
-                        aridosEl("strong", { text: "Contenido de Cemento < 300 kg/m³ (CIRSOC 201):" }),
-                        document.createTextNode(` ${Math.round(cementBaseM3)} kg/m³ es menor al mínimo reglamentario estructural (300 kg/m³). ${isPersMode ? "Permitido en modo Personalizado, pero evaluar durabilidad y cohesión." : "Riesgo de baja durabilidad y segregación."}`)
+                        aridosEl("strong", { text: `Contenido de Cemento < ${minReqCement} kg/m³ (${normLabelAlert}):` }),
+                        document.createTextNode(` ${Math.round(cementBaseM3)} kg/m³ es menor al mínimo reglamentario para ${normEnvAlert.clases.join("+")} (${minReqCement} kg/m³). ${isPersMode ? "Permitido en modo Personalizado, pero evaluar durabilidad y cohesión." : "Riesgo de baja durabilidad y segregación."}`)
+                    ]
+                });
+            }
+            if (normEnvAlert.norma === "CODE_21_UNE" && cementBaseM3 > 500) {
+                alerts.push({
+                    type: "warning",
+                    parts: [
+                        document.createTextNode("⚠️ "),
+                        aridosEl("strong", { text: "Techo de Cemento > 500 kg/m³ (CódE-21):" }),
+                        document.createTextNode(` ${Math.round(cementBaseM3)} kg/m³ supera el máximo orientativo de 500 kg/m³; vigilar calor de hidratación y retracción.`)
                     ]
                 });
             }
@@ -4997,16 +5236,31 @@ async function calculateAndUpdate() {
                 });
             }
             
-            const exposureVal = document.getElementById("selectExposureClass").value;
-            const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
-            if (expSettings && parseNumInput(document.getElementById("inputCustomWC").value, 0.45) > expSettings.maxWC) {
+            if (parseNumInput(document.getElementById("inputCustomWC").value, 0.45) > normEnvAlert.maxWC + 0.005) {
                 alerts.push({
                     type: "info",
                     parts: [
                         document.createTextNode("ℹ️ "),
-                        aridosEl("strong", { text: "Límite de Exposición:" }),
-                        document.createTextNode(` Relación A/C limitada automáticamente a ${expSettings.maxWC.toFixed(2)} por clase de exposición ambiental (${exposureVal.toUpperCase()}).`)
+                        aridosEl("strong", { text: `Límite de Exposición (${normLabelAlert}):` }),
+                        document.createTextNode(` Relación A/C limitada a ${normEnvAlert.maxWC.toFixed(2)} por clase ambiental ${normEnvAlert.clases.join("+")}.`)
                     ]
+                });
+            }
+
+            if (Array.isArray(backendWarnings) && backendWarnings.length > 0) {
+                backendWarnings.forEach(wMsg => {
+                    const txt = String(wMsg || "").trim();
+                    if (!txt) return;
+                    const lowerTxt = txt.toLowerCase();
+                    if (lowerTxt.includes("relación a/c ajustada") || lowerTxt.includes("supera el máximo normativo")) return;
+                    alerts.push({
+                        type: "warning",
+                        parts: [
+                            document.createTextNode("⚠️ "),
+                            aridosEl("strong", { text: "Validación Normativa:" }),
+                            document.createTextNode(` ${txt}`)
+                        ]
+                    });
                 });
             }
             
@@ -6683,8 +6937,13 @@ function restoreFullState(state) {
     
     currentClassIndex = state.currentClassIndex !== undefined ? state.currentClassIndex : 0;
     
-    if (state.norma && document.getElementById("selectNorma")) {
-        document.getElementById("selectNorma").value = state.norma;
+    const restoredNorma = state.norma === "CODE_21_UNE" ? "CODE_21_UNE" : "CIRSOC_201";
+    applyNormaUI(restoredNorma, { switchSieveSeries: false });
+    if (Array.isArray(state.clasesExposicionCode21)) {
+        setCode21ExposureClasses(state.clasesExposicionCode21);
+    }
+    if (state.compensarMermaFresco !== undefined && document.getElementById("chkCompensarMermaFresco")) {
+        document.getElementById("chkCompensarMermaFresco").checked = Boolean(state.compensarMermaFresco);
     }
     if (state.config) historyManager.config.restoreState(state.config);
     if (state.additives) historyManager.additives.restoreState(state.additives);
@@ -6828,8 +7087,8 @@ async function saveCurrentMix(onSaveSuccess) {
     if (rawName === null) return;
     
     const name = rawName.trim() || "Mezcla Sin Nombre";
-    const normaVal = document.getElementById("selectNorma")?.value || "CIRSOC_201";
-    const sieveStdVal = document.getElementById("selectSieveSeries")?.value || "ASTM";
+    const normaVal = getActiveNorma();
+    const sieveStdVal = document.getElementById("selectSieveSeries")?.value || (normaVal === "CODE_21_UNE" ? "UNE" : "ASTM");
     
     const state = {
         structuralElement: document.getElementById("selectStructuralElement").value,
@@ -6838,6 +7097,8 @@ async function saveCurrentMix(onSaveSuccess) {
         batchVolume: document.getElementById("inputBatchVolume").value,
         currentClassIndex: currentClassIndex,
         norma: normaVal,
+        clasesExposicionCode21: Array.from(document.querySelectorAll(".code21-exp-chk:checked")).map(c => c.value),
+        compensarMermaFresco: Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? true),
         sieveStandard: sieveStdVal,
         selectedMixLots: (typeof aridosLotsStore !== "undefined" && aridosLotsStore.selectedMixLots)
             ? { ...aridosLotsStore.selectedMixLots }
@@ -6946,6 +7207,11 @@ function resetAppFields() {
         "Reiniciar",
         (confirmReset) => {
             if (confirmReset) {
+                applyNormaUI("CIRSOC_201", { switchSieveSeries: true });
+                setCode21ExposureClasses(["X0"]);
+                if (document.getElementById("chkCompensarMermaFresco")) {
+                    document.getElementById("chkCompensarMermaFresco").checked = true;
+                }
                 document.getElementById("selectStructuralElement").value = "";
                 document.getElementById("selectExposureClass").value = "ninguna";
                 document.getElementById("inputTargetStrength").value = "21";
@@ -7105,8 +7371,10 @@ function updatePrintCalcMemory(customName = null) {
     const resSlumpText = document.getElementById("resSlump")?.innerText || "0.0";
     const batchVolVal = Math.max(1.0, parseNumInput(document.getElementById("inputBatchVolume")?.value, 80.0));
     
-    const expSettings = EXPOSURE_CONSTRAINTS[exposureVal];
-    const maxAllowedWC = expSettings ? expSettings.maxWC : 0.85;
+    const normEnvMem = getActiveNormativeEnvelope();
+    const maxAllowedWC = normEnvMem.maxWC;
+    const normProfileLabel = normEnvMem.norma === "CODE_21_UNE" ? "Código Estructural 2021 (UNE-EN)" : "CIRSOC 201 (IRAM / ASTM)";
+    const exposureLabelMem = `${normEnvMem.clases.join("+")} (${normProfileLabel})`;
     
     const classLabel = concreteClass === "Personalizado" ? currentCustomName : concreteClass;
     
@@ -7216,9 +7484,10 @@ function updatePrintCalcMemory(customName = null) {
     // Sección 1
     const lotsSummary = typeof getActiveMixLotsSummaryText === "function" ? getActiveMixLotsSummaryText() : "Valores base estándar";
     const sec1Rows = [
+        ["Perfil Normativo:", normProfileLabel],
         ["Clase de Hormigón:", String(classLabel)],
         ["Elemento Estructural:", elementVal ? elementVal.toUpperCase() : "General"],
-        ["Exposición Ambiental:", `${exposureVal.toUpperCase()} (${expSettings ? "Clase Reglamentaria" : "Sin exposición"})`],
+        ["Exposición Ambiental:", exposureLabelMem],
         ["Metodología de Curvas:", methodNice],
         ["Tipo de Cemento:", `${cementCategory} (K=${K})`],
         ["Lotes de Áridos Activos:", lotsSummary],
@@ -10939,14 +11208,14 @@ function reformulateMixForIdealPaston() {
     let wcNew = wc + deltaWC;
 
     // Límites físicos para la relación a/c
-    const exposureVal = document.getElementById("selectExposureClass").value;
-    const maxAllowedWC = EXPOSURE_CONSTRAINTS[exposureVal] ? EXPOSURE_CONSTRAINTS[exposureVal].maxWC : 0.85;
+    const normEnvRheo = getActiveNormativeEnvelope();
+    const maxAllowedWC = normEnvRheo.maxWC;
     wcNew = Math.max(0.30, Math.min(maxAllowedWC, wcNew));
 
     // Ajuste del cemento base
     let cementNew = Math.round(waterNew / wcNew);
     const isPersonalizado = (document.getElementById("selectStructuralElement")?.value === "personalizado");
-    const minCement = isPersonalizado ? 150 : ((fce_target < 10) ? 220 : 300);
+    const minCement = isPersonalizado ? 150 : ((normEnvRheo.norma === "CODE_21_UNE") ? Math.max(250, normEnvRheo.minCement) : ((fce_target < 10) ? 220 : Math.max(300, normEnvRheo.minCement)));
     cementNew = Math.max(minCement, cementNew);
     
     // Recalculate w/c final con el cemento redondeado

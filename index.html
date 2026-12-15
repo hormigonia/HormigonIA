@@ -480,6 +480,26 @@
                                     <span>🔧</span> Parámetros del Proyecto
                                 </h3>
                                 <div class="form-grid-2" style="gap: 14px; margin-bottom: 10px;">
+                                    <!-- Selector de Perfil Normativo -->
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="selectNorma">Perfil Normativo de Diseño</label>
+                                        <select id="selectNorma" class="form-select">
+                                            <option value="CIRSOC_201" selected>CIRSOC 201 (IRAM / ASTM)</option>
+                                            <option value="CODE_21_UNE">Código Estructural 2021 (UNE-EN)</option>
+                                        </select>
+                                    </div>
+                                    <!-- Opción CódE-21: merma en fresco 1025 dm³/m³ y resumen envolvente -->
+                                    <div id="wrapCompensarMermaFresco" class="form-group" style="margin-bottom: 0; display: none; justify-content: center;">
+                                        <label for="chkCompensarMermaFresco" style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem;">
+                                            <input type="checkbox" id="chkCompensarMermaFresco" checked style="width: 15px; height: 15px; accent-color: var(--accent);">
+                                            <span>Compensar merma de compactación (1025 dm³/m³ — CódE-21)</span>
+                                        </label>
+                                        <div id="lblCode21EnvelopeSummary" style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; line-height: 1.3;">
+                                            Envolvente CódE-21: X0 (a/c ≤ 0.65 · cto ≥ 250 kg/m³ · f'ck ≥ 25 MPa)
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2" style="gap: 14px; margin-bottom: 10px;">
                                     <!-- Elemento a Hormigonar -->
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label for="selectStructuralElement">Elemento a Hormigonar</label>
@@ -527,8 +547,8 @@
                                         </select>
                                     </div>
 
-                                    <!-- Exposición -->
-                                    <div class="form-group" style="margin-bottom: 0;">
+                                    <!-- Exposición CIRSOC 201 -->
+                                    <div id="wrapExposureCirsoc" class="form-group" style="margin-bottom: 0;">
                                         <label for="selectExposureClass">Exposición Ambiental (CIRSOC 201)</label>
                                         <select id="selectExposureClass" class="form-select">
                                             <option value="ninguna" selected>A1 - Sin Exigencia (Interiores Secos)</option>
@@ -543,6 +563,34 @@
                                             <option value="m1">M1 - Exposición Marina Aérea (Cercanía a la costa &lt;5km)</option>
                                             <option value="m2">M2 - Exposición Marina Directa (Mareas y salpicaduras)</option>
                                         </select>
+                                    </div>
+
+                                    <!-- Exposición Combinable CódE-21 / UNE -->
+                                    <div id="wrapExposureCode21" class="form-group" style="margin-bottom: 0; display: none;">
+                                        <label style="display: block; margin-bottom: 6px;">Exposición Ambiental Combinable (Código Estructural 2021)</label>
+                                        <div id="code21ExposureGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px 6px; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; background: rgba(15, 23, 42, 0.25); font-size: 0.74rem;">
+                                            <label title="Sin riesgo de corrosión ni ataque"><input type="checkbox" class="code21-exp-chk" value="X0" checked> X0</label>
+                                            <label title="Carbonatación (seco / húmedo perm.)"><input type="checkbox" class="code21-exp-chk" value="XC1"> XC1</label>
+                                            <label title="Carbonatación (húmedo casi perm.)"><input type="checkbox" class="code21-exp-chk" value="XC2"> XC2</label>
+                                            <label title="Carbonatación (humedad moderada)"><input type="checkbox" class="code21-exp-chk" value="XC3"> XC3</label>
+                                            <label title="Carbonatación (cíclico húmedo/seco)"><input type="checkbox" class="code21-exp-chk" value="XC4"> XC4</label>
+                                            <label title="Cloruros no marinos (humedad moderada)"><input type="checkbox" class="code21-exp-chk" value="XD1"> XD1</label>
+                                            <label title="Cloruros no marinos (húmedo casi perm.)"><input type="checkbox" class="code21-exp-chk" value="XD2"> XD2</label>
+                                            <label title="Cloruros no marinos (ciclos húmedo/seco)"><input type="checkbox" class="code21-exp-chk" value="XD3"> XD3</label>
+                                            <label title="Ambiente marino aéreo"><input type="checkbox" class="code21-exp-chk" value="XS1"> XS1</label>
+                                            <label title="Ambiente marino sumergido"><input type="checkbox" class="code21-exp-chk" value="XS2"> XS2</label>
+                                            <label title="Ambiente marino carrera de mareas"><input type="checkbox" class="code21-exp-chk" value="XS3"> XS3</label>
+                                            <label title="Hielo/deshielo saturación moderada sin sales"><input type="checkbox" class="code21-exp-chk" value="XF1"> XF1</label>
+                                            <label title="Hielo/deshielo moderada con sales (aire ≥ 4.5%)"><input type="checkbox" class="code21-exp-chk" value="XF2"> XF2</label>
+                                            <label title="Hielo/deshielo alta saturación sin sales"><input type="checkbox" class="code21-exp-chk" value="XF3"> XF3</label>
+                                            <label title="Hielo/deshielo alta saturación con sales (aire ≥ 4.5%)"><input type="checkbox" class="code21-exp-chk" value="XF4"> XF4</label>
+                                            <label title="Ataque químico débil"><input type="checkbox" class="code21-exp-chk" value="XA1"> XA1</label>
+                                            <label title="Ataque químico medio"><input type="checkbox" class="code21-exp-chk" value="XA2"> XA2</label>
+                                            <label title="Ataque químico fuerte"><input type="checkbox" class="code21-exp-chk" value="XA3"> XA3</label>
+                                            <label title="Erosión / abrasión moderada"><input type="checkbox" class="code21-exp-chk" value="XM1"> XM1</label>
+                                            <label title="Erosión / abrasión intensa"><input type="checkbox" class="code21-exp-chk" value="XM2"> XM2</label>
+                                            <label title="Erosión / abrasión extrema"><input type="checkbox" class="code21-exp-chk" value="XM3"> XM3</label>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
