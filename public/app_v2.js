@@ -2953,14 +2953,58 @@ function setupEventListeners() {
         showToast("Modo Diseño Automático restaurado.", "info");
     });
     document.getElementById("btnMarkMoistureToday")?.addEventListener("click", () => {
-        aridosLotMeta.lastMoistureUpdatedAt = new Date().toISOString();
+        const agg = activeLabAggregate || "arena";
+        saveAridosLabStateFromUI(agg);
+        const std = document.getElementById("selectLabSieveStandard")?.value
+            || document.getElementById("selectSieveSeries")?.value
+            || "ASTM";
+        const ev = evaluateAggregateLabResults(agg, aridosLabData[agg], (aridosLabData[agg] && aridosLabData[agg].sieves) || {}, std);
+        if (ev.humidity === null) {
+            showToast("Ingresá Masa Húmeda y Masa Seca válidas antes de registrar la humedad de hoy.", "warning");
+            return;
+        }
+        const nowIso = new Date().toISOString();
+        aridosLotMeta.lastMoistureUpdatedAt = nowIso;
         calculateAridosLab();
         saveAridosLotToLocalStorage();
-        if (typeof editingLotCode !== "undefined" && editingLotCode && typeof updateExistingAggregateLot === "function") {
-            updateExistingAggregateLot(true);
+
+        if (typeof editingLotCode !== "undefined" && editingLotCode) {
+            const lot = findAggregateLotByCode(editingLotCode);
+            if (lot) {
+                if (window.AridosHistoryStore && typeof window.AridosHistoryStore.appendDailyMoistureEntry === "function") {
+                    window.AridosHistoryStore.appendDailyMoistureEntry(lot, {
+                        h_pct: ev.humidity,
+                        h_eq: ev.equivMoist,
+                        timestamp: nowIso
+                    });
+                } else {
+                    if (!Array.isArray(lot.moistureHistory)) lot.moistureHistory = [];
+                    lot.moistureHistory.push({
+                        timestamp: nowIso,
+                        h_pct: Number(ev.humidity.toFixed(2)),
+                        h_eq: ev.equivMoist !== null ? Number(ev.equivMoist.toFixed(1)) : null
+                    });
+                    lot.moistureUpdatedAt = nowIso;
+                    lot.updatedAt = nowIso;
+                    if (lot.metrics) {
+                        lot.metrics.humidityPct = Number(ev.humidity.toFixed(2));
+                        if (ev.equivMoist !== null) lot.metrics.equivMoistLm3 = Number(ev.equivMoist.toFixed(1));
+                    }
+                }
+                saveAridosLotsStore();
+                renderDailyMoistureHistoryUI(lot);
+                renderAggregateLotsTable();
+                populateMixLotDropdowns();
+                if (Object.values(aridosLotsStore.selectedMixLots).includes(lot.code)) {
+                    applySelectedMixLotsToCalculator(true);
+                }
+                if (typeof syncSingleLotToCloud === "function") {
+                    syncSingleLotToCloud(lot);
+                }
+            }
         }
         updateActiveLotStatusBar();
-        showToast("Humedad del día registrada y sincronizada.", "success");
+        showToast("Humedad del día agregada al historial y sincronizada.", "success");
     });
 
 
@@ -6597,34 +6641,43 @@ function updatePrintCalcMemory(customName = null) {
     
     const customWC = parseFloat(document.getElementById("inputCustomWC").value) || 0.45;
     
-    const sandHumidity = parseFloat(document.getElementById("moistSand").value) || 0.0;
+    const getSlotHumidityInfo = (slot, moistInputId, densInputId) => {
+        const heq = parseFloat(document.getElementById(moistInputId)?.value) || 0.0;
+        const dens = parseFloat(document.getElementById(densInputId)?.value) || 0.0;
+        const lotCode = (typeof aridosLotsStore !== "undefined" && aridosLotsStore.selectedMixLots)
+            ? aridosLotsStore.selectedMixLots[slot] : "";
+        const lotObj = (lotCode && typeof findAggregateLotByCode === "function") ? findAggregateLotByCode(lotCode) : null;
+        let hpct = (lotObj && lotObj.metrics && lotObj.metrics.humidityPct !== null && lotObj.metrics.humidityPct !== undefined)
+            ? Number(lotObj.metrics.humidityPct)
+            : (dens > 0 ? (heq / dens) * 100.0 : 0.0);
+        if (!Number.isFinite(hpct) || hpct < 0) hpct = 0.0;
+        return { pct: hpct, heq };
+    };
+
+    const sandHum = getSlotHumidityInfo("arena", "moistSand", "densSand");
     const sandAbsorption = parseFloat(document.getElementById("absSand").value) || 0.0;
-    
-    const moistGravillaEl = document.getElementById("moistGravilla");
-    const gravillaHumidity = moistGravillaEl ? parseFloat(moistGravillaEl.value) || 0.0 : 0.0;
+
+    const gravillaHum = getSlotHumidityInfo("gravilla", "moistGravilla", "densGravilla");
     const absGravillaEl = document.getElementById("absGravilla");
     const gravillaAbsorption = absGravillaEl ? parseFloat(absGravillaEl.value) || 0.0 : 0.0;
-    
+
     const selectNumAgg = document.getElementById("selectNumAggregates");
     const numAgg = selectNumAgg ? parseInt(selectNumAgg.value) : 3;
-    
-    let gravaHumidity = 0.0;
+
+    let gravaHum = { pct: 0.0, heq: 0.0 };
     let gravaAbsorption = 0.0;
-    let grava2Humidity = 0.0;
+    let grava2Hum = { pct: 0.0, heq: 0.0 };
     let grava2Absorption = 0.0;
     if (numAgg === 4) {
-        const moistGravaEl = document.getElementById("moistGrava");
-        gravaHumidity = moistGravaEl ? parseFloat(moistGravaEl.value) || 0.0 : 0.0;
+        gravaHum = getSlotHumidityInfo("grava", "moistGrava", "densGrava");
         const absGravaEl = document.getElementById("absGrava");
         gravaAbsorption = absGravaEl ? parseFloat(absGravaEl.value) || 0.0 : 0.0;
-        
-        const moistGrava2El = document.getElementById("moistGrava2");
-        grava2Humidity = moistGrava2El ? parseFloat(moistGrava2El.value) || 0.0 : 0.0;
+
+        grava2Hum = getSlotHumidityInfo("grava2", "moistGrava2", "densGrava2");
         const absGrava2El = document.getElementById("absGrava2");
         grava2Absorption = absGrava2El ? parseFloat(absGrava2El.value) || 0.0 : 0.0;
     } else if (numAgg === 3) {
-        const moistGravaEl = document.getElementById("moistGrava");
-        gravaHumidity = moistGravaEl ? parseFloat(moistGravaEl.value) || 0.0 : 0.0;
+        gravaHum = getSlotHumidityInfo("grava", "moistGrava", "densGrava");
         const absGravaEl = document.getElementById("absGrava");
         gravaAbsorption = absGravaEl ? parseFloat(absGravaEl.value) || 0.0 : 0.0;
     }
@@ -6683,7 +6736,8 @@ function updatePrintCalcMemory(customName = null) {
         additivesListText = activeReductions.join(", ");
     }
     
-    const waterDemandPerM3 = parseFloat(resWaterTheoretical) * (1000 / batchVol);
+    const safeBatchVol = Math.max(1.0, parseFloat(batchVol) || 1000.0);
+    const waterDemandPerM3 = (parseFloat(resWaterTheoretical) || 0.0) * (1000.0 / safeBatchVol);
     const densCement = parseFloat(document.getElementById("densCement")?.value || 1400.0);
     const coefCement = parseFloat(document.getElementById("coefCement")?.value || 0.47);
     const densSand = parseFloat(document.getElementById("densSand")?.value || 1650.0);
@@ -6774,7 +6828,7 @@ function updatePrintCalcMemory(customName = null) {
                 </tbody>
             </table>
         </div>
-        ${typeof buildMixLotsMemorySectionHTML === "function" ? buildMixLotsMemorySectionHTML(numAgg) : ""}
+        <div id="printCalcMemoryLotsSlot"></div>
         
         <div class="calc-mem-section">
             <h2 class="calc-mem-subtitle">2. Análisis Estadístico y Resistencia Objetivo</h2>
@@ -6860,19 +6914,19 @@ function updatePrintCalcMemory(customName = null) {
                 <thead>
                     <tr>
                         <th>Material</th>
-                        <th>Humedad (%)</th>
+                        <th>Humedad (% / kg/m³)</th>
                         <th>Absorción (%)</th>
                         <th>Peso Seco Unitario (kg/m³)</th>
-                        <th>Peso Húmedo Final por Bachada (${batchVol} L)</th>
+                        <th>Peso Húmedo Final por Bachada (${safeBatchVol} L)</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr><td><strong>Cemento</strong></td><td>-</td><td>-</td><td>${resCementPerM3}</td><td><strong>${resCement} kg</strong></td></tr>
-                    <tr><td><strong>Arena Fina</strong></td><td>${sandHumidity}%</td><td>${sandAbsorption}%</td><td>${drySandPerM3.toFixed(1)}</td><td><strong>${resSand} kg</strong></td></tr>
-                    <tr><td><strong>Gravilla</strong></td><td>${gravillaHumidity}%</td><td>${gravillaAbsorption}%</td><td>${dryGravillaPerM3.toFixed(1)}</td><td><strong>${resGravilla} kg</strong></td></tr>
-                    ${numAgg === 3 ? `<tr><td><strong>Grava</strong></td><td>${gravaHumidity}%</td><td>${gravaAbsorption}%</td><td>${dryGravaPerM3.toFixed(1)}</td><td><strong>${resGrava} kg</strong></td></tr>` : ""}
-                    ${numAgg === 4 ? `<tr><td><strong>Grava 1</strong></td><td>${gravaHumidity}%</td><td>${gravaAbsorption}%</td><td>${dryGravaPerM3.toFixed(1)}</td><td><strong>${resGrava} kg</strong></td></tr>
-                    <tr><td><strong>Grava 2</strong></td><td>${grava2Humidity}%</td><td>${grava2Absorption}%</td><td>${dryGrava2PerM3.toFixed(1)}</td><td><strong>${resGrava2} kg</strong></td></tr>` : ""}
+                    <tr><td><strong>Arena Fina</strong></td><td>${sandHum.pct.toFixed(1)}% (${sandHum.heq.toFixed(1)} kg/m³)</td><td>${sandAbsorption}%</td><td>${drySandPerM3.toFixed(1)}</td><td><strong>${resSand} kg</strong></td></tr>
+                    <tr><td><strong>Gravilla</strong></td><td>${gravillaHum.pct.toFixed(1)}% (${gravillaHum.heq.toFixed(1)} kg/m³)</td><td>${gravillaAbsorption}%</td><td>${dryGravillaPerM3.toFixed(1)}</td><td><strong>${resGravilla} kg</strong></td></tr>
+                    ${numAgg === 3 ? `<tr><td><strong>Grava</strong></td><td>${gravaHum.pct.toFixed(1)}% (${gravaHum.heq.toFixed(1)} kg/m³)</td><td>${gravaAbsorption}%</td><td>${dryGravaPerM3.toFixed(1)}</td><td><strong>${resGrava} kg</strong></td></tr>` : ""}
+                    ${numAgg === 4 ? `<tr><td><strong>Grava 1</strong></td><td>${gravaHum.pct.toFixed(1)}% (${gravaHum.heq.toFixed(1)} kg/m³)</td><td>${gravaAbsorption}%</td><td>${dryGravaPerM3.toFixed(1)}</td><td><strong>${resGrava} kg</strong></td></tr>
+                    <tr><td><strong>Grava 2</strong></td><td>${grava2Hum.pct.toFixed(1)}% (${grava2Hum.heq.toFixed(1)} kg/m³)</td><td>${grava2Absorption}%</td><td>${dryGrava2PerM3.toFixed(1)}</td><td><strong>${resGrava2} kg</strong></td></tr>` : ""}
                     <tr style="font-weight: bold; background-color: #f8fafc;">
                         <td>Agua de Amasado Neta</td>
                         <td colspan="2" style="text-align: center; font-weight: normal; font-size: 0.75rem;">Ajustada por humedad libre de áridos</td>
@@ -6890,6 +6944,11 @@ function updatePrintCalcMemory(customName = null) {
         </div>
     `;
     
+    const lotsSlot = document.getElementById("printCalcMemoryLotsSlot");
+    if (lotsSlot && typeof buildMixLotsMemorySectionNode === "function") {
+        lotsSlot.appendChild(buildMixLotsMemorySectionNode(numAgg));
+    }
+
     // Render mathematical formulas using KaTeX if available
     if (window.renderMathInElement) {
         window.renderMathInElement(calcDiv, {
@@ -6900,6 +6959,53 @@ function updatePrintCalcMemory(customName = null) {
             throwOnError: false
         });
     }
+}
+
+function clearDomNode(node) {
+    if (!node) return;
+    while (node.firstChild) {
+        node.removeChild(node.firstChild);
+    }
+}
+
+function aridosEl(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    if (attrs && typeof attrs === "object") {
+        for (const [key, val] of Object.entries(attrs)) {
+            if (val === undefined || val === null || val === false) continue;
+            if (key === "className") {
+                node.className = String(val);
+            } else if (key === "text") {
+                node.textContent = String(val);
+            } else if (key === "style" && typeof val === "object") {
+                Object.assign(node.style, val);
+            } else if (key === "style" && typeof val === "string") {
+                node.setAttribute("style", val);
+            } else if (key === "dataset" && typeof val === "object") {
+                for (const [dk, dv] of Object.entries(val)) {
+                    if (dv !== undefined && dv !== null) node.dataset[dk] = String(dv);
+                }
+            } else if (key.startsWith("on") && typeof val === "function") {
+                node.addEventListener(key.slice(2).toLowerCase(), val);
+            } else if (key === "checked" || key === "disabled" || key === "selected") {
+                node[key] = Boolean(val);
+            } else if (key === "value") {
+                node.value = String(val);
+            } else {
+                node.setAttribute(key, val === true ? "" : String(val));
+            }
+        }
+    }
+    const list = Array.isArray(children) ? children : [children];
+    for (const child of list) {
+        if (child === null || child === undefined || child === false) continue;
+        if (typeof child === "string" || typeof child === "number") {
+            node.appendChild(document.createTextNode(String(child)));
+        } else if (child instanceof Node) {
+            node.appendChild(child);
+        }
+    }
+    return node;
 }
 
 // State for Laboratorio de Áridos (ejemplo orientativo + inicio en blanco)
@@ -6916,7 +7022,7 @@ const EXAMPLE_ARIDOS_LAB_DATA = {
         structureType: "armado", chlorides: 0.02, sulfates: 0.12,
         mSss: 1010, mSecoEstufa: 1000, aggregateOriginType: "natural",
         mallasTotal: 1000, barrasPasa: 250, vGranos: 35, sumL3: 350,
-        rasMineralogy: "sano", sTotal: 0.15, so3: 0.05,
+        rasMineralogy: "sano", sTotal: 0.15,
         sandDurabilityLoss: 4.5, sandMortarRatio: 98.0,
         aggregateAATHType: "rodado_rio"
     },
@@ -6932,7 +7038,7 @@ const EXAMPLE_ARIDOS_LAB_DATA = {
         structureType: "armado", chlorides: 0.02, sulfates: 0.12,
         mSss: 1010, mSecoEstufa: 1000, aggregateOriginType: "natural",
         mallasTotal: 1000, barrasPasa: 250, vGranos: 35, sumL3: 350,
-        rasMineralogy: "sano", sTotal: 0.15, so3: 0.05,
+        rasMineralogy: "sano", sTotal: 0.15,
         sandDurabilityLoss: 4.5, sandMortarRatio: 98.0,
         aggregateAATHType: "triturado_granitico"
     },
@@ -6948,7 +7054,7 @@ const EXAMPLE_ARIDOS_LAB_DATA = {
         structureType: "armado", chlorides: 0.02, sulfates: 0.12,
         mSss: 1010, mSecoEstufa: 1000, aggregateOriginType: "natural",
         mallasTotal: 1000, barrasPasa: 250, vGranos: 35, sumL3: 350,
-        rasMineralogy: "sano", sTotal: 0.15, so3: 0.05,
+        rasMineralogy: "sano", sTotal: 0.15,
         sandDurabilityLoss: 4.5, sandMortarRatio: 98.0,
         aggregateAATHType: "triturado_granitico"
     },
@@ -6964,7 +7070,7 @@ const EXAMPLE_ARIDOS_LAB_DATA = {
         structureType: "armado", chlorides: 0.02, sulfates: 0.12,
         mSss: 1010, mSecoEstufa: 1000, aggregateOriginType: "natural",
         mallasTotal: 1000, barrasPasa: 250, vGranos: 35, sumL3: 350,
-        rasMineralogy: "sano", sTotal: 0.15, so3: 0.05,
+        rasMineralogy: "sano", sTotal: 0.15,
         sandDurabilityLoss: 4.5, sandMortarRatio: 98.0,
         aggregateAATHType: "triturado_granitico"
     }
@@ -6984,7 +7090,7 @@ function createEmptyAridosLabData(agg) {
         structureType: "armado", chlorides: null, sulfates: null,
         mSss: null, mSecoEstufa: null, aggregateOriginType: "natural",
         mallasTotal: null, barrasPasa: null, vGranos: null, sumL3: null,
-        rasMineralogy: "", sTotal: null, so3: null,
+        rasMineralogy: "", sTotal: null,
         sandDurabilityLoss: null, sandMortarRatio: null,
         aggregateAATHType: (agg === "arena") ? "rodado_rio" : "triturado_granitico",
         sieves: {}
@@ -7067,8 +7173,10 @@ function writeMainSievesMapForSlot(slot, sievesMap) {
 }
 
 function parseOptionalNum(val) {
-    if (val === null || val === undefined || val === "") return null;
-    const n = Number(val);
+    if (val === null || val === undefined) return null;
+    const cleaned = String(val).trim().replace(",", ".");
+    if (cleaned === "") return null;
+    const n = Number(cleaned);
     return Number.isFinite(n) ? n : null;
 }
 
@@ -7163,9 +7271,10 @@ function evaluateAggregateLabResults(agg, rawLab, sievesMap, standard) {
     const rasMineralogy = (d.rasMineralogy && String(d.rasMineralogy).trim() !== "") ? String(d.rasMineralogy).trim() : null;
 
     const sTotal = parseOptionalNum(d.sTotal);
-    const so3 = parseOptionalNum(d.so3);
-    const deltaS = (sTotal !== null && sTotal >= 0 && so3 !== null && so3 >= 0)
-        ? Math.max(0, sTotal - so3)
+    const legacySo3 = parseOptionalNum(d.so3);
+    const so3Eff = (sulfates !== null && sulfates >= 0) ? sulfates : ((legacySo3 !== null && legacySo3 >= 0) ? legacySo3 : 0);
+    const deltaS = (sTotal !== null && sTotal >= 0)
+        ? Math.max(0, sTotal - 0.4 * so3Eff)
         : null;
 
     return {
@@ -7247,8 +7356,7 @@ const STAT_NUMERIC_FIELDS = [
     { key: "barrasPasa", dir: "high" },
     { key: "vGranos", dir: "low" },
     { key: "sumL3", dir: "high" },
-    { key: "sTotal", dir: "high" },
-    { key: "so3", dir: "low" },
+    { key: "sTotal", label: "Química · Azufre total (%)", dir: "high" },
     { key: "sandDurabilityLoss", dir: "high" },
     { key: "sandMortarRatio", dir: "low" }
 ];
@@ -7528,7 +7636,8 @@ function computeSieveFinenessModulus(sievesMap, standard) {
         let v = 0;
         for (const k of Object.keys(sievesMap || {})) {
             if (Math.abs(parseFloat(k) - sz) < 0.01) {
-                v = parseFloat(sievesMap[k]) || 0;
+                const parsed = parseOptionalNum(sievesMap[k]);
+                v = (parsed !== null && parsed >= 0) ? parsed : 0;
                 break;
             }
         }
@@ -7588,30 +7697,31 @@ function renderLotIterationsPanel(lot) {
     const metricsEl = document.getElementById("lotHomogeneityMetrics");
     if (metricsEl) {
         const m = lot.metrics || {};
-        metricsEl.innerHTML = `<strong>${h.activeCount}/${h.totalCount}</strong> réplicas activas · Modelo: <strong>${STAT_MODEL_LABELS[lot.statModel || "mean"]}</strong> · Consolidado: δ=${m.densBulk ?? "—"} · H=${m.humidityPct !== null && m.humidityPct !== undefined ? m.humidityPct.toFixed(1) + "%" : "—"} · Abs=${m.absorptionPct !== null && m.absorptionPct !== undefined ? m.absorptionPct.toFixed(1) + "%" : "—"} · MF=${m.mf !== null && m.mf !== undefined ? m.mf.toFixed(2) : "—"}`;
+        clearDomNode(metricsEl);
+        const hTxt = (m.humidityPct !== null && m.humidityPct !== undefined) ? `${m.humidityPct.toFixed(1)}%` : "—";
+        const aTxt = (m.absorptionPct !== null && m.absorptionPct !== undefined) ? `${m.absorptionPct.toFixed(1)}%` : "—";
+        const mfTxt = (m.mf !== null && m.mf !== undefined) ? m.mf.toFixed(2) : "—";
+        metricsEl.append(
+            aridosEl("strong", { text: `${h.activeCount}/${h.totalCount}` }),
+            " réplicas activas · Modelo: ",
+            aridosEl("strong", { text: STAT_MODEL_LABELS[lot.statModel || "mean"] || String(lot.statModel || "mean") }),
+            ` · Consolidado: δ=${m.densBulk ?? "—"} · H=${hTxt} · Abs=${aTxt} · MF=${mfTxt}`
+        );
     }
 
     const tbody = document.getElementById("tableLotIterationsBody");
     if (!tbody) return;
-    tbody.innerHTML = "";
-    iters.forEach((it, idx) => {
+    clearDomNode(tbody);
+    iters.forEach((it) => {
         const r = evaluateAggregateLabResults(lot.aggregateType, it.rawLab, it.sieves, it.sieveStandard || lot.sieveStandard);
-        const tr = document.createElement("tr");
-        tr.style.borderBottom = "1px solid var(--border-color)";
         const isLoaded = (loadedIterationId === it.id);
-        if (it.active === false) tr.style.opacity = "0.55";
-        tr.innerHTML = `
-            <td style="padding: 6px 8px; font-weight: 700;">#${it.id}${isLoaded ? ' <span class="comp-pill iter">En editor</span>' : ""}</td>
-            <td style="padding: 6px 8px; color: var(--text-muted); font-size: 0.72rem;">${formatShortLotDate(it.timestamp)}</td>
-            <td style="padding: 6px 8px; font-size: 0.74rem;">δ=${r.rhoConj !== null ? Math.round(r.rhoConj * 1000) : "—"} · H=${r.humidity !== null ? r.humidity.toFixed(1) + "%" : "—"} · Abs=${r.absCoef !== null ? r.absCoef.toFixed(1) + "%" : "—"} · MF=${r.mf !== null ? r.mf.toFixed(2) : "—"}</td>
-            <td style="padding: 6px 8px; text-align: center;">
-                <input type="checkbox" class="chk-lot-iter-active" data-iter-id="${it.id}" ${it.active !== false ? "checked" : ""}>
-            </td>
-            <td style="padding: 6px 8px; text-align: center;">
-                <button type="button" class="btn btn-secondary btn-xs btn-load-iter" data-iter-id="${it.id}" style="padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">Cargar</button>
-            </td>
-        `;
-        tr.querySelector(".chk-lot-iter-active")?.addEventListener("change", (e) => {
+        const chk = aridosEl("input", {
+            type: "checkbox",
+            className: "chk-lot-iter-active",
+            dataset: { iterId: it.id },
+            checked: it.active !== false
+        });
+        chk.addEventListener("change", (e) => {
             const activeCount = lot.iterations.filter(x => x.active !== false).length;
             if (!e.target.checked && activeCount <= 1) {
                 e.target.checked = true;
@@ -7628,9 +7738,39 @@ function renderLotIterationsPanel(lot) {
                 applySelectedMixLotsToCalculator(true);
             }
         });
-        tr.querySelector(".btn-load-iter")?.addEventListener("click", () => {
-            loadAggregateLotForEditing(lot.code, it.id);
+        const btnLoad = aridosEl("button", {
+            type: "button",
+            className: "btn btn-secondary btn-xs btn-load-iter",
+            dataset: { iterId: it.id },
+            style: { padding: "2px 8px", fontSize: "0.72rem", cursor: "pointer" },
+            text: "Cargar",
+            onClick: () => loadAggregateLotForEditing(lot.code, it.id)
         });
+        const hIter = r.humidity !== null ? `${r.humidity.toFixed(1)}%` : "—";
+        const aIter = r.absCoef !== null ? `${r.absCoef.toFixed(1)}%` : "—";
+        const mfIter = r.mf !== null ? r.mf.toFixed(2) : "—";
+        const tr = aridosEl("tr", {
+            style: {
+                borderBottom: "1px solid var(--border-color)",
+                opacity: it.active === false ? "0.55" : ""
+            }
+        }, [
+            aridosEl("td", { style: { padding: "6px 8px", fontWeight: "700" } }, [
+                `#${it.id}`,
+                isLoaded ? " " : null,
+                isLoaded ? aridosEl("span", { className: "comp-pill iter", text: "En editor" }) : null
+            ]),
+            aridosEl("td", {
+                style: { padding: "6px 8px", color: "var(--text-muted)", fontSize: "0.72rem" },
+                text: formatShortLotDate(it.timestamp)
+            }),
+            aridosEl("td", {
+                style: { padding: "6px 8px", fontSize: "0.74rem" },
+                text: `δ=${r.rhoConj !== null ? Math.round(r.rhoConj * 1000) : "—"} · H=${hIter} · Abs=${aIter} · MF=${mfIter}`
+            }),
+            aridosEl("td", { style: { padding: "6px 8px", textAlign: "center" } }, [chk]),
+            aridosEl("td", { style: { padding: "6px 8px", textAlign: "center" } }, [btnLoad])
+        ]);
         tbody.appendChild(tr);
     });
 }
@@ -7715,6 +7855,13 @@ function saveNewAggregateLot() {
     const customLabel = labelInput ? labelInput.value.trim() : "";
     const nowIso = new Date().toISOString();
 
+    const initEv = evaluateAggregateLabResults(agg, payload.rawLab, payload.sieves, payload.sieveStandard);
+    const initMoistureHistory = initEv.humidity !== null ? [{
+        timestamp: aridosLotMeta.lastMoistureUpdatedAt || nowIso,
+        h_pct: Number(initEv.humidity.toFixed(2)),
+        h_eq: initEv.equivMoist !== null ? Number(initEv.equivMoist.toFixed(1)) : null
+    }] : [];
+
     const newLot = {
         code,
         label: customLabel || `${LOT_AGG_NAMES[agg] || agg}`,
@@ -7731,12 +7878,17 @@ function saveNewAggregateLot() {
             aathType: payload.aathType,
             active: true
         }],
+        moistureHistory: initMoistureHistory,
         rawLab: payload.rawLab,
         sieves: payload.sieves,
         createdAt: nowIso,
         updatedAt: nowIso,
-        moistureUpdatedAt: aridosLotMeta.lastMoistureUpdatedAt || (evaluateAggregateLabResults(agg, payload.rawLab, payload.sieves, payload.sieveStandard).humidity !== null ? nowIso : null),
-        archived: false
+        moistureUpdatedAt: aridosLotMeta.lastMoistureUpdatedAt || (initEv.humidity !== null ? nowIso : null),
+        archived: false,
+        cloud_id: null,
+        project_id: null,
+        disciplina: "aridos",
+        sync_status: "local"
     };
     consolidateLotIterations(newLot);
 
@@ -7750,9 +7902,13 @@ function saveNewAggregateLot() {
     if (labelInput) labelInput.value = newLot.label;
     saveAridosLotsStore();
     updateLotEditorBadgeUI();
+    renderDailyMoistureHistoryUI(newLot);
     renderAggregateLotsTable();
     populateMixLotDropdowns();
     applySelectedMixLotsToCalculator(true);
+    if (typeof syncSingleLotToCloud === "function") {
+        syncSingleLotToCloud(newLot);
+    }
     if (typeof showToast === "function") {
         if (newLot.status === "draft") {
             showToast(`Lote #${code} guardado «En curso» (faltan básicos para usar en Hormigón: ${newLot.missingBasics.join(", ")}).`, "warning");
@@ -7790,8 +7946,7 @@ const LAB_DIFF_FIELDS = [
     { key: "chlorides", label: "Química · Cloruros Cl⁻ (%)" },
     { key: "sulfates", label: "Química · Sulfatos SO₃ (%)" },
     { key: "rasMineralogy", label: "Química · RAS Mineralogía", isString: true },
-    { key: "sTotal", label: "Química · Azufre total (%)" },
-    { key: "so3", label: "Química · Sulfatos piritas SO₃ (%)" }
+    { key: "sTotal", label: "Química · Azufre total (%)" }
 ];
 
 function diffLabAgainstLot(newRaw, newSieves, lot, targetIter) {
@@ -7895,8 +8050,12 @@ function applyLotUpdateMutation(lot, payload, mode, targetIterId, moistureChange
     consolidateLotIterations(lot);
     saveAridosLotsStore();
     updateLotEditorBadgeUI();
+    renderDailyMoistureHistoryUI(lot);
     renderAggregateLotsTable();
     populateMixLotDropdowns();
+    if (typeof syncSingleLotToCloud === "function") {
+        syncSingleLotToCloud(lot);
+    }
 
     const isUsedInMix = Object.values(aridosLotsStore.selectedMixLots).includes(lot.code);
     if (isUsedInMix) {
@@ -7913,23 +8072,39 @@ function openLotUpdateConfirmModal(lot, payload, diff, targetIterId) {
     pendingLotUpdateContext = { lot, payload, diff, targetIterId };
 
     const titleEl = document.getElementById("lotUpdateModalTitle");
-    if (titleEl) titleEl.innerText = `Cambios detectados en Lote #${lot.code} (${lot.label})`;
+    if (titleEl) titleEl.textContent = `Cambios detectados en Lote #${lot.code} (${lot.label})`;
 
     const btnAddIter = document.getElementById("btnLotConfirmAddIter");
     const nextReplicaNum = (lot.iterations || []).length + 1;
-    if (btnAddIter) btnAddIter.innerText = `📊 Sumar como Nueva Iteración (Réplica #${nextReplicaNum})`;
+    if (btnAddIter) btnAddIter.textContent = `📊 Sumar como Nueva Iteración (Réplica #${nextReplicaNum})`;
 
     const diffList = document.getElementById("lotUpdateDiffList");
     if (diffList) {
-        let html = `<table><thead><tr><th>Ensayo modificado</th><th>Anterior</th><th>Nuevo</th></tr></thead><tbody>`;
-        diff.modified.forEach(m => {
-            html += `<tr><td><strong>${m.label}</strong></td><td style="color: var(--text-muted);">${m.oldText}</td><td style="color: var(--accent); font-weight: 600;">${m.newText}</td></tr>`;
-        });
-        html += `</tbody></table>`;
+        clearDomNode(diffList);
+        const tbody = aridosEl("tbody", {}, diff.modified.map(m =>
+            aridosEl("tr", {}, [
+                aridosEl("td", {}, [aridosEl("strong", { text: m.label })]),
+                aridosEl("td", { style: { color: "var(--text-muted)" }, text: m.oldText }),
+                aridosEl("td", { style: { color: "var(--accent)", fontWeight: "600" }, text: m.newText })
+            ])
+        ));
+        const table = aridosEl("table", {}, [
+            aridosEl("thead", {}, [
+                aridosEl("tr", {}, [
+                    aridosEl("th", { text: "Ensayo modificado" }),
+                    aridosEl("th", { text: "Anterior" }),
+                    aridosEl("th", { text: "Nuevo" })
+                ])
+            ]),
+            tbody
+        ]);
+        diffList.appendChild(table);
         if (diff.filledOnly.length > 0) {
-            html += `<div style="margin-top:6px; font-size:0.72rem; color:var(--text-muted);">Además completaste ${diff.filledOnly.length} campo(s) que estaban sin ensayar.</div>`;
+            diffList.appendChild(aridosEl("div", {
+                style: { marginTop: "6px", fontSize: "0.72rem", color: "var(--text-muted)" },
+                text: `Además completaste ${diff.filledOnly.length} campo(s) que estaban sin ensayar.`
+            }));
         }
-        diffList.innerHTML = html;
     }
     modal.classList.add("open");
 }
@@ -8016,6 +8191,7 @@ function loadAggregateLotForEditing(code, targetIterationId = null) {
     renderLabActiveSieves();
     calculateAridosLab();
     updateLotEditorBadgeUI();
+    renderDailyMoistureHistoryUI(lot);
     if (typeof showToast === "function") {
         const iterTxt = (lot.iterations && lot.iterations.length > 1) ? ` (Réplica #${loadedIterationId})` : "";
         showToast(`Lote #${lot.code}${iterTxt} cargado en el editor.`, "info");
@@ -8033,6 +8209,7 @@ function startNewBlankLot() {
     renderLabActiveSieves();
     calculateAridosLab();
     updateLotEditorBadgeUI();
+    renderDailyMoistureHistoryUI(null);
     saveAridosLotToLocalStorage();
     if (typeof showToast === "function") {
         showToast("Formulario listo en blanco para ensayar un lote nuevo.", "info");
@@ -8069,6 +8246,9 @@ function toggleArchiveAggregateLot(code) {
     populateMixLotDropdowns();
     updateActiveLotStatusBar();
     updateProdActiveLotsBadge();
+    if (typeof syncSingleLotToCloud === "function") {
+        syncSingleLotToCloud(lot);
+    }
     if (typeof showToast === "function") {
         showToast(lot.archived ? `Lote #${lot.code} archivado (conservado en trazabilidad).` : `Lote #${lot.code} restaurado a activos.`, "info");
     }
@@ -8104,40 +8284,109 @@ function exportAggregateLotsJSON() {
     return payload;
 }
 
+function renderAridosImportStatus(errors = [], warnings = [], successMsg = "") {
+    const box = document.getElementById("aridosImportStatusBox");
+    if (!box) return;
+    clearDomNode(box);
+    if (errors.length > 0) {
+        box.appendChild(aridosEl("div", { className: "suelos-status-card suelos-status-error" }, [
+            aridosEl("strong", { text: "❌ Error al importar respaldo" }),
+            aridosEl("ul", { className: "suelos-status-list" }, errors.map(e => aridosEl("li", { text: String(e) })))
+        ]));
+        return;
+    }
+    if (warnings.length > 0) {
+        box.appendChild(aridosEl("div", { className: "suelos-status-card suelos-status-warning" }, [
+            aridosEl("strong", { text: "⚠️ Advertencia en importación" }),
+            aridosEl("ul", { className: "suelos-status-list" }, warnings.map(w => aridosEl("li", { text: String(w) })))
+        ]));
+    }
+    if (successMsg) {
+        box.appendChild(aridosEl("div", { className: "suelos-status-card suelos-status-ok", text: `✔️ ${successMsg}` }));
+    }
+}
+
 function importAggregateLotsJSON(file) {
     if (!file) return;
+    const storeApi = window.AridosHistoryStore;
+    if (storeApi && typeof storeApi.validateAridosBackupFile === "function") {
+        const check = storeApi.validateAridosBackupFile(file);
+        if (!check.ok) {
+            renderAridosImportStatus([check.error]);
+            if (typeof showToast === "function") showToast(check.error, "error");
+            return;
+        }
+    } else {
+        const fname = String(file.name || "").toLowerCase();
+        if (!fname.endsWith(".json") || file.size <= 0 || file.size > 5 * 1024 * 1024) {
+            const errMsg = "Archivo inválido: solo se permiten respaldos .json de hasta 5 MB.";
+            renderAridosImportStatus([errMsg]);
+            if (typeof showToast === "function") showToast(errMsg, "error");
+            return;
+        }
+    }
+
     const reader = new FileReader();
     reader.onload = (e) => {
         try {
-            const parsed = JSON.parse(e.target.result);
-            if (!parsed || !Array.isArray(parsed.lots)) {
-                throw new Error("Formato de respaldo inválido.");
-            }
-            let mergedCount = 0;
-            parsed.lots.forEach(inLot => {
-                if (!inLot || !inLot.code) return;
-                const existingIdx = aridosLotsStore.lots.findIndex(l => l.code === inLot.code);
-                if (existingIdx >= 0) {
-                    aridosLotsStore.lots[existingIdx] = inLot;
-                } else {
-                    aridosLotsStore.lots.push(inLot);
+            const rawText = String(e.target.result || "");
+            let res;
+            if (storeApi && typeof storeApi.importAridosBackupJson === "function") {
+                res = storeApi.importAridosBackupJson(rawText, aridosLotsStore.lots);
+            } else {
+                const dangerous = new Set(["__proto__", "constructor", "prototype"]);
+                const parsed = JSON.parse(rawText, (k, v) => (dangerous.has(k) ? undefined : v));
+                if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.lots)) {
+                    throw new Error("Estructura de respaldo inválida (schemaVersion === 1 requerido).");
                 }
-                mergedCount += 1;
+                const existingCodes = new Set(aridosLotsStore.lots.map(l => String(l.code)));
+                const newLots = [];
+                let skipped = 0;
+                let rejected = 0;
+                parsed.lots.forEach(inLot => {
+                    if (!inLot || typeof inLot.code !== "string" || !inLot.rawLab) {
+                        rejected += 1;
+                        return;
+                    }
+                    if (existingCodes.has(inLot.code)) {
+                        skipped += 1;
+                        return;
+                    }
+                    existingCodes.add(inLot.code);
+                    newLots.push(inLot);
+                });
+                res = { ok: newLots.length > 0 || (skipped > 0 && rejected === 0), imported: newLots.length, skippedDuplicates: skipped, rejectedInvalid: rejected, newLots, nextId: aridosLotsStore.nextId, errors: [] };
+            }
+
+            if (!res.ok && res.imported === 0 && res.skippedDuplicates === 0) {
+                renderAridosImportStatus(res.errors);
+                if (typeof showToast === "function") showToast(res.errors[0] || "Respaldo inválido.", "error");
+                return;
+            }
+
+            res.newLots.forEach(inLot => {
+                aridosLotsStore.lots.push(consolidateLotIterations(inLot));
             });
             aridosLotsStore.lots.sort((a, b) => (parseInt(a.code, 10) || 0) - (parseInt(b.code, 10) || 0));
             const maxCode = aridosLotsStore.lots.reduce((mx, l) => Math.max(mx, parseInt(l.code, 10) || 0), 0);
-            aridosLotsStore.nextId = Math.max(aridosLotsStore.nextId, parseInt(parsed.nextId, 10) || 1, maxCode + 1);
+            aridosLotsStore.nextId = Math.max(aridosLotsStore.nextId, res.nextId || 1, maxCode + 1);
             saveAridosLotsStore();
             updateLotEditorBadgeUI();
             renderAggregateLotsTable();
             populateMixLotDropdowns();
-            if (typeof showToast === "function") {
-                showToast(`Se importaron/fusionaron ${mergedCount} lote(s) sin borrar historial.`, "success");
-            }
+            if (typeof renderAridosCloudSyncBar === "function") renderAridosCloudSyncBar();
+
+            const summary = `Importados: ${res.imported}, duplicados omitidos: ${res.skippedDuplicates}` +
+                (res.rejectedInvalid > 0 ? `, inválidos descartados: ${res.rejectedInvalid}` : "");
+            renderAridosImportStatus(
+                [],
+                res.rejectedInvalid > 0 ? [`Se descartaron ${res.rejectedInvalid} lote(s) inválidos.`] : [],
+                `Respaldo procesado sin sobreescribir lotes existentes (${summary}).`
+            );
+            if (typeof showToast === "function") showToast(summary, "success");
         } catch (err) {
-            if (typeof showToast === "function") {
-                showToast(`No se pudo importar el respaldo: ${err.message}`, "error");
-            }
+            renderAridosImportStatus([`No se pudo importar el respaldo: ${err.message}`]);
+            if (typeof showToast === "function") showToast(`No se pudo importar el respaldo: ${err.message}`, "error");
         }
     };
     reader.readAsText(file);
@@ -8152,41 +8401,170 @@ function formatShortLotDate(iso) {
     return today ? `Hoy ${hhmm}` : `${dt.toLocaleDateString("es-AR")} ${hhmm}`;
 }
 
+let lastKnownAridosAuth = { loggedIn: false, email: null, userId: null };
+
+function renderDailyMoistureHistoryUI(lot) {
+    const container = document.getElementById("aridosMoistureHistoryList");
+    if (!container) return;
+    clearDomNode(container);
+    const list = (lot && Array.isArray(lot.moistureHistory)) ? lot.moistureHistory : [];
+    if (list.length === 0) {
+        container.textContent = "Historial diario del lote: sin mediciones acumuladas aún.";
+        return;
+    }
+    const recent = list.slice(-5).reverse();
+    container.appendChild(aridosEl("div", {
+        style: { fontWeight: "700", marginBottom: "3px", color: "var(--text)" },
+        text: `Historial de humedad (${list.length} registro${list.length === 1 ? "" : "s"}):`
+    }));
+    const ul = aridosEl("ul", { style: { margin: "0", paddingLeft: "16px", lineHeight: "1.35" } }, recent.map(item =>
+        aridosEl("li", {
+            text: `${formatShortLotDate(item.timestamp)} → H=${Number(item.h_pct).toFixed(2)}%${item.h_eq !== null && item.h_eq !== undefined ? ` (Heq=${Number(item.h_eq).toFixed(1)} kg/m³)` : ""}`
+        })
+    ));
+    container.appendChild(ul);
+}
+
+function renderAridosCloudSyncBar(authState = lastKnownAridosAuth, cloudError = null) {
+    const bar = document.getElementById("aridosCloudSyncBar");
+    if (!bar) return;
+    clearDomNode(bar);
+
+    const pendingCount = (aridosLotsStore.lots || []).filter(l => l && !l.cloud_id).length;
+    if (!authState || !authState.loggedIn) {
+        bar.appendChild(aridosEl("span", {
+            className: "suelos-sync-note",
+            text: "💾 Modo local: los lotes se guardan en este navegador. Iniciá sesión para sincronizarlos con tu cuenta."
+        }));
+        return;
+    }
+
+    const msg = cloudError
+        ? `⚠️ Sin conexión con Supabase (${cloudError}); trabajando en modo local.`
+        : `☁️ Cuenta conectada (${authState.email || "Sesión activa"}) · Persistencia activa en Supabase (disciplina: aridos)`;
+    bar.appendChild(aridosEl("span", { className: "suelos-sync-note", text: msg }));
+
+    if (pendingCount > 0 && window.AridosHistoryStore && typeof window.AridosHistoryStore.syncLocalLotsToCloudAsync === "function") {
+        const btnSync = aridosEl("button", {
+            type: "button",
+            id: "btnSyncLocalAridosToCloud",
+            className: "btn btn-primary btn-xs",
+            text: `☁️ Sincronizar lotes locales con mi cuenta (${pendingCount})`,
+            onClick: async () => {
+                btnSync.disabled = true;
+                btnSync.textContent = "⏳ Sincronizando...";
+                const res = await window.AridosHistoryStore.syncLocalLotsToCloudAsync(aridosLotsStore.lots);
+                aridosLotsStore.lots = (res.updatedLots || aridosLotsStore.lots).map(l => consolidateLotIterations(l));
+                saveAridosLotsStore();
+                renderAggregateLotsTable();
+                renderAridosCloudSyncBar(lastKnownAridosAuth, null);
+                if (res.ok) {
+                    renderAridosImportStatus([], [], `Sincronización completada: ${res.synced} subido(s), ${res.skipped} ya existente(s) omitido(s).`);
+                } else {
+                    renderAridosImportStatus(res.errors || ["No se pudieron sincronizar todos los lotes."]);
+                }
+            }
+        });
+        bar.appendChild(btnSync);
+    }
+}
+
+async function syncSingleLotToCloud(lot) {
+    const storeApi = window.AridosHistoryStore;
+    if (!lot || !storeApi || typeof storeApi.saveLotToCloudAsync !== "function") return;
+    const authCtx = await storeApi.getSupabaseAuthContext();
+    if (!authCtx || !authCtx.user) {
+        lastKnownAridosAuth = { loggedIn: false, email: null, userId: null };
+        renderAridosCloudSyncBar(lastKnownAridosAuth, null);
+        return;
+    }
+    lastKnownAridosAuth = { loggedIn: true, email: authCtx.user.email || null, userId: authCtx.user.id };
+    const res = await storeApi.saveLotToCloudAsync(lot, { proyecto: lot.proyecto || "" });
+    if (res && res.lot) {
+        Object.assign(lot, res.lot);
+        saveAridosLotsStore();
+        renderAggregateLotsTable();
+    }
+    renderAridosCloudSyncBar(lastKnownAridosAuth, res.ok ? null : (res.error || null));
+    if (!res.ok && res.notice && typeof showToast === "function") {
+        showToast(res.notice, "warning");
+    }
+}
+
+async function refreshAridosCloudBridge() {
+    const storeApi = window.AridosHistoryStore;
+    if (!storeApi || typeof storeApi.fetchCloudAridosLotsAsync !== "function") {
+        renderAridosCloudSyncBar({ loggedIn: false, email: null, userId: null }, null);
+        return;
+    }
+    const { auth, cloudLots, cloudError } = await storeApi.fetchCloudAridosLotsAsync();
+    lastKnownAridosAuth = auth || { loggedIn: false, email: null, userId: null };
+    if (lastKnownAridosAuth.loggedIn && Array.isArray(cloudLots) && cloudLots.length > 0) {
+        const localByCode = new Map(aridosLotsStore.lots.map(l => [l.code, l]));
+        let changed = false;
+        cloudLots.forEach(cLot => {
+            const norm = consolidateLotIterations(cLot);
+            const existing = localByCode.get(norm.code);
+            if (!existing) {
+                aridosLotsStore.lots.push(norm);
+                changed = true;
+            } else if (!existing.cloud_id || new Date(norm.updatedAt || 0) > new Date(existing.updatedAt || 0)) {
+                Object.assign(existing, norm);
+                changed = true;
+            }
+        });
+        if (changed) {
+            aridosLotsStore.lots.sort((a, b) => (parseInt(a.code, 10) || 0) - (parseInt(b.code, 10) || 0));
+            const maxCode = aridosLotsStore.lots.reduce((mx, l) => Math.max(mx, parseInt(l.code, 10) || 0), 0);
+            aridosLotsStore.nextId = Math.max(aridosLotsStore.nextId, maxCode + 1);
+            saveAridosLotsStore();
+            renderAggregateLotsTable();
+            populateMixLotDropdowns();
+            updateLotEditorBadgeUI();
+        }
+    }
+    renderAridosCloudSyncBar(lastKnownAridosAuth, cloudError);
+}
+
 function renderAggregateLotsTable() {
     const tbody = document.getElementById("aridosLotsTableBody");
     const emptyEl = document.getElementById("noAridosLotsMessage");
     const showArchived = Boolean(document.getElementById("chkShowArchivedLots")?.checked);
     const openSel = document.getElementById("selectOpenExistingLot");
     if (openSel) {
-        openSel.innerHTML = `<option value="">📂 Abrir lote guardado...</option>`;
+        clearDomNode(openSel);
+        openSel.appendChild(aridosEl("option", { value: "", text: "📂 Abrir lote guardado..." }));
         aridosLotsStore.lots.filter(l => !l.archived).forEach(l => {
-            const opt = document.createElement("option");
-            opt.value = l.code;
             const st = l.status === "draft" ? " [En curso]" : "";
-            opt.textContent = `#${l.code} · ${l.label} (${LOT_AGG_NAMES[l.aggregateType] || l.aggregateType})${st}`;
-            openSel.appendChild(opt);
+            openSel.appendChild(aridosEl("option", {
+                value: l.code,
+                text: `#${l.code} · ${l.label} (${LOT_AGG_NAMES[l.aggregateType] || l.aggregateType})${st}`
+            }));
         });
         if (editingLotCode && Array.from(openSel.options).some(o => o.value === editingLotCode)) {
             openSel.value = editingLotCode;
         }
     }
     if (!tbody) return;
-    tbody.innerHTML = "";
+    clearDomNode(tbody);
 
     const visibleLots = aridosLotsStore.lots.filter(l => showArchived || !l.archived);
     if (emptyEl) {
         if (aridosLotsStore.lots.length === 0) {
-            emptyEl.innerText = 'Todavía no hay lotes guardados. Cargá los ensayos de un árido arriba y tocá "Guardar como Nuevo Lote (#0001)".';
+            emptyEl.textContent = 'Todavía no hay lotes guardados. Cargá los ensayos de un árido arriba y tocá "Guardar como Nuevo Lote (#0001)".';
             emptyEl.style.display = "block";
         } else if (visibleLots.length === 0) {
-            emptyEl.innerText = 'Todos los lotes están archivados. Marcá "Mostrar archivados" para verlos o restaurarlos.';
+            emptyEl.textContent = 'Todos los lotes están archivados. Marcá "Mostrar archivados" para verlos o restaurarlos.';
             emptyEl.style.display = "block";
         } else {
             emptyEl.style.display = "none";
         }
     }
 
-    const fmtPill = (lbl, st) => `<span class="comp-pill ${st}">${lbl} ${st === "ok" ? "✓" : (st === "partial" ? "…" : "—")}</span>`;
+    const makeCompPill = (lbl, st) => aridosEl("span", {
+        className: `comp-pill ${st}`,
+        text: `${lbl} ${st === "ok" ? "✓" : (st === "partial" ? "…" : "—")}`
+    });
 
     visibleLots.forEach(lot => {
         consolidateLotIterations(lot);
@@ -8198,37 +8576,81 @@ function renderAggregateLotsTable() {
         const statusColor = lot.archived ? "var(--text-muted)" : (isDraft ? "#d97706" : "var(--accent)");
         const statusText = lot.archived ? "Archivado" : (isDraft ? "En curso" : "Activo");
 
-        const tr = document.createElement("tr");
-        tr.style.borderBottom = "1px solid var(--border-color)";
-        if (lot.archived) tr.style.opacity = "0.7";
         const dTxt = m.densBulk !== null && m.densBulk !== undefined ? `${m.densBulk}` : "—";
         const hTxt = m.humidityPct !== null && m.humidityPct !== undefined ? `${m.humidityPct.toFixed(1)}%` : "—";
         const aTxt = m.absorptionPct !== null && m.absorptionPct !== undefined ? `${m.absorptionPct.toFixed(1)}%` : "—";
         const mfTxt = m.mf !== null && m.mf !== undefined ? `${m.mf.toFixed(2)}` : "—";
 
-        tr.innerHTML = `
-            <td style="padding: 8px; white-space: nowrap;"><span class="lot-code-badge ${badgeCls}">#${lot.code}</span></td>
-            <td style="padding: 8px;"><strong>${lot.label || LOT_AGG_NAMES[lot.aggregateType] || lot.aggregateType}</strong><br><span style="font-size: 0.7rem; color: var(--text-muted);">${LOT_AGG_NAMES[lot.aggregateType] || lot.aggregateType}</span></td>
-            <td style="padding: 8px; font-size: 0.74rem;">δ=${dTxt} kg/m³ · H=${hTxt} · Abs=${aTxt} · MF=${mfTxt}</td>
-            <td style="padding: 8px;">
-                <div class="comp-pills-wrap">
-                    ${fmtPill("Fís", b.fisica)}
-                    ${fmtPill("Tam", b.tamices)}
-                    ${fmtPill("Mec", b.mecanica)}
-                    ${fmtPill("Quím", b.quimica)}
-                    ${nIter > 1 ? `<span class="comp-pill iter">${nIter} iter.</span>` : ""}
-                </div>
-            </td>
-            <td style="padding: 8px; text-align: center; font-weight: 600;">${lot.sieveStandard || "ASTM"}</td>
-            <td style="padding: 8px; font-size: 0.74rem; color: var(--text-muted);">${formatShortLotDate(lot.moistureUpdatedAt || lot.updatedAt)}</td>
-            <td style="padding: 8px; text-align: center;"><span style="font-size: 0.72rem; font-weight: 700; color: ${statusColor};">${statusText}</span></td>
-            <td style="padding: 8px; text-align: center; white-space: nowrap;">
-                <button type="button" class="btn btn-secondary btn-xs btn-lot-load" data-code="${lot.code}" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer; margin-right: 4px;">📂 Cargar / Editar</button>
-                <button type="button" class="btn btn-secondary btn-xs btn-lot-archive" data-code="${lot.code}" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">${lot.archived ? "♻️ Desarchivar" : "📦 Archivar"}</button>
-            </td>
-        `;
-        tr.querySelector(".btn-lot-load")?.addEventListener("click", () => loadAggregateLotForEditing(lot.code));
-        tr.querySelector(".btn-lot-archive")?.addEventListener("click", () => toggleArchiveAggregateLot(lot.code));
+        const originBadge = lot.cloud_id
+            ? aridosEl("span", { className: "suelos-origin-badge cloud", text: "☁️", title: "Sincronizado en Supabase" })
+            : (lot.sync_status === "pending_sync"
+                ? aridosEl("span", { className: "suelos-origin-badge pending", text: "⏳", title: "Pendiente de sincronizar" })
+                : null);
+
+        const tr = aridosEl("tr", {
+            style: {
+                borderBottom: "1px solid var(--border-color)",
+                opacity: lot.archived ? "0.7" : ""
+            }
+        }, [
+            aridosEl("td", { style: { padding: "8px", whiteSpace: "nowrap" } }, [
+                aridosEl("span", { className: `lot-code-badge ${badgeCls}`, text: `#${lot.code}` }),
+                originBadge
+            ]),
+            aridosEl("td", { style: { padding: "8px" } }, [
+                aridosEl("strong", { text: lot.label || LOT_AGG_NAMES[lot.aggregateType] || lot.aggregateType }),
+                aridosEl("br"),
+                aridosEl("span", {
+                    style: { fontSize: "0.7rem", color: "var(--text-muted)" },
+                    text: LOT_AGG_NAMES[lot.aggregateType] || lot.aggregateType
+                })
+            ]),
+            aridosEl("td", {
+                style: { padding: "8px", fontSize: "0.74rem" },
+                text: `δ=${dTxt} kg/m³ · H=${hTxt} · Abs=${aTxt} · MF=${mfTxt}`
+            }),
+            aridosEl("td", { style: { padding: "8px" } }, [
+                aridosEl("div", { className: "comp-pills-wrap" }, [
+                    makeCompPill("Fís", b.fisica),
+                    makeCompPill("Tam", b.tamices),
+                    makeCompPill("Mec", b.mecanica),
+                    makeCompPill("Quím", b.quimica),
+                    nIter > 1 ? aridosEl("span", { className: "comp-pill iter", text: `${nIter} iter.` }) : null
+                ])
+            ]),
+            aridosEl("td", {
+                style: { padding: "8px", textAlign: "center", fontWeight: "600" },
+                text: lot.sieveStandard || "ASTM"
+            }),
+            aridosEl("td", {
+                style: { padding: "8px", fontSize: "0.74rem", color: "var(--text-muted)" },
+                text: formatShortLotDate(lot.moistureUpdatedAt || lot.updatedAt)
+            }),
+            aridosEl("td", { style: { padding: "8px", textAlign: "center" } }, [
+                aridosEl("span", {
+                    style: { fontSize: "0.72rem", fontWeight: "700", color: statusColor },
+                    text: statusText
+                })
+            ]),
+            aridosEl("td", { style: { padding: "8px", textAlign: "center", whiteSpace: "nowrap" } }, [
+                aridosEl("button", {
+                    type: "button",
+                    className: "btn btn-secondary btn-xs btn-lot-load",
+                    dataset: { code: lot.code },
+                    style: { padding: "3px 8px", fontSize: "0.72rem", cursor: "pointer", marginRight: "4px" },
+                    text: "📂 Cargar / Editar",
+                    onClick: () => loadAggregateLotForEditing(lot.code)
+                }),
+                aridosEl("button", {
+                    type: "button",
+                    className: "btn btn-secondary btn-xs btn-lot-archive",
+                    dataset: { code: lot.code },
+                    style: { padding: "3px 8px", fontSize: "0.72rem", cursor: "pointer" },
+                    text: lot.archived ? "♻️ Desarchivar" : "📦 Archivar",
+                    onClick: () => toggleArchiveAggregateLot(lot.code)
+                })
+            ])
+        ]);
         tbody.appendChild(tr);
     });
 }
@@ -8269,7 +8691,7 @@ function populateMixLotDropdowns() {
                 .filter(s => s !== slot && aridosLotsStore.selectedMixLots[s])
                 .map(s => aridosLotsStore.selectedMixLots[s])
         );
-        sel.innerHTML = "";
+        clearDomNode(sel);
 
         const baseOpt = document.createElement("option");
         baseOpt.value = "";
@@ -8339,7 +8761,7 @@ function populateMixLotDropdowns() {
     });
 }
 
-function buildMixLotsMemorySectionHTML(numAgg) {
+function buildMixLotsMemorySectionNode(numAgg) {
     const activeSlots = numAgg === 2 ? ["arena", "gravilla"]
         : (numAgg === 4 ? ["arena", "gravilla", "grava", "grava2"] : ["arena", "gravilla", "grava"]);
     const assigned = [];
@@ -8353,11 +8775,20 @@ function buildMixLotsMemorySectionHTML(numAgg) {
         }
     });
     if (assigned.length === 0) {
-        return `<p class="calc-mem-text" style="font-size: 0.78rem; color: #555; margin: -6px 0 14px 0;"><em>Nota sobre áridos:</em> Diseño calculado con propiedades base estándar (sin lotes individuales de laboratorio asignados).</p>`;
+        return aridosEl("p", {
+            className: "calc-mem-text",
+            style: { fontSize: "0.78rem", color: "#555", margin: "-6px 0 14px 0" }
+        }, [
+            aridosEl("em", { text: "Nota sobre áridos:" }),
+            " Diseño calculado con propiedades base estándar (sin lotes individuales de laboratorio asignados)."
+        ]);
     }
 
-    let blocksHtml = "";
+    const section = aridosEl("div", { className: "calc-mem-section" }, [
+        aridosEl("h2", { className: "calc-mem-subtitle", text: "1.B. Caracterización de Lotes de Áridos Utilizados" })
+    ]);
     let anyOmitted = false;
+
     assigned.forEach(({ slot, lot }) => {
         const slotName = (slot === "gravilla" && numAgg === 2) ? "Piedra" : (LOT_AGG_NAMES[slot] || slot);
         const m = lot.metrics || {};
@@ -8397,37 +8828,48 @@ function buildMixLotsMemorySectionHTML(numAgg) {
         }
         if (m.deltaS !== null) optTests.push(["Sulfuros Oxidables (ΔS)", `${m.deltaS.toFixed(2)}%`, m.deltaS > 0.25 ? "Crítico (>0.25%)" : "Dentro de límite"]);
 
-        const expectedOpt = (lot.aggregateType === "arena") ? 8 : 8;
-        if (optTests.length < expectedOpt) anyOmitted = true;
+        if (optTests.length < 8) anyOmitted = true;
         const allRows = [...rows, ...optTests];
-
         const h = lot.homogeneity || {};
-        const iterLine = (lot.iterations && lot.iterations.length > 1)
-            ? ` · Estadística: <strong>${STAT_MODEL_LABELS[lot.statModel || "mean"]}</strong> sobre ${h.activeCount}/${h.totalCount} réplicas (CV máx ${h.maxCV}%)`
-            : "";
 
-        blocksHtml += `
-            <div style="margin-bottom: 12px;">
-                <p class="calc-mem-text" style="margin: 4px 0;">
-                    <strong>${slotName} — Lote #${lot.code} (${lot.label})</strong> · Norma ${lot.sieveStandard || "ASTM"}${iterLine}
-                </p>
-                <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem; margin: 4px 0;">
-                    <thead><tr><th style="width:45%;">Ensayo Realizado</th><th style="width:27%;">Resultado</th><th style="width:28%;">Evaluación</th></tr></thead>
-                    <tbody>
-                        ${allRows.map(rw => `<tr><td>${rw[0]}</td><td>${rw[1]}</td><td>${rw[2]}</td></tr>`).join("")}
-                    </tbody>
-                </table>
-            </div>
-        `;
+        const pHead = aridosEl("p", { className: "calc-mem-text", style: { margin: "4px 0" } }, [
+            aridosEl("strong", { text: `${slotName} — Lote #${lot.code} (${lot.label})` }),
+            ` · Norma ${lot.sieveStandard || "ASTM"}`,
+            (lot.iterations && lot.iterations.length > 1) ? " · Estadística: " : null,
+            (lot.iterations && lot.iterations.length > 1) ? aridosEl("strong", { text: STAT_MODEL_LABELS[lot.statModel || "mean"] || "Media" }) : null,
+            (lot.iterations && lot.iterations.length > 1) ? ` sobre ${h.activeCount}/${h.totalCount} réplicas (CV máx ${h.maxCV}%)` : null
+        ]);
+
+        const tbl = aridosEl("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.78rem", margin: "4px 0" } }, [
+            aridosEl("thead", {}, [
+                aridosEl("tr", {}, [
+                    aridosEl("th", { style: { width: "45%" }, text: "Ensayo Realizado" }),
+                    aridosEl("th", { style: { width: "27%" }, text: "Resultado" }),
+                    aridosEl("th", { style: { width: "28%" }, text: "Evaluación" })
+                ])
+            ]),
+            aridosEl("tbody", {}, allRows.map(rw => aridosEl("tr", {}, [
+                aridosEl("td", { text: rw[0] }),
+                aridosEl("td", { text: rw[1] }),
+                aridosEl("td", { text: rw[2] })
+            ])))
+        ]);
+
+        section.appendChild(aridosEl("div", { style: { marginBottom: "12px" } }, [pHead, tbl]));
     });
 
-    return `
-        <div class="calc-mem-section">
-            <h2 class="calc-mem-subtitle">1.B. Caracterización de Lotes de Áridos Utilizados</h2>
-            ${blocksHtml}
-            ${anyOmitted ? `<p class="calc-mem-text" style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">* Nota: Los ensayos complementarios no listados en las tablas precedentes no fueron informados en el laboratorio para los lotes correspondientes.</p>` : ""}
-        </div>
-    `;
+    if (anyOmitted) {
+        section.appendChild(aridosEl("p", {
+            className: "calc-mem-text",
+            style: { fontSize: "0.75rem", color: "#64748b", marginTop: "4px" },
+            text: "* Nota: Los ensayos complementarios no listados en las tablas precedentes no fueron informados en el laboratorio para los lotes correspondientes."
+        }));
+    }
+    return section;
+}
+
+function buildMixLotsMemorySectionHTML(numAgg) {
+    return buildMixLotsMemorySectionNode(numAgg).outerHTML;
 }
 
 function getActiveMixLotsSummaryText() {
@@ -8531,7 +8973,7 @@ function applySelectedMixLotsToCalculator(shouldRecalc = true) {
 function renderLabActiveSieves() {
     const tbody = document.getElementById("tableLabActiveSievesBody");
     if (!tbody) return;
-    tbody.innerHTML = "";
+    clearDomNode(tbody);
 
     const standard = document.getElementById("selectLabSieveStandard")?.value
         || document.getElementById("selectSieveSeries")?.value
@@ -8601,18 +9043,28 @@ function renderLabActiveSieves() {
         const labelKey = labelMap[size.toString()] ? size.toString() : size.toFixed(1);
         const label = labelMap[labelKey] || `${size} mm`;
 
-        const tr = document.createElement("tr");
-        tr.dataset.sieve = size;
-        
-        tr.innerHTML = `
-            <td style="text-align: left; font-weight: bold; padding: 6px 10px;">${label}</td>
-            <td style="padding: 4px 6px;">
-                <input type="number" value="${rawVal === null || rawVal === undefined ? "" : rawVal}" placeholder="0" min="0" step="any" class="table-input lab-active-sieve-input" style="width: 80px; text-align: center; font-weight: bold; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 4px; font-size: 0.75rem;">
-            </td>
-            <td style="padding: 6px 10px; color: var(--text-muted);">${totalWeight > 0 ? partRetainedPct.toFixed(1) + "%" : "—"}</td>
-            <td style="padding: 6px 10px; color: var(--text-muted);">${totalWeight > 0 ? (size > 0 ? cumRetainedPct.toFixed(1) : "100.0") + "%" : "—"}</td>
-            <td style="padding: 6px 10px; font-weight: 600; color: var(--accent);">${totalWeight > 0 ? (size > 0 ? passingPct.toFixed(1) : "0.0") + "%" : "—"}</td>
-        `;
+        const tr = aridosEl("tr", { dataset: { sieve: size } }, [
+            aridosEl("td", { style: { textAlign: "left", fontWeight: "bold", padding: "6px 10px" }, text: label }),
+            aridosEl("td", { style: { padding: "4px 6px" } }, [
+                aridosEl("input", {
+                    type: "number",
+                    value: (rawVal === null || rawVal === undefined) ? "" : String(rawVal),
+                    placeholder: "0",
+                    min: "0",
+                    step: "any",
+                    className: "table-input lab-active-sieve-input",
+                    style: {
+                        width: "80px", textAlign: "center", fontWeight: "bold",
+                        backgroundColor: "var(--bg-panel)", color: "var(--text)",
+                        border: "1px solid var(--border-color)", borderRadius: "4px",
+                        padding: "2px 4px", fontSize: "0.75rem"
+                    }
+                })
+            ]),
+            aridosEl("td", { style: { padding: "6px 10px", color: "var(--text-muted)" }, text: totalWeight > 0 ? partRetainedPct.toFixed(1) + "%" : "—" }),
+            aridosEl("td", { style: { padding: "6px 10px", color: "var(--text-muted)" }, text: totalWeight > 0 ? (size > 0 ? cumRetainedPct.toFixed(1) : "100.0") + "%" : "—" }),
+            aridosEl("td", { style: { padding: "6px 10px", fontWeight: "600", color: "var(--accent)" }, text: totalWeight > 0 ? (size > 0 ? passingPct.toFixed(1) : "0.0") + "%" : "—" })
+        ]);
         
         const input = tr.querySelector(".lab-active-sieve-input");
         input.addEventListener("input", (e) => {
@@ -8655,7 +9107,8 @@ function recalculateLocalActiveSieves() {
     const rows = tbody.querySelectorAll("tr");
     rows.forEach(tr => {
         const input = tr.querySelector(".lab-active-sieve-input");
-        const val = input ? parseFloat(input.value) || 0 : 0;
+        const parsed = input ? parseOptionalNum(input.value) : null;
+        const val = (parsed !== null && parsed >= 0) ? parsed : 0;
         totalWeight += val;
     });
 
@@ -8668,7 +9121,8 @@ function recalculateLocalActiveSieves() {
     rows.forEach(tr => {
         const size = parseFloat(tr.dataset.sieve);
         const input = tr.querySelector(".lab-active-sieve-input");
-        const val = input ? parseFloat(input.value) || 0 : 0;
+        const parsed = input ? parseOptionalNum(input.value) : null;
+        const val = (parsed !== null && parsed >= 0) ? parsed : 0;
         
         const partRetainedPct = totalWeight > 0 ? (val / totalWeight) * 100 : 0;
         if (size > 0) {
@@ -8864,6 +9318,17 @@ function initAridosLab() {
     renderAggregateLotsTable();
     populateMixLotDropdowns();
     applySelectedMixLotsToCalculator(false);
+    renderDailyMoistureHistoryUI(draftLots.length > 0 ? draftLots[0] : null);
+    refreshAridosCloudBridge();
+    window.addEventListener("aridos:store-ready", () => {
+        refreshAridosCloudBridge();
+        if (window.AridosHistoryStore && typeof window.AridosHistoryStore.subscribeAridosAuthChanges === "function") {
+            window.AridosHistoryStore.subscribeAridosAuthChanges(() => refreshAridosCloudBridge());
+        }
+    });
+    if (window.AridosHistoryStore && typeof window.AridosHistoryStore.subscribeAridosAuthChanges === "function") {
+        window.AridosHistoryStore.subscribeAridosAuthChanges(() => refreshAridosCloudBridge());
+    }
 
     document.getElementById("selectLabSieveStandard")?.addEventListener("change", (e) => {
         const std = e.target.value || "ASTM";
@@ -9032,7 +9497,7 @@ function initAridosLab() {
         // Sand specific mechanics
         "inputSandDurabilityLoss", "inputSandMortarRatio",
         // Module 7
-        "selectRASMineralogy", "inputStotal", "inputSO3"
+        "selectRASMineralogy", "inputStotal"
     ];
 
     const moistureIds = new Set(["inputMhumedo", "inputMsecado", "inputMtara"]);
@@ -9126,19 +9591,33 @@ let caliperParticlesData = [26, 25, 27, 28, 26, 25, 26, 27, 29, 26, 25, 27, 26, 
 function renderCaliperParticleGrid(n) {
     const grid = document.getElementById("caliperParticleGrid");
     if (!grid) return;
-    grid.innerHTML = "";
+    clearDomNode(grid);
     
     while (caliperParticlesData.length < n) {
         caliperParticlesData.push(26);
     }
     
     for (let i = 0; i < n; i++) {
-        const item = document.createElement("div");
-        item.style.cssText = "background: rgba(255,255,255,0.02); padding: 4px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center;";
-        item.innerHTML = `
-            <div style="font-size: 0.65rem; color: var(--text-muted); font-weight: bold; margin-bottom: 2px;">Grano #${i + 1}</div>
-            <input type="number" class="caliper-particle-input form-input" data-index="${i}" value="${caliperParticlesData[i]}" style="height: 24px; padding: 2px 4px; font-size: 0.75rem; text-align: center; width: 100%;" min="1" step="0.5">
-        `;
+        const item = aridosEl("div", {
+            style: {
+                background: "rgba(255,255,255,0.02)", padding: "4px",
+                borderRadius: "4px", border: "1px solid var(--border-color)", textAlign: "center"
+            }
+        }, [
+            aridosEl("div", {
+                style: { fontSize: "0.65rem", color: "var(--text-muted)", fontWeight: "bold", marginBottom: "2px" },
+                text: `Grano #${i + 1}`
+            }),
+            aridosEl("input", {
+                type: "number",
+                className: "caliper-particle-input form-input",
+                dataset: { index: i },
+                value: String(caliperParticlesData[i]),
+                style: { height: "24px", padding: "2px 4px", fontSize: "0.75rem", textAlign: "center", width: "100%" },
+                min: "1",
+                step: "0.5"
+            })
+        ]);
         grid.appendChild(item);
     }
 
@@ -9191,7 +9670,7 @@ function saveAridosLabStateFromUI(agg) {
         // Module 6
         mallasTotal: "inputMallasTotal", barrasPasa: "inputBarrasPasa", vGranos: "inputVgranos", sumL3: "inputSumL3",
         // Module 7
-        rasMineralogy: "selectRASMineralogy", sTotal: "inputStotal", so3: "inputSO3",
+        rasMineralogy: "selectRASMineralogy", sTotal: "inputStotal",
         // Sand specific
         sandDurabilityLoss: "inputSandDurabilityLoss",
         sandMortarRatio: "inputSandMortarRatio",
@@ -9241,7 +9720,7 @@ function loadAridosLabStateToUI(agg) {
         // Module 6
         mallasTotal: "inputMallasTotal", barrasPasa: "inputBarrasPasa", vGranos: "inputVgranos", sumL3: "inputSumL3",
         // Module 7
-        rasMineralogy: "selectRASMineralogy", sTotal: "inputStotal", so3: "inputSO3",
+        rasMineralogy: "selectRASMineralogy", sTotal: "inputStotal",
         // Sand specific
         sandDurabilityLoss: "inputSandDurabilityLoss",
         sandMortarRatio: "inputSandMortarRatio",
@@ -9433,7 +9912,7 @@ function calculateAridosLab() {
         if (ev.cf === null) {
             setElText("resCf", "—");
             setMutedBadge(badgeForma);
-            if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "";
+            if (rheologyFormaImpact) clearDomNode(rheologyFormaImpact);
         } else {
             setElText("resCf", ev.cf.toFixed(3));
             if (badgeForma) {
@@ -9441,15 +9920,36 @@ function calculateAridosLab() {
                 if (ev.cf >= 0.20) {
                     badgeForma.innerText = "🟢 Forma Cúbica / Excelente (C_f ≥ 0.20). Mínima fricción interna";
                     badgeForma.classList.add("badge-success");
-                    if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "✨ <strong>Reología Óptima:</strong> La forma cúbica favorece la fluidez y reduce la demanda de agua de amasado.";
+                    if (rheologyFormaImpact) {
+                        clearDomNode(rheologyFormaImpact);
+                        rheologyFormaImpact.append(
+                            "✨ ",
+                            aridosEl("strong", { text: "Reología Óptima:" }),
+                            " La forma cúbica favorece la fluidez y reduce la demanda de agua de amasado."
+                        );
+                    }
                 } else if (ev.cf >= 0.15) {
                     badgeForma.innerText = "🟡 Forma Aceptable Normativa (0.15 ≤ C_f < 0.20). Apto para hormigón estructurado";
                     badgeForma.classList.add("badge-warning");
-                    if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "ℹ️ <strong>Docilidad Normal:</strong> Cumple los requisitos estándar de la norma UNE 7104.";
+                    if (rheologyFormaImpact) {
+                        clearDomNode(rheologyFormaImpact);
+                        rheologyFormaImpact.append(
+                            "ℹ️ ",
+                            aridosEl("strong", { text: "Docilidad Normal:" }),
+                            " Cumple los requisitos estándar de la norma UNE 7104."
+                        );
+                    }
                 } else {
                     badgeForma.innerText = "🚨 Forma Inadecuada / Acicular (C_f < 0.15). Partículas laminares";
                     badgeForma.classList.add("badge-danger");
-                    if (rheologyFormaImpact) rheologyFormaImpact.innerHTML = "⚠️ <strong>Alerta Reológica:</strong> Excesiva fricción por lajas. Se sugiere aumentar aditivo plastificante en +0.15% o ajustar agua (+4 L/m³).";
+                    if (rheologyFormaImpact) {
+                        clearDomNode(rheologyFormaImpact);
+                        rheologyFormaImpact.append(
+                            "⚠️ ",
+                            aridosEl("strong", { text: "Alerta Reológica:" }),
+                            " Excesiva fricción por lajas. Se sugiere aumentar aditivo plastificante en +0.15% o ajustar agua (+4 L/m³)."
+                        );
+                    }
                 }
             }
         }
@@ -9574,6 +10074,11 @@ function calculateAridosLab() {
         }
     }
 
+    const lblPiritasSO3Ref = document.getElementById("lblPiritasSO3Ref");
+    if (lblPiritasSO3Ref) {
+        lblPiritasSO3Ref.textContent = ev.sulfates !== null ? ev.sulfates.toFixed(2) : "—";
+    }
+
     const badgeSulfuros = document.getElementById("badgeSulfuros");
     if (ev.deltaS === null) {
         setElText("resDeltaS", "—");
@@ -9592,10 +10097,12 @@ function calculateAridosLab() {
         }
     }
 
-    // ASESOR TÉCNICO DE MATERIALES (sin falsos estados para campos sin ensayar)
+    // ASESOR TÉCNICO DE MATERIALES (sin falsos estados para campos sin ensayar; construcción DOM segura sin innerHTML)
     const advisorContent = document.getElementById("labAATHAdvisorContent");
     if (advisorContent) {
-        const warnings = [];
+        clearDomNode(advisorContent);
+        const adviceItems = [];
+        const pushAdv = (prefix, title, body) => adviceItems.push({ prefix, title, body });
         const aathType = document.getElementById("selectLabAggregateAATHType")?.value || "";
         const anyMeasured = [
             ev.rhoConj, ev.rhoRel, ev.humidity, ev.absCoef, ev.mf,
@@ -9604,72 +10111,98 @@ function calculateAridosLab() {
         ].some(v => v !== null && v !== undefined && v !== "");
 
         if (!anyMeasured) {
-            advisorContent.innerHTML = "<p style='color: var(--text-muted); margin: 0;'>Cargá ensayos de este árido para recibir recomendaciones y alertas técnicas reales (los módulos vacíos no generan evaluaciones).</p>";
+            advisorContent.appendChild(aridosEl("p", {
+                style: { color: "var(--text-muted)", margin: "0" },
+                text: "Cargá ensayos de este árido para recibir recomendaciones y alertas técnicas reales (los módulos vacíos no generan evaluaciones)."
+            }));
         } else {
             if (activeLabAggregate === "arena") {
                 if (aathType.startsWith("rodado")) {
-                    warnings.push("💧 <strong>Reología Natural:</strong> Los áridos rodados (" + aathType.replace("rodado_", "") + ") tienen partículas de forma redondeada que minimizan la fricción interna de la mezcla, requiriendo menor volumen de pasta y agua de amasado.");
-                    if (ev.finosPct !== null && ev.finosPct > 5.0) {
-                        warnings.push("⚠️ <strong>Exceso de Finos en Arena Natural:</strong> El contenido de finos del " + ev.finosPct.toFixed(1) + "% supera el límite del 3-5% para arenas de río. Esto incrementará la demanda de agua de diseño.");
+                    pushAdv("💧 ", "Reología Natural:", ` Los áridos rodados (${aathType.replace("rodado_", "")}) tienen partículas de forma redondeada que minimizan la fricción interna de la mezcla, requiriendo menor volumen de pasta y agua de amasado.`);
+                    if (ev.finosPct !== null && ev.finosPct > 6.0) {
+                        pushAdv("⚠️ ", "Exceso de Finos en Arena Natural:", ` El contenido de finos del ${ev.finosPct.toFixed(1)}% supera el límite del 6.0% para arenas rodadas. Esto incrementará la demanda de agua de diseño.`);
                     }
                     if (aathType === "rodado_mar" && ev.chlorides !== null) {
-                        warnings.push("🌊 <strong>Lavado por Cloruros:</strong> El árido de mar requiere lavado obligatorio. Verificá que el contenido de cloruros (" + ev.chlorides.toFixed(2) + "%) no supere el límite de la estructura (" + (structureType === "pretensado" ? "0.03" : structureType === "armado" ? "0.05" : "0.15") + "%).");
+                        const clLim = (structureType === "pretensado" ? "0.03" : structureType === "armado" ? "0.05" : "0.15");
+                        pushAdv("🌊 ", "Lavado por Cloruros:", ` El árido de mar requiere lavado obligatorio. Verificá que Cl⁻ (${ev.chlorides.toFixed(2)}%) no supere el límite (${clLim}%).`);
                     }
                 } else if (aathType.startsWith("triturado")) {
-                    warnings.push("📐 <strong>Filler de Trituración:</strong> Al usar arena de machaqueo, los finos inertes actúan como filler lubricante (filler effect).");
+                    pushAdv("📐 ", "Efecto Camisa y Filler de Trituración:", " Los áridos de machaqueo pueden presentar película adherida de polvo ('efecto camisa') que exige control de limpieza; si son limpios, los finos inertes actúan como filler lubricante.");
                     if (ev.finosPct !== null) {
-                        if (ev.finosPct >= 6.0 && ev.finosPct <= 15.0) {
-                            warnings.push("✨ <strong>Efecto Filler Óptimo:</strong> El contenido de finos (" + ev.finosPct.toFixed(1) + "%) está en el rango ideal (6% a 15%), mejorando cohesión y docilidad.");
-                        } else if (ev.finosPct > 15.0) {
-                            warnings.push("🚨 <strong>Exceso de Polvo en Machaqueo:</strong> El pasante del tamiz N° 200 es " + ev.finosPct.toFixed(1) + "% (Límite: 15-16%). Aumenta la demanda de agua y la retracción.");
+                        if (ev.finosPct >= 6.0 && ev.finosPct <= 16.0) {
+                            pushAdv("✨ ", "Efecto Filler Óptimo:", ` El contenido de finos (${ev.finosPct.toFixed(1)}%) está en el rango 6.0%–16.0%, mejorando cohesión y docilidad.`);
+                        } else if (ev.finosPct > 16.0) {
+                            pushAdv("🚨 ", "Exceso de Polvo en Machaqueo:", ` El contenido de finos es ${ev.finosPct.toFixed(1)}% (Límite: 16.0%). Aumenta la demanda de agua y la retracción.`);
                         }
                     }
-                } else if (aathType === "especial_reciclado" && ev.absCoef !== null) {
-                    warnings.push("♻️ <strong>Arena Reciclada (RCD):</strong> Presenta una absorción de " + ev.absCoef.toFixed(2) + "%. Se sugiere limitar el reemplazo a un máximo del 20% para evitar pérdida brusca de asentamiento.");
+                } else if (aathType === "especial_reciclado") {
+                    const absMsg = ev.absCoef !== null ? ` Presenta una absorción de ${ev.absCoef.toFixed(2)}% (límite 7.0%).` : "";
+                    pushAdv("♻️ ", "Arena Reciclada (RCD):", `${absMsg} Se sugiere limitar el reemplazo a un máximo del 20% para evitar pérdida brusca de asentamiento.`);
                 }
 
                 if (ev.ea !== null && ev.ea < 70) {
-                    warnings.push("🚨 <strong>Contaminación Arcillosa:</strong> Equivalente de Arena (" + ev.ea.toFixed(1) + "%) menor a 70. Se recomienda lavado urgente.");
+                    pushAdv("🚨 ", "Contaminación Arcillosa:", ` Equivalente de Arena (${ev.ea.toFixed(1)}%) menor a 70%. Se recomienda lavado urgente.`);
+                } else if (ev.ea !== null && ev.ea < 75) {
+                    pushAdv("⚠️ ", "Equivalente de Arena Intermedio (70%–75%):", ` EA = ${ev.ea.toFixed(1)}%: permitido únicamente en exposición no agresiva.`);
                 }
                 if (ev.sandDurabilityLoss !== null && ev.sandDurabilityLoss > 10.0) {
-                    warnings.push("❄️ <strong>Riesgo de Intemperismo:</strong> La pérdida por durabilidad es del " + ev.sandDurabilityLoss.toFixed(1) + "% (Límite IRAM 1525: 10%).");
+                    pushAdv("❄️ ", "Riesgo de Intemperismo:", ` La pérdida por durabilidad es del ${ev.sandDurabilityLoss.toFixed(1)}% (Límite IRAM 1525: 10%).`);
                 }
                 if (ev.sandMortarRatio !== null && ev.sandMortarRatio < 95.0) {
-                    warnings.push("🧱 <strong>Bajo Desempeño del Mortero:</strong> La relación de resistencia del mortero de " + ev.sandMortarRatio.toFixed(1) + "% (Límite: 95%) delata impurezas orgánicas o mecánicas.");
+                    pushAdv("🧱 ", "Bajo Desempeño del Mortero:", ` La relación de resistencia del mortero de ${ev.sandMortarRatio.toFixed(1)}% (Límite: 95%) delata impurezas orgánicas o mecánicas.`);
                 }
             } else {
                 if (aathType.startsWith("triturado")) {
-                    warnings.push("⛏️ <strong>Fricción de Triturados:</strong> El machaqueo grueso genera mayor fricción mecánica por su forma angulosa y rugosa (+5-10% demanda de agua frente a rodado).");
+                    pushAdv("⛏️ ", "Fricción de Triturados y Efecto Camisa:", " El machaqueo grueso genera mayor fricción mecánica (+5–10% demanda de agua vs. rodado) y requiere verificar limpieza superficial contra 'efecto camisa'.");
                 } else if (aathType.startsWith("rodado")) {
-                    warnings.push("💧 <strong>Fluidez por Forma:</strong> El árido rodado grueso disminuye el volumen de vacíos y reduce la fricción, permitiendo bajar el agua de diseño.");
-                } else if (aathType === "especial_reciclado" && ev.absCoef !== null) {
-                    warnings.push("♻️ <strong>Grava Reciclada:</strong> Con absorción de " + ev.absCoef.toFixed(2) + "%, se recomienda pre-humedecer el agregado antes del mezclado.");
+                    pushAdv("💧 ", "Fluidez por Forma:", " El árido rodado grueso disminuye el volumen de vacíos y reduce la fricción, permitiendo bajar el agua de diseño.");
+                } else if (aathType === "especial_reciclado") {
+                    const absTxt = ev.absCoef !== null ? ` Con absorción de ${ev.absCoef.toFixed(2)}% (límite 7.0%),` : "";
+                    pushAdv("♻️ ", "Grava Reciclada:", `${absTxt} limitar sustitución a <= 20% y pre-humedecer antes del mezclado.`);
                 }
 
                 if (ev.iLajas !== null && ev.iLajas > 35.0) {
-                    warnings.push("🚨 <strong>Lajas Excesivas:</strong> El índice del " + ev.iLajas.toFixed(1) + "% dificultará la docilidad y bombeabilidad del hormigón fresco.");
+                    pushAdv("🚨 ", "Lajas Excesivas:", ` El índice del ${ev.iLajas.toFixed(1)}% dificultará la docilidad y bombeabilidad del hormigón fresco.`);
                 }
                 if (ev.cf !== null && ev.cf < 0.15) {
-                    warnings.push("⚠️ <strong>Partículas Alargadas:</strong> Coeficiente de forma inadecuado (" + ev.cf.toFixed(3) + "). Se aconseja aumentar plastificante en +0.15%.");
+                    pushAdv("⚠️ ", "Partículas Alargadas:", ` Coeficiente de forma inadecuado (${ev.cf.toFixed(3)}). Se aconseja aumentar plastificante en +0.15%.`);
                 }
                 if (ev.laCoef !== null && ev.laCoef > 40.0) {
-                    warnings.push("🚨 <strong>Debilidad Mecánica:</strong> Desgaste Los Ángeles del " + ev.laCoef.toFixed(1) + "% supera el 40%. Inadecuado para hormigón estructural ordinario.");
+                    pushAdv("🚨 ", "Debilidad Mecánica:", ` Desgaste Los Ángeles del ${ev.laCoef.toFixed(1)}% supera el 40%. Inadecuado para hormigón estructural ordinario.`);
+                } else if (ev.laCoef !== null && ev.laCoef > 25.0) {
+                    pushAdv("⚠️ ", "Desgaste Los Ángeles (25%–40%):", ` LA = ${ev.laCoef.toFixed(1)}%: no apto para hormigones de alta resistencia o desgaste superficial severo.`);
                 }
             }
 
+            if (ev.chlorides !== null) {
+                const cLim = structureType === "pretensado" ? 0.03 : (structureType === "masa" ? 0.15 : 0.05);
+                if (ev.chlorides > cLim && aathType !== "rodado_mar") {
+                    pushAdv("🚨 ", "Exceso de Cloruros:", ` Cl⁻ = ${ev.chlorides.toFixed(3)}% supera el límite de ${cLim}% para hormigón ${structureType}.`);
+                }
+            }
+            if (ev.sulfates !== null && ev.sulfates > 0.8) {
+                pushAdv("🚨 ", "Exceso de Sulfatos (SO₃ > 0.8%):", ` SO₃ = ${ev.sulfates.toFixed(2)}%: riesgo de formación expansiva de etringita.`);
+            }
             if (ev.rasMineralogy && ev.rasMineralogy !== "sano") {
-                warnings.push("⚠️ <strong>Peligro RAS:</strong> Mineralogía clasificada como '" + ev.rasMineralogy + "'. Se recomienda usar cementos puzolánicos (CPP o CPF).");
+                pushAdv("⚠️ ", "Peligro RAS:", ` Mineralogía clasificada como '${ev.rasMineralogy}'. Se recomienda usar cementos puzolánicos (CPP o CPF).`);
             }
             if (ev.deltaS !== null && ev.deltaS > 0.25) {
-                warnings.push("🚨 <strong>Sulfuros Oxidables:</strong> Presencia de piritas superior al 0.25%. Riesgo de expansiones tardías y manchas.");
+                pushAdv("🚨 ", "Sulfuros Oxidables:", ` Presencia de piritas ΔS = ${ev.deltaS.toFixed(2)}% (> 0.25%). Riesgo de expansiones tardías y manchas.`);
             }
 
-            if (warnings.length > 0) {
-                advisorContent.innerHTML = "<ul style='margin: 0; padding-left: 15px; display: flex; flex-direction: column; gap: 6px;'>" +
-                    warnings.map(w => "<li>" + w + "</li>").join("") +
-                    "</ul>";
+            if (adviceItems.length > 0) {
+                advisorContent.appendChild(aridosEl("ul", {
+                    style: { margin: "0", paddingLeft: "15px", display: "flex", flexDirection: "column", gap: "6px" }
+                }, adviceItems.map(it => aridosEl("li", {}, [
+                    it.prefix,
+                    aridosEl("strong", { text: it.title }),
+                    it.body
+                ]))));
             } else {
-                advisorContent.innerHTML = "<p style='color: var(--text-muted); margin: 0;'>✔️ Los ensayos informados hasta el momento no presentan alertas técnicas.</p>";
+                advisorContent.appendChild(aridosEl("p", {
+                    style: { color: "var(--text-muted)", margin: "0" },
+                    text: "✔️ Los ensayos informados hasta el momento no presentan alertas técnicas."
+                }));
             }
         }
     }

@@ -181,6 +181,8 @@
                             <button type="button" id="btnSaveCurrentMix" class="btn btn-primary btn-xs">💾 Guardar Mezcla Actual</button>
                         </div>
                         <div class="panel-body">
+                            <div id="aridosCloudSyncBar" class="suelos-sync-bar"></div>
+                            <div id="aridosImportStatusBox" style="margin-bottom: 8px;"></div>
                             <div class="table-responsive">
                                 <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
                                     <thead>
@@ -1249,6 +1251,8 @@
                             </div>
                         </div>
                         <div class="panel-body">
+                            <div id="aridosCloudSyncBar" class="suelos-sync-bar"></div>
+                            <div id="aridosImportStatusBox" style="margin-bottom: 8px;"></div>
                             <div class="table-responsive">
                                 <table class="data-table" id="tableAridosLots" style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
                                     <thead>
@@ -1452,6 +1456,7 @@
                                                     <span id="lblLabMoistureTimestamp" style="font-size: 0.72rem; color: var(--text-muted);">Sin registrar hoy</span>
                                                     <button type="button" id="btnMarkMoistureToday" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✓ Registrar humedad de hoy</button>
                                                 </div>
+                                                <div id="aridosMoistureHistoryList" style="margin-top: 6px; font-size: 0.72rem; color: var(--text-muted);"></div>
                                                 <div style="margin-top: 6px; font-size: 0.72rem; color: var(--accent); text-align: center; font-weight: 600;">⚡ Sincronizado automáticamente con la dosificación</div>
                                             </div>
                                         </div>
@@ -1831,8 +1836,10 @@
                                                 <input type="number" id="inputStotal" placeholder="Ej: 0.15" class="form-input" step="0.05" min="0">
                                             </div>
                                             <div class="form-group">
-                                                <label for="inputSO3">Sulfatos (SO<sub>3</sub>) [%]:</label>
-                                                <input type="number" id="inputSO3" placeholder="Ej: 0.05" class="form-input" step="0.01" min="0">
+                                                <label>Sulfatos (SO<sub>3</sub>) desde ensayo B [%]:</label>
+                                                <div class="form-input" style="display: flex; align-items: center; opacity: 0.85; background: rgba(255,255,255,0.03); cursor: not-allowed;" title="Unificado con el campo Sulfatos (SO₃) del módulo 7.B">
+                                                    <strong id="lblPiritasSO3Ref">—</strong>&nbsp;%
+                                                </div>
                                             </div>
                                         </div>
                                         <div style="font-size: 0.8rem; margin-bottom: 6px;">
@@ -2897,6 +2904,7 @@
     <script src="/ai.js?v=3.5.0"></script>
     <script src="/app_v2.js?v=3.6.1"></script>
     <script src="/geotecnia.js?v=1.1.0"></script>
+    <script type="module" src="/src/components/aridos/aridosHistoryStore.js"></script>
     <script type="module" src="/src/components/suelos/suelosController.js"></script>
     <!-- PRINTABLE CALCULATION MEMORY (HIDDEN ON SCREEN) -->
     <div id="printCalcMemory" class="print-only"></div>
