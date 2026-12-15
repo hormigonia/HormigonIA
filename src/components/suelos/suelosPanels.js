@@ -2,6 +2,7 @@
  * Constructores de interfaz de usuario (7 submódulos de Geotecnia y Laboratorio de Suelos).
  * 100% DOM seguro mediante el() / textContent (sin innerHTML).
  * Todos los cálculos delegan exclusivamente al backend FastAPI vía src/lib/suelosApi.js.
+ * Cada submódulo incluye guardado en Historial Unificado y recarga desde registros guardados.
  */
 
 import {
@@ -31,6 +32,7 @@ import {
   renderKpiGrid,
   renderStatusBox
 } from "./domUtils.js";
+import { saveSueloRecord } from "./suelosHistoryStore.js";
 
 const CONDICIONES_T3_DEF = [
   { key: "suelosExpansivos", label: "Suelos expansivos (hinchamiento/retracción)" },
@@ -90,14 +92,6 @@ function makeField(labelText, inputEl, forId) {
   ]);
 }
 
-function makeCheckbox(id, labelText, onChange = null) {
-  const input = el("input", { type: "checkbox", id, onChange });
-  return el("label", { className: "suelos-check-item", for: id }, [
-    input,
-    el("span", { text: labelText })
-  ]);
-}
-
 function displayDensity(valGCm3, unitMode) {
   if (valGCm3 === null || valGCm3 === undefined) return { value: "—", unit: "" };
   if (unitMode === "kg_m3") return { value: formatNum(gCm3ToKgM3(valGCm3), 1), unit: "kg/m³" };
@@ -105,11 +99,101 @@ function displayDensity(valGCm3, unitMode) {
   return { value: formatNum(valGCm3, 3), unit: "g/cm³" };
 }
 
+/**
+ * Barra reutilizable de metadatos + botón "Guardar en Historial".
+ * Habilitado únicamente cuando exista un resultado válido (`ok === true`) devuelto por FastAPI.
+ */
+function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
+  const inProj = el("input", {
+    id: `suelosMetaProj_${tipoEnsayo}`,
+    type: "text",
+    className: "form-input",
+    placeholder: "Obra / Proyecto (opcional)"
+  });
+  const inMuestra = el("input", {
+    id: `suelosMetaMuestra_${tipoEnsayo}`,
+    type: "text",
+    className: "form-input",
+    placeholder: "ID Muestra / Sondeo (ej: M-01)"
+  });
+  const inProf = el("input", {
+    id: `suelosMetaProf_${tipoEnsayo}`,
+    type: "text",
+    className: "form-input",
+    placeholder: "Profundidad (ej: 1.50 m)"
+  });
+  const inObs = el("input", {
+    id: `suelosMetaObs_${tipoEnsayo}`,
+    type: "text",
+    className: "form-input",
+    placeholder: "Observaciones (opcional)"
+  });
+
+  const btnSave = el("button", {
+    type: "button",
+    id: `btnSaveSuelos_${tipoEnsayo}`,
+    className: "btn btn-secondary",
+    text: "💾 Guardar en Historial",
+    disabled: true,
+    onClick: () => {
+      const snap = getSnapshot();
+      if (!snap || !snap.resultados) {
+        renderStatusBox(statusBox, { errors: ["Primero calculá el ensayo para guardar resultados válidos."] });
+        return;
+      }
+      try {
+        const saved = saveSueloRecord({
+          tipo_ensayo: tipoEnsayo,
+          proyecto: inProj.value,
+          muestra: inMuestra.value,
+          profundidad: inProf.value,
+          observaciones: inObs.value,
+          inputs: snap.inputs,
+          resultados: snap.resultados,
+          warnings: snap.warnings || []
+        });
+        renderStatusBox(statusBox, {
+          warnings: snap.warnings || [],
+          successMsg: `Ensayo guardado en Historial con código ${saved.id} (${saved.proyecto} · ${saved.muestra}).`
+        });
+      } catch (err) {
+        renderStatusBox(statusBox, { errors: [err?.message || "No se pudo guardar el ensayo en Historial."] });
+      }
+    }
+  });
+
+  const node = el("div", { className: "geo-card-surface suelos-save-bar" }, [
+    el("div", { className: "suelos-save-bar-title" }, [
+      el("strong", { text: "🗂️ Registro en Historial & Reportes" }),
+      el("span", { text: "Metadatos opcionales para trazabilidad e informe técnico" })
+    ]),
+    el("div", { className: "suelos-save-bar-grid" }, [
+      makeField("Obra / Proyecto:", inProj, `suelosMetaProj_${tipoEnsayo}`),
+      makeField("ID Muestra / Sondeo:", inMuestra, `suelosMetaMuestra_${tipoEnsayo}`),
+      makeField("Profundidad:", inProf, `suelosMetaProf_${tipoEnsayo}`),
+      makeField("Observaciones:", inObs, `suelosMetaObs_${tipoEnsayo}`)
+    ]),
+    el("div", { className: "suelos-save-bar-actions" }, [btnSave])
+  ]);
+
+  return {
+    node,
+    enable: () => { btnSave.disabled = false; },
+    disable: () => { btnSave.disabled = true; },
+    setMetadata: (rec = {}) => {
+      inProj.value = rec.proyecto || "";
+      inMuestra.value = rec.muestra || "";
+      inProf.value = rec.profundidad || "";
+      inObs.value = rec.observaciones || "";
+    }
+  };
+}
+
 // ---------------------------------------------------------------------------
 // MÓDULO 0 y 0B: CLASIFICACIÓN CTE (T1/T2/T3) Y PRESIONES ADMISIBLES
 // ---------------------------------------------------------------------------
 export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdated }) {
-  if (!container) return;
+  if (!container) return { loadFromRecord: () => {} };
   clearNode(container);
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
@@ -118,6 +202,8 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
   const extraBox = el("div");
   const pressTableWrap = el("div", { className: "table-responsive" });
   const pressAvisoBox = el("div", { className: "suelos-status-card suelos-status-warning" });
+
+  let lastSnapshot = null;
 
   const selVar = el("select", { id: "suelosCteVariabilidad", className: "form-select" }, [
     el("option", { value: "baja", text: "Baja (homogéneo)" }),
@@ -169,6 +255,12 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     el("option", { value: "Granulares", text: "Suelos Granulares" }),
     el("option", { value: "Cohesivos", text: "Suelos Cohesivos" })
   ]);
+
+  const saveBar = createSaveHistoryBar({
+    tipoEnsayo: "base_cte",
+    statusBox,
+    getSnapshot: () => lastSnapshot
+  });
 
   function collectPayload() {
     const payload = {
@@ -249,24 +341,15 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     inPh.value = ex.phSolucionSaturada !== undefined ? String(ex.phSolucionSaturada) : "";
     chkSales.checked = Boolean(ex.presenciaSalesSolubles);
     chkAcida.checked = Boolean(ex.tendenciaAcida);
+    if (ex.categoriaPresion !== undefined) selCatPresion.value = ex.categoriaPresion || "";
     for (const cond of CONDICIONES_T3_DEF) {
       t3Checkboxes[cond.key].checked = Boolean(ex[cond.key]);
     }
   }
 
-  async function runBaseCte(emitContext = true) {
-    renderStatusBox(statusBox, { loading: true });
-    const res = await calcularBaseCte(collectPayload());
-    if (!res.ok) {
-      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
-      clearNode(kpiBox);
-      clearNode(extraBox);
-      return;
-    }
-
-    const d = res.data;
+  function displayBaseCteResult(d, warnings = [], emitContext = true) {
     renderStatusBox(statusBox, {
-      warnings: res.warnings,
+      warnings,
       successMsg: `Clasificación CTE completada: Grupo ${d.grupoTerreno}`
     });
 
@@ -331,6 +414,26 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     }
   }
 
+  async function runBaseCte(emitContext = true, enableSave = true) {
+    const payload = collectPayload();
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularBaseCte(payload);
+    if (!res.ok) {
+      lastSnapshot = null;
+      saveBar.disable();
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      clearNode(kpiBox);
+      clearNode(extraBox);
+      return;
+    }
+
+    if (enableSave) {
+      lastSnapshot = { inputs: payload, resultados: res.data, warnings: res.warnings };
+      saveBar.enable();
+    }
+    displayBaseCteResult(res.data, res.warnings, emitContext);
+  }
+
   const btnExT1 = el("button", {
     type: "button",
     id: "btnLoadEjemploBaseCteT1",
@@ -338,11 +441,10 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     text: "Cargar ejemplo del ensayo (T1)",
     onClick: async () => {
       const bundle = await getEjemplos();
-      if (!bundle.ok) {
-        renderStatusBox(statusBox, { errors: bundle.errors });
-        return;
-      }
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
       applyBaseCteForm(bundle.data.ejemplos.baseCte.favorableT1);
+      lastSnapshot = null;
+      saveBar.disable();
       renderStatusBox(statusBox, { successMsg: "Ejemplo T1 favorable cargado desde el servidor." });
     }
   });
@@ -354,11 +456,10 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     text: "Cargar ejemplo T3 (Expansivo + Salino)",
     onClick: async () => {
       const bundle = await getEjemplos();
-      if (!bundle.ok) {
-        renderStatusBox(statusBox, { errors: bundle.errors });
-        return;
-      }
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
       applyBaseCteForm(bundle.data.ejemplos.baseCte.desfavorableT3ExpansivoSalino);
+      lastSnapshot = null;
+      saveBar.disable();
       renderStatusBox(statusBox, { successMsg: "Ejemplo T3 expansivo y salino cargado desde el servidor." });
     }
   });
@@ -405,13 +506,21 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     id: "btnCalcSuelosBaseCte",
     className: "btn btn-primary",
     text: "🧭 Clasificar Terreno y Consultar Presiones",
-    onClick: () => runBaseCte(true)
+    onClick: () => runBaseCte(true, true)
   });
 
-  bodyCte.append(formGrid, aggrGroup, t3Group, el("div", { style: { marginBottom: "12px" } }, [btnCalc]), statusBox, kpiBox, extraBox);
+  bodyCte.append(
+    formGrid,
+    aggrGroup,
+    t3Group,
+    el("div", { style: { marginBottom: "12px" } }, [btnCalc]),
+    statusBox,
+    kpiBox,
+    extraBox,
+    saveBar.node
+  );
 
-  // Panel 0B: Presiones Admisibles Orientativas
-  selCatPresion.addEventListener("change", () => runBaseCte(false));
+  selCatPresion.addEventListener("change", () => runBaseCte(false, false));
   const { section: panelPres, body: bodyPres } = createPanelShell(
     "🏛️",
     "Módulo 0B: Presiones Admisibles Orientativas (Pre-dimensionado)",
@@ -423,15 +532,27 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
   grid.append(panelCte, panelPres);
   container.appendChild(grid);
 
-  // Cargar catálogo inicial de presiones sin disparar alerta agresiva falsa
-  runBaseCte(false);
+  runBaseCte(false, false);
+
+  return {
+    loadFromRecord: (record) => {
+      if (!record) return;
+      saveBar.setMetadata(record);
+      applyBaseCteForm(record.inputs || {});
+      if (record.resultados) {
+        lastSnapshot = { inputs: record.inputs || {}, resultados: record.resultados, warnings: record.warnings || [] };
+        saveBar.enable();
+        displayBaseCteResult(record.resultados, record.warnings || [], false);
+      }
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------
 // MÓDULO 1: PROPIEDADES FÍSICAS Y MODELO TRIFÁSICO (LECCIÓN 3)
 // ---------------------------------------------------------------------------
 export function mountFisicasPanel(container, { getEjemplos }) {
-  if (!container) return;
+  if (!container) return { loadFromRecord: () => {} };
   clearNode(container);
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
@@ -440,6 +561,7 @@ export function mountFisicasPanel(container, { getEjemplos }) {
   const phaseBarWrap = el("div");
 
   let lastData = null;
+  let lastSnapshot = null;
 
   const selGeom = el("select", { id: "suelosFisGeom", className: "form-select" }, [
     el("option", { value: "cilindro", text: "Probeta cilíndrica (D y h)" }),
@@ -459,12 +581,19 @@ export function mountFisicasPanel(container, { getEjemplos }) {
   const inPt = el("input", { id: "suelosFisPt", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Opcional (peso natural)" });
   const inW = el("input", { id: "suelosFisW", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional (%)" });
 
-  selGeom.addEventListener("change", () => {
+  const saveBar = createSaveHistoryBar({
+    tipoEnsayo: "fisicas",
+    statusBox,
+    getSnapshot: () => lastSnapshot
+  });
+
+  function syncGeomFields() {
     const isCil = selGeom.value === "cilindro";
     inD.disabled = !isCil;
     inH.disabled = !isCil;
     inVt.disabled = isCil;
-  });
+  }
+  selGeom.addEventListener("change", syncGeomFields);
 
   function renderFisicasResult(d) {
     if (!d) return;
@@ -546,12 +675,16 @@ export function mountFisicasPanel(container, { getEjemplos }) {
     const res = await calcularFisicas(payload);
     if (!res.ok) {
       lastData = null;
+      lastSnapshot = null;
+      saveBar.disable();
       clearNode(kpiBox);
       clearNode(phaseBarWrap);
       renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
       return;
     }
     lastData = res.data;
+    lastSnapshot = { inputs: payload, resultados: res.data, warnings: res.warnings };
+    saveBar.enable();
     renderStatusBox(statusBox, {
       warnings: res.warnings,
       successMsg: "Modelo trifásico calculado en servidor."
@@ -566,21 +699,19 @@ export function mountFisicasPanel(container, { getEjemplos }) {
     text: "Cargar ejemplo del ensayo",
     onClick: async () => {
       const bundle = await getEjemplos();
-      if (!bundle.ok) {
-        renderStatusBox(statusBox, { errors: bundle.errors });
-        return;
-      }
+      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
       const ex = bundle.data.ejemplos.fisicas;
       selGeom.value = "cilindro";
-      inD.disabled = false;
-      inH.disabled = false;
-      inVt.disabled = true;
+      syncGeomFields();
       inD.value = String(ex.diametroCm);
       inH.value = String(ex.alturaCm);
+      inVt.value = "";
       inPs.value = String(ex.psG);
       inGammaS.value = String(ex.gammaSGcm3);
       inPt.value = "";
       inW.value = "";
+      lastSnapshot = null;
+      saveBar.disable();
       renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 3 cargado desde el servidor (D=5 cm, h=10 cm, Ps=365.75 g, γs=2.7 g/cm³)." });
     }
   });
@@ -611,16 +742,47 @@ export function mountFisicasPanel(container, { getEjemplos }) {
     onClick: runFisicas
   });
 
-  body.append(inputsGrid, el("div", { style: { marginBottom: "12px" } }, [btnCalc]), statusBox, kpiBox, phaseBarWrap);
+  body.append(inputsGrid, el("div", { style: { marginBottom: "12px" } }, [btnCalc]), statusBox, kpiBox, phaseBarWrap, saveBar.node);
   grid.appendChild(section);
   container.appendChild(grid);
+
+  return {
+    loadFromRecord: (record) => {
+      if (!record) return;
+      saveBar.setMetadata(record);
+      const inp = record.inputs || {};
+      if (inp.vtCm3 !== undefined && inp.diametroCm === undefined) {
+        selGeom.value = "directo";
+        inVt.value = String(inp.vtCm3);
+        inD.value = "";
+        inH.value = "";
+      } else {
+        selGeom.value = "cilindro";
+        inD.value = inp.diametroCm !== undefined ? String(inp.diametroCm) : "";
+        inH.value = inp.alturaCm !== undefined ? String(inp.alturaCm) : "";
+        inVt.value = "";
+      }
+      syncGeomFields();
+      inPs.value = inp.psG !== undefined ? String(inp.psG) : "";
+      inGammaS.value = inp.gammaSGcm3 !== undefined ? String(inp.gammaSGcm3) : "";
+      inPt.value = inp.ptG !== undefined ? String(inp.ptG) : "";
+      inW.value = inp.humedadPct !== undefined ? String(inp.humedadPct) : "";
+      if (record.resultados) {
+        lastData = record.resultados;
+        lastSnapshot = { inputs: inp, resultados: record.resultados, warnings: record.warnings || [] };
+        saveBar.enable();
+        renderStatusBox(statusBox, { warnings: record.warnings || [], successMsg: `Registro ${record.id} cargado.` });
+        renderFisicasResult(lastData);
+      }
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------
 // MÓDULO 2: ATTERBERG, CASAGRANDE E ÍNDICE DE CONSISTENCIA (LECCIONES 4 Y 5)
 // ---------------------------------------------------------------------------
 export function mountAtterbergPanel(container, { getEjemplos }) {
-  if (!container) return;
+  if (!container) return { loadFromRecord: () => {} };
   clearNode(container);
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
@@ -628,6 +790,8 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
   const kpiBox = el("div");
   const flowCanvas = el("canvas", { id: "chartSuelosFlowCurve" });
   const casagrandeCanvas = el("canvas", { id: "chartSuelosCasagrande" });
+
+  let lastSnapshot = null;
 
   let llRows = [
     { golpes: 37, humedadPct: 15 },
@@ -650,6 +814,12 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
   ]);
   const inLpDirecto = el("input", { id: "suelosAttLpDirecto", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 5.42" });
   const inWNat = el("input", { id: "suelosAttWNat", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional para IC (%)" });
+
+  const saveBar = createSaveHistoryBar({
+    tipoEnsayo: "atterberg",
+    statusBox,
+    getSnapshot: () => lastSnapshot
+  });
 
   const llTbody = el("tbody");
   const lpTbody = el("tbody");
@@ -726,11 +896,37 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     });
   }
 
-  selLpModo.addEventListener("change", () => {
+  function syncLpMode() {
     const isRec = selLpModo.value === "recipientes";
     lpRecWrap.style.display = isRec ? "block" : "none";
     inLpDirecto.disabled = isRec;
-  });
+  }
+  selLpModo.addEventListener("change", syncLpMode);
+
+  function displayAtterbergResult(d, warnings = []) {
+    renderStatusBox(statusBox, {
+      warnings,
+      successMsg: `Clasificación Carta de Casagrande: ${d.clasificacionCasagrande.simbolo} — ${d.clasificacionCasagrande.descripcion}`
+    });
+
+    const comp = d.detalleLL?.comparativa;
+    const compSub = comp ? `ASTM ${formatNum(comp.astm, 2)}% | UNE ${formatNum(comp.une, 2)}% | Lineal ${formatNum(comp.lineal, 2)}%` : "";
+
+    renderKpiGrid(kpiBox, [
+      { label: "Límite Líquido (LL)", value: formatNum(d.llPct, 2), unit: "%", subtext: compSub },
+      { label: "Límite Plástico (LP)", value: formatNum(d.lpPct, 2), unit: "%" },
+      { label: "Índice Plasticidad (IP)", value: formatNum(d.ipPct, 2), unit: "%", subtext: d.descripcionPlasticidad, tone: "accent" },
+      { label: "Carta Casagrande", value: d.clasificacionCasagrande.simbolo, subtext: d.clasificacionCasagrande.descripcion, tone: "ok" },
+      {
+        label: "Índice Consistencia (IC)",
+        value: d.consistencia?.ic !== null && d.consistencia?.ic !== undefined ? formatNum(d.consistencia.ic, 3) : "—",
+        subtext: d.consistencia ? `${d.consistencia.estado} (${d.consistencia.resistenciaRef})` : "Informe w_nat para IC"
+      }
+    ]);
+
+    if (d.detalleLL) renderAtterbergFlowChart(flowCanvas, d.detalleLL);
+    renderCasagrandeChart(casagrandeCanvas, d);
+  }
 
   async function runAtterberg() {
     const puntosLL = llRows
@@ -759,34 +955,16 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     renderStatusBox(statusBox, { loading: true });
     const res = await calcularAtterberg(payload);
     if (!res.ok) {
+      lastSnapshot = null;
+      saveBar.disable();
       clearNode(kpiBox);
       renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
       return;
     }
 
-    const d = res.data;
-    renderStatusBox(statusBox, {
-      warnings: res.warnings,
-      successMsg: `Clasificación Carta de Casagrande: ${d.clasificacionCasagrande.simbolo} — ${d.clasificacionCasagrande.descripcion}`
-    });
-
-    const comp = d.detalleLL?.comparativa;
-    const compSub = comp ? `ASTM ${formatNum(comp.astm, 2)}% | UNE ${formatNum(comp.une, 2)}% | Lineal ${formatNum(comp.lineal, 2)}%` : "";
-
-    renderKpiGrid(kpiBox, [
-      { label: "Límite Líquido (LL)", value: formatNum(d.llPct, 2), unit: "%", subtext: compSub },
-      { label: "Límite Plástico (LP)", value: formatNum(d.lpPct, 2), unit: "%" },
-      { label: "Índice Plasticidad (IP)", value: formatNum(d.ipPct, 2), unit: "%", subtext: d.descripcionPlasticidad, tone: "accent" },
-      { label: "Carta Casagrande", value: d.clasificacionCasagrande.simbolo, subtext: d.clasificacionCasagrande.descripcion, tone: "ok" },
-      {
-        label: "Índice Consistencia (IC)",
-        value: d.consistencia?.ic !== null && d.consistencia?.ic !== undefined ? formatNum(d.consistencia.ic, 3) : "—",
-        subtext: d.consistencia ? `${d.consistencia.estado} (${d.consistencia.resistenciaRef})` : "Informe w_nat para IC"
-      }
-    ]);
-
-    if (d.detalleLL) renderAtterbergFlowChart(flowCanvas, d.detalleLL);
-    renderCasagrandeChart(casagrandeCanvas, d);
+    lastSnapshot = { inputs: payload, resultados: res.data, warnings: res.warnings };
+    saveBar.enable();
+    displayAtterbergResult(res.data, res.warnings);
   }
 
   function loadEjemplo(ex, label) {
@@ -794,10 +972,11 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     llRows = (ex.puntosLL || []).map((p) => ({ golpes: p.golpes, humedadPct: p.humedadPct }));
     renderLlTable();
     selLpModo.value = "directo";
-    lpRecWrap.style.display = "none";
-    inLpDirecto.disabled = false;
-    inLpDirecto.value = String(ex.lpPct);
+    syncLpMode();
+    inLpDirecto.value = ex.lpPct !== undefined ? String(ex.lpPct) : "";
     inWNat.value = ex.humedadNaturalPct !== undefined ? String(ex.humedadNaturalPct) : "";
+    lastSnapshot = null;
+    saveBar.disable();
     renderStatusBox(statusBox, { successMsg: `${label} cargado desde el servidor.` });
   }
 
@@ -903,18 +1082,47 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     el("div", { style: { marginBottom: "12px" } }, [btnCalc]),
     statusBox,
     kpiBox,
-    chartsGrid
+    chartsGrid,
+    saveBar.node
   );
 
   grid.appendChild(section);
   container.appendChild(grid);
+
+  return {
+    loadFromRecord: (record) => {
+      if (!record) return;
+      saveBar.setMetadata(record);
+      const inp = record.inputs || {};
+      selMetodo.value = inp.metodoLL || "astm";
+      if (Array.isArray(inp.puntosLL) && inp.puntosLL.length >= 2) {
+        llRows = inp.puntosLL.map((p) => ({ golpes: p.golpes, humedadPct: p.humedadPct }));
+        renderLlTable();
+      }
+      if (Array.isArray(inp.determinacionesLP) && inp.determinacionesLP.length > 0) {
+        selLpModo.value = "recipientes";
+        lpRows = inp.determinacionesLP.map((d) => ({ ...d }));
+        renderLpTable();
+      } else {
+        selLpModo.value = "directo";
+        inLpDirecto.value = inp.lpPct !== undefined ? String(inp.lpPct) : "";
+      }
+      syncLpMode();
+      inWNat.value = inp.humedadNaturalPct !== undefined ? String(inp.humedadNaturalPct) : "";
+      if (record.resultados) {
+        lastSnapshot = { inputs: inp, resultados: record.resultados, warnings: record.warnings || [] };
+        saveBar.enable();
+        displayAtterbergResult(record.resultados, record.warnings || []);
+      }
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------
 // MÓDULO 3: GRANULOMETRÍA USCS / UNE (LECCIONES 6 Y 7)
 // ---------------------------------------------------------------------------
 export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtterberg }) {
-  if (!container) return;
+  if (!container) return { loadFromRecord: () => {} };
   clearNode(container);
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
@@ -922,6 +1130,8 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
   const kpiBox = el("div");
   const fineAlertWrap = el("div");
   const granCanvas = el("canvas", { id: "chartSuelosGranulometria" });
+
+  let lastSnapshot = null;
 
   let sieveRows = [
     { tamiz: "20 mm", aberturaMm: 20, pasantePct: 100 },
@@ -951,6 +1161,12 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
   const inGrava = el("input", { id: "suelosGranGravaPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 54" });
   const inArena = el("input", { id: "suelosGranArenaPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 44" });
   const inFinos = el("input", { id: "suelosGranFinosPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 2" });
+
+  const saveBar = createSaveHistoryBar({
+    tipoEnsayo: "granulometria",
+    statusBox,
+    getSnapshot: () => lastSnapshot
+  });
 
   const tbody = el("tbody");
   const tamicesBox = el("div", { className: "geo-card-surface", style: { padding: "12px", marginBottom: "12px" } });
@@ -1031,6 +1247,43 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
   }
   selModo.addEventListener("change", syncModoUI);
 
+  function displayGranResult(d, warnings = []) {
+    clearNode(fineAlertWrap);
+    renderStatusBox(statusBox, {
+      warnings,
+      successMsg: `Clasificación ${d.normaNombre}: ${d.simbolo} — ${d.descripcion}`
+    });
+
+    renderKpiGrid(kpiBox, [
+      { label: "Símbolo USCS / Gradación", value: d.simbolo, subtext: d.descripcion, tone: d.esSueloFino ? "warn" : "ok" },
+      { label: "% Grava / % Arena / % Finos", value: `${formatNum(d.gravaTotalPct, 1)} / ${formatNum(d.arenaTotalPct, 1)} / ${formatNum(d.finosPct, 1)}`, unit: "%" },
+      { label: "Sobre Frac. Gruesa (G / S)", value: `${formatNum(d.gravaFraccionGruesaPct, 1)} / ${formatNum(d.arenaFraccionGruesaPct, 1)}`, unit: "%" },
+      { label: "D10 (mm)", value: d.d10Mm !== null ? formatNum(d.d10Mm, 3) : "Fuera de rango", tone: "accent" },
+      { label: "D30 (mm)", value: d.d30Mm !== null ? formatNum(d.d30Mm, 3) : "Fuera de rango", tone: "accent" },
+      { label: "D60 (mm)", value: d.d60Mm !== null ? formatNum(d.d60Mm, 3) : "Fuera de rango", tone: "accent" },
+      { label: "Coef. Uniformidad (Cu)", value: d.cu !== null ? formatNum(d.cu, 2) : "—" },
+      { label: "Coef. Curvatura (Cc)", value: d.cc !== null ? formatNum(d.cc, 2) : "—" }
+    ]);
+
+    if (d.requiereAtterberg) {
+      fineAlertWrap.appendChild(
+        el("div", { className: "suelos-status-card suelos-status-warning", style: { marginTop: "8px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" } }, [
+          el("span", { text: "Suelo fino (> 50% finos): continuá la clasificación en Módulo 2 (Atterberg & Casagrande)." }),
+          el("button", {
+            type: "button",
+            className: "btn btn-secondary btn-xs",
+            text: "Ir a Atterberg & Casagrande",
+            onClick: () => { if (typeof onNavigateAtterberg === "function") onNavigateAtterberg(); }
+          })
+        ])
+      );
+    }
+
+    if (Array.isArray(d.tablaTamices) && d.tablaTamices.length > 0) {
+      renderGranulometriaChart(granCanvas, d);
+    }
+  }
+
   async function runGranulometria() {
     const payload = { norma: selNorma.value };
     if (selModo.value === "parametros") {
@@ -1067,45 +1320,16 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
     const res = await calcularGranulometria(payload);
     clearNode(fineAlertWrap);
     if (!res.ok) {
+      lastSnapshot = null;
+      saveBar.disable();
       clearNode(kpiBox);
       renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
       return;
     }
 
-    const d = res.data;
-    renderStatusBox(statusBox, {
-      warnings: res.warnings,
-      successMsg: `Clasificación ${d.normaNombre}: ${d.simbolo} — ${d.descripcion}`
-    });
-
-    renderKpiGrid(kpiBox, [
-      { label: "Símbolo USCS / Gradación", value: d.simbolo, subtext: d.descripcion, tone: d.esSueloFino ? "warn" : "ok" },
-      { label: "% Grava / % Arena / % Finos", value: `${formatNum(d.gravaTotalPct, 1)} / ${formatNum(d.arenaTotalPct, 1)} / ${formatNum(d.finosPct, 1)}`, unit: "%" },
-      { label: "Sobre Frac. Gruesa (G / S)", value: `${formatNum(d.gravaFraccionGruesaPct, 1)} / ${formatNum(d.arenaFraccionGruesaPct, 1)}`, unit: "%" },
-      { label: "D10 (mm)", value: d.d10Mm !== null ? formatNum(d.d10Mm, 3) : "Fuera de rango", tone: "accent" },
-      { label: "D30 (mm)", value: d.d30Mm !== null ? formatNum(d.d30Mm, 3) : "Fuera de rango", tone: "accent" },
-      { label: "D60 (mm)", value: d.d60Mm !== null ? formatNum(d.d60Mm, 3) : "Fuera de rango", tone: "accent" },
-      { label: "Coef. Uniformidad (Cu)", value: d.cu !== null ? formatNum(d.cu, 2) : "—" },
-      { label: "Coef. Curvatura (Cc)", value: d.cc !== null ? formatNum(d.cc, 2) : "—" }
-    ]);
-
-    if (d.requiereAtterberg) {
-      fineAlertWrap.appendChild(
-        el("div", { className: "suelos-status-card suelos-status-warning", style: { marginTop: "8px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" } }, [
-          el("span", { text: "Suelo fino (> 50% finos): continuá la clasificación en Módulo 2 (Atterberg & Casagrande)." }),
-          el("button", {
-            type: "button",
-            className: "btn btn-secondary btn-xs",
-            text: "Ir a Atterberg & Casagrande",
-            onClick: () => { if (typeof onNavigateAtterberg === "function") onNavigateAtterberg(); }
-          })
-        ])
-      );
-    }
-
-    if (Array.isArray(d.tablaTamices) && d.tablaTamices.length > 0) {
-      renderGranulometriaChart(granCanvas, d);
-    }
+    lastSnapshot = { inputs: payload, resultados: res.data, warnings: res.warnings };
+    saveBar.enable();
+    displayGranResult(res.data, res.warnings);
   }
 
   const btnL7 = el("button", {
@@ -1121,6 +1345,8 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
       selModo.value = "pasante";
       sieveRows = (ex.tamices || []).map((t) => ({ ...t }));
       syncModoUI();
+      lastSnapshot = null;
+      saveBar.disable();
       renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 7 (UNE -> GP) cargado desde el servidor." });
     }
   });
@@ -1143,6 +1369,8 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
       inGrava.value = String(ex.gravaTotalPct);
       inArena.value = String(ex.arenaTotalPct);
       inFinos.value = String(ex.finosPct);
+      lastSnapshot = null;
+      saveBar.disable();
       renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 6 (D10=0.16, D30=1.25, D60=6.3 -> GW) cargado." });
     }
   });
@@ -1199,24 +1427,57 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
     el("div", { className: "geo-card-surface suelos-chart-card", style: { marginTop: "12px" } }, [
       el("h4", { text: "Curva Granulométrica Semilogarítmica (D10, D30, D60)" }),
       el("div", { className: "suelos-chart-box", style: { height: "280px" } }, [granCanvas])
-    ])
+    ]),
+    saveBar.node
   );
 
   grid.appendChild(section);
   container.appendChild(grid);
+
+  return {
+    loadFromRecord: (record) => {
+      if (!record) return;
+      saveBar.setMetadata(record);
+      const inp = record.inputs || {};
+      selNorma.value = (inp.norma || "ASTM").toUpperCase();
+      if (Array.isArray(inp.tamices) && inp.tamices.length >= 2) {
+        const isRet = inp.tamices.some((t) => t.retenidoG !== undefined);
+        selModo.value = isRet ? "retenido" : "pasante";
+        sieveRows = inp.tamices.map((t) => ({ ...t }));
+        inMasaTotal.value = inp.masaTotalG !== undefined ? String(inp.masaTotalG) : "";
+        inFondo.value = inp.fondoG !== undefined ? String(inp.fondoG) : "0";
+      } else {
+        selModo.value = "parametros";
+        inD10.value = inp.d10 !== undefined ? String(inp.d10) : "";
+        inD30.value = inp.d30 !== undefined ? String(inp.d30) : "";
+        inD60.value = inp.d60 !== undefined ? String(inp.d60) : "";
+        inGrava.value = inp.gravaTotalPct !== undefined ? String(inp.gravaTotalPct) : "";
+        inArena.value = inp.arenaTotalPct !== undefined ? String(inp.arenaTotalPct) : "";
+        inFinos.value = inp.finosPct !== undefined ? String(inp.finosPct) : "";
+      }
+      syncModoUI();
+      if (record.resultados) {
+        lastSnapshot = { inputs: inp, resultados: record.resultados, warnings: record.warnings || [] };
+        saveBar.enable();
+        displayGranResult(record.resultados, record.warnings || []);
+      }
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------
 // MÓDULO 4: PLANIFICACIÓN DE RECONOCIMIENTO DEL TERRENO (LECCIÓN 8)
 // ---------------------------------------------------------------------------
 export function mountReconocimientoPanel(container, { getEjemplos }) {
-  if (!container) return { setGrupoTerreno: () => {} };
+  if (!container) return { setGrupoTerreno: () => {}, loadFromRecord: () => {} };
   clearNode(container);
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
   const statusBox = el("div");
   const kpiBox = el("div");
   const detailBox = el("div");
+
+  let lastSnapshot = null;
 
   const selGrupo = el("select", { id: "suelosRecGrupo", className: "form-select" }, [
     el("option", { value: "T1", text: "T1 - Favorable (Módulo 0)" }),
@@ -1240,34 +1501,16 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
   const chkSpt = el("input", { type: "checkbox", id: "suelosRecSpt" });
   const chkInalt = el("input", { type: "checkbox", id: "suelosRecInalt" });
 
-  async function runReconocimiento() {
-    const payload = {
-      grupoTerreno: selGrupo.value,
-      nivelFreatico: chkFreatico.checked,
-      terrenoExcavable: chkExcavable.checked,
-      requiereSPT: chkSpt.checked,
-      requiereMuestrasInalteradas: chkInalt.checked
-    };
-    if (selTipo.value) payload.tipoConstruccion = selTipo.value;
-    const plantas = parseOptionalNumber(inPlantas.value);
-    const sup = parseOptionalNumber(inSup.value);
-    const prof = parseOptionalNumber(inProfPrev.value);
-    if (plantas !== undefined) payload.plantas = plantas;
-    if (sup !== undefined) payload.superficiePlantaM2 = sup;
-    if (prof !== undefined) payload.profundidadPrevistaM = prof;
+  const saveBar = createSaveHistoryBar({
+    tipoEnsayo: "reconocimiento",
+    statusBox,
+    getSnapshot: () => lastSnapshot
+  });
 
-    renderStatusBox(statusBox, { loading: true });
-    const res = await calcularReconocimiento(payload);
+  function displayRecResult(d, warnings = []) {
     clearNode(detailBox);
-    if (!res.ok) {
-      clearNode(kpiBox);
-      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
-      return;
-    }
-
-    const d = res.data;
     renderStatusBox(statusBox, {
-      warnings: res.warnings,
+      warnings,
       successMsg: `Planificación CTE ${d.tipoConstruccion} + ${d.grupoTerreno}: ${d.metodoReconocimiento}`
     });
 
@@ -1290,6 +1533,38 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
     detailBox.appendChild(card);
   }
 
+  async function runReconocimiento() {
+    const payload = {
+      grupoTerreno: selGrupo.value,
+      nivelFreatico: chkFreatico.checked,
+      terrenoExcavable: chkExcavable.checked,
+      requiereSPT: chkSpt.checked,
+      requiereMuestrasInalteradas: chkInalt.checked
+    };
+    if (selTipo.value) payload.tipoConstruccion = selTipo.value;
+    const plantas = parseOptionalNumber(inPlantas.value);
+    const sup = parseOptionalNumber(inSup.value);
+    const prof = parseOptionalNumber(inProfPrev.value);
+    if (plantas !== undefined) payload.plantas = plantas;
+    if (sup !== undefined) payload.superficiePlantaM2 = sup;
+    if (prof !== undefined) payload.profundidadPrevistaM = prof;
+
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularReconocimiento(payload);
+    clearNode(detailBox);
+    if (!res.ok) {
+      lastSnapshot = null;
+      saveBar.disable();
+      clearNode(kpiBox);
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+
+    lastSnapshot = { inputs: payload, resultados: res.data, warnings: res.warnings };
+    saveBar.enable();
+    displayRecResult(res.data, res.warnings);
+  }
+
   const btnEj = el("button", {
     type: "button",
     id: "btnLoadEjemploReconocimiento",
@@ -1308,6 +1583,8 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
       chkExcavable.checked = ex.terrenoExcavable !== false;
       chkSpt.checked = Boolean(ex.requiereSPT);
       chkInalt.checked = Boolean(ex.requiereMuestrasInalteradas);
+      lastSnapshot = null;
+      saveBar.disable();
       renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 8 (C2 + T1) cargado desde el servidor." });
     }
   });
@@ -1347,7 +1624,8 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
     ]),
     statusBox,
     kpiBox,
-    detailBox
+    detailBox,
+    saveBar.node
   );
 
   grid.appendChild(section);
@@ -1356,6 +1634,25 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
   return {
     setGrupoTerreno: (g) => {
       if (["T1", "T2", "T3"].includes(g)) selGrupo.value = g;
+    },
+    loadFromRecord: (record) => {
+      if (!record) return;
+      saveBar.setMetadata(record);
+      const inp = record.inputs || {};
+      selGrupo.value = inp.grupoTerreno || "T1";
+      selTipo.value = inp.tipoConstruccion || "";
+      inPlantas.value = inp.plantas !== undefined ? String(inp.plantas) : "";
+      inSup.value = inp.superficiePlantaM2 !== undefined ? String(inp.superficiePlantaM2) : "";
+      inProfPrev.value = inp.profundidadPrevistaM !== undefined ? String(inp.profundidadPrevistaM) : "";
+      chkFreatico.checked = Boolean(inp.nivelFreatico);
+      chkExcavable.checked = inp.terrenoExcavable !== false;
+      chkSpt.checked = Boolean(inp.requiereSPT);
+      chkInalt.checked = Boolean(inp.requiereMuestrasInalteradas);
+      if (record.resultados) {
+        lastSnapshot = { inputs: inp, resultados: record.resultados, warnings: record.warnings || [] };
+        saveBar.enable();
+        displayRecResult(record.resultados, record.warnings || []);
+      }
     }
   };
 }
@@ -1364,7 +1661,7 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
 // MÓDULO 5: ENSAYO DE PENETRACIÓN ESTÁNDAR – SPT (LECCIÓN 9)
 // ---------------------------------------------------------------------------
 export function mountSptPanel(container, { getEjemplos }) {
-  if (!container) return;
+  if (!container) return { loadFromRecord: () => {} };
   clearNode(container);
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
@@ -1373,10 +1670,18 @@ export function mountSptPanel(container, { getEjemplos }) {
   const resTbody = el("tbody");
   const sptCanvas = el("canvas", { id: "chartSuelosSpt" });
 
+  let lastSnapshot = null;
+
   let sptRows = [
     { profundidadM: 2.0, n0_15: 3, n15_30: 5, n30_45: 6 },
     { profundidadM: 5.0, n0_15: 10, n15_30: 13, n30_45: 16 }
   ];
+
+  const saveBar = createSaveHistoryBar({
+    tipoEnsayo: "spt",
+    statusBox,
+    getSnapshot: () => lastSnapshot
+  });
 
   const inputTbody = el("tbody");
 
@@ -1412,28 +1717,10 @@ export function mountSptPanel(container, { getEjemplos }) {
     });
   }
 
-  async function runSpt() {
-    const lecturas = sptRows
-      .filter((r) => r.profundidadM !== undefined && r.n0_15 !== undefined && r.n15_30 !== undefined && r.n30_45 !== undefined)
-      .map((r) => ({
-        profundidadM: r.profundidadM,
-        n0_15: r.n0_15,
-        n15_30: r.n15_30,
-        n30_45: r.n30_45
-      }));
-
-    renderStatusBox(statusBox, { loading: true });
-    const res = await calcularSpt({ lecturas });
+  function displaySptResult(d, warnings = []) {
     clearNode(resTbody);
-    if (!res.ok) {
-      clearNode(kpiBox);
-      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
-      return;
-    }
-
-    const d = res.data;
     renderStatusBox(statusBox, {
-      warnings: res.warnings,
+      warnings,
       successMsg: `Perfil SPT procesado (${d.resumen.cantidadEnsayos} cotas; norma ${d.especificacion.norma}).`
     });
 
@@ -1468,6 +1755,32 @@ export function mountSptPanel(container, { getEjemplos }) {
     renderSptChart(sptCanvas, d);
   }
 
+  async function runSpt() {
+    const lecturas = sptRows
+      .filter((r) => r.profundidadM !== undefined && r.n0_15 !== undefined && r.n15_30 !== undefined && r.n30_45 !== undefined)
+      .map((r) => ({
+        profundidadM: r.profundidadM,
+        n0_15: r.n0_15,
+        n15_30: r.n15_30,
+        n30_45: r.n30_45
+      }));
+
+    renderStatusBox(statusBox, { loading: true });
+    const res = await calcularSpt({ lecturas });
+    clearNode(resTbody);
+    if (!res.ok) {
+      lastSnapshot = null;
+      saveBar.disable();
+      clearNode(kpiBox);
+      renderStatusBox(statusBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+
+    lastSnapshot = { inputs: { lecturas }, resultados: res.data, warnings: res.warnings };
+    saveBar.enable();
+    displaySptResult(res.data, res.warnings);
+  }
+
   const btnEj = el("button", {
     type: "button",
     id: "btnLoadEjemploSpt",
@@ -1478,6 +1791,8 @@ export function mountSptPanel(container, { getEjemplos }) {
       if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
       sptRows = (bundle.data.ejemplos.spt.lecturas || []).map((l) => ({ ...l }));
       renderInputTable();
+      lastSnapshot = null;
+      saveBar.disable();
       renderStatusBox(statusBox, { successMsg: 'Ejemplo Lección 9 cargado (z=5.0 m -> 29, z=12.5 m -> "R").' });
     }
   });
@@ -1537,18 +1852,36 @@ export function mountSptPanel(container, { getEjemplos }) {
         el("h4", { text: "Tabla de Resultados SPT" }),
         el("div", { className: "table-responsive", style: { maxHeight: "280px", overflowY: "auto" } }, [resTable])
       ])
-    ])
+    ]),
+    saveBar.node
   );
 
   grid.appendChild(section);
   container.appendChild(grid);
+
+  return {
+    loadFromRecord: (record) => {
+      if (!record) return;
+      saveBar.setMetadata(record);
+      const inp = record.inputs || {};
+      if (Array.isArray(inp.lecturas) && inp.lecturas.length > 0) {
+        sptRows = inp.lecturas.map((l) => ({ ...l }));
+        renderInputTable();
+      }
+      if (record.resultados) {
+        lastSnapshot = { inputs: inp, resultados: record.resultados, warnings: record.warnings || [] };
+        saveBar.enable();
+        displaySptResult(record.resultados, record.warnings || []);
+      }
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------
 // MÓDULO 6: PROCTOR Y CONTROL DE COMPACTACIÓN EN OBRA (LECCIÓN 10)
 // ---------------------------------------------------------------------------
 export function mountProctorPanel(container, { getEjemplos }) {
-  if (!container) return;
+  if (!container) return { loadFromRecord: () => {} };
   clearNode(container);
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
@@ -1561,6 +1894,9 @@ export function mountProctorPanel(container, { getEjemplos }) {
 
   let lastCurva = null;
   let lastControl = null;
+  let lastPayloadCurva = null;
+  let lastPayloadObra = null;
+  let lastWarnings = [];
 
   let proctorRows = [
     { pMoldeSueloAguaG: 6925, pMoldeG: 5230, humedadPct: 10.96 },
@@ -1589,6 +1925,25 @@ export function mountProctorPanel(container, { getEjemplos }) {
       inVolMolde.value = String(p.v);
       inGolpes.value = String(p.golpes);
       inCapas.value = String(p.capas);
+    }
+  });
+
+  const saveBar = createSaveHistoryBar({
+    tipoEnsayo: "proctor",
+    statusBox: statusProctorBox,
+    getSnapshot: () => {
+      if (!lastCurva && !lastControl) return null;
+      return {
+        inputs: {
+          ...(lastPayloadCurva || {}),
+          controlObra: lastPayloadObra || undefined
+        },
+        resultados: {
+          curva: lastCurva || undefined,
+          controlObra: lastControl || undefined
+        },
+        warnings: lastWarnings
+      };
     }
   });
 
@@ -1624,7 +1979,6 @@ export function mountProctorPanel(container, { getEjemplos }) {
     });
   }
 
-  // Inputs Control en Obra
   const inObraRefMax = el("input", { id: "suelosObraRefMax", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.75" });
   const inObraD = el("input", { id: "suelosObraD", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 6" });
   const inObraH = el("input", { id: "suelosObraH", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
@@ -1633,7 +1987,10 @@ export function mountProctorPanel(container, { getEjemplos }) {
   const inObraExig = el("input", { id: "suelosObraExig", type: "number", className: "form-input", value: "95", step: "0.5", min: "50", max: "105" });
 
   function renderProctorKPIs() {
-    if (!lastCurva) return;
+    if (!lastCurva) {
+      clearNode(kpiProctorBox);
+      return;
+    }
     const gd = displayDensity(lastCurva.gammaDMaxGcm3, selUnit.value);
     renderKpiGrid(kpiProctorBox, [
       { label: "Densidad Seca Máxima (γd_max)", value: gd.value, unit: gd.unit, tone: "ok" },
@@ -1648,7 +2005,11 @@ export function mountProctorPanel(container, { getEjemplos }) {
   }
 
   function renderControlKPIs() {
-    if (!lastControl) return;
+    if (!lastControl) {
+      clearNode(kpiObraBox);
+      clearNode(dictamenBox);
+      return;
+    }
     const go = displayDensity(lastControl.gammaDObraGcm3, selUnit.value);
     const gm = displayDensity(lastControl.gammaDMaxGcm3, selUnit.value);
     renderKpiGrid(kpiObraBox, [
@@ -1693,12 +2054,17 @@ export function mountProctorPanel(container, { getEjemplos }) {
     const res = await calcularProctor(payload);
     if (!res.ok || !res.data?.curva) {
       lastCurva = null;
+      lastPayloadCurva = null;
+      if (!lastControl) saveBar.disable();
       clearNode(kpiProctorBox);
       renderStatusBox(statusProctorBox, { errors: res.errors, warnings: res.warnings });
       return;
     }
 
     lastCurva = res.data.curva;
+    lastPayloadCurva = payload;
+    lastWarnings = res.warnings || [];
+    saveBar.enable();
     if (!inObraRefMax.value) {
       inObraRefMax.value = String(lastCurva.gammaDMaxGcm3);
     }
@@ -1728,12 +2094,17 @@ export function mountProctorPanel(container, { getEjemplos }) {
     const res = await calcularProctor({ controlObra: ctrl });
     if (!res.ok || !res.data?.controlObra) {
       lastControl = null;
+      lastPayloadObra = null;
+      if (!lastCurva) saveBar.disable();
       clearNode(kpiObraBox);
       clearNode(dictamenBox);
       renderStatusBox(statusObraBox, { errors: res.errors, warnings: res.warnings });
       return;
     }
     lastControl = res.data.controlObra;
+    lastPayloadObra = ctrl;
+    lastWarnings = Array.from(new Set([...lastWarnings, ...(res.warnings || [])]));
+    saveBar.enable();
     renderStatusBox(statusObraBox, {
       warnings: res.warnings,
       successMsg: `Control en obra evaluado: ${lastControl.dictamen}`
@@ -1766,6 +2137,9 @@ export function mountProctorPanel(container, { getEjemplos }) {
       inObraPerdida.value = String(c.perdidaAguaG);
       inObraExig.value = String(c.exigenciaPct);
 
+      lastCurva = null;
+      lastControl = null;
+      saveBar.disable();
       renderStatusBox(statusProctorBox, { successMsg: "Ejemplo Lección 10 (Proctor Normal UNE + Control de Obra GC≈95.4%) cargado." });
     }
   });
@@ -1848,9 +2222,48 @@ export function mountProctorPanel(container, { getEjemplos }) {
     ]),
     statusObraBox,
     dictamenBox,
-    kpiObraBox
+    kpiObraBox,
+    saveBar.node
   );
 
   grid.append(panelCurva, panelObra);
   container.appendChild(grid);
+
+  return {
+    loadFromRecord: (record) => {
+      if (!record) return;
+      saveBar.setMetadata(record);
+      const inp = record.inputs || {};
+      const ops = inp.opciones || {};
+      selPreset.value = ops.preset || "UNE_NORMAL";
+      inVolMolde.value = ops.volumenMoldeCm3 !== undefined ? String(ops.volumenMoldeCm3) : "1000";
+      inGolpes.value = ops.golpesPorCapa !== undefined ? String(ops.golpesPorCapa) : "26";
+      inCapas.value = ops.capas !== undefined ? String(ops.capas) : "3";
+      inGammaS.value = ops.gammaSGcm3 !== undefined ? String(ops.gammaSGcm3) : "2.65";
+
+      if (Array.isArray(inp.puntos) && inp.puntos.length > 0) {
+        proctorRows = inp.puntos.map((p) => ({ ...p }));
+        renderRows();
+      }
+      const c = inp.controlObra || {};
+      inObraRefMax.value = c.gammaDMaxGcm3 !== undefined ? String(c.gammaDMaxGcm3) : "";
+      inObraD.value = c.diametroCm !== undefined ? String(c.diametroCm) : "";
+      inObraH.value = c.alturaCm !== undefined ? String(c.alturaCm) : "";
+      inObraPNat.value = c.pNatG !== undefined ? String(c.pNatG) : "";
+      inObraPerdida.value = c.perdidaAguaG !== undefined ? String(c.perdidaAguaG) : "";
+      inObraExig.value = c.exigenciaPct !== undefined ? String(c.exigenciaPct) : "95";
+
+      const res = record.resultados || {};
+      lastCurva = res.curva || null;
+      lastControl = res.controlObra || null;
+      lastPayloadCurva = inp.puntos ? { opciones: ops, puntos: inp.puntos } : null;
+      lastPayloadObra = inp.controlObra || null;
+      lastWarnings = record.warnings || [];
+      if (lastCurva || lastControl) {
+        saveBar.enable();
+      }
+      renderProctorKPIs();
+      renderControlKPIs();
+    }
+  };
 }

@@ -2297,5 +2297,170 @@ body.printing-active .print-only {
     padding-top: 6px;
 }
 
+/* Guardado en Historial & Reporte Consolidado de Suelos */
+.suelos-save-bar {
+    margin-top: 14px;
+    padding: 12px;
+    border: 1px dashed var(--border-color);
+}
+.suelos-save-bar-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.suelos-save-bar-title strong {
+    font-size: 0.82rem;
+    color: var(--accent);
+}
+.suelos-save-bar-title span {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+.suelos-save-bar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.suelos-save-bar-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+.suelos-history-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: center;
+}
+.suelos-legacy-tag {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    background: rgba(148, 163, 184, 0.14);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 2px 7px;
+    display: inline-flex;
+    align-items: center;
+}
+.suelos-detail-panel {
+    margin-top: 14px;
+    padding: 14px;
+}
+
+@media print {
+    .soil-report-root {
+        font-family: Arial, Helvetica, sans-serif !important;
+        color: #0f172a !important;
+        background: #ffffff !important;
+        padding: 16px !important;
+        line-height: 1.45 !important;
+    }
+    .soil-report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+    }
+    .soil-report-header h1 {
+        font-size: 1.25rem;
+        margin: 0 0 4px 0;
+        color: #0f172a;
+    }
+    .soil-report-sub {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #475569;
+    }
+    .soil-report-header-meta {
+        text-align: right;
+        font-size: 0.78rem;
+        color: #1e293b;
+    }
+    .soil-report-section {
+        margin-bottom: 18px;
+        page-break-inside: avoid;
+    }
+    .soil-report-h2 {
+        font-size: 1rem;
+        border-bottom: 1.5px solid #334155;
+        padding-bottom: 4px;
+        margin: 12px 0 8px 0;
+        color: #0f172a;
+    }
+    .soil-report-assay {
+        margin-bottom: 12px;
+        page-break-inside: avoid;
+    }
+    .soil-report-assay-title {
+        font-size: 0.9rem;
+        margin: 8px 0 2px 0;
+        color: #0f172a;
+    }
+    .soil-report-assay-meta {
+        font-size: 0.74rem;
+        color: #475569;
+        margin: 0 0 6px 0;
+    }
+    .soil-report-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 6px 0 10px 0;
+        font-size: 0.78rem;
+    }
+    .soil-report-table th,
+    .soil-report-table td {
+        border: 1px solid #cbd5e1 !important;
+        padding: 6px 8px !important;
+        color: #0f172a !important;
+    }
+    .soil-report-table th {
+        background: #f1f5f9 !important;
+        font-weight: 700 !important;
+    }
+    .soil-report-alert {
+        border: 1.5px solid #d97706;
+        background: #fffbeb !important;
+        color: #78350f !important;
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        margin: 8px 0;
+    }
+    .soil-report-alert.danger {
+        border-color: #dc2626;
+        background: #fef2f2 !important;
+        color: #7f1d1d !important;
+    }
+    .soil-report-figure {
+        margin: 10px 0 14px 0;
+        page-break-inside: avoid;
+        text-align: center;
+    }
+    .soil-report-figure figcaption {
+        font-size: 0.78rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+        color: #0f172a;
+    }
+    .soil-report-chart-img {
+        max-width: 96%;
+        height: auto;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+    }
+    .soil-report-warnings-list {
+        margin: 6px 0 0 18px;
+        font-size: 0.78rem;
+        color: #1e293b;
+    }
+}
+
 
 
