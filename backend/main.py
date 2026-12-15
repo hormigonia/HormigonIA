@@ -1,9 +1,13 @@
 import os
 import hmac
 import json
+import logging
+import math
 import time
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi import FastAPI, HTTPException, Header, Depends, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 # Load environment variables using absolute path resolution
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -28,8 +32,52 @@ from backend.geotecnia import (
     calcular_densidad_cono_arena,
     registrar_control_hormigon_fresco,
 )
+from backend.suelos.router import router as suelos_router
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="HormigónIA Backend", version="1.0.0")
+
+def _sanitize_validation_value(val):
+    if isinstance(val, float) and not math.isfinite(val):
+        return str(val)
+    if isinstance(val, list):
+        return [_sanitize_validation_value(v) for v in val]
+    if isinstance(val, dict):
+        return {k: _sanitize_validation_value(v) for k, v in val.items()}
+    return val
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    safe_errors = _sanitize_validation_value(exc.errors())
+    messages = [
+        f"{'.'.join(str(x) for x in err.get('loc', []))}: {err.get('msg', 'Dato inválido')}"
+        for err in safe_errors
+    ] if isinstance(safe_errors, list) else ["Error de validación en los datos enviados."]
+    return JSONResponse(
+        status_code=422,
+        content={
+            "ok": False,
+            "data": None,
+            "detail": safe_errors,
+            "errors": messages,
+            "warnings": [],
+        },
+    )
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled server exception on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "ok": False,
+            "data": None,
+            "detail": "Error interno del servidor.",
+            "errors": ["Error interno del servidor."],
+            "warnings": [],
+        },
+    )
 
 # Enable CORS for trusted frontend origins
 app.add_middleware(
@@ -47,6 +95,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(suelos_router)
 
 # Pydantic schemas
 class DosificacionRequest(BaseModel):

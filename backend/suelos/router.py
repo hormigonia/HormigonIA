@@ -1,0 +1,297 @@
+"""
+Router FastAPI (/api/suelos) con validación estricta Pydantic y respuestas seguras JSON.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any, Literal, Optional
+
+from fastapi import APIRouter, Response
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr
+
+from .atterberg import evaluar_atterberg
+from .base_cte import clasificar_terreno_cte, consultar_presion_admisible
+from .ejemplos import obtener_ejemplos_suelos
+from .fisicas import calcular_propiedades_fisicas
+from .granulometria import analizar_granulometria
+from .proctor import (
+    ajustar_curva_proctor,
+    calcular_punto_proctor,
+    evaluar_control_compactacion_obra,
+)
+from .reconocimiento import planificar_reconocimiento_cte
+from .spt import procesar_perfil_spt
+from .validators import find_invalid_outputs, make_result
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/suelos", tags=["suelos"])
+
+FiniteNumber = StrictFloat | StrictInt
+
+
+class StrictSchema(BaseModel):
+    model_config = ConfigDict(
+        allow_inf_nan=False,
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+
+class BaseCteRequest(StrictSchema):
+    variabilidad: Optional[Literal["baja", "media", "alta"]] = None
+    cimentacionHabitual: Optional[Literal["directa", "variada"]] = None
+    heterogeneidad: Optional[StrictBool] = None
+    solucionesVariadas: Optional[StrictBool] = None
+    rellenoMenorIgual3m: Optional[StrictBool] = None
+    rellenoAntropicoEspesorM: Optional[FiniteNumber] = Field(default=None, ge=0, le=1000)
+    pendienteGrados: Optional[FiniteNumber] = Field(default=None, ge=0, le=90)
+    phSolucionSaturada: Optional[FiniteNumber] = Field(default=None, ge=0, le=14)
+    presenciaSalesSolubles: Optional[StrictBool] = None
+    tendenciaAcida: Optional[StrictBool] = None
+    sueloSalinoOAgresivo: Optional[StrictBool] = None
+    suelo_salino_o_agresivo: Optional[StrictBool] = None
+
+    suelosExpansivos: Optional[StrictBool] = None
+    suelosColapsables: Optional[StrictBool] = None
+    suelosBlandosOSueltos: Optional[StrictBool] = None
+    terrenoKarstico: Optional[StrictBool] = None
+    terrenoMuyVariable: Optional[StrictBool] = None
+    rellenosIncontroladosMayor3m: Optional[StrictBool] = None
+    zonaDeslizamientos: Optional[StrictBool] = None
+    rocasVolcanicasColadasDelgadas: Optional[StrictBool] = None
+    pendienteMayor15: Optional[StrictBool] = None
+    suelosResidualesOMarismas: Optional[StrictBool] = None
+
+    categoriaPresion: Optional[StrictStr] = Field(default=None, max_length=60)
+    presionId: Optional[StrictStr] = Field(default=None, max_length=80)
+
+
+class FisicasRequest(StrictSchema):
+    vtCm3: Optional[FiniteNumber] = None
+    diametroCm: Optional[FiniteNumber] = None
+    alturaCm: Optional[FiniteNumber] = None
+    psG: Optional[FiniteNumber] = None
+    ptG: Optional[FiniteNumber] = None
+    humedadPct: Optional[FiniteNumber] = None
+    gammaSGcm3: Optional[FiniteNumber] = None
+    vsCm3: Optional[FiniteNumber] = None
+
+
+class PuntoLLIn(StrictSchema):
+    golpes: Optional[FiniteNumber] = None
+    n: Optional[FiniteNumber] = None
+    humedadPct: Optional[FiniteNumber] = None
+    pesoRecipiente: Optional[FiniteNumber] = None
+    pesoRecipienteHumedo: Optional[FiniteNumber] = None
+    pesoRecipienteSeco: Optional[FiniteNumber] = None
+
+
+class DeterminacionLPIn(StrictSchema):
+    humedadPct: Optional[FiniteNumber] = None
+    pesoRecipiente: Optional[FiniteNumber] = None
+    pesoRecipienteHumedo: Optional[FiniteNumber] = None
+    pesoRecipienteSeco: Optional[FiniteNumber] = None
+
+
+class AtterbergRequest(StrictSchema):
+    metodoLL: Optional[Literal["astm", "une", "lineal"]] = "astm"
+    llPct: Optional[FiniteNumber] = None
+    lpPct: Optional[FiniteNumber] = None
+    humedadNaturalPct: Optional[FiniteNumber] = None
+    puntosLL: Optional[list[PuntoLLIn]] = Field(default=None, max_length=100)
+    determinacionesLP: Optional[list[DeterminacionLPIn]] = Field(default=None, max_length=100)
+
+
+class TamizIn(StrictSchema):
+    tamiz: Optional[StrictStr] = Field(default=None, max_length=40)
+    aberturaMm: FiniteNumber
+    retenidoG: Optional[FiniteNumber] = None
+    pasantePct: Optional[FiniteNumber] = None
+
+
+class GranulometriaRequest(StrictSchema):
+    norma: Optional[Literal["ASTM", "UNE", "astm", "une"]] = "ASTM"
+    tamices: Optional[list[TamizIn]] = Field(default=None, max_length=200)
+    masaTotalG: Optional[FiniteNumber] = None
+    fondoG: Optional[FiniteNumber] = 0.0
+    finosPct: Optional[FiniteNumber] = None
+    gravaTotalPct: Optional[FiniteNumber] = None
+    arenaTotalPct: Optional[FiniteNumber] = None
+    d10: Optional[FiniteNumber] = None
+    d30: Optional[FiniteNumber] = None
+    d60: Optional[FiniteNumber] = None
+
+
+class ReconocimientoRequest(StrictSchema):
+    grupoTerreno: Optional[Literal["T1", "T2", "T3", "t1", "t2", "t3"]] = "T1"
+    tipoConstruccion: Optional[Literal["C0", "C1", "C2", "C3", "C4", "c0", "c1", "c2", "c3", "c4"]] = None
+    plantas: Optional[FiniteNumber] = Field(default=None, ge=0, le=250)
+    superficiePlantaM2: Optional[FiniteNumber] = None
+    esSingular: Optional[StrictBool] = None
+    profundidadPrevistaM: Optional[FiniteNumber] = None
+    nivelFreatico: Optional[StrictBool] = False
+    terrenoExcavable: Optional[StrictBool] = True
+    requiereSPT: Optional[StrictBool] = False
+    requiereMuestrasInalteradas: Optional[StrictBool] = False
+
+
+class SptLecturaIn(StrictSchema):
+    profundidadM: Optional[FiniteNumber] = None
+    z: Optional[FiniteNumber] = None
+    n0_15: FiniteNumber
+    n15_30: FiniteNumber
+    n30_45: FiniteNumber
+
+
+class SptRequest(StrictSchema):
+    lecturas: list[SptLecturaIn] = Field(min_length=1, max_length=200)
+
+
+class ProctorPuntoIn(StrictSchema):
+    volumenMoldeCm3: Optional[FiniteNumber] = None
+    humedadPct: Optional[FiniteNumber] = None
+    gammaDGcm3: Optional[FiniteNumber] = None
+    pTaraG: Optional[FiniteNumber] = None
+    pTaraHumG: Optional[FiniteNumber] = None
+    pTaraSecG: Optional[FiniteNumber] = None
+    pMoldeSueloAguaG: Optional[FiniteNumber] = None
+    pMoldeG: Optional[FiniteNumber] = None
+
+
+class ProctorOpcionesIn(StrictSchema):
+    preset: Optional[Literal["UNE_NORMAL", "UNE_MODIFICADO", "ASTM_ESTANDAR", "ASTM_MODIFICADO"]] = "UNE_NORMAL"
+    volumenMoldeCm3: Optional[FiniteNumber] = None
+    golpesPorCapa: Optional[FiniteNumber] = None
+    capas: Optional[FiniteNumber] = None
+    gammaSGcm3: Optional[FiniteNumber] = 2.65
+
+
+class ProctorControlObraIn(StrictSchema):
+    gammaDMaxGcm3: Optional[FiniteNumber] = None
+    exigenciaPct: Optional[FiniteNumber] = 95.0
+    volumenCm3: Optional[FiniteNumber] = None
+    diametroCm: Optional[FiniteNumber] = None
+    alturaCm: Optional[FiniteNumber] = None
+    pSecG: Optional[FiniteNumber] = None
+    pNatG: Optional[FiniteNumber] = None
+    humedadObraPct: Optional[FiniteNumber] = None
+    perdidaAguaG: Optional[FiniteNumber] = None
+
+
+class ProctorRequest(StrictSchema):
+    opciones: Optional[ProctorOpcionesIn] = None
+    punto: Optional[ProctorPuntoIn] = None
+    puntos: Optional[list[ProctorPuntoIn]] = Field(default=None, max_length=100)
+    controlObra: Optional[ProctorControlObraIn] = None
+
+
+def _safe_json_response(payload: dict[str, Any], status_code: int = 200) -> Response:
+    invalid = find_invalid_outputs(payload)
+    if invalid:
+        logger.error("Salida numérica inválida detectada en /api/suelos: %s", invalid)
+        fallback = make_result(False, None, ["Error interno de validación numérica."])
+        return Response(
+            content=json.dumps(fallback, allow_nan=False, ensure_ascii=False),
+            status_code=500,
+            media_type="application/json",
+        )
+    body = json.dumps(payload, allow_nan=False, ensure_ascii=False)
+    return Response(content=body, status_code=status_code, media_type="application/json")
+
+
+@router.post("/base-cte")
+def endpoint_base_cte(req: BaseCteRequest) -> Response:
+    raw = req.model_dump()
+    clasif = clasificar_terreno_cte(raw)
+    presiones = consultar_presion_admisible({
+        "categoriaPresion": req.categoriaPresion,
+        "presionId": req.presionId,
+    })
+    if not clasif["ok"]:
+        return _safe_json_response(clasif)
+
+    merged_warnings = list(dict.fromkeys([*clasif["warnings"], *presiones["warnings"]]))
+    combined = make_result(
+        True,
+        {
+            **clasif["data"],
+            "presionesAdmisibles": presiones["data"],
+        },
+        [],
+        merged_warnings,
+    )
+    return _safe_json_response(combined)
+
+
+@router.post("/fisicas")
+def endpoint_fisicas(req: FisicasRequest) -> Response:
+    return _safe_json_response(calcular_propiedades_fisicas(req.model_dump()))
+
+
+@router.post("/atterberg")
+def endpoint_atterberg(req: AtterbergRequest) -> Response:
+    return _safe_json_response(evaluar_atterberg(req.model_dump()))
+
+
+@router.post("/granulometria")
+def endpoint_granulometria(req: GranulometriaRequest) -> Response:
+    return _safe_json_response(analizar_granulometria(req.model_dump()))
+
+
+@router.post("/reconocimiento")
+def endpoint_reconocimiento(req: ReconocimientoRequest) -> Response:
+    return _safe_json_response(planificar_reconocimiento_cte(req.model_dump()))
+
+
+@router.post("/spt")
+def endpoint_spt(req: SptRequest) -> Response:
+    lecturas = [item.model_dump() for item in req.lecturas]
+    return _safe_json_response(procesar_perfil_spt(lecturas))
+
+
+@router.post("/proctor")
+def endpoint_proctor(req: ProctorRequest) -> Response:
+    ops_dict = req.opciones.model_dump() if req.opciones else {}
+
+    if req.punto is None and req.puntos is None and req.controlObra is None:
+        return _safe_json_response(
+            make_result(False, None, ["Debe enviar 'punto', 'puntos' o 'controlObra' en la solicitud."])
+        )
+
+    data_out: dict[str, Any] = {}
+    warnings_out: list[str] = []
+
+    if req.punto is not None:
+        vol_molde = ops_dict.get("volumenMoldeCm3") or 1000.0
+        pt_res = calcular_punto_proctor(req.punto.model_dump(), float(vol_molde))
+        if not pt_res["ok"]:
+            return _safe_json_response(pt_res)
+        data_out["punto"] = pt_res["data"]
+        warnings_out.extend(pt_res["warnings"])
+
+    if req.puntos is not None:
+        curva_res = ajustar_curva_proctor([p.model_dump() for p in req.puntos], ops_dict)
+        if not curva_res["ok"]:
+            return _safe_json_response(curva_res)
+        data_out["curva"] = curva_res["data"]
+        warnings_out.extend(curva_res["warnings"])
+
+    if req.controlObra is not None:
+        ctrl_dict = req.controlObra.model_dump()
+        if ctrl_dict.get("gammaDMaxGcm3") is None and "curva" in data_out:
+            ctrl_dict["gammaDMaxGcm3"] = data_out["curva"]["gammaDMaxGcm3"]
+        ctrl_res = evaluar_control_compactacion_obra(ctrl_dict)
+        if not ctrl_res["ok"]:
+            return _safe_json_response(ctrl_res)
+        data_out["controlObra"] = ctrl_res["data"]
+        warnings_out.extend(ctrl_res["warnings"])
+
+    return _safe_json_response(make_result(True, data_out, [], list(dict.fromkeys(warnings_out))))
+
+
+@router.get("/ejemplos")
+def endpoint_ejemplos() -> Response:
+    return _safe_json_response(make_result(True, obtener_ejemplos_suelos(), [], []))
