@@ -314,3 +314,26 @@ def test_ola1_predecir_sin_overflow_y_cotas_fisicas():
 
     r_wc_bajo = client.post("/api/optimizacion/predecir", json={"cemento_kg": 1000.0, "agua_kg": 60.0})
     assert r_wc_bajo.status_code == 422
+
+
+def test_ola2_pareto_pesos_cero_y_carbono_fuera_rango_422():
+    r_zero_weights = client.post(
+        "/api/optimizacion/pareto",
+        json={
+            "target_fck_mpa": 30.0,
+            "perfil_topsis": "custom",
+            "peso_costo": 0.0,
+            "peso_co2": 0.0,
+            "peso_resistencia": 0.0,
+        },
+    )
+    assert r_zero_weights.status_code == 422
+
+    assert client.post(
+        "/api/optimizacion/carbono",
+        json={"tipo_cemento": "CPC", "cemento_kg": 340.0, "resistencia_mpa": 1.0},
+    ).status_code == 422
+    assert client.post(
+        "/api/optimizacion/carbono",
+        json={"tipo_cemento": "CPC", "cemento_kg": 10.0, "resistencia_mpa": 30.0},
+    ).status_code == 422

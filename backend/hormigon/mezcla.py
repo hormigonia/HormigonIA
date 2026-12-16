@@ -598,11 +598,16 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
     sand_ratio, gravilla_ratio, grava_ratio, grava2_ratio = 0.40, 0.30, 0.30, 0.0
 
     if design_method == "manual":
-        s_w = float(sand_ratio_in) if sand_ratio_in is not None else max(0.0, 1.0 - gravilla_ratio_in - (grava_ratio_in if num_aggregates >= 3 else 0.0) - (grava2_ratio_in if num_aggregates == 4 else 0.0))
         g1_w = max(0.0, gravilla_ratio_in)
         g2_w = max(0.0, grava_ratio_in) if num_aggregates >= 3 else 0.0
         g3_w = max(0.0, grava2_ratio_in) if num_aggregates == 4 else 0.0
-        tot_w = s_w + g1_w + g2_w + g3_w
+        coarse_sum = g1_w + g2_w + g3_w
+        if sand_ratio_in is None and coarse_sum > 1.0 + 1e-4:
+            return make_result(False, None, ["La suma de proporciones manuales de áridos gruesos supera 1.0 (100%)."])
+        if sand_ratio_in is not None and (float(sand_ratio_in) + coarse_sum) > 1.0 + 1e-3:
+            return make_result(False, None, ["La suma de proporciones manuales de áridos supera 1.0 (100%)."])
+        s_w = float(sand_ratio_in) if sand_ratio_in is not None else max(0.0, 1.0 - coarse_sum)
+        tot_w = s_w + coarse_sum
         if tot_w <= 0.0:
             return make_result(False, None, ["La suma de proporciones manuales de áridos debe ser mayor que cero."])
         sand_ratio, gravilla_ratio, grava_ratio, grava2_ratio = s_w / tot_w, g1_w / tot_w, g2_w / tot_w, g3_w / tot_w

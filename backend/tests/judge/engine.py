@@ -78,7 +78,8 @@ def _deduplicate_violations(violations: list[Violation]) -> list[Violation]:
     best: dict[tuple[str, str, str, str], Violation] = {}
     sev_rank = {"CRÍTICO": 0, "ALTO": 1, "MEDIO": 2}
     for v in violations:
-        key = (v.severity, v.endpoint, v.category, v.message[:80])
+        case_prefix = v.case_name.split("=")[0].strip()
+        key = (v.severity, v.endpoint, v.category, case_prefix)
         if key not in best:
             best[key] = v
         else:

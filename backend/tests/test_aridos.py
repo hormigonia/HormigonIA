@@ -346,3 +346,34 @@ def test_ola1_aridos_cotas_fisicas_densidad():
 
     r_direct = evaluar_fisicas({"tipoArido": "arena", "rhoConjKgDm3": 1.5, "rhoRelGCm3": 100.0})
     assert r_direct["ok"] is False
+
+
+def test_ola2_aridos_http_422_y_fuller_mg_identicos():
+    # Errores de dominio en /api/aridos/* deben devolver HTTP 422
+    r_bad = client.post(
+        "/api/aridos/evaluar",
+        json={"tipoArido": "arena", "mRecG": 200.0, "mLlenoG": 100.0},
+    )
+    assert r_bad.status_code == 422
+    assert r_bad.json()["ok"] is False
+
+    # Equivalente de arena con altura de arcilla 0 o negativa rechazado con 422
+    assert client.post(
+        "/api/aridos/evaluar",
+        json={"tipoArido": "arena", "eaArcillaMm": 0.0, "eaArenaMm": 50.0},
+    ).status_code == 422
+
+    # Fuller con módulos granulométricos idénticos rechazado con 422
+    r_fuller_dup = client.post(
+        "/api/aridos/fuller",
+        json={
+            "norma": "UNE",
+            "dFullerMm": 32.0,
+            "aridos": [
+                {"nombre": "A1", "slot": "arena", "mg": 4.5},
+                {"nombre": "A2", "slot": "grava", "mg": 4.5},
+            ],
+        },
+    )
+    assert r_fuller_dup.status_code == 422
+    assert r_fuller_dup.json()["ok"] is False

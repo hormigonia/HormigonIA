@@ -282,6 +282,11 @@ def calcular_mezcla_fuller(payload: dict[str, Any]) -> dict[str, Any]:
     mg_fuller_obj = to_finite_float(data.get("mgFullerObjetivo"), None)
     mg_inter_obj = to_finite_float(data.get("mgIntermedioObjetivo"), None)
 
+    if d_fuller_req is not None and (d_fuller_req < 1.0 or d_fuller_req > 500.0):
+        return make_result(False, None, ["dFullerMm debe estar entre 1.0 y 500.0 mm."])
+    if d_inter_req is not None and (d_inter_req < 1.0 or d_inter_req > 500.0):
+        return make_result(False, None, ["dIntermedioMm debe estar entre 1.0 y 500.0 mm."])
+
     # Construir grilla común de evaluación
     sieves_grid = [d for d in FULLER_MG_SIEVES if d <= (d_fuller_req or 64.0) + 1e-6]
     if not sieves_grid:
@@ -294,9 +299,22 @@ def calcular_mezcla_fuller(payload: dict[str, Any]) -> dict[str, Any]:
             return make_result(False, None, errors, warnings)
         parsed_aridos.append(parsed)
 
+    for i in range(len(parsed_aridos)):
+        for j in range(i + 1, len(parsed_aridos)):
+            if abs(parsed_aridos[i]["mg"] - parsed_aridos[j]["mg"]) < 1e-4:
+                return make_result(
+                    False,
+                    None,
+                    [
+                        f"Los áridos '{parsed_aridos[i]['nombre']}' y '{parsed_aridos[j]['nombre']}' tienen Módulo Granulométrico idéntico ({parsed_aridos[i]['mg']}); cargue fracciones distintas para combinar por Fuller."
+                    ],
+                )
+
     # Determinar D_fuller efectivo
     d_candidates = [a["dMaxMm"] for a in parsed_aridos if a["dMaxMm"] is not None]
     d_fuller = d_fuller_req if (d_fuller_req is not None and d_fuller_req > 0) else (max(d_candidates) if d_candidates else 32.0)
+    if d_fuller < 1.0 or d_fuller > 500.0:
+        return make_result(False, None, ["El tamaño máximo de Fuller efectivo (dFullerMm) debe estar entre 1.0 y 500.0 mm."])
 
     # Recortar grilla exactamente a <= d_fuller para curva Fuller de referencia
     eval_grid = [d for d in FULLER_MG_SIEVES if d <= d_fuller + 1e-6]

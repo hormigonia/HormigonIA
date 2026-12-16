@@ -94,10 +94,10 @@ def evaluar_huella_carbono(params: dict[str, Any]) -> dict[str, Any]:
     superplastificante_kg = params.get("superplastificante_kg", 0.0)
     resistencia_mpa = params.get("resistencia_mpa", 30.0)
 
-    if not is_valid_number(cemento_kg) or float(cemento_kg) <= 0.0:
-        errors.append("cemento_kg debe ser mayor que 0.")
-    if not is_valid_number(resistencia_mpa) or float(resistencia_mpa) <= 0.0:
-        errors.append("resistencia_mpa debe ser mayor que 0.")
+    if not is_valid_number(cemento_kg) or float(cemento_kg) < 50.0 or float(cemento_kg) > 1000.0:
+        errors.append("cemento_kg debe estar en el rango físico [50, 1000] kg/m³.")
+    if not is_valid_number(resistencia_mpa) or float(resistencia_mpa) < 5.0 or float(resistencia_mpa) > 150.0:
+        errors.append("resistencia_mpa debe estar en el rango estructural [5, 150] MPa.")
 
     non_neg_fields = {
         "agua_kg": agua_kg,

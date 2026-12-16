@@ -336,3 +336,13 @@ def test_ola1_hormigon_cotas_fisicas_wc_y_densidad():
     for bad_wc in (0.01, 1e-9, 1.40):
         r = client.post("/api/hormigon/dosificar", json={**base, "targetWC": bad_wc})
         assert r.status_code == 422, f"targetWC={bad_wc} debía devolverse como 422"
+
+
+def test_ola2_hormigon_manual_ratios_mayores_1_rechazado():
+    base = _base_payload(serie="ASTM", num_agg=3, method="manual")
+    r_bad_sum = client.post(
+        "/api/hormigon/dosificar",
+        json={**base, "gravillaRatio": 0.85, "gravaRatio": 0.85},
+    )
+    assert r_bad_sum.status_code == 422
+    assert r_bad_sum.json()["ok"] is False

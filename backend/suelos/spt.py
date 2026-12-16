@@ -43,10 +43,17 @@ def evaluar_punto_spt(payload: Optional[dict[str, Any]] = None) -> dict[str, Any
     n15_30 = to_finite_float(safe.get("n15_30"), None)
     n30_45 = to_finite_float(safe.get("n30_45"), None)
 
-    if not is_non_negative_finite(profundidad_m):
-        errors.append("La profundidad z (m) debe ser un número >= 0.")
-    if not is_non_negative_finite(n0_15) or not is_non_negative_finite(n15_30) or not is_non_negative_finite(n30_45):
-        errors.append("Los tres tramos de golpeo (N0-15, N15-30, N30-45) deben ser números >= 0.")
+    if not is_non_negative_finite(profundidad_m) or (profundidad_m is not None and profundidad_m > 300.0):
+        errors.append("La profundidad z (m) debe estar entre 0 y 300 m.")
+    if (
+        not is_non_negative_finite(n0_15)
+        or not is_non_negative_finite(n15_30)
+        or not is_non_negative_finite(n30_45)
+        or (n0_15 is not None and n0_15 > 200.0)
+        or (n15_30 is not None and n15_30 > 200.0)
+        or (n30_45 is not None and n30_45 > 200.0)
+    ):
+        errors.append("Los tres tramos de golpeo (N0-15, N15-30, N30-45) deben estar entre 0 y 200 golpes.")
 
     if errors:
         return make_result(False, None, errors)

@@ -96,6 +96,16 @@ def clasificar_granulometria_desde_parametros(params: Optional[dict[str, Any]] =
     if finos_pct is None or finos_pct < 0 or finos_pct > 100:
         return make_result(False, None, ["El porcentaje de finos debe estar entre 0% y 100%."])
 
+    for label_d, val_d in (("D10", d10), ("D30", d30), ("D60", d60)):
+        if val_d is not None and (val_d <= 0.0 or val_d > 500.0):
+            return make_result(False, None, [f"{label_d} debe estar entre > 0 y 500 mm."])
+    if d10 is not None and d30 is not None and d10 > d30 + 1e-6:
+        return make_result(False, None, ["Curva granulométrica inconsistente: D10 no puede ser mayor que D30."])
+    if d30 is not None and d60 is not None and d30 > d60 + 1e-6:
+        return make_result(False, None, ["Curva granulométrica inconsistente: D30 no puede ser mayor que D60."])
+    if d10 is not None and d60 is not None and d10 > d60 + 1e-6:
+        return make_result(False, None, ["Curva granulométrica inconsistente: D10 no puede ser mayor que D60."])
+
     fraccion_gruesa_pct = max(0.0, 100.0 - finos_pct)
     grava_total_pct = grava_input
     arena_total_pct = arena_input
@@ -264,6 +274,17 @@ def analizar_granulometria(payload: Optional[dict[str, Any]] = None) -> dict[str
         if errors:
             return make_result(False, None, errors, warnings)
         tabla.sort(key=lambda r: r["aberturaMm"], reverse=True)
+        for idx_t in range(len(tabla) - 1):
+            if abs(tabla[idx_t]["aberturaMm"] - tabla[idx_t + 1]["aberturaMm"]) <= 1e-9:
+                return make_result(False, None, [f"Tamiz duplicado en abertura {tabla[idx_t]['aberturaMm']} mm."])
+            if tabla[idx_t + 1]["pasantePct"] > tabla[idx_t]["pasantePct"] + 0.2:
+                return make_result(
+                    False,
+                    None,
+                    [
+                        f"Curva granulométrica invertida: en tamiz {tabla[idx_t + 1]['aberturaMm']} mm ({tabla[idx_t + 1]['pasantePct']}%) pasa más material que en {tabla[idx_t]['aberturaMm']} mm ({tabla[idx_t]['pasantePct']}%)."
+                    ],
+                )
     else:
         fondo_g = to_finite_float(safe.get("fondoG"), 0.0)
         if fondo_g is None or fondo_g < 0:

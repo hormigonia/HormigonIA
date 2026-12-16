@@ -127,9 +127,9 @@ class EvaluarAridoRequest(StrictSchema):
     finosType: Optional[Literal["rodado", "machaqueo"]] = None
     pasanteFinosGranulometriaPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
     pasanteTamizFinosPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
-    eaArcillaMm: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
-    eaArcilla: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
-    hArcillaMm: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
+    eaArcillaMm: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=1000.0)
+    eaArcilla: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=1000.0)
+    hArcillaMm: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=1000.0)
     eaArenaMm: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
     eaArena: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
     hArenaMm: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
@@ -170,7 +170,7 @@ class FullerAridoIn(StrictSchema):
     nombre: Optional[StrictStr] = Field(default=None, max_length=80)
     slot: Optional[Literal["arena", "gravilla", "grava", "grava2"]] = None
     mg: Optional[FiniteNumber] = Field(default=None, ge=0, le=20)
-    dMaxMm: Optional[FiniteNumber] = Field(default=None, gt=0, le=500)
+    dMaxMm: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=500.0)
     curvaPasante: Optional[list[PuntoCurvaPasanteIn]] = Field(default=None, min_length=2, max_length=100)
     tamices: Optional[list[TamizAridoIn]] = Field(default=None, min_length=1, max_length=100)
     tamicesMap: Optional[dict[StrictStr, FiniteNumber]] = Field(default=None, max_length=100)
@@ -179,14 +179,14 @@ class FullerAridoIn(StrictSchema):
 class FullerRequest(StrictSchema):
     norma: Optional[Literal["ASTM", "IRAM", "ACI", "UNE", "ISO"]] = "UNE"
     modo: Optional[Literal["auto", "analitico", "optimizacion"]] = "auto"
-    dFullerMm: Optional[FiniteNumber] = Field(default=None, gt=0, le=500)
-    dIntermedioMm: Optional[FiniteNumber] = Field(default=None, gt=0, le=500)
+    dFullerMm: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=500.0)
+    dIntermedioMm: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=500.0)
     mgFullerObjetivo: Optional[FiniteNumber] = Field(default=None, ge=0, le=20)
     mgIntermedioObjetivo: Optional[FiniteNumber] = Field(default=None, ge=0, le=20)
     aridos: list[FullerAridoIn] = Field(min_length=2, max_length=4)
 
 
-def _safe_json_response(payload: dict[str, Any], status_code: int = 200) -> Response:
+def _safe_json_response(payload: dict[str, Any], status_code: Optional[int] = None) -> Response:
     invalid = find_invalid_outputs(payload)
     if invalid:
         logger.error("Salida numérica inválida detectada en /api/aridos: %s", invalid)
@@ -196,8 +196,13 @@ def _safe_json_response(payload: dict[str, Any], status_code: int = 200) -> Resp
             status_code=500,
             media_type="application/json",
         )
+    effective_status = (
+        status_code
+        if status_code is not None
+        else (200 if payload.get("ok", True) else 422)
+    )
     body = json.dumps(payload, allow_nan=False, ensure_ascii=False)
-    return Response(content=body, status_code=status_code, media_type="application/json")
+    return Response(content=body, status_code=effective_status, media_type="application/json")
 
 
 @router.post("/evaluar")

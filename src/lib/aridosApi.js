@@ -10,6 +10,28 @@ function resolveApiBaseUrl() {
   return "";
 }
 
+function extractErrorMessages(body, status, path) {
+  if (Array.isArray(body?.errors) && body.errors.length > 0) {
+    return body.errors.map((err) => String(err));
+  }
+  if (Array.isArray(body?.detail) && body.detail.length > 0) {
+    return body.detail.map((item) => {
+      if (item && typeof item === "object") {
+        const loc = Array.isArray(item.loc)
+          ? item.loc.filter((part) => part !== "body").join(".")
+          : "";
+        const msg = item.msg ? String(item.msg) : "Valor inválido";
+        return loc ? `${loc}: ${msg}` : msg;
+      }
+      return String(item);
+    });
+  }
+  if (typeof body?.detail === "string" && body.detail.trim()) {
+    return [body.detail];
+  }
+  return [`Error HTTP ${status} al consultar ${path}.`];
+}
+
 async function requestAridosApi(path, method = "POST", payload = undefined) {
   const url = `${resolveApiBaseUrl()}${path}`;
   const headers = { Accept: "application/json" };
@@ -30,13 +52,7 @@ async function requestAridosApi(path, method = "POST", payload = undefined) {
     }
 
     if (!response.ok) {
-      const errors = Array.isArray(body?.errors) && body.errors.length > 0
-        ? body.errors
-        : [
-            typeof body?.detail === "string"
-              ? body.detail
-              : `Error HTTP ${response.status} al consultar ${path}.`
-          ];
+      const errors = extractErrorMessages(body, response.status, path);
       return {
         ok: false,
         data: null,

@@ -79,10 +79,10 @@ def planificar_reconocimiento_cte(payload: Optional[dict[str, Any]] = None) -> d
     prof_usuario = to_finite_float(safe.get("profundidadPrevistaM"), None)
     sup_planta = to_finite_float(safe.get("superficiePlantaM2"), None)
 
-    if prof_usuario is not None and prof_usuario <= 0:
-        errors.append("La profundidad prevista de reconocimiento debe ser mayor que cero.")
-    if sup_planta is not None and sup_planta <= 0:
-        errors.append("La superficie en planta debe ser mayor que cero.")
+    if prof_usuario is not None and (prof_usuario <= 0 or prof_usuario > 200.0):
+        errors.append("La profundidad prevista de reconocimiento debe estar entre > 0 y 200 m.")
+    if sup_planta is not None and (sup_planta <= 0 or sup_planta > 1000000.0):
+        errors.append("La superficie en planta debe estar entre > 0 y 1.000.000 m².")
 
     if errors:
         return make_result(False, None, errors, warnings)

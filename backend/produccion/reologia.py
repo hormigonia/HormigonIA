@@ -82,12 +82,16 @@ def simular_reologia(params: dict[str, Any]) -> dict[str, Any]:
     wind = require_in_range(params.get("wind", 10.0), "Velocidad del viento", 0.0, 200.0, errors)
     k_20 = require_non_negative(params.get("k20", 0.01), "Tasa cinética k20", errors)
 
-    cement = require_positive(params.get("cementBaseM3", 350.0), "Cemento base (kg/m³)", errors)
+    cement = require_in_range(params.get("cementBaseM3", 350.0), "Cemento base (kg/m³)", 50.0, 1000.0, errors)
     sand = require_non_negative(params.get("sandDryWeight", 800.0), "Arena seca (kg/m³)", errors)
     gravilla = require_non_negative(params.get("gravillaDryWeight", 300.0), "Gravilla seca (kg/m³)", errors)
     grava = require_non_negative(params.get("gravaDryWeight", 700.0), "Grava seca (kg/m³)", errors)
     grava2 = require_non_negative(params.get("grava2DryWeight", 0.0), "Grava 2 seca (kg/m³)", errors)
-    water = require_positive(params.get("waterTargetM3", 185.0), "Agua objetivo (L/m³)", errors)
+    water = require_in_range(params.get("waterTargetM3", 185.0), "Agua objetivo (L/m³)", 60.0, 380.0, errors)
+    if cement is not None and water is not None:
+        wc_base = water / cement
+        if wc_base < 0.15 or wc_base > 1.50:
+            errors.append("La relación a/c base (waterTargetM3 / cementBaseM3) debe estar entre 0.15 y 1.50.")
 
     if (
         errors
@@ -204,12 +208,16 @@ def corregir_reologia(params: dict[str, Any]) -> dict[str, Any]:
     t1 = require_non_negative(params.get("t1", 15.0), "Tiempo transcurrido (t1)", errors)
     tc = require_in_range(params.get("tc", 22.0), "Temperatura del hormigón (tc)", -40.0, 80.0, errors)
 
-    cement_1m3 = require_positive(params.get("cementBaseM3", 350.0), "Cemento base (kg/m³)", errors)
+    cement_1m3 = require_in_range(params.get("cementBaseM3", 350.0), "Cemento base (kg/m³)", 50.0, 1000.0, errors)
     sand_1m3 = require_non_negative(params.get("sandDryWeight", 800.0), "Arena seca (kg/m³)", errors)
     gravilla_1m3 = require_non_negative(params.get("gravillaDryWeight", 300.0), "Gravilla seca (kg/m³)", errors)
     grava_1m3 = require_non_negative(params.get("gravaDryWeight", 700.0), "Grava seca (kg/m³)", errors)
     grava2_1m3 = require_non_negative(params.get("grava2DryWeight", 0.0), "Grava 2 seca (kg/m³)", errors)
-    water_1m3 = require_positive(params.get("waterTargetM3", 185.0), "Agua objetivo (L/m³)", errors)
+    water_1m3 = require_in_range(params.get("waterTargetM3", 185.0), "Agua objetivo (L/m³)", 60.0, 380.0, errors)
+    if cement_1m3 is not None and water_1m3 is not None:
+        wc_base = water_1m3 / cement_1m3
+        if wc_base < 0.15 or wc_base > 1.50:
+            errors.append("La relación a/c base (waterTargetM3 / cementBaseM3) debe estar entre 0.15 y 1.50.")
 
     k_20 = require_non_negative(params.get("k20", 0.01), "Tasa cinética k20", errors)
     k_sp = require_positive(params.get("ksp", 500.0), "Eficiencia de superplastificante (ksp)", errors)
@@ -360,17 +368,36 @@ def recalcular_reologia(params: dict[str, Any]) -> dict[str, Any]:
             raw_vol, "Volumen del pastón piloto (pilotVolumeL)", 1.0, 50000.0, errors
         )
 
-    cement_1m3 = require_positive(params.get("cementBaseM3", 350.0), "Cemento base (kg/m³)", errors)
+    cement_1m3 = require_in_range(params.get("cementBaseM3", 350.0), "Cemento base (kg/m³)", 50.0, 1000.0, errors)
     sand_1m3 = require_non_negative(params.get("sandDryWeight", 800.0), "Arena seca (kg/m³)", errors)
     gravilla_1m3 = require_non_negative(params.get("gravillaDryWeight", 300.0), "Gravilla seca (kg/m³)", errors)
     grava_1m3 = require_non_negative(params.get("gravaDryWeight", 700.0), "Grava seca (kg/m³)", errors)
     grava2_1m3 = require_non_negative(params.get("grava2DryWeight", 0.0), "Grava 2 seca (kg/m³)", errors)
-    water_1m3 = require_positive(params.get("waterTargetM3", 185.0), "Agua objetivo (L/m³)", errors)
+    water_1m3 = require_in_range(params.get("waterTargetM3", 185.0), "Agua objetivo (L/m³)", 60.0, 380.0, errors)
 
     delta_w = require_non_negative(params.get("deltaW", 0.0), "Agua añadida (deltaW)", errors)
     delta_c = require_non_negative(params.get("deltaC", 0.0), "Cemento añadido (deltaC)", errors)
     delta_sand = require_non_negative(params.get("deltaSand", 0.0), "Arena añadida (deltaSand)", errors)
     air_design_pct = require_in_range(params.get("airPct", 1.5), "Aire de diseño (%)", 0.0, 24.9, errors)
+
+    if (
+        not errors
+        and vol_paston_l is not None
+        and cement_1m3 is not None
+        and water_1m3 is not None
+        and delta_w is not None
+        and delta_c is not None
+        and delta_sand is not None
+    ):
+        wc_base = water_1m3 / cement_1m3
+        if wc_base < 0.15 or wc_base > 1.50:
+            errors.append("La relación a/c base (waterTargetM3 / cementBaseM3) debe estar entre 0.15 y 1.50.")
+        if delta_w > 0.50 * vol_paston_l:
+            errors.append("deltaW desproporcionado: no puede superar el 50 % del volumen del pastón piloto.")
+        if delta_c > 1.50 * vol_paston_l:
+            errors.append("deltaC desproporcionado: supera el límite físico para el pastón piloto.")
+        if delta_sand > 2.50 * vol_paston_l:
+            errors.append("deltaSand desproporcionado: supera el límite físico para el pastón piloto.")
 
     if (
         errors
@@ -418,6 +445,13 @@ def recalcular_reologia(params: dict[str, Any]) -> dict[str, Any]:
     c_m3 = c_final * scale_factor
     w_m3 = water_final * scale_factor
     wc_final = w_m3 / c_m3 if c_m3 > 0 else 0.0
+    if wc_final < 0.15 or wc_final > 1.50:
+        return make_result(
+            False,
+            None,
+            ["La relación a/c final tras la corrección queda fuera del rango físico [0.15, 1.50]."],
+            warnings,
+        )
 
     data = {
         "cementBaseM3": round_safe(c_m3, 3),

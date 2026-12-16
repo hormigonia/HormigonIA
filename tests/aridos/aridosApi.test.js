@@ -55,6 +55,21 @@ describe("Cliente API /api/aridos/*", () => {
       warnings: []
     });
 
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        json: async () => ({
+          detail: [{ loc: ["body", "dFullerMm"], msg: "Input should be greater than or equal to 1" }]
+        })
+      })
+    );
+    const badPydantic = await calcularMezclaFuller({ dFullerMm: 0.2 });
+    expect(badPydantic.ok).toBe(false);
+    expect(badPydantic.data).toBeNull();
+    expect(badPydantic.errors).toEqual(["dFullerMm: Input should be greater than or equal to 1"]);
+
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network down")));
     const netErr = await calcularMezclaFuller({});
     expect(netErr.ok).toBe(false);

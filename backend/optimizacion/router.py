@@ -14,7 +14,7 @@ import logging
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr, StrictBool, model_validator
 
 from .calibracion import calibrar_curva_planta
 from .carbono import evaluar_huella_carbono
@@ -35,7 +35,7 @@ class StrictSchema(BaseModel):
 class CarbonoRequest(StrictSchema):
     tipo_cemento: StrictStr = Field(default="CPC", min_length=2, max_length=20)
     factor_custom: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=2.5)
-    cemento_kg: StrictFloat | StrictInt = Field(gt=0.0, le=1200.0)
+    cemento_kg: StrictFloat | StrictInt = Field(ge=50.0, le=1000.0)
     escoria_kg: StrictFloat | StrictInt = Field(default=0.0, ge=0.0, le=800.0)
     ceniza_kg: StrictFloat | StrictInt = Field(default=0.0, ge=0.0, le=800.0)
     humo_silice_kg: StrictFloat | StrictInt = Field(default=0.0, ge=0.0, le=200.0)
@@ -43,7 +43,7 @@ class CarbonoRequest(StrictSchema):
     superplastificante_kg: StrictFloat | StrictInt = Field(default=0.0, ge=0.0, le=80.0)
     agregado_grueso_kg: StrictFloat | StrictInt = Field(default=1000.0, ge=0.0, le=2500.0)
     agregado_fino_kg: StrictFloat | StrictInt = Field(default=780.0, ge=0.0, le=2500.0)
-    resistencia_mpa: StrictFloat | StrictInt = Field(gt=0.0, le=150.0)
+    resistencia_mpa: StrictFloat | StrictInt = Field(ge=5.0, le=150.0)
     perfil_transporte: Literal["cercano", "medio", "lejano"] = "medio"
     gwp_a2_a3_custom: Optional[StrictFloat | StrictInt] = Field(default=None, ge=0.0, le=500.0)
     gwp_real_planta: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=1500.0)
@@ -100,7 +100,7 @@ class CostosUnitariosIn(StrictSchema):
 
 
 class ParetoRequest(StrictSchema):
-    target_fck_mpa: StrictFloat | StrictInt = Field(default=30.0, gt=0.0, le=100.0)
+    target_fck_mpa: StrictFloat | StrictInt = Field(default=30.0, ge=5.0, le=100.0)
     norma: Literal["CIRSOC_201", "CODE_21_UNE"] = "CIRSOC_201"
     clases_exposicion: Optional[list[StrictStr]] = Field(default=None, max_length=12)
     cement_category: Literal["CPC30", "CPC40", "CPN50", "LC3"] = "CPC40"
@@ -121,6 +121,14 @@ class ParetoRequest(StrictSchema):
     max_cost: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=10000000.0)
     max_gwp: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=2000.0)
     costos: Optional[CostosUnitariosIn] = None
+
+    @model_validator(mode="after")
+    def _validate_topsis_weights(self) -> "ParetoRequest":
+        if (float(self.peso_costo) + float(self.peso_co2) + float(self.peso_resistencia)) <= 1e-6:
+            raise ValueError(
+                "La suma de pesos TOPSIS (peso_costo + peso_co2 + peso_resistencia) debe ser mayor que 0."
+            )
+        return self
 
 
 def _safe_json_response(payload: dict[str, Any], status_code: int = 200) -> Response:

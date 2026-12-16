@@ -62,6 +62,21 @@ describe("Cliente API /api/suelos/* y conversión de presentación", () => {
     const err422 = await calcularFisicas({ psG: -5 });
     expect(err422).toEqual({ ok: false, data: null, errors: ["Dato inválido"], warnings: [] });
 
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        json: async () => ({
+          detail: [{ loc: ["body", "humedadPct"], msg: "Input should be less than or equal to 500" }]
+        })
+      })
+    );
+    const errPydantic = await calcularFisicas({ psG: 100 });
+    expect(errPydantic.ok).toBe(false);
+    expect(errPydantic.data).toBeNull();
+    expect(errPydantic.errors).toEqual(["humedadPct: Input should be less than or equal to 500"]);
+
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network down")));
     const netErr = await calcularSpt({ lecturas: [] });
     expect(netErr.ok).toBe(false);

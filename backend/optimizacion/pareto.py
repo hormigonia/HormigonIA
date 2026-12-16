@@ -104,8 +104,8 @@ def optimizar_pareto(params: dict[str, Any]) -> dict[str, Any]:
     warnings: list[str] = []
 
     target_fck = params.get("target_fck_mpa", 30.0)
-    if not is_valid_number(target_fck) or float(target_fck) <= 0.0 or float(target_fck) > 100.0:
-        errors.append("target_fck_mpa debe estar entre 1 y 100 MPa.")
+    if not is_valid_number(target_fck) or float(target_fck) < 5.0 or float(target_fck) > 100.0:
+        errors.append("target_fck_mpa debe estar entre 5 y 100 MPa.")
 
     aire_pct = params.get("aire_pct", 1.5)
     std_dev_s = params.get("std_dev_s", 4.0)
@@ -376,6 +376,12 @@ def optimizar_pareto(params: dict[str, Any]) -> dict[str, Any]:
             float(params.get("peso_co2", 0.35)),
             float(params.get("peso_resistencia", 0.30)),
         )
+        if sum(weights) <= 1e-6:
+            return make_result(
+                False,
+                None,
+                ["La suma de pesos TOPSIS (peso_costo + peso_co2 + peso_resistencia) debe ser mayor que 0."],
+            )
     else:
         weights = TOPSIS_PROFILES.get(perfil_topsis, TOPSIS_PROFILES["equilibrado"])
 

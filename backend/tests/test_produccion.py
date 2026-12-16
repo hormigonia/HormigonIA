@@ -523,3 +523,17 @@ def test_ola1_reologia_corregir_sin_assertion_500():
     res_directo = corregir_reologia({"wcMax": 0.01, "cementBaseM3": 350.0, "waterTargetM3": 175.0})
     assert res_directo["ok"] is False
     assert len(res_directo["errors"]) >= 1
+
+
+def test_ola2_reologia_recalcular_adicion_desproporcionada_y_wc_extremo():
+    r_desprop = client.post(
+        "/api/produccion/reologia/recalcular",
+        json={"pilotVolumeL": 10.0, "deltaW": 5000.0, "deltaC": 0.0, "cementBaseM3": 350.0, "waterTargetM3": 185.0},
+    )
+    assert r_desprop.status_code == 422
+
+    r_wc_abs = client.post(
+        "/api/produccion/reologia/simular",
+        json={"cementBaseM3": 100.0, "waterTargetM3": 350.0},
+    )
+    assert r_wc_abs.status_code == 422

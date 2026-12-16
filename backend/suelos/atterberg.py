@@ -147,15 +147,15 @@ def calcular_limite_liquido(
             errors.append(f"{label}: formato de punto inválido.")
             continue
         golpes = to_finite_float(pt.get("golpes") if pt.get("golpes") is not None else pt.get("n"), None)
-        if golpes is None or golpes <= 0 or golpes > 500.0:
+        if golpes is None or golpes < 1.0 or golpes > 500.0:
             errors.append(f"{label}: el número de golpes debe estar entre 1 y 500.")
             continue
         hum_res = _resolver_humedad_recipiente(pt, label)
         if "error" in hum_res:
             errors.append(hum_res["error"])
             continue
-        if hum_res["wPct"] <= 0:
-            errors.append(f"{label}: la humedad debe ser mayor que cero.")
+        if hum_res["wPct"] <= 0 or hum_res["wPct"] > 500.0:
+            errors.append(f"{label}: la humedad debe estar entre > 0% y 500%.")
             continue
         limpios.append({"golpes": golpes, "humedadPct": hum_res["wPct"]})
 

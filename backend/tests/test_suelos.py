@@ -455,3 +455,39 @@ def test_ola1_cotas_fisicas_atterberg_fisicas_y_proctor():
         {"gammaSGcm3": 2.65},
     )
     assert zav_directo["ok"] is False
+
+
+def test_ola2_suelos_http_422_y_granulometria_invertida():
+    # Errores de dominio deben devolver HTTP 422 (no 200 ok: false)
+    r_empty = client.post("/api/suelos/fisicas", json={})
+    assert r_empty.status_code == 422
+    assert r_empty.json()["ok"] is False
+
+    # Granulometría con D10 > D30 > D60 rechazada con 422
+    r_d_inv = client.post(
+        "/api/suelos/granulometria",
+        json={"finosPct": 10.0, "gravaTotalPct": 40.0, "d10": 5.0, "d30": 2.0, "d60": 1.0},
+    )
+    assert r_d_inv.status_code == 422
+    assert r_d_inv.json()["ok"] is False
+
+    # Curva granulométrica por tamices invertida rechazada con 422
+    r_curva_inv = client.post(
+        "/api/suelos/granulometria",
+        json={
+            "tamices": [
+                {"aberturaMm": 4.75, "pasantePct": 40.0},
+                {"aberturaMm": 2.0, "pasantePct": 75.0},
+                {"aberturaMm": 0.075, "pasantePct": 5.0},
+            ]
+        },
+    )
+    assert r_curva_inv.status_code == 422
+    assert r_curva_inv.json()["ok"] is False
+
+    # Reconocimiento y Atterberg con cotas estrictas
+    assert client.post("/api/suelos/reconocimiento", json={"grupoTerreno": "T1", "superficiePlantaM2": 1e9}).status_code == 422
+    assert client.post(
+        "/api/suelos/atterberg",
+        json={"puntosLL": [{"golpes": 25, "humedadPct": 0.0}, {"golpes": 15, "humedadPct": 30.0}], "lpPct": 15.0},
+    ).status_code == 422

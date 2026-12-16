@@ -233,7 +233,7 @@ def build_catalog() -> list[EndpointSpec]:
                 "lpPct": NumericBound(0.0, 500.0),
                 "humedadNaturalPct": NumericBound(0.0, 500.0),
                 "puntosLL.0.golpes": NumericBound(1.0, 500.0),
-                "puntosLL.0.humedadPct": NumericBound(0.0, 500.0),
+                "puntosLL.0.humedadPct": NumericBound(0.0, 500.0, min_exclusive=True),
             },
             absurd_cases=[
                 AbsurdCase("vacio_sin_datos", {}, "Payload vacío {}."),
@@ -364,8 +364,8 @@ def build_catalog() -> list[EndpointSpec]:
             },
             numeric_fields={
                 "plantas": NumericBound(0.0, 250.0),
-                "superficiePlantaM2": NumericBound(0.0, 1e7, min_exclusive=True),
-                "profundidadPrevistaM": NumericBound(0.0, 500.0, min_exclusive=True),
+                "superficiePlantaM2": NumericBound(0.0, 1e6, min_exclusive=True),
+                "profundidadPrevistaM": NumericBound(0.0, 200.0, min_exclusive=True),
             },
             absurd_cases=[
                 AbsurdCase(
@@ -631,7 +631,7 @@ def build_catalog() -> list[EndpointSpec]:
                 ],
             },
             numeric_fields={
-                "dFullerMm": NumericBound(0.1, 500.0, min_exclusive=True),
+                "dFullerMm": NumericBound(1.0, 500.0),
                 "mgFullerObjetivo": NumericBound(0.0, 20.0),
                 "aridos.0.mg": NumericBound(0.0, 20.0),
             },
@@ -817,8 +817,8 @@ def build_catalog() -> list[EndpointSpec]:
                 "tempWater": NumericBound(0.0, 90.0),
                 "rh": NumericBound(0.0, 100.0),
                 "wind": NumericBound(0.0, 200.0),
-                "cementBaseM3": NumericBound(0.0, 1200.0, min_exclusive=True),
-                "waterTargetM3": NumericBound(0.0, 500.0, min_exclusive=True),
+                "cementBaseM3": NumericBound(50.0, 1000.0),
+                "waterTargetM3": NumericBound(60.0, 380.0),
             },
             absurd_cases=[
                 AbsurdCase(
@@ -904,9 +904,9 @@ def build_catalog() -> list[EndpointSpec]:
                 "airPct": 1.5,
             },
             numeric_fields={
-                "deltaW": NumericBound(0.0, 5000.0),
-                "deltaC": NumericBound(0.0, 5000.0),
-                "deltaSand": NumericBound(0.0, 10000.0),
+                "deltaW": NumericBound(0.0, 40.0),
+                "deltaC": NumericBound(0.0, 120.0),
+                "deltaSand": NumericBound(0.0, 200.0),
                 "pilotVolumeL": NumericBound(1.0, 50000.0),
             },
             absurd_cases=[
@@ -1122,7 +1122,7 @@ def build_catalog() -> list[EndpointSpec]:
             },
             numeric_fields={
                 "factor_custom": NumericBound(0.0, 2.5, min_exclusive=True),
-                "cemento_kg": NumericBound(0.0, 1200.0, min_exclusive=True),
+                "cemento_kg": NumericBound(50.0, 1000.0),
                 "escoria_kg": NumericBound(0.0, 800.0),
                 "ceniza_kg": NumericBound(0.0, 800.0),
                 "humo_silice_kg": NumericBound(0.0, 200.0),
@@ -1130,7 +1130,7 @@ def build_catalog() -> list[EndpointSpec]:
                 "superplastificante_kg": NumericBound(0.0, 80.0),
                 "agregado_grueso_kg": NumericBound(0.0, 2500.0),
                 "agregado_fino_kg": NumericBound(0.0, 2500.0),
-                "resistencia_mpa": NumericBound(0.0, 150.0, min_exclusive=True),
+                "resistencia_mpa": NumericBound(5.0, 150.0),
                 "gwp_a2_a3_custom": NumericBound(0.0, 500.0),
                 "gwp_real_planta": NumericBound(0.0, 1500.0, min_exclusive=True),
             },
@@ -1289,7 +1289,7 @@ def build_catalog() -> list[EndpointSpec]:
                 "perfil_topsis": "equilibrado",
             },
             numeric_fields={
-                "target_fck_mpa": NumericBound(0.0, 100.0, min_exclusive=True),
+                "target_fck_mpa": NumericBound(5.0, 100.0),
                 "aire_pct": NumericBound(0.0, 25.0),
                 "std_dev_s": NumericBound(0.0, 15.0),
                 "max_adicion_pct": NumericBound(0.0, 60.0),

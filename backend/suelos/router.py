@@ -81,9 +81,9 @@ class FisicasRequest(StrictSchema):
 
 
 class PuntoLLIn(StrictSchema):
-    golpes: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
-    n: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
-    humedadPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=500.0)
+    golpes: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=500.0)
+    n: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=500.0)
+    humedadPct: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
     pesoRecipiente: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=50000.0)
     pesoRecipienteHumedo: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
     pesoRecipienteSeco: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
@@ -107,31 +107,31 @@ class AtterbergRequest(StrictSchema):
 
 class TamizIn(StrictSchema):
     tamiz: Optional[StrictStr] = Field(default=None, max_length=40)
-    aberturaMm: FiniteNumber
-    retenidoG: Optional[FiniteNumber] = None
-    pasantePct: Optional[FiniteNumber] = None
+    aberturaMm: FiniteNumber = Field(gt=0.0, le=500.0)
+    retenidoG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000000.0)
+    pasantePct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
 
 
 class GranulometriaRequest(StrictSchema):
     norma: Optional[Literal["ASTM", "UNE", "astm", "une"]] = "ASTM"
     tamices: Optional[list[TamizIn]] = Field(default=None, max_length=200)
-    masaTotalG: Optional[FiniteNumber] = None
-    fondoG: Optional[FiniteNumber] = 0.0
-    finosPct: Optional[FiniteNumber] = None
-    gravaTotalPct: Optional[FiniteNumber] = None
-    arenaTotalPct: Optional[FiniteNumber] = None
-    d10: Optional[FiniteNumber] = None
-    d30: Optional[FiniteNumber] = None
-    d60: Optional[FiniteNumber] = None
+    masaTotalG: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=1000000.0)
+    fondoG: Optional[FiniteNumber] = Field(default=0.0, ge=0.0, le=1000000.0)
+    finosPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    gravaTotalPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    arenaTotalPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    d10: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
+    d30: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
+    d60: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
 
 
 class ReconocimientoRequest(StrictSchema):
     grupoTerreno: Optional[Literal["T1", "T2", "T3", "t1", "t2", "t3"]] = "T1"
     tipoConstruccion: Optional[Literal["C0", "C1", "C2", "C3", "C4", "c0", "c1", "c2", "c3", "c4"]] = None
     plantas: Optional[FiniteNumber] = Field(default=None, ge=0, le=250)
-    superficiePlantaM2: Optional[FiniteNumber] = None
+    superficiePlantaM2: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=1000000.0)
     esSingular: Optional[StrictBool] = None
-    profundidadPrevistaM: Optional[FiniteNumber] = None
+    profundidadPrevistaM: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=200.0)
     nivelFreatico: Optional[StrictBool] = False
     terrenoExcavable: Optional[StrictBool] = True
     requiereSPT: Optional[StrictBool] = False
@@ -139,11 +139,11 @@ class ReconocimientoRequest(StrictSchema):
 
 
 class SptLecturaIn(StrictSchema):
-    profundidadM: Optional[FiniteNumber] = None
-    z: Optional[FiniteNumber] = None
-    n0_15: FiniteNumber
-    n15_30: FiniteNumber
-    n30_45: FiniteNumber
+    profundidadM: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
+    z: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
+    n0_15: FiniteNumber = Field(ge=0.0, le=200.0)
+    n15_30: FiniteNumber = Field(ge=0.0, le=200.0)
+    n30_45: FiniteNumber = Field(ge=0.0, le=200.0)
 
 
 class SptRequest(StrictSchema):
@@ -188,7 +188,7 @@ class ProctorRequest(StrictSchema):
     controlObra: Optional[ProctorControlObraIn] = None
 
 
-def _safe_json_response(payload: dict[str, Any], status_code: int = 200) -> Response:
+def _safe_json_response(payload: dict[str, Any], status_code: Optional[int] = None) -> Response:
     invalid = find_invalid_outputs(payload)
     if invalid:
         logger.error("Salida numérica inválida detectada en /api/suelos: %s", invalid)
@@ -198,8 +198,13 @@ def _safe_json_response(payload: dict[str, Any], status_code: int = 200) -> Resp
             status_code=500,
             media_type="application/json",
         )
+    effective_status = (
+        status_code
+        if status_code is not None
+        else (200 if payload.get("ok", True) else 422)
+    )
     body = json.dumps(payload, allow_nan=False, ensure_ascii=False)
-    return Response(content=body, status_code=status_code, media_type="application/json")
+    return Response(content=body, status_code=effective_status, media_type="application/json")
 
 
 @router.post("/base-cte")

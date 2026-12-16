@@ -43,12 +43,12 @@ class ReologiaSimularRequest(StrictSchema):
     tc: Optional[FiniteNumber] = Field(default=None, ge=-40.0, le=80.0)
     densityReal: Optional[FiniteNumber] = Field(default=None, ge=500.0, le=4500.0)
     density: Optional[FiniteNumber] = Field(default=None, ge=500.0, le=4500.0)
-    cementBaseM3: FiniteNumber = Field(default=350.0, gt=0.0, le=1200.0)
+    cementBaseM3: FiniteNumber = Field(default=350.0, ge=50.0, le=1000.0)
     sandDryWeight: FiniteNumber = Field(default=800.0, ge=0.0, le=3000.0)
     gravillaDryWeight: FiniteNumber = Field(default=300.0, ge=0.0, le=3000.0)
     gravaDryWeight: FiniteNumber = Field(default=700.0, ge=0.0, le=3000.0)
     grava2DryWeight: FiniteNumber = Field(default=0.0, ge=0.0, le=3000.0)
-    waterTargetM3: FiniteNumber = Field(default=185.0, gt=0.0, le=500.0)
+    waterTargetM3: FiniteNumber = Field(default=185.0, ge=60.0, le=380.0)
     # Compatibilidad si el frontend reutiliza simPayload
     s1: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
     t1: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
@@ -57,6 +57,13 @@ class ReologiaSimularRequest(StrictSchema):
     ksp: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=100000.0)
     beta: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100000.0)
 
+    @model_validator(mode="after")
+    def _validate_wc_ratio(self) -> "ReologiaSimularRequest":
+        wc = float(self.waterTargetM3) / float(self.cementBaseM3)
+        if wc < 0.15 or wc > 1.50:
+            raise ValueError("La relación a/c base (waterTargetM3 / cementBaseM3) debe estar entre 0.15 y 1.50.")
+        return self
+
 
 class ReologiaCorregirRequest(StrictSchema):
     sTarget: FiniteNumber = Field(default=100.0, ge=0.0, le=300.0)
@@ -64,12 +71,12 @@ class ReologiaCorregirRequest(StrictSchema):
     t1: FiniteNumber = Field(default=15.0, ge=0.0, le=1000.0)
     tc: FiniteNumber = Field(default=22.0, ge=-40.0, le=80.0)
     densityReal: Optional[FiniteNumber] = Field(default=None, ge=500.0, le=4500.0)
-    cementBaseM3: FiniteNumber = Field(default=350.0, gt=0.0, le=1200.0)
+    cementBaseM3: FiniteNumber = Field(default=350.0, ge=50.0, le=1000.0)
     sandDryWeight: FiniteNumber = Field(default=800.0, ge=0.0, le=3000.0)
     gravillaDryWeight: FiniteNumber = Field(default=300.0, ge=0.0, le=3000.0)
     gravaDryWeight: FiniteNumber = Field(default=700.0, ge=0.0, le=3000.0)
     grava2DryWeight: FiniteNumber = Field(default=0.0, ge=0.0, le=3000.0)
-    waterTargetM3: FiniteNumber = Field(default=185.0, gt=0.0, le=500.0)
+    waterTargetM3: FiniteNumber = Field(default=185.0, ge=60.0, le=380.0)
     wcMax: FiniteNumber = Field(default=0.45, ge=0.20, le=1.50)
     pilotVolumeL: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=50000.0)
     batchVolumeL: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=50000.0)
@@ -84,16 +91,19 @@ class ReologiaCorregirRequest(StrictSchema):
             raise ValueError(
                 "Debe informar pilotVolumeL (o batchVolumeL) dentro del rango físico [1.0, 50000.0] L."
             )
+        wc = float(self.waterTargetM3) / float(self.cementBaseM3)
+        if wc < 0.15 or wc > 1.50:
+            raise ValueError("La relación a/c base (waterTargetM3 / cementBaseM3) debe estar entre 0.15 y 1.50.")
         return self
 
 
 class ReologiaRecalcularRequest(StrictSchema):
-    cementBaseM3: FiniteNumber = Field(default=350.0, gt=0.0, le=1200.0)
+    cementBaseM3: FiniteNumber = Field(default=350.0, ge=50.0, le=1000.0)
     sandDryWeight: FiniteNumber = Field(default=800.0, ge=0.0, le=3000.0)
     gravillaDryWeight: FiniteNumber = Field(default=300.0, ge=0.0, le=3000.0)
     gravaDryWeight: FiniteNumber = Field(default=700.0, ge=0.0, le=3000.0)
     grava2DryWeight: FiniteNumber = Field(default=0.0, ge=0.0, le=3000.0)
-    waterTargetM3: FiniteNumber = Field(default=185.0, gt=0.0, le=500.0)
+    waterTargetM3: FiniteNumber = Field(default=185.0, ge=60.0, le=380.0)
     deltaW: FiniteNumber = Field(default=0.0, ge=0.0, le=5000.0)
     deltaC: FiniteNumber = Field(default=0.0, ge=0.0, le=5000.0)
     deltaSand: FiniteNumber = Field(default=0.0, ge=0.0, le=10000.0)
@@ -104,10 +114,27 @@ class ReologiaRecalcularRequest(StrictSchema):
 
     @model_validator(mode="after")
     def _require_pilot_volume(self) -> "ReologiaRecalcularRequest":
-        if self.pilotVolumeL is None and self.batchVolumeL is None:
+        raw_vol = self.pilotVolumeL if self.pilotVolumeL is not None else self.batchVolumeL
+        if raw_vol is None:
             raise ValueError(
                 "Debe informar pilotVolumeL (o batchVolumeL) dentro del rango físico [1.0, 50000.0] L."
             )
+        vol_l = float(raw_vol)
+        wc_base = float(self.waterTargetM3) / float(self.cementBaseM3)
+        if wc_base < 0.15 or wc_base > 1.50:
+            raise ValueError("La relación a/c base (waterTargetM3 / cementBaseM3) debe estar entre 0.15 y 1.50.")
+        if float(self.deltaW) > 0.50 * vol_l:
+            raise ValueError("deltaW desproporcionado: no puede superar el 50 % del volumen del pastón piloto.")
+        if float(self.deltaC) > 1.50 * vol_l:
+            raise ValueError("deltaC desproporcionado: supera el límite físico para el pastón piloto.")
+        if float(self.deltaSand) > 2.50 * vol_l:
+            raise ValueError("deltaSand desproporcionado: supera el límite físico para el pastón piloto.")
+        vol_m3 = vol_l / 1000.0
+        c_fin = float(self.cementBaseM3) * vol_m3 + float(self.deltaC)
+        w_fin = float(self.waterTargetM3) * vol_m3 + float(self.deltaW)
+        wc_fin = w_fin / c_fin if c_fin > 0 else 999.0
+        if wc_fin < 0.15 or wc_fin > 1.50:
+            raise ValueError("La relación a/c final tras la corrección queda fuera del rango físico [0.15, 1.50].")
         return self
 
 
