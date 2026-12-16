@@ -1,5 +1,5 @@
 /**
- * Mezclador de 2, 3 y 4 Áridos por Método de Fuller para 1. Lab. Áridos.
+ * Mezclador de 2, 3 y 4 Áridos por Método de Fuller para 2. Laboratorio de Áridos.
  * Se conecta exclusivamente a FastAPI vía src/lib/aridosApi.js (/api/aridos/fuller y /api/aridos/ejemplos).
  *
  * Seguridad: Cero innerHTML / outerHTML / insertAdjacentHTML. Todo el DOM usa el() y textContent.

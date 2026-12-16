@@ -1,7 +1,7 @@
 /**
  * Persistencia en Supabase (disciplina = 'hormigon', tipo_ensayo = 'dosificacion_hormigon'),
  * compatibilidad con `public.saved_mixes` y `?mixId=`, y respaldo JSON blindado
- * para el módulo 2. Laboratorio de Hormigón.
+ * para el módulo 3. Laboratorio de Hormigón.
  * Reutiliza el cliente global de `public/supabase-client.js` vía `window` sin modificarlo.
  */
 

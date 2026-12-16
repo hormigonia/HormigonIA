@@ -1,5 +1,5 @@
 /**
- * Generador de Reporte Imprimible de Control de Obra (3. Producción y Curado).
+ * Generador de Reporte Imprimible de Control de Obra (4. Producción y Curado).
  * Consolida Recepción de Hormigón Fresco, Control de Probetas y Conformidad,
  * Plan de Curado / Menzel y Ajuste Reológico sin exigir login.
  * Construcción 100% DOM segura (createElement / textContent).

@@ -1,5 +1,5 @@
 /**
- * Generador de Informe Técnico Consolidado de Estudio de Suelo imprimible / PDF
+ * Generador de Informe Técnico Consolidado de Suelos y Geotecnia imprimible / PDF
  * vía #printCalcMemory + window.print().
  * 100% DOM seguro mediante el() / textContent (sin innerHTML).
  * Resguardos:
@@ -140,7 +140,7 @@ export function buildConsolidatedReportNode(records = []) {
   root.appendChild(
     el("div", { className: "soil-report-header" }, [
       el("div", {}, [
-        el("h1", { text: "Informe Técnico de Estudio de Suelo y Geotecnia" }),
+        el("h1", { text: "Informe Técnico de Suelos y Geotecnia" }),
         el("p", { text: "HormigónIA V2 — Laboratorio de Suelos y Control Geotécnico", className: "soil-report-sub" })
       ]),
       el("div", { className: "soil-report-header-meta" }, [
@@ -201,7 +201,7 @@ export function buildConsolidatedReportNode(records = []) {
         el("div", { className: "soil-report-alert danger" }, [
           el("strong", { text: "Recomendación de Hormigón Resistente a Sulfatos (CIRSOC 201): " }),
           el("span", {
-            text: "Al haberse detectado suelo salino o químicamente agresivo, las fundaciones y elementos en contacto con el terreno deben especificarse con cemento resistente a sulfatos (ARS / MRS), relación agua/cemento <= 0.45–0.50, resistencia mínima H-30 y recubrimientos de protección conforme a CIRSOC 201."
+            text: "Al haberse detectado suelo salino o químicamente agresivo, las fundaciones y elementos en contacto con el terreno deben especificarse en 3. Laboratorio de Hormigón con cemento resistente a sulfatos (ARS / MRS), relación agua/cemento <= 0.45–0.50, resistencia mínima H-30 y recubrimientos de protección conforme a CIRSOC 201."
           })
         ])
       );

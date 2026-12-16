@@ -1303,7 +1303,7 @@ function printGeotechnicalReport() {
         <div style="font-family: Arial, sans-serif; color: #000; padding: 25px; line-height: 1.5;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px;">
                 <div>
-                    <h1 style="font-size: 1.3rem; margin: 0; text-transform: uppercase;">Estudio de Suelo y Geotecnia</h1>
+                    <h1 style="font-size: 1.3rem; margin: 0; text-transform: uppercase;">Suelos y Geotecnia</h1>
                     <span style="font-size: 0.85rem; color: #444;">HormigónIA V2</span>
                 </div>
                 <div style="text-align: right; font-size: 0.8rem;">

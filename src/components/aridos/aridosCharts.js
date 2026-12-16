@@ -1,5 +1,5 @@
 /**
- * Gráficos interactivos con Chart.js y helpers puros de granulometría para 1. Lab. Áridos:
+ * Gráficos interactivos con Chart.js y helpers puros de granulometría para 2. Laboratorio de Áridos:
  * - Curva Pasante Acumulada (%) en escala semilogarítmica + huso granulométrico para Arena (6% / 10% / 16%)
  * - Badges seguros (textContent) para tipo de curva (Continua, Discontinua, Unimodular), fracción d/D y cumplimiento de huso
  * - Gráfico del Mezclador Fuller (curvas individuales + Parábola ideal de Fuller + Curva de Mezcla resultante)

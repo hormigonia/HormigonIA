@@ -1,5 +1,5 @@
 /**
- * Tarjeta en vivo de Huella de Carbono (GWP A1-A3) y Semáforo EPD en 2. Laboratorio de Hormigón.
+ * Tarjeta en vivo de Huella de Carbono (GWP A1-A3) y Semáforo EPD en 3. Laboratorio de Hormigón.
  * 100% server-side vía POST /api/optimizacion/carbono con debounce 250 ms, AbortController,
  * estado de carga atenuado sin valores viejos y fallback limpio ante caída de red.
  */

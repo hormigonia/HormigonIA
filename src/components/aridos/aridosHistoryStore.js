@@ -1,7 +1,7 @@
 /**
  * Persistencia en Supabase (disciplina = 'aridos', tipo_ensayo = 'lote_arido'),
  * historial diario real de humedad (`moistureHistory`) y respaldo JSON blindado
- * para el módulo 1. Lab. Áridos.
+ * para el módulo 2. Laboratorio de Áridos.
  * Reutiliza el cliente global de `public/supabase-client.js` vía `window`.
  */
 

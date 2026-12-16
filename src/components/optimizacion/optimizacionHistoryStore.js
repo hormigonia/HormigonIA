@@ -400,7 +400,7 @@ export function importOptimizacionBackupJson(rawText, existingRecords = []) {
 }
 
 /**
- * Extrae roturas reales de probetas guardadas en 3. Producción y Curado (`hormigonmix_produccion_store_v1`)
+ * Extrae roturas reales de probetas guardadas en 4. Producción y Curado (`hormigonmix_produccion_store_v1`)
  * para pre-cargar la tabla de Calibración OLS sin simular datos.
  */
 export function extractProbetasSamplesForCalibration(storageArg = null) {

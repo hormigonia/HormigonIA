@@ -4,7 +4,7 @@ Suite de verificación E2E en modo solo lectura contra producción (https://horm
 Verifica 5 bloques sin escribir en Supabase:
   1. Salud de red y consola en las 5 pestañas (Desktop 1440x900).
   2. Latencia y HTTP 200 OK en endpoints críticos de FastAPI.
-  3. Mapa #curingMap (OpenStreetMap + Esri Satelital) y consulta climática en Pestaña 3.
+  3. Mapa #curingMap (OpenStreetMap + Esri Satelital) y consulta climática en Pestaña 4.
   4. Flujo E2E Carbono (CPN -> CPC -> LC3), Pareto + Aplicar mezcla y reportes imprimibles.
   5. Auditoría responsive mobile (390x844) sin desborde horizontal en las 5 pestañas.
 
@@ -46,10 +46,10 @@ MOBILE_UA = (
 )
 
 TABS = [
-    ("laboratorio-aridos", "1. Lab. Áridos"),
-    ("laboratorio-hormigon", "2. Laboratorio de Hormigón"),
-    ("produccion", "3. Producción y Curado"),
-    ("geotecnia", "4. Estudio de Suelo"),
+    ("geotecnia", "1. Suelos y Geotecnia"),
+    ("laboratorio-aridos", "2. Laboratorio de Áridos"),
+    ("laboratorio-hormigon", "3. Laboratorio de Hormigón"),
+    ("produccion", "4. Producción y Curado"),
     ("optimizacion-ia", "5. Optimización y Carbono"),
 ]
 
@@ -133,6 +133,16 @@ def run_block_1_health_and_tabs(page: Any, telemetry: dict[str, Any]) -> BlockRe
         nav_ms = (time.perf_counter() - nav_start) * 1000.0
         page.wait_for_timeout(500)
         res.details.append(f"Carga inicial (`networkidle`): `{nav_ms:.1f} ms`")
+
+        # Verificar que el orden real de los botones .nav-tab visibles coincida con TABS
+        actual_tabs = page.evaluate(
+            """() => Array.from(document.querySelectorAll('.app-nav .nav-tab'))
+                .filter(b => b.id !== 'tabNavAdminSoporte' && window.getComputedStyle(b).display !== 'none')
+                .map(b => [b.getAttribute('data-tab'), (b.textContent || '').trim()])"""
+        )
+        expected_tabs = [[k, v] for k, v in TABS]
+        if actual_tabs != expected_tabs:
+            res.errors.append(f"Orden/etiquetas de pestañas incorrectos: esperado={expected_tabs}, actual={actual_tabs}")
 
         tab_timings: list[str] = []
         for tab_key, tab_label in TABS:
@@ -263,7 +273,7 @@ def run_block_2_api_latency() -> tuple[BlockResult, list[dict[str, Any]]]:
 
 
 def run_block_3_map_and_weather(page: Any, telemetry: dict[str, Any]) -> tuple[BlockResult, float | None]:
-    res = BlockResult(number=3, name="Mapa #curingMap (OSM + Esri Satélite) y Clima en Pestaña 3")
+    res = BlockResult(number=3, name="Mapa #curingMap (OSM + Esri Satélite) y Clima en Pestaña 4")
     t0 = time.perf_counter()
     clima_latency_ms: float | None = None
     try:
@@ -589,7 +599,7 @@ def render_report(
             f"| `{m['endpoint']}` | `{m['status']}` | `{m['cold_ms']:.1f} ms` | `{m['warm_ms']:.1f} ms` | {m['note']} |"
         )
     if clima_ms is not None:
-        lines.append(f"| `POST /api/produccion/clima` (UI Pestaña 3) | `200` | `{clima_ms:.1f} ms` | — | Clima + Pronóstico de curado renderizado |")
+        lines.append(f"| `POST /api/produccion/clima` (UI Pestaña 4) | `200` | `{clima_ms:.1f} ms` | — | Clima + Pronóstico de curado renderizado |")
     if "pareto_ms" in flow_latencies:
         lines.append(f"| `POST /api/optimizacion/pareto` (UI Pestaña 5) | `200` | `{flow_latencies['pareto_ms']:.1f} ms` | — | Frente Pareto + TOPSIS aplicado |")
 

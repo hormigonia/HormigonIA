@@ -491,7 +491,7 @@ function initOptimizacionPanel() {
           type: "button",
           className: "btn btn-primary btn-xs",
           style: { fontSize: "0.7rem", padding: "3px 8px", cursor: "pointer" },
-          text: "Aplicar mezcla elegida en 2. Lab. Hormigón",
+          text: "Aplicar mezcla elegida en 3. Lab. Hormigón",
           onClick: () => {
             window.applyOptimizedMixToHormigon?.(cand, {
               norma: payload.norma,
@@ -794,7 +794,7 @@ function initOptimizacionPanel() {
   getEl("btnOptImportActiveMix")?.addEventListener("click", () => {
     const snap = window.getHormigonActiveMixSnapshot?.();
     if (!snap || !snap.ready) {
-      showStatusNotice("Calculá primero una dosificación en 2. Laboratorio de Hormigón.", true);
+      showStatusNotice("Calculá primero una dosificación en 3. Laboratorio de Hormigón.", true);
       return;
     }
     setMixFormValues({
@@ -910,7 +910,7 @@ function initOptimizacionPanel() {
   getEl("btnOptCalImportProbetas")?.addEventListener("click", () => {
     const imported = extractProbetasSamplesForCalibration();
     if (imported.length === 0) {
-      showStatusNotice("No hay amasadas válidas guardadas en Control de Probetas (Pestaña 3).", true);
+      showStatusNotice("No hay amasadas válidas guardadas en Control de Probetas (4. Producción y Curado).", true);
       return;
     }
     calibrationRows = imported.map((s) => ({

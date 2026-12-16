@@ -2269,9 +2269,9 @@ function applyUserProfileFilter(role) {
     const tabButtons = document.querySelectorAll(".nav-tab");
     
     const roleVisibilities = {
-        "completo": ["laboratorio-aridos", "laboratorio-hormigon", "produccion", "geotecnia", "optimizacion-ia"],
-        "proveedor-materiales": ["laboratorio-aridos", "laboratorio-hormigon", "geotecnia", "optimizacion-ia"],
-        "proveedor-servicios": ["laboratorio-hormigon", "produccion", "geotecnia", "optimizacion-ia"],
+        "completo": ["geotecnia", "laboratorio-aridos", "laboratorio-hormigon", "produccion", "optimizacion-ia"],
+        "proveedor-materiales": ["geotecnia", "laboratorio-aridos", "laboratorio-hormigon", "optimizacion-ia"],
+        "proveedor-servicios": ["geotecnia", "laboratorio-hormigon", "produccion", "optimizacion-ia"],
         "operador": ["produccion"]
     };
     
@@ -5134,7 +5134,7 @@ async function calculateAndUpdate() {
                             aridosEl("strong", { text: `Tamaño Máximo Incompatible (${maxSieveSizeD} mm > ${elemMaxAdm} mm):` }),
                             document.createTextNode(` Tus áridos activos tienen un Tamaño Máx. D de ${maxSieveSizeD} mm, superior al límite recomendado de ${elemMaxAdm} mm para `),
                             aridosEl("em", { text: elemLabel }),
-                            document.createTextNode(" (riesgo de atoramiento entre armaduras y nidos de abeja). Elegí un lote de piedra más chica en Laboratorio de Hormigón.")
+                            document.createTextNode(" (riesgo de atoramiento entre armaduras y nidos de abeja). Elegí un lote de piedra más chica en 3. Laboratorio de Hormigón.")
                         ]
                     });
                     if (compatLbl) {
@@ -11616,7 +11616,7 @@ async function validateAndRescaleFormula() {
 window.runRheologyAdjustment = runRheologyAdjustment;
 window.validateAndRescaleFormula = validateAndRescaleFormula;
 
-// Puente desacoplado entre Pestaña 2 (Hormigón) y Pestaña 5 (Optimización y Carbono)
+// Puente desacoplado entre Pestaña 3 (Hormigón) y Pestaña 5 (Optimización y Carbono)
 window.__activeParetoScmContext = window.__activeParetoScmContext || null;
 window.__suppressAutoCarbonHook = false;
 
@@ -11728,6 +11728,6 @@ window.applyOptimizedMixToHormigon = async function(candidate, meta = {}) {
     if (window.HormigonCarbonCard && typeof window.HormigonCarbonCard.refresh === "function") {
         await window.HormigonCarbonCard.refresh({ immediate: true });
     }
-    showToast(`Mezcla "${candidate.estrategia || "Pareto"}" aplicada en 2. Lab. Hormigón y huella GWP actualizada.`, "success");
+    showToast(`Mezcla "${candidate.estrategia || "Pareto"}" aplicada en 3. Lab. Hormigón y huella GWP actualizada.`, "success");
     return true;
 };

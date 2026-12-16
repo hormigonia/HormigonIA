@@ -1,5 +1,5 @@
 /**
- * Conexión desacoplada entre Módulo 0 (Estudio de Suelo) y Laboratorio de Hormigón:
+ * Conexión desacoplada entre 1. Suelos y Geotecnia (Módulo 0) y 3. Laboratorio de Hormigón:
  * - Persiste { agresivo, grupoTerreno, motivo } en localStorage ("hormigonia_contexto_suelo")
  * - Emite window.dispatchEvent(new CustomEvent("suelo:agresividad-cambio", { detail }))
  * - Renderiza banner de advertencia CIRSOC 201 únicamente cuando agresivo === true
@@ -130,7 +130,7 @@ export function renderAggressiveSoilBanner(context = readSoilContext()) {
   const banner = el("div", { className: "soil-aggressive-banner" }, [
     el("div", { className: "soil-aggressive-header" }, [
       el("strong", {
-        text: `⚠️ Alerta Geotécnica — Suelo Salino o Químicamente Agresivo (Grupo ${context.grupoTerreno})${motivoText}`
+        text: `⚠️ Alerta Geotécnica (1. Suelos y Geotecnia) — Suelo Salino o Químicamente Agresivo (Grupo ${context.grupoTerreno})${motivoText}`
       })
     ]),
     el("p", {

@@ -1,7 +1,7 @@
 /**
  * Persistencia en Supabase (disciplina = 'hormigon', tipo_ensayo dedicado por submódulo),
  * fallback localStorage ('hormigonmix_produccion_store_v1'), migración compatible desde
- * 'hormigonmix_geotecnia_store_v1'.freshLogs y respaldo JSON blindado para 3. Producción y Curado.
+ * 'hormigonmix_geotecnia_store_v1'.freshLogs y respaldo JSON blindado para 4. Producción y Curado.
  * Reutiliza el cliente global de `public/supabase-client.js` vía `window` sin modificarlo.
  */
 
