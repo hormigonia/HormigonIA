@@ -25,3 +25,7 @@ __pycache__/
 # Raw heavy datasets & ML caches (never push 80+ MB raw EPD CSV/XLSX)
 docs/optimizacion_ia/Data/
 *.joblib
+
+# Local bibliography, private keys, and compiled PDF manual (regenerable via scripts/build_manual_pdf.py)
+docs/Hormigon/
+docs/curso/HormigonIA_Curso_Tecnico.pdf
