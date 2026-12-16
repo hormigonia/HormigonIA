@@ -6068,13 +6068,33 @@ function initOrUpdateMap() {
     if (!curingMapInstance) {
         // Initialize map
         curingMapInstance = L.map('curingMap').setView([lat, lon], 13);
-        
-        // Add Voyager (Google Maps-like) tiles for high contrast and readability
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-            subdomains: 'abcd',
-            maxZoom: 20
+
+        // Capas públicas sin API key (OpenStreetMap Callejero + Satelital Esri)
+        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
         }).addTo(curingMapInstance);
+
+        const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+        });
+
+        L.control.layers(
+            { "Callejero": osmLayer, "Satelital": satLayer },
+            null,
+            { position: "topright" }
+        ).addTo(curingMapInstance);
+
+        if (typeof ResizeObserver !== "undefined" && !mapEl.dataset.resizeObserverAttached) {
+            mapEl.dataset.resizeObserverAttached = "1";
+            const ro = new ResizeObserver(() => {
+                if (curingMapInstance && mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0) {
+                    curingMapInstance.invalidateSize();
+                }
+            });
+            ro.observe(mapEl);
+        }
         
         // Add draggable marker
         curingMarkerInstance = L.marker([lat, lon], { draggable: true }).addTo(curingMapInstance);
