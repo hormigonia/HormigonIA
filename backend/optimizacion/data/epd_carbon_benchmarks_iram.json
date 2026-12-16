@@ -1,0 +1,243 @@
+{
+  "metadata": {
+    "fuente": "Compiled Concrete EPD Data Revised 11_06_2023.csv",
+    "unidad_gwp": "kg CO2-eq / m3 (etapas A1-A3)",
+    "edad_referencia_dias": 28,
+    "n_mezclas_limpias": 35755,
+    "filtros": "28 dias, 2000 <= psi <= 12000, 80 <= GWP <= 1000"
+  },
+  "desglose_etapas_mediana": {
+    "A1_materias_primas_pct": 88.8,
+    "A2_transporte_pct": 8.6,
+    "A3_planta_pct": 2.2
+  },
+  "cementos_iram_50000": [
+    {
+      "codigo": "CPN",
+      "nombre": "Cemento Portland Normal (CPN)",
+      "clinker_pct_tipico": "90-95%",
+      "factor_co2_kg_por_kg": 0.83
+    },
+    {
+      "codigo": "CPF",
+      "nombre": "Cemento Portland con Filler Calcáreo (CPF)",
+      "clinker_pct_tipico": "75-85%",
+      "factor_co2_kg_por_kg": 0.70
+    },
+    {
+      "codigo": "CPC",
+      "nombre": "Cemento Portland Compuesto (CPC)",
+      "clinker_pct_tipico": "65-75%",
+      "factor_co2_kg_por_kg": 0.62
+    },
+    {
+      "codigo": "CPE",
+      "nombre": "Cemento Portland con Escoria (CPE)",
+      "clinker_pct_tipico": "65-75%",
+      "factor_co2_kg_por_kg": 0.58
+    },
+    {
+      "codigo": "CPP",
+      "nombre": "Cemento Portland Puzolánico (CPP)",
+      "clinker_pct_tipico": "55-75%",
+      "factor_co2_kg_por_kg": 0.56
+    },
+    {
+      "codigo": "LC3",
+      "nombre": "Cemento de Arcilla Calcinada y Caliza (LC3)",
+      "clinker_pct_tipico": "45-55%",
+      "factor_co2_kg_por_kg": 0.50
+    },
+    {
+      "codigo": "CAH",
+      "nombre": "Cemento de Alto Horno (CAH)",
+      "clinker_pct_tipico": "25-65%",
+      "factor_co2_kg_por_kg": 0.42
+    },
+    {
+      "codigo": "CUSTOM",
+      "nombre": "Cemento Personalizado (EPD fabricante)",
+      "clinker_pct_tipico": "Variable",
+      "factor_co2_kg_por_kg": null
+    }
+  ],
+  "factores_materiales_a1_kg_co2_por_kg": {
+    "escoria": 0.08,
+    "ceniza_volante": 0.02,
+    "humo_silice": 0.03,
+    "agua": 0.001,
+    "superplastificante": 1.50,
+    "agregado_grueso": 0.008,
+    "agregado_fino": 0.005
+  },
+  "perfiles_transporte_a2_a3": {
+    "cercano": {
+      "etiqueta": "Cercano (< 50 km)",
+      "gwp_kg_co2_m3": 25.0
+    },
+    "medio": {
+      "etiqueta": "Medio (50–150 km)",
+      "gwp_kg_co2_m3": 35.0
+    },
+    "lejano": {
+      "etiqueta": "Lejano (> 150 km)",
+      "gwp_kg_co2_m3": 55.0
+    }
+  },
+  "por_clase_resistencia": [
+    {
+      "clase": "H-17",
+      "mpa_min": 13.5,
+      "mpa_max": 19.0,
+      "n_mezclas": 1520,
+      "bajo_carbono_p20_gwp": 236.0,
+      "mediana_p50_gwp": 285.0,
+      "alto_carbono_p80_gwp": 337.0,
+      "media_gwp": 290.1,
+      "desvio_std": 70.6,
+      "min_gwp": 85.6,
+      "max_gwp": 790.0,
+      "intensidad_kg_co2_por_mpa": 17.58
+    },
+    {
+      "clase": "H-21",
+      "mpa_min": 19.0,
+      "mpa_max": 22.5,
+      "n_mezclas": 6036,
+      "bajo_carbono_p20_gwp": 253.0,
+      "mediana_p50_gwp": 307.0,
+      "alto_carbono_p80_gwp": 378.0,
+      "media_gwp": 316.3,
+      "desvio_std": 81.4,
+      "min_gwp": 80.1,
+      "max_gwp": 998.0,
+      "intensidad_kg_co2_por_mpa": 14.75
+    },
+    {
+      "clase": "H-25",
+      "mpa_min": 22.5,
+      "mpa_max": 26.0,
+      "n_mezclas": 3043,
+      "bajo_carbono_p20_gwp": 264.0,
+      "mediana_p50_gwp": 321.0,
+      "alto_carbono_p80_gwp": 394.0,
+      "media_gwp": 327.2,
+      "desvio_std": 73.4,
+      "min_gwp": 148.0,
+      "max_gwp": 671.0,
+      "intensidad_kg_co2_por_mpa": 13.26
+    },
+    {
+      "clase": "H-30",
+      "mpa_min": 26.0,
+      "mpa_max": 30.5,
+      "n_mezclas": 10686,
+      "bajo_carbono_p20_gwp": 279.0,
+      "mediana_p50_gwp": 345.0,
+      "alto_carbono_p80_gwp": 421.0,
+      "media_gwp": 350.8,
+      "desvio_std": 85.7,
+      "min_gwp": 95.2,
+      "max_gwp": 991.0,
+      "intensidad_kg_co2_por_mpa": 12.51
+    },
+    {
+      "clase": "H-35",
+      "mpa_min": 30.5,
+      "mpa_max": 36.5,
+      "n_mezclas": 10129,
+      "bajo_carbono_p20_gwp": 303.0,
+      "mediana_p50_gwp": 375.0,
+      "alto_carbono_p80_gwp": 452.0,
+      "media_gwp": 379.0,
+      "desvio_std": 87.7,
+      "min_gwp": 85.5,
+      "max_gwp": 940.0,
+      "intensidad_kg_co2_por_mpa": 11.25
+    },
+    {
+      "clase": "H-40",
+      "mpa_min": 36.5,
+      "mpa_max": 43.0,
+      "n_mezclas": 3181,
+      "bajo_carbono_p20_gwp": 313.0,
+      "mediana_p50_gwp": 391.0,
+      "alto_carbono_p80_gwp": 481.0,
+      "media_gwp": 398.9,
+      "desvio_std": 97.3,
+      "min_gwp": 175.0,
+      "max_gwp": 816.0,
+      "intensidad_kg_co2_por_mpa": 9.57
+    },
+    {
+      "clase": "H-45",
+      "mpa_min": 43.0,
+      "mpa_max": 50.0,
+      "n_mezclas": 537,
+      "bajo_carbono_p20_gwp": 316.4,
+      "mediana_p50_gwp": 394.0,
+      "alto_carbono_p80_gwp": 466.8,
+      "media_gwp": 395.1,
+      "desvio_std": 85.5,
+      "min_gwp": 180.0,
+      "max_gwp": 704.0,
+      "intensidad_kg_co2_por_mpa": 8.29
+    },
+    {
+      "clase": "H-50+",
+      "mpa_min": 50.0,
+      "mpa_max": 85.0,
+      "n_mezclas": 623,
+      "bajo_carbono_p20_gwp": 303.0,
+      "mediana_p50_gwp": 362.0,
+      "alto_carbono_p80_gwp": 448.2,
+      "media_gwp": 379.9,
+      "desvio_std": 91.8,
+      "min_gwp": 179.0,
+      "max_gwp": 754.0,
+      "intensidad_kg_co2_por_mpa": 6.11
+    }
+  ],
+  "impacto_adiciones_4000psi": [
+    {
+      "tipo_ligante": "Ternario (Escoria + Ceniza)",
+      "n_mezclas": 111,
+      "mediana_p50_gwp": 235.0,
+      "bajo_carbono_p20_gwp": 210.0,
+      "alto_carbono_p80_gwp": 276.0,
+      "reduccion_vs_opc_pct": -40.4
+    },
+    {
+      "tipo_ligante": "Con Ceniza Volante",
+      "n_mezclas": 5163,
+      "mediana_p50_gwp": 319.0,
+      "bajo_carbono_p20_gwp": 263.0,
+      "alto_carbono_p80_gwp": 378.0,
+      "reduccion_vs_opc_pct": -19.0
+    },
+    {
+      "tipo_ligante": "Con Escoria",
+      "n_mezclas": 649,
+      "mediana_p50_gwp": 319.0,
+      "bajo_carbono_p20_gwp": 286.0,
+      "alto_carbono_p80_gwp": 364.0,
+      "reduccion_vs_opc_pct": -19.0
+    },
+    {
+      "tipo_ligante": "Otras adiciones (Humo silice)",
+      "n_mezclas": 13,
+      "mediana_p50_gwp": 337.0,
+      "bajo_carbono_p20_gwp": 268.4,
+      "alto_carbono_p80_gwp": 442.4,
+      "reduccion_vs_opc_pct": -14.5
+    },
+    {
+      "tipo_ligante": "Solo OPC / PLC (sin SCM)",
+      "n_mezclas": 4724,
+      "mediana_p50_gwp": 394.0,
+      "bajo_carbono_p20_gwp": 301.0,
+      "alto_carbono_p80_gwp": 451.0,
+      "reduccion_vs_opc_pct": 0.0
+    }
+  ]
+}

@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Dict, Any, Optional, Literal
 
-from backend.dosificador import dosificar_mezcla, calcular_reologia_y_perdida, calcular_correcciones_reologia, recalcular_formula_validada, predecir_resistencia_ia, optimizar_mezcla_ia
+from backend.dosificador import dosificar_mezcla, calcular_reologia_y_perdida, calcular_correcciones_reologia, recalcular_formula_validada
 from backend.clima import fetch_weather_and_curing
 from backend.ai_client import call_ai_api
 from backend.geotecnia import (
@@ -44,6 +44,9 @@ from backend.produccion.router import (
 from backend.produccion.reologia import corregir_reologia, recalcular_reologia, simular_reologia
 from backend.hormigon.mezcla import dosificar_hormigon
 from backend.hormigon.validators import find_invalid_outputs
+from backend.optimizacion.pareto import optimizar_pareto
+from backend.optimizacion.predictor import predecir_resistencia_dual
+from backend.optimizacion.router import router as optimizacion_router
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +118,7 @@ app.include_router(suelos_router)
 app.include_router(aridos_router)
 app.include_router(hormigon_router)
 app.include_router(produccion_router)
+app.include_router(optimizacion_router)
 
 # Pydantic schemas
 class DosificacionRequest(BaseModel):
@@ -416,19 +420,117 @@ def api_recalcular_reologia(payload: ReologiaRecalcularRequest):
         logger.exception("Error inesperado en POST /api/reologia/recalcular")
         raise HTTPException(status_code=500, detail="Error interno en re-escalado reológico.")
 
+class LegacyIaPredictRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    cement: float = Field(default=350.0, gt=0.0, le=1200.0)
+    water: float = Field(default=160.0, gt=0.0, le=500.0)
+    sand: float = Field(default=800.0, ge=0.0, le=2500.0)
+    gravilla: float = Field(default=300.0, ge=0.0, le=2500.0)
+    grava: float = Field(default=700.0, ge=0.0, le=2500.0)
+    additive: float = Field(default=0.8, ge=0.0, le=15.0)
+    slump: float = Field(default=8.0, ge=0.0, le=30.0)
+    temp: float = Field(default=22.0, ge=-10.0, le=60.0)
+    transitTime: float = Field(default=30.0, ge=0.0, le=300.0)
+
+
+class LegacyIaOptimizeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    cementBase: float = Field(default=350.0, gt=0.0, le=1200.0)
+    targetStrength: float = Field(default=30.0, gt=0.0, le=100.0)
+    maxCO2: float = Field(default=280.0, gt=0.0, le=2000.0)
+    maxCost: float = Field(default=8500.0, gt=0.0, le=10000000.0)
+
+
 @app.post("/api/ia/predecir")
-def api_predecir_resistencia_ia(payload: Dict[str, Any]):
+def api_predecir_resistencia_ia(payload: LegacyIaPredictRequest):
     try:
-        return predecir_resistencia_ia(payload)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        sp_kg = round(payload.cement * (payload.additive / 100.0), 2)
+        res = predecir_resistencia_dual({
+            "cemento_kg": payload.cement,
+            "agua_kg": payload.water,
+            "agregado_fino_kg": payload.sand,
+            "agregado_grueso_kg": payload.gravilla + payload.grava,
+            "superplastificante_kg": sp_kg,
+            "temp_c": payload.temp,
+            "tiempo_transito_min": payload.transitTime,
+        })
+        if not res["ok"] or not res["data"]:
+            raise HTTPException(status_code=422, detail="Parámetros inválidos para predicción.")
+        d = res["data"]
+        legacy_payload = {
+            "predictedStrength": d["fisico"]["fcm_28d_mpa"],
+            "reliability": d["ml_yeh"]["confiabilidad_dominio"],
+            "inDomain": d["ml_yeh"]["en_dominio"],
+            "shapValues": {
+                item["variable"]: item["delta_mpa"]
+                for item in d["sensibilidad_local_mpa"]
+            },
+        }
+        return Response(
+            content=json.dumps(legacy_payload, allow_nan=False, ensure_ascii=False),
+            status_code=200,
+            media_type="application/json",
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error inesperado en POST /api/ia/predecir")
+        raise HTTPException(status_code=500, detail="Error interno al predecir resistencia.")
+
 
 @app.post("/api/ia/optimizar")
-def api_optimizar_mezcla_ia(payload: Dict[str, Any]):
+def api_optimizar_mezcla_ia(payload: LegacyIaOptimizeRequest):
     try:
-        return optimizar_mezcla_ia(payload)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        legacy_costs = (
+            {
+                "cemento": 14.5,
+                "escoria": 5.0,
+                "ceniza_volante": 4.5,
+                "agua": 1.5,
+                "superplastificante": 90.0,
+                "agregado_grueso": 2.0,
+                "agregado_fino": 2.0,
+            }
+            if payload.maxCost <= 25000.0
+            else None
+        )
+        res = optimizar_pareto({
+            "target_fck_mpa": payload.targetStrength,
+            "max_gwp": payload.maxCO2,
+            "max_cost": payload.maxCost,
+            "costos": legacy_costs,
+        })
+        if not res["ok"] or not res["data"]:
+            raise HTTPException(status_code=422, detail="Parámetros inválidos para optimización.")
+        d = res["data"]
+
+        def _map_legacy(item: Dict[str, Any]) -> Dict[str, Any]:
+            return {
+                "cement": item["ligante_total_kg"],
+                "water": item["agua_kg"],
+                "wc": item["wc"],
+                "cost": item["costo_m3"],
+                "co2": item["gwp_kg_co2_m3"],
+                "strength": item["fcm_28d_mpa"],
+                **({"score": item["topsis_score"]} if "topsis_score" in item else {}),
+            }
+
+        legacy_payload = {
+            "paretoFront": [_map_legacy(x) for x in d["pareto_front"][:40]],
+            "topsisBest": [_map_legacy(x) for x in d["topsis_ranking"][:3]],
+        }
+        return Response(
+            content=json.dumps(legacy_payload, allow_nan=False, ensure_ascii=False),
+            status_code=200,
+            media_type="application/json",
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error inesperado en POST /api/ia/optimizar")
+        raise HTTPException(status_code=500, detail="Error interno al optimizar mezcla.")
 
 # ==============================================================================
 # ENDPOINTS REST: ESTUDIO DE SUELO / GEOTECNIA
