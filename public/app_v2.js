@@ -7729,6 +7729,13 @@ function updatePrintCalcMemory(customName = null) {
         );
     }
 
+    calcDiv.appendChild(
+        aridosEl("footer", { className: "print-validation-disclaimer" }, [
+            aridosEl("strong", { text: "Aviso técnico y validación obligatoria: " }),
+            "HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra."
+        ])
+    );
+
     // Render mathematical formulas using KaTeX if available
     if (window.renderMathInElement) {
         window.renderMathInElement(calcDiv, {

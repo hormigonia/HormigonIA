@@ -32,7 +32,7 @@
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
     <script type="module" src="/supabase-client.js?v=1.0.8"></script>
-    <link rel="stylesheet" href="index.css?v=1.0.5">
+    <link rel="stylesheet" href="index.css?v=1.0.6">
     <!-- KaTeX CDN for mathematical formatting in printing -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
@@ -108,7 +108,7 @@
             <button class="nav-tab" data-tab="laboratorio-aridos">2. Laboratorio de Áridos</button>
             <button class="nav-tab active" data-tab="laboratorio-hormigon">3. Laboratorio de Hormigón</button>
             <button class="nav-tab" data-tab="produccion">4. Producción y Curado</button>
-            <button class="nav-tab" data-tab="optimizacion-ia">5. Optimización y Carbono</button>
+            <button class="nav-tab" data-tab="optimizacion-ia">5. Optimización y Carbono <span class="nav-beta-pill">BETA</span></button>
             <button class="nav-tab" data-tab="admin-soporte" id="tabNavAdminSoporte" style="display: none;">Adm. Soporte</button>
         </nav>
 
@@ -3084,6 +3084,11 @@
                 </div>
             </div>
         </main>
+        <footer id="globalValidationDisclaimer" class="app-global-disclaimer" role="contentinfo">
+            <p class="app-global-disclaimer-text">
+                <strong>Aviso técnico y validación obligatoria:</strong> HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra.
+            </p>
+        </footer>
     </div>
 
     <!-- AUTHENTICATION MODAL -->
@@ -3296,8 +3301,8 @@
     </div>
 
     <script src="/ai.js?v=3.5.0"></script>
-    <script src="/app_v2.js?v=3.8.1"></script>
-    <script src="/geotecnia.js?v=1.2.0"></script>
+    <script src="/app_v2.js?v=3.8.2"></script>
+    <script src="/geotecnia.js?v=1.2.1"></script>
     <script type="module" src="/src/components/aridos/aridosHistoryStore.js"></script>
     <script type="module" src="/src/components/hormigon/hormigonHistoryStore.js"></script>
     <script type="module" src="/src/lib/produccionApi.js"></script>

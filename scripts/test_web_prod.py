@@ -50,7 +50,7 @@ TABS = [
     ("laboratorio-aridos", "2. Laboratorio de Áridos"),
     ("laboratorio-hormigon", "3. Laboratorio de Hormigón"),
     ("produccion", "4. Producción y Curado"),
-    ("optimizacion-ia", "5. Optimización y Carbono"),
+    ("optimizacion-ia", "5. Optimización y Carbono BETA"),
 ]
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -138,11 +138,19 @@ def run_block_1_health_and_tabs(page: Any, telemetry: dict[str, Any]) -> BlockRe
         actual_tabs = page.evaluate(
             """() => Array.from(document.querySelectorAll('.app-nav .nav-tab'))
                 .filter(b => b.id !== 'tabNavAdminSoporte' && window.getComputedStyle(b).display !== 'none')
-                .map(b => [b.getAttribute('data-tab'), (b.textContent || '').trim()])"""
+                .map(b => [b.getAttribute('data-tab'), (b.textContent || '').replace(/\\s+/g, ' ').trim()])"""
         )
         expected_tabs = [[k, v] for k, v in TABS]
         if actual_tabs != expected_tabs:
             res.errors.append(f"Orden/etiquetas de pestañas incorrectos: esperado={expected_tabs}, actual={actual_tabs}")
+        disclaimer_ok = page.evaluate(
+            """() => {
+                const f = document.getElementById('globalValidationDisclaimer');
+                return Boolean(f && f.textContent && f.textContent.includes('pastones piloto'));
+            }"""
+        )
+        if not disclaimer_ok:
+            res.errors.append("Falta #globalValidationDisclaimer visible con aviso de validación obligatoria")
 
         tab_timings: list[str] = []
         for tab_key, tab_label in TABS:

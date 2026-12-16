@@ -2614,6 +2614,92 @@ body.printing-active .print-only {
     }
 }
 
+/* Etiqueta BETA en Pestaña 5 y Pie de Página Global / Impresión */
+.app-main {
+    flex: 1 0 auto;
+    width: 100%;
+    min-width: 0;
+}
+
+.nav-beta-pill {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border-radius: 999px;
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    vertical-align: middle;
+    line-height: 1.25;
+}
+
+.nav-tab.active .nav-beta-pill {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.app-global-disclaimer {
+    width: 100%;
+    max-width: 1400px;
+    margin: 24px auto 0 auto;
+    padding: 10px 14px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    line-height: 1.45;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.app-global-disclaimer-text {
+    margin: 0;
+}
+
+.print-validation-disclaimer {
+    border: 1px solid #334155;
+    border-top: 1.5px solid #0f172a;
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 8px 10px;
+    margin-top: 16px;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    font-style: italic;
+}
+
+@media (max-width: 640px) {
+    .app-global-disclaimer {
+        padding: 8px 10px;
+        font-size: 0.7rem;
+    }
+}
+
+@media print {
+    .print-validation-disclaimer {
+        border: 1px solid #334155 !important;
+        border-top: 1.5px solid #0f172a !important;
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        padding: 8px 10px !important;
+        margin-top: 16px !important;
+        border-radius: 4px;
+        font-size: 0.74rem !important;
+        line-height: 1.4 !important;
+        font-style: italic;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+}
+
 
 
 

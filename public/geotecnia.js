@@ -1332,6 +1332,18 @@ function printGeotechnicalReport() {
         </div>
     `;
 
+    const geotechDisclaimer = document.createElement("footer");
+    geotechDisclaimer.className = "print-validation-disclaimer";
+    const geotechDisclaimerTitle = document.createElement("strong");
+    geotechDisclaimerTitle.textContent = "Aviso técnico y validación obligatoria: ";
+    geotechDisclaimer.appendChild(geotechDisclaimerTitle);
+    geotechDisclaimer.appendChild(
+        document.createTextNode(
+            "HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra."
+        )
+    );
+    printArea.firstElementChild?.appendChild(geotechDisclaimer);
+
     window.__printingGeotechReport = true;
     const clearFlag = () => { window.__printingGeotechReport = false; };
     window.addEventListener("afterprint", clearFlag, { once: true });

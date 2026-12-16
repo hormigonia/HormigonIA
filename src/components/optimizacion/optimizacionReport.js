@@ -480,6 +480,13 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
     root.appendChild(secCal);
   }
 
+  root.appendChild(
+    el("footer", { className: "print-validation-disclaimer" }, [
+      el("strong", { text: "Aviso técnico y validación obligatoria: " }),
+      "HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra."
+    ])
+  );
+
   return root;
 }
 
