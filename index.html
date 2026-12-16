@@ -1170,8 +1170,14 @@
                             <div style="margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 14px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
                                     <h3 style="font-size: 0.85rem; font-weight: bold; color: var(--accent); margin: 0;">📋 Historial de Recepciones en Obra (Trazabilidad Permanente)</h3>
-                                    <button type="button" id="btnExportFreshLogsJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬇️ Exportar Remitos (.json)</button>
+                                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                        <button type="button" id="btnExportFreshLogsJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬇️ Exportar Respaldo (.json)</button>
+                                        <button type="button" id="btnImportProduccionJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬆️ Importar Respaldo (.json)</button>
+                                        <input type="file" id="inputImportProduccionJson" accept=".json" style="display: none;">
+                                    </div>
                                 </div>
+                                <div id="produccionCloudSyncBar" class="suelos-cloud-sync-bar" style="margin-bottom: 8px;"></div>
+                                <div id="produccionImportStatusBox" style="display: none; margin-bottom: 8px;"></div>
                                 <div class="table-responsive" style="max-height: 210px; overflow-y: auto;">
                                     <table class="data-table" id="tableSavedFreshLogs" style="width: 100%; font-size: 0.75rem; text-align: center;">
                                         <thead>
@@ -2963,10 +2969,13 @@
     </div>
 
     <script src="/ai.js?v=3.5.0"></script>
-    <script src="/app_v2.js?v=3.6.1"></script>
-    <script src="/geotecnia.js?v=1.1.0"></script>
+    <script src="/app_v2.js?v=3.7.0"></script>
+    <script src="/geotecnia.js?v=1.2.0"></script>
     <script type="module" src="/src/components/aridos/aridosHistoryStore.js"></script>
     <script type="module" src="/src/components/hormigon/hormigonHistoryStore.js"></script>
+    <script type="module" src="/src/lib/produccionApi.js"></script>
+    <script type="module" src="/src/components/produccion/produccionHistoryStore.js"></script>
+    <script type="module" src="/src/components/produccion/produccionRecepcionPanel.js"></script>
     <script type="module" src="/src/components/aridos/aridosCharts.js"></script>
     <script type="module" src="/src/components/aridos/aridosFullerPanel.js"></script>
     <script type="module" src="/src/components/suelos/suelosController.js"></script>

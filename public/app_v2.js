@@ -307,12 +307,32 @@ function handleStartProductionClick(e) {
         btn.classList.add("btn-success");
         showToast("Cronómetro de curado detenido correctamente.", "info");
     } else {
-        const days = parseFloat(btn.dataset.days) || 7.0;
+        const days = parseOptionalNum(btn.dataset.days) || 7.0;
         const durationMs = days * 24 * 3600 * 1000;
         const startTime = Date.now();
         localStorage.setItem("curingStartTime", startTime);
         localStorage.setItem("curingDurationMs", durationMs);
         startCountdownLoop(startTime, durationMs);
+
+        if (lastWeatherData && window.ProduccionHistoryStore && typeof window.ProduccionHistoryStore.saveProduccionRecordAsync === "function") {
+            const mixName = document.getElementById("activeMixNameDisplay")?.textContent?.trim() || "";
+            window.ProduccionHistoryStore.saveProduccionRecordAsync({
+                tipo_ensayo: "plan_curado",
+                estado: "validado",
+                pour_date: document.getElementById("inputForecastDate")?.value || new Date().toISOString().slice(0, 10),
+                mix_name: mixName,
+                concrete_class: `H-${document.getElementById("inputTargetStrength")?.value || "21"}`,
+                inputs: {
+                    lat: lastLocationData?.lat ?? null,
+                    lon: lastLocationData?.lon ?? null,
+                    displayName: lastLocationData?.displayName || "",
+                    date: document.getElementById("inputForecastDate")?.value || "",
+                    time: document.getElementById("inputForecastTime")?.value || ""
+                },
+                resultados: lastWeatherData,
+                warnings: Array.isArray(lastWeatherData.warnings) ? lastWeatherData.warnings : []
+            }, { proyecto: mixName || "Obra Personal" }).catch(() => {});
+        }
         
         if ("Notification" in window && Notification.permission === "granted") {
             new Notification("HormigónIA - Curado Iniciado", {
@@ -1992,7 +2012,7 @@ document.addEventListener("DOMContentLoaded", () => {
             now.setMilliseconds(0);
 
             if (selectedDateTime < now) {
-                alert("⚠️ La fecha y hora de la colada no pueden ser inferiores a la hora actual.");
+                showToast("⚠️ La fecha y hora de la colada no pueden ser inferiores a la hora actual.", "warning");
                 
                 const current = new Date();
                 const curY = current.getFullYear();
@@ -2015,9 +2035,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const coordsVal = document.getElementById("inputGpsCoords").value.trim();
             const parts = coordsVal.split(",");
             if (parts.length >= 2) {
-                const lat = parseFloat(parts[0]);
-                const lon = parseFloat(parts[1]);
-                if (!isNaN(lat) && !isNaN(lon)) {
+                const lat = parseOptionalNum(parts[0]);
+                const lon = parseOptionalNum(parts[1]);
+                if (lat !== null && lon !== null) {
                     fetchWeatherForCoordinates(lat, lon, false);
                 }
             }
@@ -2113,7 +2133,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const curingDays = lastWeatherData ? lastWeatherData.curingDays : 7;
             const waterFrequencyHours = lastWeatherData ? lastWeatherData.waterFrequencyHours : 8;
             if (!("Notification" in window)) {
-                alert("Este navegador no soporta notificaciones de escritorio.");
+                showToast("Este navegador no soporta notificaciones de escritorio.", "warning");
                 return;
             }
             Notification.requestPermission().then(permission => {
@@ -2124,7 +2144,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     });
                     showToast("Notificaciones autorizadas. Recibirás recordatorios de riego en tu escritorio.");
                 } else {
-                    alert("Has bloqueado las notificaciones. Habilítalas en la configuración de tu navegador.");
+                    showToast("Has bloqueado las notificaciones. Habilítalas en la configuración de tu navegador.", "warning");
                 }
             });
         });
@@ -5626,55 +5646,6 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
     }
 }
 
-function autoSelectDesignMethodByLocation(address, lat, lon) {
-    const designMethodSelect = document.getElementById("selectDesignMethod");
-    if (!designMethodSelect) return;
-
-    let countryCode = "";
-    if (address && address.country_code) {
-        countryCode = address.country_code.toLowerCase();
-    }
-
-    let method = "bolomey"; // Default fallback
-
-    if (countryCode) {
-        if (countryCode === "es" || countryCode === "cu") {
-            method = "delapena"; // La Peña standard in Spain and Cuba
-        } else if (["ar", "cl", "co", "mx", "us", "br", "pe", "ec", "ve", "bo", "py", "uy", "ca", "gt", "hn", "sv", "ni", "cr", "pa", "do", "pr"].includes(countryCode)) {
-            method = "aci"; // ACI 211.1 standard in Americas
-        } else if (["fr", "de", "it", "gb", "be", "nl", "ch", "at"].includes(countryCode)) {
-            method = "larrard"; // Larrard standard in France/Europe
-        } else {
-            method = "bolomey"; // Bolomey default
-        }
-    } else {
-        // Fallback using coordinates
-        if (lat >= 19 && lat <= 24 && lon >= -85 && lon <= -74) {
-            method = "delapena"; // Cuba (La Peña)
-        } else if (lon < -30 && lon > -180) {
-            method = "aci"; // Americas
-        } else if (lat > 35 && lat < 44 && lon > -10 && lon < 5) {
-            method = "delapena"; // Spain (La Peña)
-        } else if (lat > 40 && lat < 55 && lon > -5 && lon < 15) {
-            method = "larrard"; // Europe/France/Germany (Larrard)
-        }
-    }
-
-    console.log(`Auto-selected design method based on location (${countryCode || 'coords'}):`, method);
-    
-    designMethodSelect.value = method;
-    
-    // Sync chart mode if needed
-    if (method === "larrard") {
-        currentChartMode = 'larrard';
-    } else {
-        currentChartMode = 'sieves';
-    }
-    
-    autoAdjustCustomParamsFromStrength();
-    calculateAndUpdate();
-}
-
 async function fetchLocalWeatherManual() {
     const btn = document.getElementById("btnGetGpsWeatherManual");
     const spinner = document.getElementById("manualGpsLoadingSpinner");
@@ -5684,18 +5655,22 @@ async function fetchLocalWeatherManual() {
     if (btn) btn.disabled = true;
     if (spinner) spinner.classList.remove("hidden");
     if (detailsDiv) {
-        detailsDiv.innerHTML = '<div style="font-style: italic; opacity: 0.6; text-align: center; padding: 40px 10px;">⏳ Consultando clima y pronóstico en la ubicación...</div>';
+        clearDomNode(detailsDiv);
+        detailsDiv.appendChild(aridosEl("div", {
+            style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "40px 10px" },
+            text: "⏳ Consultando clima y pronóstico en la ubicación..."
+        }));
     }
-    if (alertsDiv) alertsDiv.innerHTML = "";
+    if (alertsDiv) clearDomNode(alertsDiv);
     
     const coordsVal = document.getElementById("inputGpsCoords").value.trim();
     const parts = coordsVal.split(",");
     let lat = -34.6037;
     let lon = -58.3816;
     if (parts.length >= 2) {
-        const latParsed = parseFloat(parts[0]);
-        const lonParsed = parseFloat(parts[1]);
-        if (!isNaN(latParsed) && !isNaN(lonParsed)) {
+        const latParsed = parseOptionalNum(parts[0]);
+        const lonParsed = parseOptionalNum(parts[1]);
+        if (latParsed !== null && lonParsed !== null) {
             lat = latParsed;
             lon = lonParsed;
         }
@@ -5712,18 +5687,22 @@ async function fetchLocalWeatherAuto() {
     if (btn) btn.disabled = true;
     if (spinner) spinner.classList.remove("hidden");
     if (detailsDiv) {
-        detailsDiv.innerHTML = '<div style="font-style: italic; opacity: 0.6; text-align: center; padding: 40px 10px;">⏳ Consultando geolocalización actual y clima...</div>';
+        clearDomNode(detailsDiv);
+        detailsDiv.appendChild(aridosEl("div", {
+            style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "40px 10px" },
+            text: "⏳ Consultando geolocalización actual y clima..."
+        }));
     }
-    if (alertsDiv) alertsDiv.innerHTML = "";
+    if (alertsDiv) clearDomNode(alertsDiv);
     
     const coordsVal = document.getElementById("inputGpsCoords").value.trim();
     const parts = coordsVal.split(",");
     let fallbackLat = -34.6037;
     let fallbackLon = -58.3816;
     if (parts.length >= 2) {
-        const latParsed = parseFloat(parts[0]);
-        const lonParsed = parseFloat(parts[1]);
-        if (!isNaN(latParsed) && !isNaN(lonParsed)) {
+        const latParsed = parseOptionalNum(parts[0]);
+        const lonParsed = parseOptionalNum(parts[1]);
+        if (latParsed !== null && lonParsed !== null) {
             fallbackLat = latParsed;
             fallbackLon = lonParsed;
         }
@@ -5732,11 +5711,7 @@ async function fetchLocalWeatherAuto() {
     if (!navigator.geolocation) {
         console.warn("Geolocation not supported. Using fallback coordinates.");
         if (alertsDiv) {
-            alertsDiv.innerHTML = `
-                <div style="font-size: 0.75rem; padding: 8px 12px; border-radius: 4px; border-left: 4px solid var(--warning); background-color: rgba(245, 158, 11, 0.08); color: var(--text); line-height: 1.4; margin-bottom: 8px;">
-                    ⚠️ <strong>Geolocalización no soportada:</strong> Usando las coordenadas ingresadas manualmente.
-                </div>
-            `;
+            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Geolocalización no soportada", "Usando las coordenadas ingresadas manualmente."));
         }
         await fetchWeatherForCoordinates(fallbackLat, fallbackLon, true, btn, spinner);
         return;
@@ -5758,11 +5733,7 @@ async function fetchLocalWeatherAuto() {
                 errMsg = "Tiempo de espera de geolocalización agotado";
             }
             if (alertsDiv) {
-                alertsDiv.innerHTML = `
-                    <div style="font-size: 0.75rem; padding: 8px 12px; border-radius: 4px; border-left: 4px solid var(--warning); background-color: rgba(245, 158, 11, 0.08); color: var(--text); line-height: 1.4; margin-bottom: 8px;">
-                        ⚠️ <strong>${errMsg}:</strong> Usando las coordenadas ingresadas manualmente.
-                    </div>
-                `;
+                alertsDiv.appendChild(createAlertCard("warning", `⚠️ ${errMsg}`, "Usando las coordenadas ingresadas manualmente."));
             }
             await fetchWeatherForCoordinates(fallbackLat, fallbackLon, true, btn, spinner);
         },
@@ -5806,14 +5777,13 @@ async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spin
             console.warn("OSM Nominatim reverse geocoding failed or timed out. Bypassing.", err);
         }
         
-        // Auto-select design method based on location country or coordinates
-        autoSelectDesignMethodByLocation(address, lat, lon);
+        // No modificar silenciosamente #selectDesignMethod desde la consulta GPS
         
         // Get selected date and hour, check if it's in the future
         const dateInput = document.getElementById("inputForecastDate");
         const selectedDateVal = dateInput ? dateInput.value : "";
         const timeInput = document.getElementById("inputForecastTime");
-        const selectedTimeVal = timeInput ? timeInput.value : "09:00";
+        const selectedTimeVal = (timeInput && timeInput.value) ? timeInput.value : "09:00";
         
         const today = new Date();
         const yyyy = today.getFullYear();
@@ -5841,192 +5811,74 @@ async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spin
         }
         
         const isFuture = (targetDateStr !== todayDateStr);
-        const targetDateTimeStr = targetDateStr + "T" + selectedTimeVal;
 
-        // Fetch hourly weather from Open-Meteo
-        const openMeteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,precipitation_probability&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&timezone=auto&forecast_days=16`;
-        const weatherResponse = await fetch(openMeteoUrl);
-        if (!weatherResponse.ok) throw new Error("Error al consultar el clima.");
-        
-        const weatherData = await weatherResponse.json();
-        const current = weatherData.current;
-        const hourly = weatherData.hourly;
-        
-        // Find starting index in hourly times series
-        let startIndex = -1;
-        for (let i = 0; i < hourly.time.length; i++) {
-            if (hourly.time[i] >= targetDateTimeStr) {
-                startIndex = i;
-                break;
-            }
-        }
-        
-        let isFarFuture = false;
-        if (startIndex === -1) {
-            startIndex = Math.max(0, hourly.time.length - 72);
-            isFarFuture = true;
-        }
-        
-        let currentTemp = current.temperature_2m;
-        let currentHum = current.relative_humidity_2m;
-        let currentWind = current.wind_speed_10m;
-        
-        if (isFuture) {
-            let tempFound = null;
-            let humFound = null;
-            let windFound = null;
-            
-            for (let offset = 0; offset < 24; offset++) {
-                const idx = startIndex + offset;
-                if (idx >= hourly.time.length) break;
-                
-                if (tempFound === null && hourly.temperature_2m[idx] !== null && hourly.temperature_2m[idx] !== undefined) {
-                    tempFound = hourly.temperature_2m[idx];
-                }
-                if (humFound === null && hourly.relative_humidity_2m[idx] !== null && hourly.relative_humidity_2m[idx] !== undefined) {
-                    humFound = hourly.relative_humidity_2m[idx];
-                }
-                if (windFound === null && hourly.wind_speed_10m[idx] !== null && hourly.wind_speed_10m[idx] !== undefined) {
-                    windFound = hourly.wind_speed_10m[idx];
-                }
-            }
-            
-            currentTemp = (tempFound !== null) ? tempFound : (current.temperature_2m !== null ? current.temperature_2m : 20.0);
-            currentHum = (humFound !== null) ? humFound : (current.relative_humidity_2m !== null ? current.relative_humidity_2m : 50.0);
-            currentWind = (windFound !== null) ? windFound : (current.wind_speed_10m !== null ? current.wind_speed_10m : 10.0);
-        }
-        
-        if (currentTemp === null || currentTemp === undefined) currentTemp = 20.0;
-        if (currentHum === null || currentHum === undefined) currentHum = 50.0;
-        if (currentWind === null || currentWind === undefined) currentWind = 10.0;
-        
-        currentClimateTemp = currentTemp;
-        
-        // Evaporation Calculation
-        const Tc = currentTemp + 2;
-        const r = currentHum / 100;
-        const Ta = currentTemp;
-        const V = currentWind;
-        const term1 = Math.pow(Tc + 18, 2.5);
-        const term2 = r * Math.pow(Ta + 18, 2.5);
-        const evapRate = Math.max(0, 5 * (term1 - term2) * (V + 4) * 1e-6);
-
-        // Scan 72-hour forecast for curing and alerts
-        let avgTemp = 0;
-        let avgHum = 0;
-        let countHours = 0;
-        let minForecastTemp = 999;
-        let maxForecastEvap = 0;
-        let maxEvapTime = "";
-        let freezeTime = "";
-        let rainAlerts = [];
-        let freezeAlerts = [];
-
-        const slicedHourly = {
-            time: [],
-            temperature_2m: [],
-            relative_humidity_2m: [],
-            wind_speed_10m: [],
-            precipitation: [],
-            precipitation_probability: []
+        const normEnv = getActiveNormativeEnvelope();
+        const cementCategory = document.getElementById("selectCementCategory")?.value || "CPC40";
+        const climaPayload = {
+            lat: Number(lat),
+            lon: Number(lon),
+            date: targetDateStr,
+            time: selectedTimeVal,
+            norma: normEnv.norma,
+            cementCategory,
+            exposureClass: normEnv.clases.join("+").slice(0, 40)
         };
 
-        for (let i = startIndex; i < Math.min(hourly.time.length, startIndex + 72); i++) {
-            let t = hourly.temperature_2m[i];
-            let h = hourly.relative_humidity_2m[i];
-            let w = hourly.wind_speed_10m[i];
-            let prec = hourly.precipitation ? (hourly.precipitation[i] || 0) : 0;
-            let precProb = hourly.precipitation_probability ? (hourly.precipitation_probability[i] || 0) : 0;
-            
-            if (t === null || t === undefined) t = 20.0;
-            if (h === null || h === undefined) h = 50.0;
-            if (w === null || w === undefined) w = 10.0;
-
-            slicedHourly.time.push(hourly.time[i]);
-            slicedHourly.temperature_2m.push(t);
-            slicedHourly.relative_humidity_2m.push(h);
-            slicedHourly.wind_speed_10m.push(w);
-            slicedHourly.precipitation.push(prec);
-            slicedHourly.precipitation_probability.push(precProb);
-
-            avgTemp += t;
-            avgHum += h;
-            countHours++;
-
-            if (t < minForecastTemp) {
-                minForecastTemp = t;
-                freezeTime = hourly.time[i];
-            }
-
-            const hTc = t + 2;
-            const hr = h / 100;
-            const hEvap = Math.max(0, 5 * (Math.pow(hTc + 18, 2.5) - hr * Math.pow(t + 18, 2.5)) * (w + 4) * 1e-6);
-            if (hEvap > maxForecastEvap) {
-                maxForecastEvap = hEvap;
-                maxEvapTime = hourly.time[i];
-            }
-
-            // Rain risks (precip > 0.2mm and prob > 30%)
-            if (prec > 0.2 && precProb > 30) {
-                const dateObj = new Date(hourly.time[i]);
-                const dateStr = dateObj.toLocaleDateString("es-AR", { day: 'numeric', month: 'numeric' });
-                const hourStr = dateObj.toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' });
-                rainAlerts.push({
-                    time: `${dateStr} a las ${hourStr} hs`,
-                    prob: precProb,
-                    amount: prec
-                });
-            }
-
-            // Cold / Freeze risks
-            if (t < 0) {
-                const dateObj = new Date(hourly.time[i]);
-                const dateStr = dateObj.toLocaleDateString("es-AR", { day: 'numeric', month: 'numeric' });
-                const hourStr = dateObj.toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' });
-                freezeAlerts.push(`${dateStr} a las ${hourStr} hs (${t.toFixed(1)}°C)`);
-            }
-        }
-
-        if (countHours > 0) {
-            avgTemp /= countHours;
-            avgHum /= countHours;
+        let climaResp;
+        if (window.ProduccionApi && typeof window.ProduccionApi.consultarClimaCurado === "function") {
+            climaResp = await window.ProduccionApi.consultarClimaCurado(climaPayload);
         } else {
-            avgTemp = currentTemp;
-            avgHum = currentHum;
+            const rawRes = await fetch("/api/produccion/clima", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(climaPayload)
+            });
+            const body = await rawRes.json().catch(() => null);
+            climaResp = (rawRes.ok && body && body.ok)
+                ? { ok: true, data: body.data, errors: [], warnings: body.warnings || [] }
+                : { ok: false, data: null, errors: body?.errors || ["Error al consultar el clima."], warnings: [] };
         }
 
-        // Curing Days Recommendation
-        let curingDays = 7;
-        let curingReason = "Temperatura y humedad promedio templadas y estables. Curado normal sugerido.";
-        
-        if (avgTemp < 10) {
-            curingDays = 14;
-            curingReason = "Clima frío extremo (Promedio < 10°C). Se ralentiza la hidratación del cemento; requiere extender el curado.";
-        } else if (avgTemp < 15) {
-            curingDays = 10;
-            curingReason = "Clima templado-frío (Promedio < 15°C). Curado moderadamente extendido sugerido.";
-        } else if (avgTemp > 28) {
-            curingDays = 5;
-            curingReason = "Clima cálido severo (Promedio > 28°C). Rápido fraguado inicial; se requiere regar con alta frecuencia.";
-        }
-        
-        if (avgHum < 40) {
-            curingDays += 2;
-            curingReason += " Extendido 2 días adicionales por baja humedad ambiental severa (Humedad < 40%).";
+        if (!climaResp.ok || !climaResp.data) {
+            const errTxt = (climaResp.errors && climaResp.errors[0]) || "No se pudieron obtener los datos climáticos.";
+            if (alertsDiv) {
+                clearDomNode(alertsDiv);
+                alertsDiv.appendChild(createAlertCard("error", "❌ Error al consultar clima y curado", errTxt));
+            }
+            if (detailsDiv) {
+                clearDomNode(detailsDiv);
+                detailsDiv.appendChild(aridosEl("div", {
+                    style: { color: "var(--error)", textAlign: "center", padding: "24px 10px" },
+                    text: errTxt
+                }));
+            }
+            showToast(errTxt, "error");
+            return;
         }
 
-        // Watering Schedule Recommendation
-        let waterFrequencyHours = 8;
-        let waterFrequencyText = "Regar 3 veces al día (cada 8 horas)";
-        if (evapRate > 1.0) {
-            waterFrequencyHours = 3;
-            waterFrequencyText = "Riego crítico continuo (cada 3 horas) o cubrir con membrana húmeda";
-        } else if (evapRate > 0.5) {
-            waterFrequencyHours = 6;
-            waterFrequencyText = "Regar 4 veces al día (cada 6 horas)";
-        } else if (evapRate < 0.2) {
-            waterFrequencyHours = 12;
-            waterFrequencyText = "Regar 2 veces al día (cada 12 horas)";
+        const cData = climaResp.data;
+        const currentTemp = Number.isFinite(Number(cData.temp)) ? Number(cData.temp) : 20.0;
+        const currentHum = Number.isFinite(Number(cData.hum)) ? Number(cData.hum) : 50.0;
+        const currentWind = Number.isFinite(Number(cData.wind)) ? Number(cData.wind) : 10.0;
+        const evapRate = Number.isFinite(Number(cData.evapRate)) ? Number(cData.evapRate) : 0.0;
+        const maxForecastEvap = Number.isFinite(Number(cData.maxEvap72h)) ? Number(cData.maxEvap72h) : evapRate;
+        const isFarFuture = Boolean(cData.isFarFuture);
+        const slicedHourly = cData.hourly || { time: [], temperature_2m: [], relative_humidity_2m: [], wind_speed_10m: [] };
+        const rainAlerts = Array.isArray(cData.rainAlerts) ? cData.rainAlerts : [];
+        const freezeAlerts = Array.isArray(cData.freezeAlerts) ? cData.freezeAlerts : [];
+        const frostAlerts = Array.isArray(cData.frostAlerts) ? cData.frostAlerts : [];
+
+        currentClimateTemp = currentTemp;
+
+        let minForecastTemp = currentTemp;
+        let freezeTime = "";
+        if (Array.isArray(slicedHourly.temperature_2m) && slicedHourly.temperature_2m.length > 0) {
+            slicedHourly.temperature_2m.forEach((tVal, idx) => {
+                if (typeof tVal === "number" && tVal < minForecastTemp) {
+                    minForecastTemp = tVal;
+                    freezeTime = slicedHourly.time?.[idx] || "";
+                }
+            });
         }
 
         lastLocationData = {
@@ -6039,93 +5891,173 @@ async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spin
             temp: currentTemp,
             hum: currentHum,
             wind: currentWind,
-            curingDays: curingDays,
-            curingReason: curingReason,
-            waterFrequencyText: waterFrequencyText,
+            curingDays: cData.curingDays || 7,
+            curingReason: cData.curingReason || "",
+            waterFrequencyText: cData.waterFrequencyText || "Regar 3 veces al día (cada 8 horas)",
             evapRate: evapRate,
-            waterFrequencyHours: waterFrequencyHours,
+            maxEvap72h: maxForecastEvap,
+            waterFrequencyHours: cData.waterFrequencyHours || 8,
+            warnings: Array.isArray(climaResp.warnings) ? climaResp.warnings : [],
             hourly: slicedHourly
         };
 
-        // Render layout
-        detailsDiv.style.display = "block";
+        // Render layout safely
+        if (detailsDiv) detailsDiv.style.display = "block";
         renderWeatherInfoInUI(lastLocationData, lastWeatherData);
 
-        // 5. Exposure Alerts
-        alertsDiv.innerHTML = "";
+        if (!alertsDiv) return;
+        clearDomNode(alertsDiv);
+
+        const buildAdditiveBtn = (label, typeKey, dose) => aridosEl("button", {
+            type: "button",
+            className: "btn btn-secondary btn-xs",
+            style: { marginTop: "6px", marginRight: "6px", padding: "3px 8px", fontSize: "0.72rem", cursor: "pointer" },
+            text: label,
+            onClick: () => {
+                if (typeof window.applyRecommendedAdditive === "function") {
+                    window.applyRecommendedAdditive(typeKey, dose);
+                }
+            }
+        });
+
         const addressStr = JSON.stringify(osmData.address || {}).toLowerCase();
         const coastalKeywords = ["mar", "playa", "costa", "atlántico", "bahía", "puerto", "beach", "ocean", "del plata", "gesell", "pinamar", "necochea", "comodoro", "madryn"];
         const riverKeywords = ["río", "rio", "arroyo", "lago", "laguna", "delta", "tigre", "paraná", "uruguay", "lujan", "water"];
         const patagoniaProvinces = ["santa cruz", "chubut", "tierra del fuego", "río negro", "rio negro", "neuquén", "neuquen", "ushuaia", "bariloche"];
         
-        let isMarine = coastalKeywords.some(kw => addressStr.includes(kw));
-        let isRiver = riverKeywords.some(kw => addressStr.includes(kw));
-        let province = (address.state || address.province || address.county || "").toLowerCase();
-        let isPatagonia = patagoniaProvinces.some(kw => province.includes(kw) || addressStr.includes(kw));
+        const isMarine = coastalKeywords.some(kw => addressStr.includes(kw));
+        const isRiver = riverKeywords.some(kw => addressStr.includes(kw));
+        const province = (address.state || address.province || address.county || "").toLowerCase();
+        const isPatagonia = patagoniaProvinces.some(kw => province.includes(kw) || addressStr.includes(kw));
         
         if (evapRate > 1.0) {
-            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Alta Evaporación Crítica Actual", `La tasa de evaporación actual es de <strong>${evapRate.toFixed(2)} kg/m²/h</strong>. Riesgo extremo de fisuración plástica. Se sugiere aplicar retardante <strong>PROTEX Retard</strong> (0.35%). <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_retard', 0.35)">⚡ Aplicar PROTEX Retard (0.35%)</button>`));
+            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Alta Evaporación Crítica Actual", [
+                "La tasa de evaporación actual es de ",
+                aridosEl("strong", { text: `${evapRate.toFixed(2)} kg/m²/h` }),
+                ". Riesgo extremo de fisuración plástica. Se sugiere aplicar retardante ",
+                aridosEl("strong", { text: "PROTEX Retard" }),
+                " (0.35%).",
+                aridosEl("br"),
+                buildAdditiveBtn("⚡ Aplicar PROTEX Retard (0.35%)", "protex_retard", 0.35)
+            ]));
         } else if (evapRate > 0.5) {
-            alertsDiv.appendChild(createAlertCard("info", "💡 Evaporación Moderada Actual", `La tasa de evaporación actual es de <strong>${evapRate.toFixed(2)} kg/m²/h</strong>. Mantener curado húmedo estándar.`));
+            alertsDiv.appendChild(createAlertCard("info", "💡 Evaporación Moderada Actual", [
+                "La tasa de evaporación actual es de ",
+                aridosEl("strong", { text: `${evapRate.toFixed(2)} kg/m²/h` }),
+                ". Mantener curado húmedo estándar."
+            ]));
         }
         
-        if (minForecastTemp < 3.0) {
-            const formattedTime = new Date(freezeTime).toLocaleString("es-AR", { weekday: 'short', hour: '2-digit', minute:'2-digit' });
-            alertsDiv.appendChild(createAlertCard("error", "❄️ Peligro de Heladas (Curado Inicial 72hs)", `Se prevé una mínima de <strong>${minForecastTemp.toFixed(1)} °C</strong> el <strong>${formattedTime}</strong>. Riesgo de congelamiento. <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_frio_10', 2.00)">⚡ Aplicar PROTEX Frio 10 (2.00%)</button>`));
+        if (minForecastTemp < 3.0 || freezeAlerts.length > 0 || frostAlerts.length > 0) {
+            const refFreeze = freezeTime || freezeAlerts[0]?.time || frostAlerts[0]?.time || "";
+            const formattedTime = refFreeze
+                ? new Date(refFreeze).toLocaleString("es-AR", { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+                : "las próximas 72 hs";
+            alertsDiv.appendChild(createAlertCard("error", "❄️ Peligro de Heladas (Curado Inicial 72hs)", [
+                "Se prevé una mínima de ",
+                aridosEl("strong", { text: `${minForecastTemp.toFixed(1)} °C` }),
+                " (",
+                aridosEl("strong", { text: formattedTime }),
+                "). Riesgo de congelamiento.",
+                aridosEl("br"),
+                buildAdditiveBtn("⚡ Aplicar PROTEX Frio 10 (2.00%)", "protex_frio_10", 2.00)
+            ]));
         }
         
         if (maxForecastEvap > 1.0) {
-            const formattedTime = new Date(maxEvapTime).toLocaleString("es-AR", { weekday: 'short', hour: '2-digit', minute:'2-digit' });
-            alertsDiv.appendChild(createAlertCard("warning", "🔥 Riesgo de Deshidratación (Curado Inicial 72hs)", `Se prevé un pico de evaporación de <strong>${maxForecastEvap.toFixed(2)} kg/m²/h</strong> el <strong>${formattedTime}</strong>. <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_retard', 0.35)">⚡ Aplicar PROTEX Retard (0.35%)</button>`));
+            alertsDiv.appendChild(createAlertCard("warning", "🔥 Riesgo de Deshidratación (Curado Inicial 72hs)", [
+                "Se prevé un pico de evaporación de ",
+                aridosEl("strong", { text: `${maxForecastEvap.toFixed(2)} kg/m²/h` }),
+                " en la ventana de 72 horas.",
+                aridosEl("br"),
+                buildAdditiveBtn("⚡ Aplicar PROTEX Retard (0.35%)", "protex_retard", 0.35)
+            ]));
         }
         
         if (isMarine) {
-            alertsDiv.appendChild(createAlertCard("warning", "🌊 Exposición Marina Detectada (Clase A3)", `La cercanía a la costa expone la armadura a cloruros. Se exige muy baja permeabilidad (mínimo H30). <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;margin-right:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('sikafume_silice', 8.00)">⚡ Aplicar SikaFume® (8%)</button><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_2011', 0.60)">⚡ Aplicar PROTEX 2011 (0.60%)</button>`));
+            alertsDiv.appendChild(createAlertCard("warning", "🌊 Exposición Marina Detectada (Clase A3)", [
+                "La cercanía a la costa expone la armadura a cloruros. Se exige muy baja permeabilidad (mínimo H30).",
+                aridosEl("br"),
+                buildAdditiveBtn("⚡ Aplicar SikaFume® (8%)", "sikafume_silice", 8.00),
+                buildAdditiveBtn("⚡ Aplicar PROTEX 2011 (0.60%)", "protex_2011", 0.60)
+            ]));
         }
         if (isRiver && !isMarine) {
-            alertsDiv.appendChild(createAlertCard("info", "💧 Exposición a Humedad (Ríos/Delta)", `La cercanía a humedales o cuerpos de agua incrementa el riesgo de absorción capilar. <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_hidro', 2.00)">⚡ Aplicar PROTEX Hidro (2% agua)</button>`));
+            alertsDiv.appendChild(createAlertCard("info", "💧 Exposición a Humedad (Ríos/Delta)", [
+                "La cercanía a humedales o cuerpos de agua incrementa el riesgo de absorción capilar.",
+                aridosEl("br"),
+                buildAdditiveBtn("⚡ Aplicar PROTEX Hidro (2% agua)", "protex_hidro", 2.00)
+            ]));
         }
         if (isPatagonia) {
-            alertsDiv.appendChild(createAlertCard("error", "🏔️ Clima Frío Regional (Patagonia/Andes)", `Zona de heladas frecuentes y ciclos de congelamiento/deshielo. <br><button type="button" class="btn btn-secondary btn-xs" style="margin-top:6px;padding:3px 8px;font-size:0.72rem;cursor:pointer;" onclick="applyRecommendedAdditive('protex_3', 0.10)">⚡ Aplicar PROTEX 3 Aire (0.10%)</button>`));
+            alertsDiv.appendChild(createAlertCard("error", "🏔️ Clima Frío Regional (Patagonia/Andes)", [
+                "Zona de heladas frecuentes y ciclos de congelamiento/deshielo.",
+                aridosEl("br"),
+                buildAdditiveBtn("⚡ Aplicar PROTEX 3 Aire (0.10%)", "protex_3", 0.10)
+            ]));
         }
 
-        // Add rain warnings to the live alert warnings div!
         if (rainAlerts.length > 0) {
             const nextRain = rainAlerts[0];
-            alertsDiv.appendChild(createAlertCard("error", "🌧️ Alerta de Lluvias durante Hormigonado", `Se detectó probabilidad de lluvia para el día <strong>${nextRain.time}</strong> (${nextRain.prob}% de prob., ${nextRain.amount.toFixed(1)} mm). ¡Asegúrese de contar con lonas cobertoras o postergue el vertido!`));
+            const rDateObj = new Date(nextRain.time);
+            const rLabel = Number.isNaN(rDateObj.getTime())
+                ? String(nextRain.time)
+                : `${rDateObj.toLocaleDateString("es-AR", { day: 'numeric', month: 'numeric' })} a las ${rDateObj.toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' })} hs`;
+            alertsDiv.appendChild(createAlertCard("error", "🌧️ Alerta de Lluvias durante Hormigonado", [
+                "Se detectó probabilidad de lluvia para el día ",
+                aridosEl("strong", { text: rLabel }),
+                ` (${nextRain.prob ?? 0}% de prob., ${Number(nextRain.amount ?? 0).toFixed(1)} mm). ¡Asegúrese de contar con lonas cobertoras o postergue el vertido!`
+            ]));
         }
         
         if (alertsDiv.children.length === 0) {
             alertsDiv.appendChild(createAlertCard("success", "✅ Condiciones Óptimas de Curado", "El pronóstico a 72hs indica clima templado y sin vientos fuertes. Sin riesgos de heladas o deshidratación prematura detectados."));
         }
 
-        // Prepend future warning card if date is in the future
         if (isFuture) {
             let warnTitle = "";
-            let warnDesc = "";
+            let warnNodes = [];
             let warnType = "warning";
-            
-            const diffDays = Math.ceil((selectedDate.getTime() - new Date().setHours(0,0,0,0)) / (1000 * 60 * 60 * 24));
-            
+            const diffDays = Math.ceil((selectedDate.getTime() - new Date().setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24));
+            const dateStrEs = selectedDate.toLocaleDateString("es-AR");
+
             if (isFarFuture || diffDays > 15) {
                 warnTitle = "⚠️ Fecha Fuera de Rango de Pronóstico Directo";
-                warnDesc = `La fecha seleccionada (<strong>${selectedDate.toLocaleDateString("es-AR")}</strong>) supera los 15 días de pronóstico disponibles de Open-Meteo. Se ha calculado utilizando el clima del último día del pronóstico como referencia. <strong>Se recomienda ingresar el clima de diseño manualmente si difiere significativamente</strong>.`;
+                warnNodes = [
+                    "La fecha seleccionada (",
+                    aridosEl("strong", { text: dateStrEs }),
+                    ") supera los 15 días de pronóstico disponibles de Open-Meteo. Se calculó usando el último tramo como referencia. ",
+                    aridosEl("strong", { text: "Se recomienda verificar el clima manualmente si difiere significativamente" }),
+                    "."
+                ];
                 warnType = "error";
             } else if (diffDays >= 8) {
                 warnTitle = "⚠️ Pronóstico a Largo Plazo - Incertidumbre Alta";
-                warnDesc = `Estás consultando el clima estimado para el día <strong>${selectedDate.toLocaleDateString("es-AR")}</strong> (dentro de ${diffDays} días). Ten en cuenta que la precisión de los pronósticos decae considerablemente a más de una semana. Vuelve a consultar el clima 48 horas antes de hormigonar.`;
+                warnNodes = [
+                    "Estás consultando el clima estimado para el día ",
+                    aridosEl("strong", { text: dateStrEs }),
+                    ` (dentro de ${diffDays} días). Volvé a consultar el clima 48 horas antes de hormigonar.`
+                ];
                 warnType = "warning";
             } else if (diffDays >= 4) {
                 warnTitle = "⛅ Pronóstico a Mediano Plazo - Incertidumbre Moderada";
-                warnDesc = `Estás consultando el clima estimado para el día <strong>${selectedDate.toLocaleDateString("es-AR")}</strong> (dentro de ${diffDays} días). Monitorea los cambios climáticos conforme se acerque el día de vaciado.`;
+                warnNodes = [
+                    "Estás consultando el clima estimado para el día ",
+                    aridosEl("strong", { text: dateStrEs }),
+                    ` (dentro de ${diffDays} días). Monitoreá los cambios climáticos conforme se acerque el día de vaciado.`
+                ];
                 warnType = "info";
             } else {
                 warnTitle = "✅ Pronóstico a Corto Plazo - Alta Confiabilidad";
-                warnDesc = `Estás consultando el clima para el día <strong>${selectedDate.toLocaleDateString("es-AR")}</strong> (dentro de ${diffDays} días). El pronóstico de temperatura y humedad para este intervalo es sumamente confiable.`;
+                warnNodes = [
+                    "Estás consultando el clima para el día ",
+                    aridosEl("strong", { text: dateStrEs }),
+                    ` (dentro de ${diffDays} días). El pronóstico para este intervalo es altamente confiable.`
+                ];
                 warnType = "success";
             }
-            
-            const timeWarnCard = createAlertCard(warnType, warnTitle, warnDesc);
+
+            const timeWarnCard = createAlertCard(warnType, warnTitle, warnNodes);
             alertsDiv.insertBefore(timeWarnCard, alertsDiv.firstChild);
         }
         
@@ -6135,10 +6067,10 @@ async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spin
         
     } catch (err) {
         console.error(err);
-        alert("Error al obtener datos climáticos o geográficos: " + err.message);
+        showToast("Error al obtener datos climáticos o geográficos: " + (err?.message || "desconocido"), "error");
     } finally {
-        btn.disabled = false;
-        spinner.classList.add("hidden");
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.classList.add("hidden");
     }
 }
 
@@ -6153,9 +6085,9 @@ function initOrUpdateMap() {
     if (coordsInput && coordsInput.value) {
         const parts = coordsInput.value.split(",");
         if (parts.length === 2) {
-            const parsedLat = parseFloat(parts[0]);
-            const parsedLon = parseFloat(parts[1]);
-            if (!isNaN(parsedLat) && !isNaN(parsedLon)) {
+            const parsedLat = parseOptionalNum(parts[0]);
+            const parsedLon = parseOptionalNum(parts[1]);
+            if (parsedLat !== null && parsedLon !== null) {
                 lat = parsedLat;
                 lon = parsedLon;
             }
@@ -6219,19 +6151,18 @@ function renderWeatherInfoInUI(location, weather) {
     if (!detailsDiv) return;
     
     const displayName = location.displayName || "Ubicación Desconocida";
-    const currentTemp = weather.temp !== null ? weather.temp : 20.0;
-    const currentHum = weather.hum !== null ? weather.hum : 50.0;
-    const currentWind = weather.wind !== null ? weather.wind : 10.0;
+    const currentTemp = weather.temp !== null && weather.temp !== undefined ? Number(weather.temp) : 20.0;
+    const currentHum = weather.hum !== null && weather.hum !== undefined ? Number(weather.hum) : 50.0;
+    const currentWind = weather.wind !== null && weather.wind !== undefined ? Number(weather.wind) : 10.0;
     const hourly = weather.hourly;
     
-    let forecastRows = "";
-    
-    if (hourly && hourly.time) {
+    const forecastNodes = [];
+    if (hourly && Array.isArray(hourly.time)) {
         for (let i = 0; i < hourly.time.length; i += 6) {
             const timeStr = hourly.time[i];
-            const temp = hourly.temperature_2m[i] !== null ? hourly.temperature_2m[i] : 20.0;
-            const hum = hourly.relative_humidity_2m[i] !== null ? hourly.relative_humidity_2m[i] : 50.0;
-            const wind = hourly.wind_speed_10m[i] !== null ? hourly.wind_speed_10m[i] : 10.0;
+            const temp = hourly.temperature_2m?.[i] !== null && hourly.temperature_2m?.[i] !== undefined ? Number(hourly.temperature_2m[i]) : 20.0;
+            const hum = hourly.relative_humidity_2m?.[i] !== null && hourly.relative_humidity_2m?.[i] !== undefined ? Number(hourly.relative_humidity_2m[i]) : 50.0;
+            const wind = hourly.wind_speed_10m?.[i] !== null && hourly.wind_speed_10m?.[i] !== undefined ? Number(hourly.wind_speed_10m[i]) : 10.0;
             
             const dateObj = new Date(timeStr);
             const formattedDate = dateObj.toLocaleDateString("es-AR", { day: 'numeric', month: 'numeric' });
@@ -6239,8 +6170,10 @@ function renderWeatherInfoInUI(location, weather) {
             const formattedHour = dateObj.toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' });
             
             const hTc = temp + 2;
-            const hr = hum / 100;
-            const hEvap = Math.max(0, 5 * (Math.pow(hTc + 18, 2.5) - hr * Math.pow(temp + 18, 2.5)) * (wind + 4) * 1e-6);
+            const hr = Math.max(0, Math.min(100, hum)) / 100;
+            const termC = Math.pow(Math.max(0, hTc + 18), 2.5);
+            const termA = hr * Math.pow(Math.max(0, temp + 18), 2.5);
+            const hEvap = Math.max(0, 5 * (termC - termA) * (Math.max(0, wind) + 4) * 1e-6);
             
             let riskIcon = "✅";
             let riskColor = "var(--success)";
@@ -6259,70 +6192,114 @@ function renderWeatherInfoInUI(location, weather) {
                 riskText = "Evaporación Moderada";
             }
             
-            forecastRows += `
-                <div class="forecast-item" style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; background-color: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; font-size: 0.72rem; min-width: 80px; text-align: center; gap: 3px;">
-                    <span style="font-weight: 600; color: var(--text-muted); text-transform: capitalize;">${formattedDay} ${formattedDate}</span>
-                    <span style="color: var(--text-muted); font-size: 0.65rem;">${formattedHour} hs</span>
-                    <span style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 2px 0;">${temp.toFixed(1)}°C</span>
-                    <span style="color: ${riskColor}; font-size: 0.85rem;" title="${riskText}">${riskIcon}</span>
-                    <span style="font-size: 0.62rem; color: var(--text-muted);">💨 ${wind.toFixed(0)} km/h</span>
-                    <span style="font-size: 0.62rem; color: var(--text-muted);">💧 ${hum}%</span>
-                </div>
-            `;
+            forecastNodes.push(aridosEl("div", {
+                className: "forecast-item",
+                style: {
+                    flex: "0 0 auto",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    backgroundColor: "rgba(255,255,255,0.02)",
+                    border: "1px solid var(--border-color)",
+                    borderRadius: "6px",
+                    padding: "6px 10px",
+                    fontSize: "0.72rem",
+                    minWidth: "80px",
+                    textAlign: "center",
+                    gap: "3px"
+                }
+            }, [
+                aridosEl("span", { style: { fontWeight: "600", color: "var(--text-muted)", textTransform: "capitalize" }, text: `${formattedDay} ${formattedDate}` }),
+                aridosEl("span", { style: { color: "var(--text-muted)", fontSize: "0.65rem" }, text: `${formattedHour} hs` }),
+                aridosEl("span", { style: { fontSize: "0.95rem", fontWeight: "700", color: "var(--text)", margin: "2px 0" }, text: `${temp.toFixed(1)}°C` }),
+                aridosEl("span", { title: riskText, style: { color: riskColor, fontSize: "0.85rem" }, text: riskIcon }),
+                aridosEl("span", { style: { fontSize: "0.62rem", color: "var(--text-muted)" }, text: `💨 ${wind.toFixed(0)} km/h` }),
+                aridosEl("span", { style: { fontSize: "0.62rem", color: "var(--text-muted)" }, text: `💧 ${hum}%` })
+            ]));
         }
     }
     
     const curingDays = weather.curingDays || 7;
     const curingReason = weather.curingReason || "Temperatura y humedad moderadas (Curado estándar reglamentario).";
     const waterFrequencyText = weather.waterFrequencyText || "Regar 3 veces al día (cada 8 horas)";
-    const evapRate = weather.evapRate !== undefined ? weather.evapRate : 0.15;
+    const evapRate = weather.evapRate !== undefined ? Number(weather.evapRate) : 0.15;
     
-    // Update top header planning blocks statically
     const displayCuringDays = document.getElementById("displayCuringDays");
-    if (displayCuringDays) displayCuringDays.innerText = `${curingDays} días`;
+    if (displayCuringDays) displayCuringDays.textContent = `${curingDays} días`;
     
     const displayCuringReason = document.getElementById("displayCuringReason");
-    if (displayCuringReason) displayCuringReason.innerText = curingReason;
+    if (displayCuringReason) displayCuringReason.textContent = curingReason;
     
     const displayWaterFrequency = document.getElementById("displayWaterFrequency");
-    if (displayWaterFrequency) displayWaterFrequency.innerText = waterFrequencyText;
+    if (displayWaterFrequency) displayWaterFrequency.textContent = waterFrequencyText;
     
     const displayEvapRate = document.getElementById("displayEvapRate");
-    if (displayEvapRate) displayEvapRate.innerHTML = `Tasa de evaporación: <strong>${evapRate.toFixed(2)} kg/m²/h</strong>`;
+    if (displayEvapRate) {
+        clearDomNode(displayEvapRate);
+        displayEvapRate.append(
+            "Tasa de evaporación: ",
+            aridosEl("strong", { text: `${evapRate.toFixed(2)} kg/m²/h` })
+        );
+    }
     
     const btnStartProduction = document.getElementById("btnStartProduction");
     if (btnStartProduction) btnStartProduction.dataset.days = curingDays;
     
-    // Fill bottom forecast and weather info block
-    detailsDiv.innerHTML = `
-        <div style="margin-bottom: 8px;">
-            <strong>📍 Ubicación detectada:</strong><br>
-            <span style="font-size: 0.75rem; color: var(--text);">${displayName}</span>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background-color: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 12px; font-size: 0.72rem; box-sizing: border-box;">
-            <div style="text-align: center;">⛅ <strong>Clima:</strong> ${currentTemp.toFixed(1)} °C</div>
-            <div style="text-align: center;">💧 <strong>Hum:</strong> ${currentHum}%</div>
-            <div style="text-align: center;">💨 <strong>Viento:</strong> ${currentWind.toFixed(1)} km/h</div>
-        </div>
-        <div style="margin-top: 5px; margin-bottom: 5px;">
-            <strong>📅 Pronóstico de Curado (72 hs de la colada):</strong>
-        </div>
-        <div class="forecast-scroller" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-top: 5px;">
-            ${forecastRows || '<p style="font-size: 0.7rem; color: var(--text-muted);">Sin datos de pronóstico.</p>'}
-        </div>
-    `;
+    clearDomNode(detailsDiv);
+    detailsDiv.appendChild(aridosEl("div", { style: { marginBottom: "8px" } }, [
+        aridosEl("strong", { text: "📍 Ubicación detectada:" }),
+        aridosEl("br"),
+        aridosEl("span", { style: { fontSize: "0.75rem", color: "var(--text)" }, text: displayName })
+    ]));
+    detailsDiv.appendChild(aridosEl("div", {
+        style: {
+            display: "grid",
+            gridTemplateColumns: "repeat(3, 1fr)",
+            gap: "8px",
+            backgroundColor: "rgba(255,255,255,0.02)",
+            padding: "8px",
+            borderRadius: "6px",
+            border: "1px solid var(--border-color)",
+            marginBottom: "12px",
+            fontSize: "0.72rem",
+            boxSizing: "border-box"
+        }
+    }, [
+        aridosEl("div", { style: { textAlign: "center" } }, ["⛅ ", aridosEl("strong", { text: "Clima:" }), ` ${currentTemp.toFixed(1)} °C`]),
+        aridosEl("div", { style: { textAlign: "center" } }, ["💧 ", aridosEl("strong", { text: "Hum:" }), ` ${currentHum}%`]),
+        aridosEl("div", { style: { textAlign: "center" } }, ["💨 ", aridosEl("strong", { text: "Viento:" }), ` ${currentWind.toFixed(1)} km/h`])
+    ]));
+    detailsDiv.appendChild(aridosEl("div", { style: { marginTop: "5px", marginBottom: "5px" } }, [
+        aridosEl("strong", { text: "📅 Pronóstico de Curado (72 hs de la colada):" })
+    ]));
+    const scroller = aridosEl("div", {
+        className: "forecast-scroller",
+        style: { display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "8px", marginTop: "5px" }
+    }, forecastNodes.length > 0
+        ? forecastNodes
+        : [aridosEl("p", { style: { fontSize: "0.7rem", color: "var(--text-muted)" }, text: "Sin datos de pronóstico." })]);
+    detailsDiv.appendChild(scroller);
     
-    // Update map marker and center view dynamically
     initOrUpdateMap();
 }
 
 
 
-function createAlertCard(type, title, text) {
+function createAlertCard(type, title, content) {
     const card = document.createElement("div");
     const mappedType = (type === "error" || type === "warning" || type === "info") ? type : "success";
     card.className = `alert-card alert-${mappedType}`;
-    card.innerHTML = `<strong>${title}</strong><br>${text}`;
+    card.appendChild(aridosEl("strong", { text: String(title ?? "") }));
+    card.appendChild(aridosEl("br"));
+    const items = Array.isArray(content) ? content : [content];
+    items.forEach(item => {
+        if (item === undefined || item === null || item === false) return;
+        if (item instanceof Node) {
+            card.appendChild(item);
+        } else {
+            card.appendChild(document.createTextNode(String(item)));
+        }
+    });
     return card;
 }
 
@@ -6836,7 +6813,8 @@ function syncLitersFromUI() {
     const inputBatchVolumeValue = document.getElementById("inputBatchVolumeValue");
     const selectBatchVolumeUnit = document.getElementById("selectBatchVolumeUnit");
     if (!inputBatchVolumeValue || !selectBatchVolumeUnit || !inputBatchVolume) return;
-    const val = parseNumInput(inputBatchVolumeValue.value, 80);
+    const rawVal = parseNumInput(inputBatchVolumeValue.value, 80);
+    const val = rawVal > 0 ? rawVal : 80;
     const unit = selectBatchVolumeUnit.value;
     const liters = unit === "m3" ? val * 1000 : val;
 
@@ -11125,34 +11103,33 @@ window.applySelectedMixLotsToCalculator = applySelectedMixLotsToCalculator;
 // CONTROL DE CALIDAD Y REFORMULACIÓN (PASTÓN IDEAL)
 function renderIterationHistoryTable() {
     const displayIter = document.getElementById("displayQualityIteration");
-    if (displayIter) displayIter.innerText = currentMixIteration;
+    if (displayIter) displayIter.textContent = String(currentMixIteration);
 
     const tbody = document.getElementById("qualityIterationsHistoryBody");
     if (!tbody) return;
+    clearDomNode(tbody);
 
     if (mixIterationHistory.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="6" style="color: var(--text-muted); font-style: italic; padding: 10px; text-align: center;">No se han realizado reformulaciones para este diseño.</td>
-            </tr>
-        `;
+        tbody.appendChild(aridosEl("tr", {}, [
+            aridosEl("td", {
+                colspan: "6",
+                style: { color: "var(--text-muted)", fontStyle: "italic", padding: "10px", textAlign: "center" },
+                text: "No se han realizado reformulaciones para este diseño."
+            })
+        ]));
         return;
     }
 
-    let html = "";
     mixIterationHistory.forEach(rec => {
-        html += `
-            <tr style="border-bottom: 1px solid var(--border-color);">
-                <td><strong>#${rec.iteration}</strong></td>
-                <td>${rec.water.toFixed(1)} L</td>
-                <td>${rec.cement.toFixed(0)} kg</td>
-                <td>${rec.wc.toFixed(2)}</td>
-                <td>${rec.slumpMeasured.toFixed(1)} / ${rec.slumpTarget.toFixed(1)}</td>
-                <td>${rec.strengthMeasured.toFixed(1)} / ${rec.strengthTarget.toFixed(1)}</td>
-            </tr>
-        `;
+        tbody.appendChild(aridosEl("tr", { style: { borderBottom: "1px solid var(--border-color)" } }, [
+            aridosEl("td", {}, [aridosEl("strong", { text: `#${rec.iteration}` })]),
+            aridosEl("td", { text: `${Number(rec.water).toFixed(1)} L` }),
+            aridosEl("td", { text: `${Number(rec.cement).toFixed(0)} kg` }),
+            aridosEl("td", { text: Number(rec.wc).toFixed(2) }),
+            aridosEl("td", { text: `${Number(rec.slumpMeasured).toFixed(1)} / ${Number(rec.slumpTarget).toFixed(1)}` }),
+            aridosEl("td", { text: `${Number(rec.strengthMeasured).toFixed(1)} / ${Number(rec.strengthTarget).toFixed(1)}` })
+        ]));
     });
-    tbody.innerHTML = html;
 }
 
 function reformulateMixForIdealPaston() {
@@ -11160,71 +11137,54 @@ function reformulateMixForIdealPaston() {
     const input7d = document.getElementById("inputQualityStrength7d");
     const input28d = document.getElementById("inputQualityStrength28d");
 
-    const slumpMeasured = parseFloat(inputSlump.value);
-    const strength7d = parseFloat(input7d.value);
-    let strength28d = parseFloat(input28d.value);
+    const slumpMeasured = parseOptionalNum(inputSlump?.value);
+    const strength7d = parseOptionalNum(input7d?.value);
+    let strength28d = parseOptionalNum(input28d?.value);
 
-    if (isNaN(slumpMeasured) || slumpMeasured < 0) {
-        alert("Por favor, ingrese un valor válido para el Cono de Abrams medido.");
+    if (slumpMeasured === null || slumpMeasured < 0) {
+        showToast("Por favor, ingrese un valor válido para el Cono de Abrams medido.", "warning");
         return;
     }
 
-    if (isNaN(strength7d) && isNaN(strength28d)) {
-        alert("Por favor, ingrese al menos uno de los valores de resistencia (7 días o 28 días).");
+    if (strength7d === null && strength28d === null) {
+        showToast("Por favor, ingrese al menos uno de los valores de resistencia (7 días o 28 días).", "warning");
         return;
     }
 
-    if (isNaN(strength28d)) {
-        // Estimar resistencia a 28 días en función de 7 días (f28 = f7 / 0.70)
+    if (strength28d === null) {
         strength28d = strength7d / 0.70;
-        input28d.value = strength28d.toFixed(1);
+        if (input28d) input28d.value = strength28d.toFixed(1);
     }
 
-    const concreteClass = "H" + (document.getElementById("inputTargetStrength")?.value || "21");
-    const batchVol = parseFloat(document.getElementById("inputBatchVolume").value) || 80;
-    const volM3 = batchVol / 1000;
-
-    // 1. Obtener valores actuales desde el UI
-    const cement = parseFloat(document.getElementById("inputCustomCement").value) || 350;
-    const wc = parseFloat(document.getElementById("inputCustomWC").value) || 0.45;
-    
-    // Obtener el asentamiento objetivo predicho actual
-    const slumpTarget = parseFloat(document.getElementById("inputSlumpTarget").value) || 10.0;
-
-    // Obtener la resistencia característica objetivo (f'c) y calcular f'cm
-    const fce_target = parseFloat(document.getElementById("inputTargetStrength")?.value) || 21;
-    const fcm_target = fce_target + 6.6; // Resistencia media de diseño objetivo (1.65 * 4.0 MPa)
+    // 1. Obtener valores actuales desde el UI (con soporte coma decimal)
+    const cement = parseNumInput(document.getElementById("inputCustomCement")?.value, 350);
+    const wc = parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45);
+    const slumpTarget = parseNumInput(document.getElementById("inputSlumpTarget")?.value, 10.0);
+    const fce_target = parseNumInput(document.getElementById("inputTargetStrength")?.value, 21);
+    const fcm_target = fce_target + 6.6;
 
     // 2. Algoritmo de Ajuste por Desviaciones (ACI 211.1 / CIRSOC 201)
-    // Ajuste de agua: +/- 2 L por cada 1 cm de diferencia de asentamiento (máximo cambio de 25 L)
     let deltaWater = 2.0 * (slumpTarget - slumpMeasured);
     deltaWater = Math.max(-25, Math.min(25, deltaWater));
     const currentWaterM3 = (lastDosificarResponse && lastDosificarResponse.waterTargetM3) ? lastDosificarResponse.waterTargetM3 : (cement * wc);
-    let waterNew = currentWaterM3 + deltaWater;
+    const waterNew = currentWaterM3 + deltaWater;
 
-    // Ajuste de relación a/c: -0.05 por cada 10 MPa de déficit de resistencia (máximo cambio de 0.10)
     let deltaWC = -0.05 * (fcm_target - strength28d) / 10;
     deltaWC = Math.max(-0.10, Math.min(0.10, deltaWC));
     let wcNew = wc + deltaWC;
 
-    // Límites físicos para la relación a/c
     const normEnvRheo = getActiveNormativeEnvelope();
     const maxAllowedWC = normEnvRheo.maxWC;
     wcNew = Math.max(0.30, Math.min(maxAllowedWC, wcNew));
 
-    // Ajuste del cemento base
     let cementNew = Math.round(waterNew / wcNew);
     const isPersonalizado = (document.getElementById("selectStructuralElement")?.value === "personalizado");
     const minCement = isPersonalizado ? 150 : ((normEnvRheo.norma === "CODE_21_UNE") ? Math.max(250, normEnvRheo.minCement) : ((fce_target < 10) ? 220 : Math.max(300, normEnvRheo.minCement)));
     cementNew = Math.max(minCement, cementNew);
-    
-    // Recalculate w/c final con el cemento redondeado
     wcNew = waterNew / cementNew;
 
     // 3. Incrementar iteración y aplicar cambios
     currentMixIteration++;
-    
-    // Guardar en el historial de iteraciones progresivo
     mixIterationHistory.push({
         iteration: currentMixIteration,
         water: waterNew,
@@ -11236,15 +11196,12 @@ function reformulateMixForIdealPaston() {
         strengthTarget: fcm_target
     });
 
-    // Escribir los nuevos parámetros de mezcla ideal en la UI (sin sobrescribir inputTargetStrength objetivo)
     isManualCementOverride = true;
     document.getElementById("inputCustomCement").value = cementNew;
     document.getElementById("inputCustomWC").value = wcNew.toFixed(2);
 
-    // Renderizar la tabla de historial de iteraciones y actualizar el pastón
     renderIterationHistoryTable();
     calculateAndUpdate();
-    
     showToast(`Reformulación ejecutada con éxito. Iteración #${currentMixIteration} aplicada como diseño activo.`);
 }
 
@@ -11254,32 +11211,60 @@ window.renderIterationHistoryTable = renderIterationHistoryTable;
 let lastRheologyCorrection = null;
 let lastDosificarResponse = null;
 
+async function callProduccionEndpoint(apiMethodName, fallbackPath, payload) {
+    if (window.ProduccionApi && typeof window.ProduccionApi[apiMethodName] === "function") {
+        return await window.ProduccionApi[apiMethodName](payload);
+    }
+    const res = await fetch(fallbackPath, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !body || !body.ok) {
+        return {
+            ok: false,
+            data: null,
+            errors: body?.errors || [body?.detail || `Error HTTP ${res.status}`],
+            warnings: body?.warnings || []
+        };
+    }
+    return {
+        ok: true,
+        data: body.data,
+        errors: [],
+        warnings: body.warnings || []
+    };
+}
+
 async function runRheologyAdjustment() {
-    const sTargetCm = parseFloat(document.getElementById("inputSlumpTarget").value) || 10.0;
+    const sTargetCm = parseNumInput(document.getElementById("inputSlumpTarget")?.value, 10.0);
     const sTarget = sTargetCm * 10.0;
-    const s1Cm = parseFloat(document.getElementById("inputSlumpMeasured").value) || 8.0;
+    const s1Cm = parseNumInput(document.getElementById("inputSlumpMeasured")?.value, 8.0);
     const s1 = s1Cm * 10.0;
-    const t1 = parseFloat(document.getElementById("inputTimeElapsed").value) || 15.0;
-    const tc = parseFloat(document.getElementById("inputTempConcrete").value) || 22.0;
-    
-    let densityReal = parseFloat(document.getElementById("inputDensityReal").value);
-    if (isNaN(densityReal)) densityReal = null;
-    
-    const inputCustomCement = parseFloat(document.getElementById("inputCustomCement").value) || 350.0;
-    const inputCustomWC = parseFloat(document.getElementById("inputCustomWC").value) || 0.45;
-    
+    const t1 = Math.max(0.0, parseNumInput(document.getElementById("inputTimeElapsed")?.value, 15.0));
+    const tc = parseNumInput(document.getElementById("inputTempConcrete")?.value, 22.0);
+    const densityReal = parseOptionalNum(document.getElementById("inputDensityReal")?.value);
+
+    const inputCustomCement = Math.max(1.0, parseNumInput(document.getElementById("inputCustomCement")?.value, 350.0));
+    const inputCustomWC = Math.max(0.05, parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45));
+    const airPct = Math.max(0.0, Math.min(24.5, parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5)));
+
     const cementBaseM3 = (lastDosificarResponse && lastDosificarResponse.cementBaseM3) ? lastDosificarResponse.cementBaseM3 : inputCustomCement;
     const waterTargetM3 = (lastDosificarResponse && lastDosificarResponse.waterTargetM3) ? lastDosificarResponse.waterTargetM3 : (cementBaseM3 * inputCustomWC);
-    
-    const batchVol = parseFloat(document.getElementById("inputBatchVolume")?.value) || 80;
-    const volM3 = batchVol / 1000;
-    const pilotVolumeL = Math.max(5.0, parseFloat(document.getElementById("inputPilotBatchVolumeL")?.value) || 80.0);
+
+    const batchVol = Math.max(1.0, parseNumInput(document.getElementById("inputBatchVolume")?.value, 80.0));
+    const volM3 = (lastDosificarResponse && lastDosificarResponse.batchVolumeM3 > 0)
+        ? lastDosificarResponse.batchVolumeM3
+        : (batchVol / 1000.0);
+    const pilotVolumeL = Math.max(5.0, parseNumInput(document.getElementById("inputPilotBatchVolumeL")?.value, 80.0));
+
     const sandDryWeight = lastDosificarResponse ? (lastDosificarResponse.sandDryWeight / volM3) : 850.0;
     const gravillaDryWeight = lastDosificarResponse ? (lastDosificarResponse.gravillaDryWeight / volM3) : 350.0;
     const gravaDryWeight = lastDosificarResponse ? (lastDosificarResponse.gravaDryWeight / volM3) : 650.0;
     const grava2DryWeight = (lastDosificarResponse && lastDosificarResponse.grava2DryWeight) ? (lastDosificarResponse.grava2DryWeight / volM3) : 0.0;
-    
-    const payload = {
+
+    const corrPayload = {
         sTarget,
         s1,
         t1,
@@ -11295,109 +11280,189 @@ async function runRheologyAdjustment() {
         pilotVolumeL,
         k20: 0.01,
         ksp: 500.0,
-        beta: 1000.0
+        airPct
     };
-    
+
+    const simPayload = {
+        sTarget,
+        tempAmbient: typeof currentClimateTemp !== "undefined" ? currentClimateTemp : 25.0,
+        tempWater: 15.0,
+        rh: 50.0,
+        wind: 10.0,
+        k20: 0.01,
+        tc,
+        densityReal,
+        cementBaseM3,
+        sandDryWeight,
+        gravillaDryWeight,
+        gravaDryWeight,
+        grava2DryWeight,
+        waterTargetM3
+    };
+
     try {
-        const corrRes = await fetch("/api/reologia/corregir", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        if (!corrRes.ok) throw new Error("Error en api/reologia/corregir");
-        const corrData = await corrRes.json();
-        
-        lastRheologyCorrection = corrData;
-        
-        const simPayload = {
-            ...payload,
-            tempAmbient: typeof currentClimateTemp !== "undefined" ? currentClimateTemp : 25.0,
-            tempWater: 15.0,
-            rh: 50.0,
-            wind: 10.0
-        };
-        const simRes = await fetch("/api/reologia/simular", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(simPayload)
-        });
-        if (!simRes.ok) throw new Error("Error en api/reologia/simular");
-        const simData = await simRes.json();
-        
-        document.getElementById("rheologyResultCard").style.display = "block";
+        const resultCard = document.getElementById("rheologyResultCard");
         const statusEl = document.getElementById("rheologyStatus");
         const corrInfoEl = document.getElementById("rheologyCorrectionInfo");
         const timelineBody = document.getElementById("rheologyTimelineBody");
-        
+        if (resultCard) resultCard.style.display = "block";
+        if (statusEl) {
+            clearDomNode(statusEl);
+            statusEl.appendChild(aridosEl("span", { style: { color: "var(--text-muted)" }, text: "⏳ Calculando ajuste reológico en servidor..." }));
+        }
+
+        const corrResp = await callProduccionEndpoint("corregirReologia", "/api/produccion/reologia/corregir", corrPayload);
+        if (!corrResp.ok || !corrResp.data) {
+            const errMsg = (corrResp.errors && corrResp.errors[0]) || "Error en /api/produccion/reologia/corregir";
+            if (statusEl) {
+                clearDomNode(statusEl);
+                statusEl.appendChild(aridosEl("span", { style: { color: "var(--error)" }, text: `❌ ${errMsg}` }));
+            }
+            showToast(errMsg, "error");
+            return;
+        }
+        const corrData = corrResp.data;
+        lastRheologyCorrection = corrData;
+
+        const simResp = await callProduccionEndpoint("simularReologia", "/api/produccion/reologia/simular", simPayload);
+        if (!simResp.ok || !simResp.data) {
+            const errMsg = (simResp.errors && simResp.errors[0]) || "Error en /api/produccion/reologia/simular";
+            showToast(errMsg, "error");
+            return;
+        }
+        const simData = simResp.data;
+
+        if (statusEl) clearDomNode(statusEl);
+        if (corrInfoEl) clearDomNode(corrInfoEl);
+
         if (corrData.validated) {
-            statusEl.innerHTML = `<span style="color: #34d399;">✅ MEZCLA VALIDADA</span> (Asentamiento dentro de la tolerancia de ±10 mm respecto al objetivo).`;
-            corrInfoEl.innerHTML = `No se requieren correcciones en el pastón. La reología del diseño es estable.`;
-            document.getElementById("btnValidarMezcla").style.display = "none";
+            if (statusEl) {
+                statusEl.append(
+                    aridosEl("span", { style: { color: "#34d399" }, text: "✅ MEZCLA VALIDADA" }),
+                    " (Asentamiento dentro de la tolerancia de ±10 mm respecto al objetivo)."
+                );
+            }
+            if (corrInfoEl) {
+                corrInfoEl.appendChild(aridosEl("div", {
+                    text: "No se requieren correcciones en el pastón. La reología del diseño es estable."
+                }));
+            }
+            const btnVal = document.getElementById("btnValidarMezcla");
+            if (btnVal) btnVal.style.display = "none";
         } else {
-            statusEl.innerHTML = `<span style="color: #f59e0b;">⚠️ SE REQUIERE CORRECCIÓN</span>`;
-            document.getElementById("btnValidarMezcla").style.display = "inline-block";
-            
-            const corr = corrData.correction;
-            if (corr.type === "dry") {
-                corrInfoEl.innerHTML = `
-                    <div style="margin-bottom: 8px;"><strong>La mezcla está muy seca (Asentamiento fresco proyectado: ${corrData.slumpFresco.toFixed(0)} mm) — Pastón de ${pilotVolumeL.toFixed(0)} L:</strong></div>
-                    <div style="background-color: rgba(59, 130, 246, 0.05); padding: 8px; border-radius: 4px; border-left: 3px solid #3b82f6; margin-bottom: 6px;">
-                        <strong>Opción 1 (Recomendada):</strong> Adicionar <strong>${corr.optionSP.aditivoDoseGrams.toFixed(1)} g</strong> de aditivo Superplastificante (mantiene la relación a/c).
-                    </div>
-                    <div style="background-color: rgba(245, 158, 11, 0.05); padding: 8px; border-radius: 4px; border-left: 3px solid var(--warning);">
-                        <strong>Opción 2:</strong> Adicionar <strong>${corr.optionWater.waterLiters.toFixed(2)} L</strong> de agua de amasado y <strong>${corr.optionWater.cementKg.toFixed(2)} kg</strong> de cemento compensatorio para proteger la resistencia.
-                    </div>
-                `;
-            } else {
-                corrInfoEl.innerHTML = `
-                    <div style="margin-bottom: 8px;"><strong>La mezcla está muy fluida (Asentamiento fresco proyectado: ${corrData.slumpFresco.toFixed(0)} mm) — Pastón de ${pilotVolumeL.toFixed(0)} L:</strong></div>
-                    <div style="background-color: rgba(239, 68, 68, 0.05); padding: 8px; border-radius: 4px; border-left: 3px solid var(--error);">
-                        Adicionar <strong>${corr.solidsKg.toFixed(2)} kg de Sólidos de Ajuste</strong> compuestos por:<br>
-                        • 🧱 Cemento: <strong>${corr.cementAdditionKg.toFixed(2)} kg</strong><br>
-                        • 🏖️ Arena: <strong>${corr.sandAdditionKg.toFixed(2)} kg</strong>
-                    </div>
-                `;
+            if (statusEl) {
+                statusEl.appendChild(aridosEl("span", { style: { color: "#f59e0b" }, text: "⚠️ SE REQUIERE CORRECCIÓN" }));
+            }
+            const btnVal = document.getElementById("btnValidarMezcla");
+            if (btnVal) btnVal.style.display = "inline-block";
+
+            const corr = corrData.correction || {};
+            if (corrInfoEl) {
+                if (corr.type === "dry") {
+                    corrInfoEl.appendChild(aridosEl("div", { style: { marginBottom: "8px" } }, [
+                        aridosEl("strong", { text: `La mezcla está muy seca (Asentamiento fresco proyectado: ${Number(corrData.slumpFresco).toFixed(0)} mm) — Pastón de ${pilotVolumeL.toFixed(0)} L:` })
+                    ]));
+                    corrInfoEl.appendChild(aridosEl("div", {
+                        style: { backgroundColor: "rgba(59, 130, 246, 0.05)", padding: "8px", borderRadius: "4px", borderLeft: "3px solid #3b82f6", marginBottom: "6px" }
+                    }, [
+                        aridosEl("strong", { text: "Opción 1 (Recomendada):" }),
+                        " Adicionar ",
+                        aridosEl("strong", { text: `${Number(corr.optionSP?.aditivoDoseGrams ?? 0).toFixed(1)} g` }),
+                        " de aditivo Superplastificante (mantiene la relación a/c)."
+                    ]));
+                    corrInfoEl.appendChild(aridosEl("div", {
+                        style: { backgroundColor: "rgba(245, 158, 11, 0.05)", padding: "8px", borderRadius: "4px", borderLeft: "3px solid var(--warning)" }
+                    }, [
+                        aridosEl("strong", { text: "Opción 2:" }),
+                        " Adicionar ",
+                        aridosEl("strong", { text: `${Number(corr.optionWater?.waterLiters ?? 0).toFixed(2)} L` }),
+                        " de agua de amasado y ",
+                        aridosEl("strong", { text: `${Number(corr.optionWater?.cementKg ?? 0).toFixed(2)} kg` }),
+                        " de cemento compensatorio para proteger la resistencia."
+                    ]));
+                } else {
+                    corrInfoEl.appendChild(aridosEl("div", { style: { marginBottom: "8px" } }, [
+                        aridosEl("strong", { text: `La mezcla está muy fluida (Asentamiento fresco proyectado: ${Number(corrData.slumpFresco).toFixed(0)} mm) — Pastón de ${pilotVolumeL.toFixed(0)} L:` })
+                    ]));
+                    corrInfoEl.appendChild(aridosEl("div", {
+                        style: { backgroundColor: "rgba(239, 68, 68, 0.05)", padding: "8px", borderRadius: "4px", borderLeft: "3px solid var(--error)" }
+                    }, [
+                        "Adicionar ",
+                        aridosEl("strong", { text: `${Number(corr.solidsKg ?? 0).toFixed(2)} kg de Sólidos de Ajuste` }),
+                        " compuestos por:",
+                        aridosEl("br"),
+                        "• 🧱 Cemento: ",
+                        aridosEl("strong", { text: `${Number(corr.cementAdditionKg ?? 0).toFixed(2)} kg` }),
+                        aridosEl("br"),
+                        "• 🏖️ Arena: ",
+                        aridosEl("strong", { text: `${Number(corr.sandAdditionKg ?? 0).toFixed(2)} kg` })
+                    ]));
+                }
             }
         }
-        
-        timelineBody.innerHTML = "";
-        simData.timeline.forEach(row => {
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td>${row.time} min</td>
-                <td>${row.eqAge.toFixed(1)} min</td>
-                <td>${row.yieldStress.toFixed(1)} Pa</td>
-                <td><strong style="color: ${row.slump < sTarget - 15 ? 'var(--warning)' : 'var(--text)'};">${row.slump.toFixed(0)} mm</strong></td>
-            `;
-            timelineBody.appendChild(tr);
-        });
-        
+
+        if (corrInfoEl) {
+            if (corrData.rendimientoRelativo !== undefined || corrData.aireGravimetricoPct !== undefined) {
+                corrInfoEl.appendChild(aridosEl("div", {
+                    style: { marginTop: "8px", fontSize: "0.75rem", color: "var(--text-muted)" },
+                    text: `Rendimiento relativo (Ry): ${Number(corrData.rendimientoRelativo ?? 1).toFixed(4)} | Aire gravimétrico (IRAM 1562): ${Number(corrData.aireGravimetricoPct ?? 0).toFixed(2)}%`
+                }));
+            }
+            const combinedWarnings = [...(corrResp.warnings || []), ...(simResp.warnings || [])];
+            combinedWarnings.forEach(w => {
+                corrInfoEl.appendChild(aridosEl("div", {
+                    className: "alert-card alert-warning",
+                    style: { marginTop: "6px", fontSize: "0.75rem" },
+                    text: `⚠️ ${w}`
+                }));
+            });
+        }
+
+        if (timelineBody) {
+            clearDomNode(timelineBody);
+            (simData.timeline || []).forEach(row => {
+                const slumpColor = row.slump < sTarget - 15 ? "var(--warning)" : "var(--text)";
+                timelineBody.appendChild(aridosEl("tr", {}, [
+                    aridosEl("td", { text: `${row.time} min` }),
+                    aridosEl("td", { text: `${Number(row.eqAge).toFixed(1)} min` }),
+                    aridosEl("td", { text: `${Number(row.yieldStress).toFixed(1)} Pa` }),
+                    aridosEl("td", {}, [
+                        aridosEl("strong", { style: { color: slumpColor }, text: `${Number(row.slump).toFixed(0)} mm` })
+                    ])
+                ]));
+            });
+        }
     } catch (err) {
         console.error("Error al calcular reologia:", err);
-        alert("Ocurrió un error al procesar el ajuste reológico: " + err.message);
+        showToast("Ocurrió un error al procesar el ajuste reológico: " + (err?.message || "desconocido"), "error");
     }
 }
 
 async function validateAndRescaleFormula() {
     if (!lastRheologyCorrection) {
-        alert("Primero calcula el ajuste de laboratorio.");
+        showToast("Primero calculá el ajuste reológico en laboratorio.", "warning");
         return;
     }
-    
-    const corr = lastRheologyCorrection.correction;
+
+    const corr = lastRheologyCorrection.correction || {};
     let deltaW = 0.0;
     let deltaC = 0.0;
     let deltaSand = 0.0;
-    
+
     const executeRescale = async (dW, dC, dS) => {
-        const inputCustomCement = parseFloat(document.getElementById("inputCustomCement").value) || 350.0;
-        const inputCustomWC = parseFloat(document.getElementById("inputCustomWC").value) || 0.45;
+        const inputCustomCement = Math.max(1.0, parseNumInput(document.getElementById("inputCustomCement")?.value, 350.0));
+        const inputCustomWC = Math.max(0.05, parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45));
         const activeCementM3 = (lastDosificarResponse && lastDosificarResponse.cementBaseM3) ? lastDosificarResponse.cementBaseM3 : inputCustomCement;
         const activeWaterM3 = (lastDosificarResponse && lastDosificarResponse.waterTargetM3) ? lastDosificarResponse.waterTargetM3 : (activeCementM3 * inputCustomWC);
-        
-        const batchVol = parseFloat(document.getElementById("inputBatchVolume")?.value) || 80;
-        const volM3 = batchVol / 1000;
-        const pilotVolumeL = Math.max(5.0, parseFloat(document.getElementById("inputPilotBatchVolumeL")?.value) || 80.0);
+
+        const batchVol = Math.max(1.0, parseNumInput(document.getElementById("inputBatchVolume")?.value, 80.0));
+        const volM3 = (lastDosificarResponse && lastDosificarResponse.batchVolumeM3 > 0)
+            ? lastDosificarResponse.batchVolumeM3
+            : (batchVol / 1000.0);
+        const pilotVolumeL = Math.max(5.0, parseNumInput(document.getElementById("inputPilotBatchVolumeL")?.value, 80.0));
+        const airPct = Math.max(0.0, Math.min(24.5, parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5)));
+        const densityReal = parseOptionalNum(document.getElementById("inputDensityReal")?.value);
+
         const payload = {
             cementBaseM3: activeCementM3,
             sandDryWeight: lastDosificarResponse ? (lastDosificarResponse.sandDryWeight / volM3) : 850.0,
@@ -11405,36 +11470,51 @@ async function validateAndRescaleFormula() {
             gravaDryWeight: lastDosificarResponse ? (lastDosificarResponse.gravaDryWeight / volM3) : 650.0,
             grava2DryWeight: (lastDosificarResponse && lastDosificarResponse.grava2DryWeight) ? (lastDosificarResponse.grava2DryWeight / volM3) : 0.0,
             waterTargetM3: activeWaterM3,
-            deltaW: dW,
-            deltaC: dC,
-            deltaSand: dS,
-            pilotVolumeL: pilotVolumeL,
-            densityReal: parseFloat(document.getElementById("inputDensityReal").value) || 2400.0
+            deltaW: Math.max(0.0, dW),
+            deltaC: Math.max(0.0, dC),
+            deltaSand: Math.max(0.0, dS),
+            pilotVolumeL,
+            densityReal,
+            airPct
         };
-        
+
         try {
-            const res = await fetch("/api/reologia/recalcular", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-            if (!res.ok) throw new Error("Error en api/reologia/recalcular");
-            const data = await res.json();
+            const resp = await callProduccionEndpoint("recalcularReologia", "/api/produccion/reologia/recalcular", payload);
+            if (!resp.ok || !resp.data) {
+                throw new Error((resp.errors && resp.errors[0]) || "Error en /api/produccion/reologia/recalcular");
+            }
+            const data = resp.data;
+            if (!data.cementBaseM3 || data.cementBaseM3 <= 0) {
+                throw new Error("Cemento base re-escalado inválido.");
+            }
             isManualCementOverride = true;
             document.getElementById("inputCustomCement").value = Math.round(data.cementBaseM3);
             const newWC = data.waterTargetM3 / data.cementBaseM3;
             document.getElementById("inputCustomWC").value = newWC.toFixed(2);
-            
+
             calculateAndUpdate();
-            
-            showToast(`Mezcla validada y re-escalada a 1 m³ con éxito.\nNuevo cemento base: ${Math.round(data.cementBaseM3)} kg/m³\nNueva relación a/c: ${newWC.toFixed(2)}\nVolumen producido: ${data.realVolumeProducedL.toFixed(1)} L.`);
-            
+
+            if (window.ProduccionHistoryStore && typeof window.ProduccionHistoryStore.saveProduccionRecordAsync === "function") {
+                const mixName = document.getElementById("activeMixNameDisplay")?.textContent?.trim() || "";
+                window.ProduccionHistoryStore.saveProduccionRecordAsync({
+                    tipo_ensayo: "ajuste_reologico",
+                    estado: "validado",
+                    pour_date: new Date().toISOString().slice(0, 10),
+                    mix_name: mixName,
+                    concrete_class: `H-${document.getElementById("inputTargetStrength")?.value || "21"}`,
+                    inputs: payload,
+                    resultados: data,
+                    warnings: resp.warnings || []
+                }, { proyecto: mixName || "Obra Personal" }).catch(() => {});
+            }
+
+            showToast(`Mezcla validada y re-escalada a 1 m³ (Ry=${Number(data.rendimientoRelativo ?? 1).toFixed(3)}). Cemento: ${Math.round(data.cementBaseM3)} kg/m³, a/c: ${newWC.toFixed(2)}, Vol.: ${Number(data.realVolumeProducedL).toFixed(1)} L.`);
         } catch (err) {
             console.error("Error al re-escalar formula:", err);
-            alert("Error al validar y re-escalar: " + err.message);
+            showToast("Error al validar y re-escalar: " + (err?.message || "desconocido"), "error");
         }
     };
-    
+
     if (corr.type === "dry") {
         showChoiceModal(
             "Ajuste Reológico: Mezcla Seca",
@@ -11443,8 +11523,8 @@ async function validateAndRescaleFormula() {
             "Opción 2 (Agua + Cto)",
             (choice) => {
                 if (choice) {
-                    deltaW = corr.optionWater.waterLiters;
-                    deltaC = corr.optionWater.cementKg;
+                    deltaW = corr.optionWater?.waterLiters || 0.0;
+                    deltaC = corr.optionWater?.cementKg || 0.0;
                     executeRescale(deltaW, deltaC, deltaSand);
                 } else {
                     showToast("Mezcla validada con adición de aditivo. No se modifica la receta base.", "info");
@@ -11453,8 +11533,8 @@ async function validateAndRescaleFormula() {
         );
     } else {
         if (corr.type === "wet") {
-            deltaC = corr.cementAdditionKg;
-            deltaSand = corr.sandAdditionKg;
+            deltaC = corr.cementAdditionKg || 0.0;
+            deltaSand = corr.sandAdditionKg || 0.0;
         }
         executeRescale(deltaW, deltaC, deltaSand);
     }
@@ -11470,12 +11550,12 @@ let slumpGuardClassifiedSlump = 16.5;
 
 function importActivePhysicalMix() {
     if (!lastDosificarResponse) {
-        alert("Primero calcula la dosificación física activa en la pestaña del Calculador.");
+        showToast("Primero calculá la dosificación física activa en la pestaña del Calculador.", "warning");
         return;
     }
     
-    const batchVol = parseFloat(document.getElementById("inputBatchVolume")?.value) || 80;
-    const volM3 = batchVol / 1000;
+    const batchVol = Math.max(1.0, parseNumInput(document.getElementById("inputBatchVolume")?.value, 80.0));
+    const volM3 = (lastDosificarResponse.batchVolumeM3 > 0) ? lastDosificarResponse.batchVolumeM3 : (batchVol / 1000.0);
     
     document.getElementById("inputIaCement").value = Math.round(lastDosificarResponse.cementBaseM3);
     document.getElementById("inputIaWater").value = Math.round(lastDosificarResponse.netWaterTheoretical / volM3);
@@ -11500,7 +11580,7 @@ function importActivePhysicalMix() {
     }
     document.getElementById("inputIaAdditive").value = Number(addPct).toFixed(1);
     
-    const slumpVal = parseFloat(document.getElementById("inputSlumpMeasured").value) || 8.0;
+    const slumpVal = parseNumInput(document.getElementById("inputSlumpMeasured")?.value, 8.0);
     document.getElementById("inputIaSlumpMeasured").value = slumpVal;
     
     showToast("¡Dosificación física importada con éxito a la pestaña de IA!");
@@ -11508,15 +11588,15 @@ function importActivePhysicalMix() {
 
 async function runIaPrediction() {
     const payload = {
-        cement: parseFloat(document.getElementById("inputIaCement").value) || 350.0,
-        water: parseFloat(document.getElementById("inputIaWater").value) || 160.0,
-        sand: parseFloat(document.getElementById("inputIaSand").value) || 800.0,
-        gravilla: parseFloat(document.getElementById("inputIaGravilla").value) || 300.0,
-        grava: parseFloat(document.getElementById("inputIaGrava").value) || 700.0,
-        additive: parseFloat(document.getElementById("inputIaAdditive").value) || 0.8,
-        slump: parseFloat(document.getElementById("inputIaSlumpMeasured").value) || 8.0,
-        temp: parseFloat(document.getElementById("inputIaTempConcrete").value) || 22.0,
-        transitTime: parseFloat(document.getElementById("inputIaTransitTime").value) || 30.0
+        cement: parseNumInput(document.getElementById("inputIaCement")?.value, 350.0),
+        water: parseNumInput(document.getElementById("inputIaWater")?.value, 160.0),
+        sand: parseNumInput(document.getElementById("inputIaSand")?.value, 800.0),
+        gravilla: parseNumInput(document.getElementById("inputIaGravilla")?.value, 300.0),
+        grava: parseNumInput(document.getElementById("inputIaGrava")?.value, 700.0),
+        additive: parseNumInput(document.getElementById("inputIaAdditive")?.value, 0.8),
+        slump: parseNumInput(document.getElementById("inputIaSlumpMeasured")?.value, 8.0),
+        temp: parseNumInput(document.getElementById("inputIaTempConcrete")?.value, 22.0),
+        transitTime: parseNumInput(document.getElementById("inputIaTransitTime")?.value, 30.0)
     };
     
     try {
@@ -11529,12 +11609,12 @@ async function runIaPrediction() {
         const data = await res.json();
         
         document.getElementById("iaPredictCard").style.display = "flex";
-        document.getElementById("displayIaStrengthVal").innerText = data.predictedStrength.toFixed(1);
+        document.getElementById("displayIaStrengthVal").textContent = Number(data.predictedStrength).toFixed(1);
         
         const relBadge = document.getElementById("displayIaReliabilityBadge");
         if (relBadge) {
             const relVal = Math.round(data.reliability * 100);
-            relBadge.innerText = `${relVal}% ${data.inDomain ? 'Dentro de Dominio' : 'Fuera de Dominio'}`;
+            relBadge.textContent = `${relVal}% ${data.inDomain ? 'Dentro de Dominio' : 'Fuera de Dominio'}`;
             if (data.inDomain) {
                 relBadge.className = "badge badge-success";
                 relBadge.style.backgroundColor = "#10b981";
@@ -11544,7 +11624,6 @@ async function runIaPrediction() {
             }
         }
         
-        // Render SHAP Chart
         if (iaShapChartInstance) {
             iaShapChartInstance.destroy();
         }
@@ -11587,16 +11666,16 @@ async function runIaPrediction() {
         
     } catch (err) {
         console.error("Error predicting:", err);
-        alert("Error en la predicción IA: " + err.message);
+        showToast("Error en la predicción IA: " + (err?.message || "desconocido"), "error");
     }
 }
 
 async function runIaOptimization() {
     const payload = {
-        cementBase: parseFloat(document.getElementById("inputIaCement").value) || 350.0,
-        targetStrength: parseFloat(document.getElementById("inputIaTargetStrength").value) || 30.0,
-        maxCO2: parseFloat(document.getElementById("inputIaMaxCO2").value) || 280.0,
-        maxCost: parseFloat(document.getElementById("inputIaMaxCost").value) || 8500.0
+        cementBase: parseNumInput(document.getElementById("inputIaCement")?.value, 350.0),
+        targetStrength: parseNumInput(document.getElementById("inputIaTargetStrength")?.value, 30.0),
+        maxCO2: parseNumInput(document.getElementById("inputIaMaxCO2")?.value, 280.0),
+        maxCost: parseNumInput(document.getElementById("inputIaMaxCost")?.value, 8500.0)
     };
     
     try {
@@ -11610,25 +11689,22 @@ async function runIaOptimization() {
         
         document.getElementById("iaOptimizeCard").style.display = "flex";
         
-        // Render topsis table
         const tbody = document.getElementById("iaTopsisTableBody");
-        tbody.innerHTML = "";
-        data.topsisBest.forEach((item, idx) => {
-            const tr = document.createElement("tr");
-            tr.style.borderBottom = "1px solid var(--border-color)";
-            tr.innerHTML = `
-                <td><strong>Mezcla #${idx+1}</strong></td>
-                <td>${Math.round(item.cement)} kg</td>
-                <td>${Math.round(item.water)} L</td>
-                <td>${item.wc.toFixed(2)}</td>
-                <td style="color: var(--accent);">$${Math.round(item.cost)}</td>
-                <td>${Math.round(item.co2)} kg</td>
-                <td><strong>${(item.score * 100).toFixed(0)}%</strong></td>
-            `;
-            tbody.appendChild(tr);
-        });
+        if (tbody) {
+            clearDomNode(tbody);
+            (data.topsisBest || []).forEach((item, idx) => {
+                tbody.appendChild(aridosEl("tr", { style: { borderBottom: "1px solid var(--border-color)" } }, [
+                    aridosEl("td", {}, [aridosEl("strong", { text: `Mezcla #${idx + 1}` })]),
+                    aridosEl("td", { text: `${Math.round(item.cement)} kg` }),
+                    aridosEl("td", { text: `${Math.round(item.water)} L` }),
+                    aridosEl("td", { text: Number(item.wc).toFixed(2) }),
+                    aridosEl("td", { style: { color: "var(--accent)" }, text: `$${Math.round(item.cost)}` }),
+                    aridosEl("td", { text: `${Math.round(item.co2)} kg` }),
+                    aridosEl("td", {}, [aridosEl("strong", { text: `${(Number(item.score) * 100).toFixed(0)}%` })])
+                ]));
+            });
+        }
         
-        // Render Pareto chart
         if (iaParetoChartInstance) {
             iaParetoChartInstance.destroy();
         }
@@ -11683,7 +11759,7 @@ async function runIaOptimization() {
         
     } catch (err) {
         console.error("Error optimizing:", err);
-        alert("Error en el diseño evolutivo: " + err.message);
+        showToast("Error en el diseño evolutivo: " + (err?.message || "desconocido"), "error");
     }
 }
 

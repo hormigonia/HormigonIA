@@ -93,3 +93,17 @@ export function evaluarRecepcionHormigon(payload = {}) {
 export function evaluarProbetasLote(payload = {}) {
   return requestProduccionApi("/api/produccion/probetas", "POST", payload);
 }
+
+const produccionApiGlobal = {
+  simularReologia,
+  corregirReologia,
+  recalcularReologia,
+  consultarClimaCurado,
+  evaluarRecepcionHormigon,
+  evaluarProbetasLote
+};
+
+if (typeof window !== "undefined") {
+  window.ProduccionApi = produccionApiGlobal;
+  window.dispatchEvent(new CustomEvent("produccion:api-ready"));
+}
