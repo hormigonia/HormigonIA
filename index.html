@@ -701,9 +701,14 @@
                 <div class="workspace-grid" style="margin-top: 20px;">
                     <!-- PISO 6: RECETA DE DOSIFICACIÓN (ABAJO DE TODO) -->
                     <section class="panel panel-results" id="resultsSection">
-                        <div class="panel-header">
-                            <span class="panel-icon">📊</span>
-                            <h2>Receta de Dosificación</h2>
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="panel-icon">📊</span>
+                                <h2>Receta de Dosificación</h2>
+                            </div>
+                            <button type="button" id="btnPrintProduccionReport" class="btn btn-secondary btn-xs" style="cursor: pointer; font-weight: 600; border-color: var(--accent); color: var(--accent);">
+                                🖨️ Imprimir Reporte de Control de Obra
+                            </button>
                         </div>
                         <div class="panel-body">
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
@@ -1200,6 +1205,11 @@
                                 </div>
                             </div>
                         </div>
+                    </section>
+
+                    <!-- PISO 9: CONTROL DE PROBETAS Y CONFORMIDAD DE LOTE -->
+                    <section class="panel" id="produccionProbetasPanel" style="margin-top: 15px;">
+                        <div id="produccionProbetasMount"></div>
                     </section>
                 </div>
             </div>
@@ -2976,6 +2986,8 @@
     <script type="module" src="/src/lib/produccionApi.js"></script>
     <script type="module" src="/src/components/produccion/produccionHistoryStore.js"></script>
     <script type="module" src="/src/components/produccion/produccionRecepcionPanel.js"></script>
+    <script type="module" src="/src/components/produccion/produccionProbetasPanel.js"></script>
+    <script type="module" src="/src/components/produccion/produccionReport.js"></script>
     <script type="module" src="/src/components/aridos/aridosCharts.js"></script>
     <script type="module" src="/src/components/aridos/aridosFullerPanel.js"></script>
     <script type="module" src="/src/components/suelos/suelosController.js"></script>
