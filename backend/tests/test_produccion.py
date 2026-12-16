@@ -504,3 +504,22 @@ def test_validacion_estricta_http_422_y_compatibilidad_legacy():
     )
     assert r_leg_hf.status_code == 200
     assert r_leg_hf.json()["status"] == "success"
+
+
+def test_ola1_reologia_corregir_sin_assertion_500():
+    # Falta pilotVolumeL/batchVolumeL y wcMax=0.01 deben rechazar limpio con 422 (nunca 500)
+    r_sin_vol = client.post(
+        "/api/produccion/reologia/corregir",
+        json={"wcMax": 0.45, "cementBaseM3": 350.0, "waterTargetM3": 175.0},
+    )
+    assert r_sin_vol.status_code == 422
+
+    r_wc_low = client.post(
+        "/api/produccion/reologia/corregir",
+        json={"wcMax": 0.01, "pilotVolumeL": 80.0, "cementBaseM3": 350.0, "waterTargetM3": 175.0},
+    )
+    assert r_wc_low.status_code == 422
+
+    res_directo = corregir_reologia({"wcMax": 0.01, "cementBaseM3": 350.0, "waterTargetM3": 175.0})
+    assert res_directo["ok"] is False
+    assert len(res_directo["errors"]) >= 1

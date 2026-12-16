@@ -75,6 +75,16 @@ def calcular_propiedades_fisicas(payload: Optional[dict[str, Any]] = None) -> di
         vs_cm3 = vs_input
         gamma_s_gcm3 = ps_g / vs_cm3
 
+    if gamma_s_gcm3 < 1.0 or gamma_s_gcm3 > 5.5:
+        return make_result(
+            False,
+            None,
+            [
+                f"La densidad real de partículas (gamma_s = {round_safe(gamma_s_gcm3, 3)} g/cm³) debe estar en el rango físico [1.0, 5.5] g/cm³."
+            ],
+            warnings,
+        )
+
     # Validación física: Vt >= Vs > 0
     if vs_cm3 > vt_cm3 + 1e-6:
         return make_result(
@@ -128,6 +138,15 @@ def calcular_propiedades_fisicas(payload: Optional[dict[str, Any]] = None) -> di
 
     n_decimal = vp_cm3 / vt_cm3
     n_pct = n_decimal * 100.0
+    if gamma_d_gcm3 < 0.05 or n_pct >= 99.0:
+        return make_result(
+            False,
+            None,
+            [
+                f"Relación masa/volumen fuera de rango físico (gamma_d = {round_safe(gamma_d_gcm3, 4)} g/cm³, n = {round_safe(n_pct, 2)}%)."
+            ],
+            warnings,
+        )
     e_decimal = vp_cm3 / vs_cm3
     e_pct = e_decimal * 100.0
     w_decimal = pw_g / ps_g

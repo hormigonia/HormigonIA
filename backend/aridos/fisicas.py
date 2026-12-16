@@ -73,10 +73,19 @@ def evaluar_fisicas(payload: dict[str, Any]) -> dict[str, Any]:
         else:
             rho_rel = m_seco / (v_fin - v_ini)
 
-    # Validación física cruzada rho_rel >= rho_conj
+    # Validación física cruzada rho_rel >= rho_conj y cotas físicas
+    if rho_conj is not None and (rho_conj < 0.05 or rho_conj > 6.0):
+        errors.append(
+            f"La densidad de conjunto ({round_safe(rho_conj, 3)} kg/dm³) está fuera del rango físico [0.05, 6.0] kg/dm³."
+        )
+    if rho_rel is not None and (rho_rel < 0.10 or rho_rel > 6.5):
+        errors.append(
+            f"La densidad relativa ({round_safe(rho_rel, 3)} g/cm³) está fuera del rango físico [0.10, 6.5] g/cm³."
+        )
+
     oquedad_pct: Optional[float] = None
     coef_aporte: Optional[float] = None
-    if rho_conj is not None and rho_rel is not None:
+    if rho_conj is not None and rho_rel is not None and not errors:
         if rho_conj > rho_rel:
             errors.append(
                 f"Inconsistencia física: la densidad de conjunto ({round_safe(rho_conj, 3)} kg/dm³) no puede superar a la densidad relativa ({round_safe(rho_rel, 3)} g/cm³)."
@@ -84,6 +93,10 @@ def evaluar_fisicas(payload: dict[str, Any]) -> dict[str, Any]:
         else:
             oquedad_pct = ((rho_rel - rho_conj) / rho_rel) * 100.0
             coef_aporte = rho_conj / rho_rel
+            if oquedad_pct >= 99.5:
+                errors.append(
+                    f"La oquedad resultante ({round_safe(oquedad_pct, 2)}%) supera el límite físico admisible (< 99.5%)."
+                )
 
     # --- C. Volumen de Conjunto (V_conj) y Demanda Mínima de Pasta (V_pasta) ---
     v_conj = require_non_negative(_pick_first(data, "vConjL", "vConj"), "Volumen de conjunto (V_conj)", errors)

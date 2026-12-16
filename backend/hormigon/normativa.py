@@ -116,7 +116,9 @@ def calcular_resistencia_abrams(
     """Calcula resistencia media y característica teórica por Ley de Abrams (CIRSOC 201)."""
     k_val = CEMENT_K_CIRSOC.get(str(cement_category or "CPC40").strip().upper(), 96.0)
     air_corr = max(0.40, 1.0 - 0.05 * max(0.0, air_pct - 1.5))
-    fcm_cement = k_val / (8.5 ** wc)
+    wc_clamped = max(0.0, float(wc))
+    exp_arg = wc_clamped * math.log(8.5)
+    fcm_cement = 0.0 if exp_arg > 700.0 else (k_val * math.exp(-exp_arg))
     fcm_achieved = fcm_cement * 1.20 * air_corr
     fc_achieved = max(0.0, fcm_achieved - 1.65 * std_dev_s)
     return {

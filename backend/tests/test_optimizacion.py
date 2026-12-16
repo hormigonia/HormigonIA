@@ -301,3 +301,16 @@ def test_rechazos_422_y_compatibilidad_legacy_ia():
     do = r_leg_o.json()
     assert {"paretoFront", "topsisBest"} <= set(do.keys())
     assert len(do["topsisBest"]) >= 1
+
+
+def test_ola1_predecir_sin_overflow_y_cotas_fisicas():
+    from backend.hormigon.normativa import calcular_resistencia_abrams
+
+    ab_extremo = calcular_resistencia_abrams("CPC40", 500.0)
+    assert math.isfinite(ab_extremo["fcmMpa"]) and ab_extremo["fcmMpa"] == 0.0
+
+    r_wc_absurdo = client.post("/api/optimizacion/predecir", json={"cemento_kg": 1.0, "agua_kg": 500.0})
+    assert r_wc_absurdo.status_code == 422
+
+    r_wc_bajo = client.post("/api/optimizacion/predecir", json={"cemento_kg": 1000.0, "agua_kg": 60.0})
+    assert r_wc_bajo.status_code == 422

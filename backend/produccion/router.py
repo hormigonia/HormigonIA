@@ -9,7 +9,7 @@ import logging
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr, model_validator
 
 from .clima import consultar_clima_y_curado
 from .probetas import evaluar_probetas_lote
@@ -41,8 +41,8 @@ class ReologiaSimularRequest(StrictSchema):
     wind: FiniteNumber = Field(default=10.0, ge=0.0, le=200.0)
     k20: FiniteNumber = Field(default=0.01, ge=0.0, le=100.0)
     tc: Optional[FiniteNumber] = Field(default=None, ge=-40.0, le=80.0)
-    densityReal: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=6000.0)
-    density: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=6000.0)
+    densityReal: Optional[FiniteNumber] = Field(default=None, ge=500.0, le=4500.0)
+    density: Optional[FiniteNumber] = Field(default=None, ge=500.0, le=4500.0)
     cementBaseM3: FiniteNumber = Field(default=350.0, gt=0.0, le=1200.0)
     sandDryWeight: FiniteNumber = Field(default=800.0, ge=0.0, le=3000.0)
     gravillaDryWeight: FiniteNumber = Field(default=300.0, ge=0.0, le=3000.0)
@@ -52,8 +52,8 @@ class ReologiaSimularRequest(StrictSchema):
     # Compatibilidad si el frontend reutiliza simPayload
     s1: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
     t1: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
-    wcMax: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=2.0)
-    pilotVolumeL: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
+    wcMax: Optional[FiniteNumber] = Field(default=None, ge=0.20, le=1.50)
+    pilotVolumeL: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=50000.0)
     ksp: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=100000.0)
     beta: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100000.0)
 
@@ -63,20 +63,28 @@ class ReologiaCorregirRequest(StrictSchema):
     s1: FiniteNumber = Field(default=80.0, ge=0.0, le=300.0)
     t1: FiniteNumber = Field(default=15.0, ge=0.0, le=1000.0)
     tc: FiniteNumber = Field(default=22.0, ge=-40.0, le=80.0)
-    densityReal: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=6000.0)
+    densityReal: Optional[FiniteNumber] = Field(default=None, ge=500.0, le=4500.0)
     cementBaseM3: FiniteNumber = Field(default=350.0, gt=0.0, le=1200.0)
     sandDryWeight: FiniteNumber = Field(default=800.0, ge=0.0, le=3000.0)
     gravillaDryWeight: FiniteNumber = Field(default=300.0, ge=0.0, le=3000.0)
     gravaDryWeight: FiniteNumber = Field(default=700.0, ge=0.0, le=3000.0)
     grava2DryWeight: FiniteNumber = Field(default=0.0, ge=0.0, le=3000.0)
     waterTargetM3: FiniteNumber = Field(default=185.0, gt=0.0, le=500.0)
-    wcMax: FiniteNumber = Field(default=0.45, gt=0.0, le=2.0)
-    pilotVolumeL: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
-    batchVolumeL: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
+    wcMax: FiniteNumber = Field(default=0.45, ge=0.20, le=1.50)
+    pilotVolumeL: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=50000.0)
+    batchVolumeL: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=50000.0)
     k20: FiniteNumber = Field(default=0.01, ge=0.0, le=100.0)
     ksp: FiniteNumber = Field(default=500.0, gt=0.0, le=100000.0)
     beta: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100000.0)
     airPct: FiniteNumber = Field(default=1.5, ge=0.0, lt=25.0)
+
+    @model_validator(mode="after")
+    def _require_pilot_volume(self) -> "ReologiaCorregirRequest":
+        if self.pilotVolumeL is None and self.batchVolumeL is None:
+            raise ValueError(
+                "Debe informar pilotVolumeL (o batchVolumeL) dentro del rango físico [1.0, 50000.0] L."
+            )
+        return self
 
 
 class ReologiaRecalcularRequest(StrictSchema):
@@ -89,10 +97,18 @@ class ReologiaRecalcularRequest(StrictSchema):
     deltaW: FiniteNumber = Field(default=0.0, ge=0.0, le=5000.0)
     deltaC: FiniteNumber = Field(default=0.0, ge=0.0, le=5000.0)
     deltaSand: FiniteNumber = Field(default=0.0, ge=0.0, le=10000.0)
-    pilotVolumeL: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
-    batchVolumeL: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
-    densityReal: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=6000.0)
+    pilotVolumeL: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=50000.0)
+    batchVolumeL: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=50000.0)
+    densityReal: Optional[FiniteNumber] = Field(default=None, ge=500.0, le=4500.0)
     airPct: FiniteNumber = Field(default=1.5, ge=0.0, lt=25.0)
+
+    @model_validator(mode="after")
+    def _require_pilot_volume(self) -> "ReologiaRecalcularRequest":
+        if self.pilotVolumeL is None and self.batchVolumeL is None:
+            raise ValueError(
+                "Debe informar pilotVolumeL (o batchVolumeL) dentro del rango físico [1.0, 50000.0] L."
+            )
+        return self
 
 
 class HourlyForecastOverride(StrictSchema):

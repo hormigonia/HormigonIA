@@ -34,8 +34,8 @@ def _resolve_density_for_simulation(
         rho = require_positive(raw_real, "Densidad real del hormigón (densityReal)", errors)
         if rho is None:
             return 2400.0
-        if rho < 100.0 or rho > 6000.0:
-            errors.append("La densidad real del hormigón debe estar entre 100 y 6000 kg/m³.")
+        if rho < 500.0 or rho > 4500.0:
+            errors.append("La densidad real del hormigón debe estar entre 500 y 4500 kg/m³.")
         return rho
     return rho_teorica if rho_teorica > 100.0 else 2400.0
 
@@ -89,13 +89,22 @@ def simular_reologia(params: dict[str, Any]) -> dict[str, Any]:
     grava2 = require_non_negative(params.get("grava2DryWeight", 0.0), "Grava 2 seca (kg/m³)", errors)
     water = require_positive(params.get("waterTargetM3", 185.0), "Agua objetivo (L/m³)", errors)
 
-    if errors:
-        return make_result(False, None, errors, warnings)
-
-    assert s_target_mm is not None and temp_ambient is not None and temp_water is not None
-    assert rh is not None and wind is not None and k_20 is not None
-    assert cement is not None and sand is not None and gravilla is not None
-    assert grava is not None and grava2 is not None and water is not None
+    if (
+        errors
+        or s_target_mm is None
+        or temp_ambient is None
+        or temp_water is None
+        or rh is None
+        or wind is None
+        or k_20 is None
+        or cement is None
+        or sand is None
+        or gravilla is None
+        or grava is None
+        or grava2 is None
+        or water is None
+    ):
+        return make_result(False, None, errors or ["Parámetros inválidos en simulación reológica."], warnings)
 
     rho_teorica = cement + sand + gravilla + grava + grava2 + water
     rho = _resolve_density_for_simulation(params, rho_teorica, errors)
@@ -114,9 +123,8 @@ def simular_reologia(params: dict[str, Any]) -> dict[str, Any]:
 
     if params.get("tc") is not None and not (isinstance(params.get("tc"), str) and str(params.get("tc")).strip() == ""):
         tc_override = require_in_range(params.get("tc"), "Temperatura del hormigón (tc)", -40.0, 80.0, errors)
-        if errors:
-            return make_result(False, None, errors, warnings)
-        assert tc_override is not None
+        if errors or tc_override is None:
+            return make_result(False, None, errors or ["Temperatura del hormigón (tc) inválida."], warnings)
         tc = tc_override
 
     if tc <= -273.15:
@@ -182,8 +190,14 @@ def corregir_reologia(params: dict[str, Any]) -> dict[str, Any]:
 
     raw_vol = params.get("pilotVolumeL")
     if raw_vol is None:
-        raw_vol = params.get("batchVolumeL", 80.0)
-    vol_paston_l = require_positive(raw_vol, "Volumen del pastón piloto (pilotVolumeL)", errors)
+        raw_vol = params.get("batchVolumeL")
+    if raw_vol is None or (isinstance(raw_vol, str) and raw_vol.strip() == ""):
+        errors.append("Debe informar el volumen del pastón piloto (pilotVolumeL).")
+        vol_paston_l = None
+    else:
+        vol_paston_l = require_in_range(
+            raw_vol, "Volumen del pastón piloto (pilotVolumeL)", 1.0, 50000.0, errors
+        )
 
     s_target_mm = require_in_range(params.get("sTarget", 100.0), "Asentamiento objetivo (sTarget)", 0.0, 300.0, errors)
     s1_mm = require_in_range(params.get("s1", 80.0), "Asentamiento medido (s1)", 0.0, 300.0, errors)
@@ -199,17 +213,28 @@ def corregir_reologia(params: dict[str, Any]) -> dict[str, Any]:
 
     k_20 = require_non_negative(params.get("k20", 0.01), "Tasa cinética k20", errors)
     k_sp = require_positive(params.get("ksp", 500.0), "Eficiencia de superplastificante (ksp)", errors)
-    wc_max = require_positive(params.get("wcMax", 0.45), "Relación a/c máxima (wcMax)", errors)
+    wc_max = require_in_range(params.get("wcMax", 0.45), "Relación a/c máxima (wcMax)", 0.20, 1.50, errors)
     air_design_pct = require_in_range(params.get("airPct", 1.5), "Aire de diseño (%)", 0.0, 24.9, errors)
 
-    if errors:
-        return make_result(False, None, errors, warnings)
-
-    assert vol_paston_l is not None and s_target_mm is not None and s1_mm is not None
-    assert t1 is not None and tc is not None and cement_1m3 is not None
-    assert sand_1m3 is not None and gravilla_1m3 is not None and grava_1m3 is not None
-    assert grava2_1m3 is not None and water_1m3 is not None
-    assert k_20 is not None and k_sp is not None and wc_max is not None and air_design_pct is not None
+    if (
+        errors
+        or vol_paston_l is None
+        or s_target_mm is None
+        or s1_mm is None
+        or t1 is None
+        or tc is None
+        or cement_1m3 is None
+        or sand_1m3 is None
+        or gravilla_1m3 is None
+        or grava_1m3 is None
+        or grava2_1m3 is None
+        or water_1m3 is None
+        or k_20 is None
+        or k_sp is None
+        or wc_max is None
+        or air_design_pct is None
+    ):
+        return make_result(False, None, errors or ["Parámetros inválidos para corrección reológica."], warnings)
 
     if tc <= -273.15:
         return make_result(False, None, ["La temperatura del hormigón (tc) debe superar -273.15 °C."], warnings)
@@ -218,11 +243,10 @@ def corregir_reologia(params: dict[str, Any]) -> dict[str, Any]:
     rho_real = rho_teorica
     if params.get("densityReal") is not None and not (isinstance(params.get("densityReal"), str) and str(params.get("densityReal")).strip() == ""):
         rho_real_req = require_in_range(
-            params.get("densityReal"), "Densidad real medida (densityReal)", 100.0, 6000.0, errors
+            params.get("densityReal"), "Densidad real medida (densityReal)", 500.0, 4500.0, errors
         )
-        if errors:
-            return make_result(False, None, errors, warnings)
-        assert rho_real_req is not None
+        if errors or rho_real_req is None:
+            return make_result(False, None, errors or ["Densidad real medida (densityReal) inválida."], warnings)
         rho_real = rho_real_req
 
     vol_paston = vol_paston_l / 1000.0
@@ -327,8 +351,14 @@ def recalcular_reologia(params: dict[str, Any]) -> dict[str, Any]:
 
     raw_vol = params.get("pilotVolumeL")
     if raw_vol is None:
-        raw_vol = params.get("batchVolumeL", 80.0)
-    vol_paston_l = require_positive(raw_vol, "Volumen del pastón piloto (pilotVolumeL)", errors)
+        raw_vol = params.get("batchVolumeL")
+    if raw_vol is None or (isinstance(raw_vol, str) and raw_vol.strip() == ""):
+        errors.append("Debe informar el volumen del pastón piloto (pilotVolumeL).")
+        vol_paston_l = None
+    else:
+        vol_paston_l = require_in_range(
+            raw_vol, "Volumen del pastón piloto (pilotVolumeL)", 1.0, 50000.0, errors
+        )
 
     cement_1m3 = require_positive(params.get("cementBaseM3", 350.0), "Cemento base (kg/m³)", errors)
     sand_1m3 = require_non_negative(params.get("sandDryWeight", 800.0), "Arena seca (kg/m³)", errors)
@@ -342,23 +372,30 @@ def recalcular_reologia(params: dict[str, Any]) -> dict[str, Any]:
     delta_sand = require_non_negative(params.get("deltaSand", 0.0), "Arena añadida (deltaSand)", errors)
     air_design_pct = require_in_range(params.get("airPct", 1.5), "Aire de diseño (%)", 0.0, 24.9, errors)
 
-    if errors:
-        return make_result(False, None, errors, warnings)
-
-    assert vol_paston_l is not None and cement_1m3 is not None and sand_1m3 is not None
-    assert gravilla_1m3 is not None and grava_1m3 is not None and grava2_1m3 is not None
-    assert water_1m3 is not None and delta_w is not None and delta_c is not None
-    assert delta_sand is not None and air_design_pct is not None
+    if (
+        errors
+        or vol_paston_l is None
+        or cement_1m3 is None
+        or sand_1m3 is None
+        or gravilla_1m3 is None
+        or grava_1m3 is None
+        or grava2_1m3 is None
+        or water_1m3 is None
+        or delta_w is None
+        or delta_c is None
+        or delta_sand is None
+        or air_design_pct is None
+    ):
+        return make_result(False, None, errors or ["Parámetros inválidos para recalcular reología."], warnings)
 
     rho_teorica_init = cement_1m3 + sand_1m3 + gravilla_1m3 + grava_1m3 + grava2_1m3 + water_1m3
     density_real = rho_teorica_init
     if params.get("densityReal") is not None and not (isinstance(params.get("densityReal"), str) and str(params.get("densityReal")).strip() == ""):
         dr_req = require_in_range(
-            params.get("densityReal"), "Densidad real medida (densityReal)", 100.0, 6000.0, errors
+            params.get("densityReal"), "Densidad real medida (densityReal)", 500.0, 4500.0, errors
         )
-        if errors:
-            return make_result(False, None, errors, warnings)
-        assert dr_req is not None
+        if errors or dr_req is None:
+            return make_result(False, None, errors or ["Densidad real medida (densityReal) inválida."], warnings)
         density_real = dr_req
 
     vol_paston = vol_paston_l / 1000.0

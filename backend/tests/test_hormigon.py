@@ -329,3 +329,10 @@ def test_compatibilidad_legacy_post_api_dosificar():
     assert d["combinedFM"] > 0.5
     assert abs(d["batchVolumeM3"] - 12.0) <= 1e-5
     assert d["cementWeightBatch"] > 3000.0
+
+
+def test_ola1_hormigon_cotas_fisicas_wc_y_densidad():
+    base = _base_payload(serie="ASTM", num_agg=3, method="bolomey")
+    for bad_wc in (0.01, 1e-9, 1.40):
+        r = client.post("/api/hormigon/dosificar", json={**base, "targetWC": bad_wc})
+        assert r.status_code == 422, f"targetWC={bad_wc} debía devolverse como 422"

@@ -50,98 +50,98 @@ class EvaluarAridoRequest(StrictSchema):
     structureType: Optional[Literal["masa", "armado", "pretensado"]] = None
 
     # Físicas
-    rhoConjKgDm3: Optional[FiniteNumber] = None
-    rhoConj: Optional[FiniteNumber] = None
-    mRecG: Optional[FiniteNumber] = None
-    mRec: Optional[FiniteNumber] = None
-    mLlenoG: Optional[FiniteNumber] = None
-    mLleno: Optional[FiniteNumber] = None
-    vRecL: Optional[FiniteNumber] = None
-    vRec: Optional[FiniteNumber] = None
-    rhoRelGCm3: Optional[FiniteNumber] = None
-    rhoRel: Optional[FiniteNumber] = None
-    mSecoG: Optional[FiniteNumber] = None
-    mSeco: Optional[FiniteNumber] = None
-    vAguaIniMl: Optional[FiniteNumber] = None
-    vAguaIni: Optional[FiniteNumber] = None
-    vAguaFinMl: Optional[FiniteNumber] = None
-    vAguaFin: Optional[FiniteNumber] = None
-    vConjL: Optional[FiniteNumber] = None
-    vConj: Optional[FiniteNumber] = None
-    masaSecaKg: Optional[FiniteNumber] = None
-    masaSeca: Optional[FiniteNumber] = None
-    mHumedoG: Optional[FiniteNumber] = None
-    mHumedo: Optional[FiniteNumber] = None
-    mSecadoG: Optional[FiniteNumber] = None
-    mSecado: Optional[FiniteNumber] = None
-    mTaraG: Optional[FiniteNumber] = None
-    mTara: Optional[FiniteNumber] = None
-    humedadPct: Optional[FiniteNumber] = None
+    rhoConjKgDm3: Optional[FiniteNumber] = Field(default=None, ge=0.05, le=6.0)
+    rhoConj: Optional[FiniteNumber] = Field(default=None, ge=0.05, le=6.0)
+    mRecG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mRec: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mLlenoG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mLleno: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vRecL: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vRec: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    rhoRelGCm3: Optional[FiniteNumber] = Field(default=None, ge=0.10, le=6.5)
+    rhoRel: Optional[FiniteNumber] = Field(default=None, ge=0.10, le=6.5)
+    mSecoG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mSeco: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vAguaIniMl: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vAguaIni: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vAguaFinMl: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vAguaFin: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vConjL: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vConj: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    masaSecaKg: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    masaSeca: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mHumedoG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mHumedo: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mSecadoG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mSecado: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mTaraG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mTara: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    humedadPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=200.0)
     tipoArena: Optional[Literal["auto", "fina", "media", "gruesa"]] = "auto"
-    mfArena: Optional[FiniteNumber] = None
-    vDesignSecoL: Optional[FiniteNumber] = None
-    vDesignSeco: Optional[FiniteNumber] = None
-    mSssG: Optional[FiniteNumber] = None
-    mSss: Optional[FiniteNumber] = None
-    mSecoEstufaG: Optional[FiniteNumber] = None
-    mSecoEstufa: Optional[FiniteNumber] = None
-    absCoefPct: Optional[FiniteNumber] = None
+    mfArena: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=15.0)
+    vDesignSecoL: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vDesignSeco: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mSssG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mSss: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mSecoEstufaG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mSecoEstufa: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    absCoefPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
     origenAbsorcion: Optional[Literal["natural", "reciclado"]] = "natural"
     aggregateOriginType: Optional[Literal["natural", "reciclado"]] = None
 
     # Mecánica / Geométrica
-    sandDurabilityLossPct: Optional[FiniteNumber] = None
-    sandDurabilityLoss: Optional[FiniteNumber] = None
-    perdidaSulfatosPct: Optional[FiniteNumber] = None
-    sandMortarRatioPct: Optional[FiniteNumber] = None
-    sandMortarRatio: Optional[FiniteNumber] = None
-    relacionMorteroPct: Optional[FiniteNumber] = None
-    laInitialG: Optional[FiniteNumber] = None
-    laInitial: Optional[FiniteNumber] = None
-    laInicialG: Optional[FiniteNumber] = None
-    laFinalG: Optional[FiniteNumber] = None
-    laFinal: Optional[FiniteNumber] = None
-    mallasTotalG: Optional[FiniteNumber] = None
-    mallasTotal: Optional[FiniteNumber] = None
-    barrasPasaG: Optional[FiniteNumber] = None
-    barrasPasa: Optional[FiniteNumber] = None
-    vGranosCm3: Optional[FiniteNumber] = None
-    vGranos: Optional[FiniteNumber] = None
-    sumL3Cm3: Optional[FiniteNumber] = None
-    sumL3: Optional[FiniteNumber] = None
+    sandDurabilityLossPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    sandDurabilityLoss: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    perdidaSulfatosPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    sandMortarRatioPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
+    sandMortarRatio: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
+    relacionMorteroPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
+    laInitialG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    laInitial: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    laInicialG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    laFinalG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    laFinal: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mallasTotalG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    mallasTotal: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    barrasPasaG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    barrasPasa: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vGranosCm3: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vGranos: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    sumL3Cm3: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    sumL3: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
     longitudesMm: Optional[list[FiniteNumber]] = Field(default=None, min_length=1, max_length=100)
-    vMuestraCm3: Optional[FiniteNumber] = None
-    vMuestra: Optional[FiniteNumber] = None
+    vMuestraCm3: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    vMuestra: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
 
     # Granulometría
     tamices: Optional[list[TamizAridoIn]] = Field(default=None, max_length=100)
     tamicesMap: Optional[dict[StrictStr, FiniteNumber]] = Field(default=None, max_length=100)
 
     # Química / Calidad
-    finosMuestraG: Optional[FiniteNumber] = None
-    finosMuestra: Optional[FiniteNumber] = None
-    finosOllaG: Optional[FiniteNumber] = None
-    finosOlla: Optional[FiniteNumber] = None
-    finosPct: Optional[FiniteNumber] = None
+    finosMuestraG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    finosMuestra: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    finosOllaG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    finosOlla: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1e6)
+    finosPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
     finosOrigen: Optional[Literal["rodado", "machaqueo"]] = "rodado"
     finosType: Optional[Literal["rodado", "machaqueo"]] = None
-    pasanteFinosGranulometriaPct: Optional[FiniteNumber] = None
-    pasanteTamizFinosPct: Optional[FiniteNumber] = None
-    eaArcillaMm: Optional[FiniteNumber] = None
-    eaArcilla: Optional[FiniteNumber] = None
-    hArcillaMm: Optional[FiniteNumber] = None
-    eaArenaMm: Optional[FiniteNumber] = None
-    eaArena: Optional[FiniteNumber] = None
-    hArenaMm: Optional[FiniteNumber] = None
-    eaPct: Optional[FiniteNumber] = None
-    clorurosPct: Optional[FiniteNumber] = None
-    chlorides: Optional[FiniteNumber] = None
-    sulfatosSo3Pct: Optional[FiniteNumber] = None
-    sulfates: Optional[FiniteNumber] = None
-    so3: Optional[FiniteNumber] = None
+    pasanteFinosGranulometriaPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    pasanteTamizFinosPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    eaArcillaMm: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
+    eaArcilla: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
+    hArcillaMm: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
+    eaArenaMm: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
+    eaArena: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
+    hArenaMm: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
+    eaPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    clorurosPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    chlorides: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    sulfatosSo3Pct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    sulfates: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    so3: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
     rasMineralogy: Optional[Literal["", "sano", "deformado", "dolomitico", "opalo"]] = None
-    azufreTotalPct: Optional[FiniteNumber] = None
-    sTotal: Optional[FiniteNumber] = None
+    azufreTotalPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
+    sTotal: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100.0)
 
 
 class IteracionItemIn(EvaluarAridoRequest):

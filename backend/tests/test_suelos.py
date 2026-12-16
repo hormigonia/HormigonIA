@@ -402,3 +402,56 @@ def test_http_endpoints_suelos_y_seguridad():
         json={"lecturas": [{"z": 1, "n0_15": 1, "n15_30": 1, "n30_45": 1}] * 201},
     )
     assert r_oversized_spt.status_code == 422
+
+
+def test_ola1_cotas_fisicas_atterberg_fisicas_y_proctor():
+    # Atterberg: humedad extrema 1e160 no debe causar OverflowError 500
+    r_att_ext = client.post(
+        "/api/suelos/atterberg",
+        json={
+            "metodoLL": "astm",
+            "puntosLL": [
+                {"golpes": 37, "humedadPct": 1e160},
+                {"golpes": 19, "humedadPct": 26.0},
+            ],
+            "lpPct": 12.0,
+        },
+    )
+    assert r_att_ext.status_code == 422
+
+    # Físicas: altura/gammaS 1e160 deben rechazarse con 422
+    assert client.post(
+        "/api/suelos/fisicas",
+        json={"diametroCm": 5.0, "alturaCm": 1e160, "psG": 365.75, "gammaSGcm3": 2.7},
+    ).status_code == 422
+    assert client.post(
+        "/api/suelos/fisicas",
+        json={"diametroCm": 5.0, "alturaCm": 10.0, "psG": 365.75, "gammaSGcm3": 1e160},
+    ).status_code == 422
+
+    # Proctor: densidades imposibles (> ZAV / > gamma_s) o molde minúsculo rechazados
+    assert client.post(
+        "/api/suelos/proctor",
+        json={
+            "opciones": {"gammaSGcm3": 2.65},
+            "puntos": [
+                {"humedadPct": 10.0, "gammaDGcm3": 10.0},
+                {"humedadPct": 12.0, "gammaDGcm3": 11.0},
+                {"humedadPct": 14.0, "gammaDGcm3": 9.5},
+            ],
+        },
+    ).status_code == 422
+    assert client.post(
+        "/api/suelos/proctor",
+        json={"opciones": {"volumenMoldeCm3": 1e-9}, "puntos": EJEMPLO_PROCTOR_L10["puntos"]},
+    ).status_code == 422
+
+    zav_directo = ajustar_curva_proctor(
+        [
+            {"humedadPct": 12.0, "gammaDGcm3": 2.5},
+            {"humedadPct": 15.0, "gammaDGcm3": 2.6},
+            {"humedadPct": 18.0, "gammaDGcm3": 2.4},
+        ],
+        {"gammaSGcm3": 2.65},
+    )
+    assert zav_directo["ok"] is False

@@ -80,8 +80,8 @@ def calcular_punto_proctor(punto: Optional[dict[str, Any]] = None, volumen_molde
         if p_agua_sub_g < 0:
             return make_result(False, None, ["En submuestra de humedad, P_tara_hum - P_tara_sec no puede ser negativo."])
         w_pct = (p_agua_sub_g / p_suelo_sub_g) * 100.0
-    elif w_pct < 0:
-        return make_result(False, None, ["La humedad w (%) no puede ser negativa."])
+    if w_pct < 0 or w_pct > 150.0:
+        return make_result(False, None, ["La humedad w (%) debe estar entre 0 y 150%."])
 
     # 2. Densidad seca molde
     gamma_d_gcm3 = to_finite_float(safe.get("gammaDGcm3"), None)
@@ -103,8 +103,8 @@ def calcular_punto_proctor(punto: Optional[dict[str, Any]] = None, volumen_molde
         p_seco_g = (p_humedo_g * 100.0) / (100.0 + w_pct)
         gamma_hum_gcm3 = p_humedo_g / v_molde
         gamma_d_gcm3 = p_seco_g / v_molde
-    elif gamma_d_gcm3 <= 0:
-        return make_result(False, None, ["La densidad seca gamma_d debe ser mayor que cero."])
+    if gamma_d_gcm3 < 0.40 or gamma_d_gcm3 > 3.50:
+        return make_result(False, None, ["La densidad seca gamma_d debe estar en el rango físico [0.40, 3.50] g/cm³."])
     else:
         gamma_hum_gcm3 = gamma_d_gcm3 * (1.0 + w_pct / 100.0)
 
@@ -161,14 +161,14 @@ def ajustar_curva_proctor(
     errors: list[str] = []
     warnings: list[str] = []
 
-    if not is_positive_finite(volumen_molde_cm3):
-        errors.append("El volumen del molde debe ser mayor que cero.")
+    if not is_positive_finite(volumen_molde_cm3) or volumen_molde_cm3 < 100.0 or volumen_molde_cm3 > 20000.0:
+        errors.append("El volumen del molde debe estar entre 100 y 20000 cm³.")
     if not is_positive_finite(golpes_por_capa):
         errors.append("Los golpes por capa deben ser mayores que cero.")
     if not is_positive_finite(capas):
         errors.append("El número de capas debe ser mayor que cero.")
-    if not is_positive_finite(gamma_s_gcm3):
-        errors.append("La densidad de partículas (gamma_s) debe ser mayor que cero.")
+    if not is_positive_finite(gamma_s_gcm3) or gamma_s_gcm3 < 1.2 or gamma_s_gcm3 > 5.5:
+        errors.append("La densidad de partículas (gamma_s) debe estar entre 1.2 y 5.5 g/cm³.")
     if not isinstance(puntos, list) or len(puntos) < 3:
         errors.append("Se requieren al menos 3 puntos de ensayo Proctor para ajustar la curva.")
 
@@ -188,6 +188,20 @@ def ajustar_curva_proctor(
 
     if errors:
         return make_result(False, None, errors, warnings)
+
+    for idx, p in enumerate(calculados):
+        w_pt = float(p["humedadPct"])
+        gd_pt = float(p["gammaDGcm3"])
+        zav_pt = gamma_s_gcm3 / (1.0 + (w_pt / 100.0) * gamma_s_gcm3)
+        if gd_pt >= gamma_s_gcm3 or gd_pt > zav_pt + 0.05:
+            return make_result(
+                False,
+                None,
+                [
+                    f"Punto Proctor #{idx + 1}: la densidad seca ({gd_pt:.3f} g/cm³) supera la curva teórica de saturación 100% ({zav_pt:.3f} g/cm³ para gamma_s={gamma_s_gcm3:.2f})."
+                ],
+                warnings,
+            )
 
     ordenados = sorted(calculados, key=lambda p: p["humedadPct"])
     w_min = ordenados[0]["humedadPct"]
@@ -243,6 +257,16 @@ def ajustar_curva_proctor(
             ["El pico calculado de la curva queda fuera del rango de humedades ensayado; agregue puntos que rodeen el óptimo."],
         )
 
+    zav_opt = gamma_s_gcm3 / (1.0 + (w_opt / 100.0) * gamma_s_gcm3)
+    if gamma_d_max >= gamma_s_gcm3 or gamma_d_max > zav_opt + 0.05 or gamma_d_max > 3.50:
+        return make_result(
+            False,
+            None,
+            [
+                f"Densidad seca máxima ajustada ({round_safe(gamma_d_max, 3)} g/cm³) físicamente incompatible con gamma_s={gamma_s_gcm3:.2f} g/cm³ (ZAV={round_safe(zav_opt, 3)} g/cm³)."
+            ],
+        )
+
     w_ini = max(0.0, w_min - 1.5)
     w_fin = w_max + 1.5
     curva_ajustada = []
@@ -285,8 +309,8 @@ def evaluar_control_compactacion_obra(payload: Optional[dict[str, Any]] = None) 
     gamma_d_max = to_finite_float(safe.get("gammaDMaxGcm3"), None)
     exigencia_pct = to_finite_float(safe.get("exigenciaPct"), 95.0)
 
-    if not is_positive_finite(gamma_d_max):
-        errors.append("La densidad seca máxima de referencia (gamma_d_max) debe ser mayor que cero.")
+    if not is_positive_finite(gamma_d_max) or gamma_d_max < 0.80 or gamma_d_max > 3.50:
+        errors.append("La densidad seca máxima de referencia (gamma_d_max) debe estar entre 0.80 y 3.50 g/cm³.")
     if not is_positive_finite(exigencia_pct) or (exigencia_pct is not None and exigencia_pct > 105.0):
         errors.append("El grado de compactación exigido (%) debe ser positivo y realista (<= 105%).")
 
@@ -332,7 +356,25 @@ def evaluar_control_compactacion_obra(payload: Optional[dict[str, Any]] = None) 
     assert volumen_cm3 is not None and p_sec_g is not None and gamma_d_max is not None and exigencia_pct is not None
 
     gamma_d_obra = p_sec_g / volumen_cm3
+    if gamma_d_obra < 0.40 or gamma_d_obra > 3.50:
+        return make_result(
+            False,
+            None,
+            [
+                f"La densidad seca medida en obra ({round_safe(gamma_d_obra, 3)} g/cm³) está fuera del rango físico [0.40, 3.50] g/cm³."
+            ],
+            warnings,
+        )
     gc_pct = (gamma_d_obra / gamma_d_max) * 100.0
+    if gc_pct < 10.0 or gc_pct > 135.0:
+        return make_result(
+            False,
+            None,
+            [
+                f"Grado de compactación calculado ({round_safe(gc_pct, 2)}%) fuera del rango físico admisible [10%, 135%]; verifique pNatG, volumen o gamma_d_max."
+            ],
+            warnings,
+        )
     aprobado = gc_pct >= exigencia_pct
     dictamen = "APROBADO" if aprobado else "RECHAZADO"
 

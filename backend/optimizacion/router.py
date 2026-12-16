@@ -50,11 +50,11 @@ class CarbonoRequest(StrictSchema):
 
 
 class PredictorRequest(StrictSchema):
-    cemento_kg: StrictFloat | StrictInt = Field(gt=0.0, le=1200.0)
+    cemento_kg: StrictFloat | StrictInt = Field(ge=50.0, le=1000.0)
     escoria_kg: StrictFloat | StrictInt = Field(default=0.0, ge=0.0, le=800.0)
     ceniza_kg: StrictFloat | StrictInt = Field(default=0.0, ge=0.0, le=800.0)
     humo_silice_kg: StrictFloat | StrictInt = Field(default=0.0, ge=0.0, le=200.0)
-    agua_kg: StrictFloat | StrictInt = Field(gt=0.0, le=500.0)
+    agua_kg: StrictFloat | StrictInt = Field(ge=60.0, le=380.0)
     superplastificante_kg: StrictFloat | StrictInt = Field(default=0.0, ge=0.0, le=80.0)
     agregado_grueso_kg: StrictFloat | StrictInt = Field(default=1020.0, ge=0.0, le=2500.0)
     agregado_fino_kg: StrictFloat | StrictInt = Field(default=780.0, ge=0.0, le=2500.0)
@@ -70,8 +70,8 @@ class PredictorRequest(StrictSchema):
     factor_custom: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=2.5)
     perfil_transporte: Literal["cercano", "medio", "lejano"] = "medio"
     gwp_real_planta: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=1500.0)
-    k_obra: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=2000.0)
-    b_obra: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=10.0)
+    k_obra: Optional[StrictFloat | StrictInt] = Field(default=None, ge=20.0, le=500.0)
+    b_obra: Optional[StrictFloat | StrictInt] = Field(default=None, ge=0.5, le=6.0)
 
 
 class MuestraCalibracionIn(StrictSchema):

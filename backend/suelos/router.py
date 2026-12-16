@@ -70,37 +70,37 @@ class BaseCteRequest(StrictSchema):
 
 
 class FisicasRequest(StrictSchema):
-    vtCm3: Optional[FiniteNumber] = None
-    diametroCm: Optional[FiniteNumber] = None
-    alturaCm: Optional[FiniteNumber] = None
-    psG: Optional[FiniteNumber] = None
-    ptG: Optional[FiniteNumber] = None
-    humedadPct: Optional[FiniteNumber] = None
-    gammaSGcm3: Optional[FiniteNumber] = None
-    vsCm3: Optional[FiniteNumber] = None
+    vtCm3: Optional[FiniteNumber] = Field(default=None, gt=0.1, le=1e6)
+    diametroCm: Optional[FiniteNumber] = Field(default=None, gt=0.5, le=200.0)
+    alturaCm: Optional[FiniteNumber] = Field(default=None, gt=0.5, le=500.0)
+    psG: Optional[FiniteNumber] = Field(default=None, gt=0.1, le=5e6)
+    ptG: Optional[FiniteNumber] = Field(default=None, gt=0.1, le=6e6)
+    humedadPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=1000.0)
+    gammaSGcm3: Optional[FiniteNumber] = Field(default=None, ge=1.0, le=5.5)
+    vsCm3: Optional[FiniteNumber] = Field(default=None, gt=0.05, le=1e6)
 
 
 class PuntoLLIn(StrictSchema):
-    golpes: Optional[FiniteNumber] = None
-    n: Optional[FiniteNumber] = None
-    humedadPct: Optional[FiniteNumber] = None
-    pesoRecipiente: Optional[FiniteNumber] = None
-    pesoRecipienteHumedo: Optional[FiniteNumber] = None
-    pesoRecipienteSeco: Optional[FiniteNumber] = None
+    golpes: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
+    n: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
+    humedadPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=500.0)
+    pesoRecipiente: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=50000.0)
+    pesoRecipienteHumedo: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
+    pesoRecipienteSeco: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
 
 
 class DeterminacionLPIn(StrictSchema):
-    humedadPct: Optional[FiniteNumber] = None
-    pesoRecipiente: Optional[FiniteNumber] = None
-    pesoRecipienteHumedo: Optional[FiniteNumber] = None
-    pesoRecipienteSeco: Optional[FiniteNumber] = None
+    humedadPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=500.0)
+    pesoRecipiente: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=50000.0)
+    pesoRecipienteHumedo: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
+    pesoRecipienteSeco: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
 
 
 class AtterbergRequest(StrictSchema):
     metodoLL: Optional[Literal["astm", "une", "lineal"]] = "astm"
-    llPct: Optional[FiniteNumber] = None
-    lpPct: Optional[FiniteNumber] = None
-    humedadNaturalPct: Optional[FiniteNumber] = None
+    llPct: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=500.0)
+    lpPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=500.0)
+    humedadNaturalPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=500.0)
     puntosLL: Optional[list[PuntoLLIn]] = Field(default=None, max_length=100)
     determinacionesLP: Optional[list[DeterminacionLPIn]] = Field(default=None, max_length=100)
 
@@ -151,34 +151,34 @@ class SptRequest(StrictSchema):
 
 
 class ProctorPuntoIn(StrictSchema):
-    volumenMoldeCm3: Optional[FiniteNumber] = None
-    humedadPct: Optional[FiniteNumber] = None
-    gammaDGcm3: Optional[FiniteNumber] = None
-    pTaraG: Optional[FiniteNumber] = None
-    pTaraHumG: Optional[FiniteNumber] = None
-    pTaraSecG: Optional[FiniteNumber] = None
-    pMoldeSueloAguaG: Optional[FiniteNumber] = None
-    pMoldeG: Optional[FiniteNumber] = None
+    volumenMoldeCm3: Optional[FiniteNumber] = Field(default=None, ge=100.0, le=20000.0)
+    humedadPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=150.0)
+    gammaDGcm3: Optional[FiniteNumber] = Field(default=None, ge=0.5, le=3.5)
+    pTaraG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=50000.0)
+    pTaraHumG: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
+    pTaraSecG: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=50000.0)
+    pMoldeSueloAguaG: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=100000.0)
+    pMoldeG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=100000.0)
 
 
 class ProctorOpcionesIn(StrictSchema):
     preset: Optional[Literal["UNE_NORMAL", "UNE_MODIFICADO", "ASTM_ESTANDAR", "ASTM_MODIFICADO"]] = "UNE_NORMAL"
-    volumenMoldeCm3: Optional[FiniteNumber] = None
-    golpesPorCapa: Optional[FiniteNumber] = None
-    capas: Optional[FiniteNumber] = None
-    gammaSGcm3: Optional[FiniteNumber] = 2.65
+    volumenMoldeCm3: Optional[FiniteNumber] = Field(default=None, ge=100.0, le=20000.0)
+    golpesPorCapa: Optional[FiniteNumber] = Field(default=None, ge=5, le=200)
+    capas: Optional[FiniteNumber] = Field(default=None, ge=1, le=15)
+    gammaSGcm3: Optional[FiniteNumber] = Field(default=2.65, ge=1.2, le=5.5)
 
 
 class ProctorControlObraIn(StrictSchema):
-    gammaDMaxGcm3: Optional[FiniteNumber] = None
-    exigenciaPct: Optional[FiniteNumber] = 95.0
-    volumenCm3: Optional[FiniteNumber] = None
-    diametroCm: Optional[FiniteNumber] = None
-    alturaCm: Optional[FiniteNumber] = None
-    pSecG: Optional[FiniteNumber] = None
-    pNatG: Optional[FiniteNumber] = None
-    humedadObraPct: Optional[FiniteNumber] = None
-    perdidaAguaG: Optional[FiniteNumber] = None
+    gammaDMaxGcm3: Optional[FiniteNumber] = Field(default=None, ge=0.8, le=3.5)
+    exigenciaPct: Optional[FiniteNumber] = Field(default=95.0, ge=50.0, le=105.0)
+    volumenCm3: Optional[FiniteNumber] = Field(default=None, ge=20.0, le=50000.0)
+    diametroCm: Optional[FiniteNumber] = Field(default=None, ge=2.0, le=100.0)
+    alturaCm: Optional[FiniteNumber] = Field(default=None, ge=2.0, le=100.0)
+    pSecG: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=200000.0)
+    pNatG: Optional[FiniteNumber] = Field(default=None, gt=0.0, le=250000.0)
+    humedadObraPct: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=150.0)
+    perdidaAguaG: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=150000.0)
 
 
 class ProctorRequest(StrictSchema):

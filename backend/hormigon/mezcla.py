@@ -460,8 +460,8 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
 
     # 3. Guardas anti-división por cero y dominio físico
     target_wc = to_finite_float(p.get("targetWC"), None)
-    if target_wc is None or target_wc <= 0.0:
-        errors.append("targetWC (relación a/c) debe ser mayor que cero.")
+    if target_wc is None or target_wc < 0.20 or target_wc > 1.20:
+        errors.append("targetWC (relación a/c) debe estar entre 0.20 y 1.20.")
 
     split_sieve_size = to_finite_float(p.get("splitSieveSize"), 4.75)
     max_sieve_size_d = to_finite_float(p.get("maxSieveSizeD"), 19.0)
@@ -858,9 +858,16 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
         )
 
     vs_agg_raw = vol_fresh_batch - vs_cement - vs_water - vs_admixture_total - vs_air
-    if vs_agg_raw < 0.0:
-        warnings.append("La suma de volúmenes de pasta, aire y aditivos excede el volumen del pastón.")
-    vs_aggregates = max(0.0, vs_agg_raw)
+    if vs_agg_raw < 0.05 * vol_m3:
+        return make_result(
+            False,
+            None,
+            [
+                "Inconsistencia volumétrica: el volumen de pasta, aire y aditivos supera el límite físico dejando menos de 50 L/m³ para los áridos."
+            ],
+            warnings,
+        )
+    vs_aggregates = vs_agg_raw
 
     vs_sand = vs_aggregates * sand_ratio
     vs_gravilla = vs_aggregates * gravilla_ratio
@@ -915,6 +922,15 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
         + grava2_dry_weight
         + target_water_batch
     ) / vol_m3
+    if not math.isfinite(theoretical_density_kg_m3) or theoretical_density_kg_m3 < 500.0 or theoretical_density_kg_m3 > 4500.0:
+        return make_result(
+            False,
+            None,
+            [
+                f"La densidad teórica resultante ({round_safe(theoretical_density_kg_m3, 1)} kg/m³) está fuera del rango físico admisible [500, 4500] kg/m³."
+            ],
+            warnings,
+        )
 
     # 14. Consistencia e indicadores LPDM
     slump_pred = predict_slump_from_water(combined_fm, water_target_m3, water_reduction, is_crushed)

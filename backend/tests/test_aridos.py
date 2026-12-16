@@ -335,3 +335,14 @@ def test_http_endpoints_aridos_y_seguridad_422():
         json={"tamices": [{"aberturaMm": 4.75, "retenidoG": -5.0}]},
     )
     assert neg_sieve.status_code == 422
+
+
+def test_ola1_aridos_cotas_fisicas_densidad():
+    r_ext = client.post(
+        "/api/aridos/evaluar",
+        json={"tipoArido": "arena", "rhoConjKgDm3": 1.5, "rhoRelGCm3": 1e160},
+    )
+    assert r_ext.status_code == 422
+
+    r_direct = evaluar_fisicas({"tipoArido": "arena", "rhoConjKgDm3": 1.5, "rhoRelGCm3": 100.0})
+    assert r_direct["ok"] is False

@@ -139,7 +139,8 @@ def _calcular_fisico_y_calibrado(
     air_corr = max(0.40, 1.0 - 0.05 * max(0.0, aire_pct - 1.5))
 
     if k_obra is not None and b_obra is not None and k_obra > 0.0 and b_obra > 0.0:
-        fcm_base_28d = float(k_obra) * math.exp(-float(b_obra) * wc_ef) * air_corr
+        exp_arg = min(700.0, max(-50.0, float(b_obra) * wc_ef))
+        fcm_base_28d = float(k_obra) * math.exp(-exp_arg) * air_corr
         origen_curva = "calibrada_planta"
         k_aplicado = float(k_obra)
         b_aplicado = float(b_obra)
@@ -187,10 +188,10 @@ def predecir_resistencia_dual(params: dict[str, Any]) -> dict[str, Any]:
     temp_c = params.get("temp_c", 20.0)
     tiempo_transito_min = params.get("tiempo_transito_min", 20.0)
 
-    if not is_valid_number(cemento_kg) or float(cemento_kg) <= 0.0:
-        errors.append("cemento_kg debe ser mayor que 0.")
-    if not is_valid_number(agua_kg) or float(agua_kg) <= 0.0:
-        errors.append("agua_kg debe ser mayor que 0.")
+    if not is_valid_number(cemento_kg) or float(cemento_kg) < 50.0 or float(cemento_kg) > 1000.0:
+        errors.append("cemento_kg debe estar entre 50 y 1000 kg/m³.")
+    if not is_valid_number(agua_kg) or float(agua_kg) < 60.0 or float(agua_kg) > 380.0:
+        errors.append("agua_kg debe estar entre 60 y 380 kg/m³.")
     if not is_valid_number(edad_dias) or float(edad_dias) < 1.0 or float(edad_dias) > 365.0:
         errors.append("edad_dias debe estar entre 1 y 365.")
 
@@ -210,13 +211,29 @@ def predecir_resistencia_dual(params: dict[str, Any]) -> dict[str, Any]:
 
     k_obra = params.get("k_obra")
     b_obra = params.get("b_obra")
-    if k_obra is not None and (not is_valid_number(k_obra) or float(k_obra) <= 0.0):
-        errors.append("k_obra debe ser > 0.")
-    if b_obra is not None and (not is_valid_number(b_obra) or float(b_obra) <= 0.0):
-        errors.append("b_obra debe ser > 0.")
+    if k_obra is not None and (not is_valid_number(k_obra) or float(k_obra) < 20.0 or float(k_obra) > 500.0):
+        errors.append("k_obra debe estar entre 20 y 500.")
+    if b_obra is not None and (not is_valid_number(b_obra) or float(b_obra) < 0.5 or float(b_obra) > 6.0):
+        errors.append("b_obra debe estar entre 0.5 y 6.0.")
 
     if errors:
         return make_result(False, None, errors)
+
+    ligante_ef_chk = (
+        float(cemento_kg)
+        + 0.90 * float(escoria_kg)
+        + 0.60 * float(ceniza_kg)
+        + 2.00 * float(humo_silice_kg)
+    )
+    wc_ef_chk = float(agua_kg) / max(ligante_ef_chk, 1e-6)
+    if wc_ef_chk < 0.15 or wc_ef_chk > 1.50:
+        return make_result(
+            False,
+            None,
+            [
+                f"La relación agua/ligante efectiva ({wc_ef_chk:.3f}) está fuera del dominio físico del hormigón [0.15, 1.50]."
+            ],
+        )
 
     norma = str(params.get("norma") or "CIRSOC_201")
     clases_exp = params.get("clases_exposicion")
@@ -268,6 +285,13 @@ def predecir_resistencia_dual(params: dict[str, Any]) -> dict[str, Any]:
         k_obra=float(k_obra) if k_obra is not None else None,
         b_obra=float(b_obra) if b_obra is not None else None,
     )
+
+    if fisico["fcm_28d_mpa"] > 180.0:
+        return make_result(
+            False,
+            None,
+            ["La resistencia física/calibrada estimada supera el límite físico admisible (180 MPa)."],
+        )
 
     ml_edad = evaluar_arboles_gb_yeh(c_kg, s_kg, f_kg, w_kg, sp, ca_kg, fa_kg, age_d)
     ml_28d = evaluar_arboles_gb_yeh(c_kg, s_kg, f_kg, w_kg, sp, ca_kg, fa_kg, 28.0)
