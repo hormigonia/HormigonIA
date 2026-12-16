@@ -3358,8 +3358,16 @@ function setupEventListeners() {
 
     // Additive buttons
     document.getElementById("btnExportPDF")?.addEventListener("click", () => {
-        const triggerPrint = (reportTitle) => {
+        const triggerPrint = async (reportTitle) => {
             const safeTitle = String(reportTitle || currentCustomName || "Memoria_Calculo_HormigonIA");
+            if (window.HormigonCarbonCard && (window.HormigonCarbonCard.isPending?.() || !window.HormigonCarbonCard.getLastEvaluation?.())) {
+                try {
+                    await window.HormigonCarbonCard.refresh({ immediate: true });
+                } catch {
+                    // Continuar con la impresión sin bloquear si falla el servidor
+                }
+            }
+            window.__printingGeotechReport = false;
             document.body.classList.add("printing-active");
             updatePrintCalcMemory(safeTitle);
             const originalTitle = document.title;
@@ -7613,6 +7621,93 @@ function updatePrintCalcMemory(customName = null) {
             ["* Soporte al Usuario: ", aridosEl("strong", { text: "hormixia@gmail.com" })]
         ], { style: { fontSize: "0.8rem", marginTop: "15px", color: "#555" } })
     ]));
+
+    // Sección 6: Trazabilidad Huella de Carbono (GWP A1-A3) y Posicionamiento EPD
+    const carbonEval = window.HormigonCarbonCard?.getLastEvaluation?.() || null;
+    if (carbonEval && carbonEval.data) {
+        const cd = carbonEval.data;
+        const cem = cd.cemento || {};
+        const bench = cd.benchmark_epd || {};
+        const desg = cd.desglose || {};
+        const sem = cd.semaforo || {};
+        const diffVal = Number(bench.diferencia_vs_mediana_pct || 0);
+        const diffStr = `${diffVal > 0 ? "+" : ""}${diffVal.toFixed(1)}%`;
+        const isLc3 = String(cem.codigo || "").toUpperCase() === "LC3" || String(cementCategory || "").toUpperCase() === "LC3";
+
+        const sec6Children = [
+            aridosEl("h2", { className: "calc-mem-subtitle", text: "6. Huella de Carbono (GWP A1–A3) y Posicionamiento EPD" }),
+            aridosEl("p", {
+                className: "calc-mem-text",
+                text: `Base comparativa: ${Number(bench.n_mezclas || 0).toLocaleString("es-AR")} mezclas de clase ${bench.clase || "—"} dentro de la referencia de 35.755 EPD de hormigón estructural a 28 días (etapas A1–A3, kg CO₂-eq/m³). Origen del cálculo: ${cd.gwp_origen || "Factores IRAM 50000 + A1-A3"}.`
+            }),
+            aridosEl("p", {
+                className: "calc-mem-text",
+                text: `Trazabilidad IRAM 50000: ${cem.codigo || "CPC"} — ${cem.nombre || "Cemento"} (Factor aplicado: ${cem.factor_aplicado_kg_co2_por_kg ?? "—"} kg CO₂-eq/kg; Clínker típico: ${cem.clinker_pct_tipico || "—"}) · Perfil acarreo A2–A3: ${cd.perfil_transporte || "medio"}.`
+            }),
+            aridosEl("div", {
+                className: "opt-print-bw-verdict",
+                text: `Dictamen Ambiental (${bench.clase || "—"}): ${sem.etiqueta || "Evaluado"} · ${diffStr} vs. Mediana P50 (${bench.p50_mediana ?? "—"} kg CO₂-eq/m³) · Intensidad: ${cd.intensidad_kg_co2_por_mpa ?? "—"} kg CO₂/MPa`
+            }),
+            aridosEl("div", { className: "opt-print-bw-scale" }, [
+                aridosEl("div", {}, [
+                    aridosEl("span", { style: { display: "block", fontSize: "0.7rem" }, text: "Bajo Carbono (P20)" }),
+                    aridosEl("strong", { text: `${bench.p20_bajo_carbono ?? "—"} kg CO₂/m³` })
+                ]),
+                aridosEl("div", {}, [
+                    aridosEl("span", { style: { display: "block", fontSize: "0.7rem" }, text: "Mediana Mercado (P50)" }),
+                    aridosEl("strong", { text: `${bench.p50_mediana ?? "—"} kg CO₂/m³` })
+                ]),
+                aridosEl("div", {}, [
+                    aridosEl("span", { style: { display: "block", fontSize: "0.7rem" }, text: "Alto Carbono (P80)" }),
+                    aridosEl("strong", { text: `${bench.p80_alto_carbono ?? "—"} kg CO₂/m³` })
+                ]),
+                aridosEl("div", {}, [
+                    aridosEl("span", { style: { display: "block", fontSize: "0.7rem" }, text: "Mezcla Evaluada (GWP)" }),
+                    aridosEl("strong", { text: `${cd.gwp_kg_co2_m3 ?? "—"} kg CO₂/m³` })
+                ])
+            ]),
+            aridosEl("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.82rem", margin: "10px 0" } }, [
+                aridosEl("thead", {}, [
+                    aridosEl("tr", {}, [
+                        aridosEl("th", { text: "Etapa A1 Cemento" }),
+                        aridosEl("th", { text: "Etapa A1 Adiciones SCM" }),
+                        aridosEl("th", { text: "Etapa A1 Áridos/Agua/Adit." }),
+                        aridosEl("th", { text: "Etapas A2–A3 Transporte/Planta" }),
+                        aridosEl("th", { text: "Total GWP (A1–A3)" })
+                    ])
+                ]),
+                aridosEl("tbody", {}, [
+                    aridosEl("tr", {}, [
+                        aridosEl("td", { text: `${desg.a1_cemento ?? "—"} kg` }),
+                        aridosEl("td", { text: `${desg.a1_adiciones ?? "—"} kg` }),
+                        aridosEl("td", { text: `${desg.a1_aridos_agua_aditivos ?? "—"} kg` }),
+                        aridosEl("td", { text: `${desg.a2_a3_transporte_planta ?? "—"} kg` }),
+                        aridosEl("td", {}, [aridosEl("strong", { text: `${cd.gwp_kg_co2_m3 ?? "—"} kg CO₂-eq/m³` })])
+                    ])
+                ])
+            ])
+        ];
+
+        if (isLc3) {
+            sec6Children.push(
+                aridosEl("div", {
+                    className: "opt-print-bw-referencial",
+                    text: "[AVISO DE TRAZABILIDAD ML] Para cemento LC3 (arcilla calcinada y caliza), el diseño estructural se rige por Ley de Abrams y calibración local de planta; cualquier estimación experimental ML (dataset Yeh/UCI, entrenado solo con Portland, escoria y ceniza volante) es estrictamente referencial."
+                })
+            );
+        }
+
+        calcDiv.appendChild(
+            aridosEl(
+                "div",
+                {
+                    className: "calc-mem-section opt-print-keep-together",
+                    style: { breakInside: "avoid", pageBreakInside: "avoid" }
+                },
+                sec6Children
+            )
+        );
+    }
 
     // Render mathematical formulas using KaTeX if available
     if (window.renderMathInElement) {

@@ -1332,7 +1332,8 @@ body.printing-active .print-only {
     
     .calc-mem-section {
         margin-bottom: 25px;
-        page-break-inside: avoid;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
     }
     
     .calc-mem-subtitle {
@@ -2385,7 +2386,8 @@ body.printing-active .print-only {
     }
     .soil-report-section {
         margin-bottom: 18px;
-        page-break-inside: avoid;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
     }
     .soil-report-h2 {
         font-size: 1rem;
@@ -2396,7 +2398,8 @@ body.printing-active .print-only {
     }
     .soil-report-assay {
         margin-bottom: 12px;
-        page-break-inside: avoid;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
     }
     .soil-report-assay-title {
         font-size: 0.9rem;
@@ -2440,7 +2443,8 @@ body.printing-active .print-only {
     }
     .soil-report-figure {
         margin: 10px 0 14px 0;
-        page-break-inside: avoid;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
         text-align: center;
     }
     .soil-report-figure figcaption {
@@ -2459,6 +2463,53 @@ body.printing-active .print-only {
         margin: 6px 0 0 18px;
         font-size: 0.78rem;
         color: #1e293b;
+    }
+    .opt-print-keep-together {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+    .opt-print-bw-verdict {
+        border: 2px solid #0f172a !important;
+        background: #f8fafc !important;
+        color: #000000 !important;
+        font-weight: 700 !important;
+        padding: 8px 10px !important;
+        margin: 8px 0 !important;
+        border-radius: 4px;
+        font-size: 0.82rem;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+    .opt-print-bw-scale {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border: 1px solid #0f172a !important;
+        margin: 8px 0 !important;
+        font-size: 0.76rem;
+        color: #000000 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+    .opt-print-bw-scale > div {
+        padding: 6px 8px;
+        border-right: 1px solid #0f172a !important;
+        background: #ffffff !important;
+    }
+    .opt-print-bw-scale > div:last-child {
+        border-right: none !important;
+        background: #f1f5f9 !important;
+        font-weight: 700;
+    }
+    .opt-print-bw-referencial {
+        border: 2px dashed #0f172a !important;
+        background: #f1f5f9 !important;
+        color: #000000 !important;
+        padding: 8px 10px !important;
+        margin: 8px 0 !important;
+        border-radius: 4px;
+        font-size: 0.78rem;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
     }
 }
 

@@ -127,10 +127,13 @@ function initOptimizacionPanel() {
 
   let lastPredictResult = null;
   let lastPredictInput = null;
+  let lastPredictWarnings = [];
   let lastParetoResult = null;
   let lastParetoInput = null;
+  let lastParetoWarnings = [];
   let lastCalResult = null;
   let lastCalSamples = null;
+  let lastCalWarnings = [];
   let currentRecords = [];
   let calibrationRows = [
     { etiqueta: "M-1", wc: "0.42", fcm_28d: "42.5", aire_pct: "1.5" },
@@ -299,6 +302,7 @@ function initOptimizacionPanel() {
 
     lastPredictResult = res.data;
     lastPredictInput = payload;
+    lastPredictWarnings = Array.isArray(res.warnings) ? res.warnings : [];
     const btnSave = getEl("btnOptSaveCarbono");
     if (btnSave) btnSave.disabled = false;
 
@@ -468,6 +472,7 @@ function initOptimizacionPanel() {
 
     lastParetoResult = res.data;
     lastParetoInput = payload;
+    lastParetoWarnings = Array.isArray(res.warnings) ? res.warnings : [];
     const btnSave = getEl("btnOptSavePareto");
     if (btnSave) btnSave.disabled = false;
 
@@ -621,6 +626,7 @@ function initOptimizacionPanel() {
 
     lastCalResult = res.data;
     lastCalSamples = payload;
+    lastCalWarnings = Array.isArray(res.warnings) ? res.warnings : [];
     const btnSave = getEl("btnOptCalSaveActivate");
     if (btnSave) btnSave.disabled = !res.data.calibrado;
 
@@ -1001,6 +1007,23 @@ function initOptimizacionPanel() {
   window.addEventListener(ACTIVE_CALIBRATION_EVENT, syncActiveCalCheckboxUI);
   window.addEventListener(OPTIMIZACION_HISTORY_EVENT, refreshHistory);
   subscribeOptimizacionAuthChanges(refreshHistory);
+
+  window.OptimizacionPanel = {
+    runPredictAndCarbon,
+    getSessionSnapshot: () => ({
+      proyecto: getEl("optInputProyecto")?.value || "Obra Personal",
+      formPayload: readMixFormPayload(),
+      predict: lastPredictResult
+        ? { data: lastPredictResult, inputs: lastPredictInput, warnings: lastPredictWarnings }
+        : null,
+      pareto: lastParetoResult
+        ? { data: lastParetoResult, inputs: lastParetoInput, warnings: lastParetoWarnings }
+        : null,
+      calibracion: lastCalResult
+        ? { data: lastCalResult, inputs: lastCalSamples, warnings: lastCalWarnings }
+        : null
+    })
+  };
 
   populateExposuresForNorma("CIRSOC_201", "A1");
   renderCalSamplesTable();

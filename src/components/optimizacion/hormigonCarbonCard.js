@@ -185,6 +185,7 @@ function initHormigonCarbonCard() {
   let debounceTimer = null;
   let activeController = null;
   let latestSeq = 0;
+  let lastEvaluation = null;
 
   async function executeFetch() {
     const seq = ++latestSeq;
@@ -195,23 +196,33 @@ function initHormigonCarbonCard() {
 
     const { snapshot, payload } = buildPayloadFromDom();
     if (!Number.isFinite(payload.cemento_kg) || payload.cemento_kg <= 0) {
+      lastEvaluation = null;
       setErrorState("Indicá cemento > 0 kg/m³ para calcular la huella de carbono.");
-      return;
+      return null;
     }
     if (payload.tipo_cemento === "CUSTOM" && (!Number.isFinite(payload.factor_custom) || payload.factor_custom <= 0)) {
+      lastEvaluation = null;
       setErrorState("Ingresá un factor EPD personalizado mayor a 0.");
-      return;
+      return null;
     }
 
     const res = await evaluarCarbonoMezcla(payload, { signal: activeController.signal });
-    if (res.aborted || seq !== latestSeq) return;
+    if (res.aborted || seq !== latestSeq) return null;
 
     if (!res.ok || !res.data) {
+      lastEvaluation = null;
       setErrorState(res.errors?.[0] || "No se pudo obtener la evaluación GWP desde el servidor.");
-      return;
+      return null;
     }
 
+    lastEvaluation = {
+      data: res.data,
+      warnings: Array.isArray(res.warnings) ? res.warnings : [],
+      payload,
+      snapshot
+    };
     renderReadyState(res.data, res.warnings, snapshot);
+    return lastEvaluation;
   }
 
   function scheduleRefresh({ immediate = false } = {}) {
@@ -226,13 +237,13 @@ function initHormigonCarbonCard() {
     setLoadingState();
 
     if (immediate) {
-      executeFetch();
-      return;
+      return executeFetch();
     }
     debounceTimer = setTimeout(() => {
       debounceTimer = null;
       executeFetch();
     }, DEBOUNCE_MS);
+    return Promise.resolve(lastEvaluation);
   }
 
   const selCat = getEl("selectCementCategory");
@@ -287,7 +298,9 @@ function initHormigonCarbonCard() {
   });
 
   window.HormigonCarbonCard = {
-    refresh: (opts = {}) => scheduleRefresh(opts)
+    refresh: (opts = {}) => scheduleRefresh(opts),
+    getLastEvaluation: () => lastEvaluation,
+    isPending: () => Boolean(debounceTimer)
   };
 
   // Disparo inicial diferido para dar tiempo a que app_v2 complete su primera dosificación
