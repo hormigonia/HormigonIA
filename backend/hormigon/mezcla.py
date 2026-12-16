@@ -968,6 +968,16 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
         "gravaWetWeight": float(round_safe(grava_wet_weight, 4) or 0.0),
         "grava2DryWeight": float(round_safe(grava2_dry_weight, 4) or 0.0),
         "grava2WetWeight": float(round_safe(grava2_wet_weight, 4) or 0.0),
+        "sandDryM3": float(round_safe(sand_dry_weight / vol_m3, 2) or 0.0),
+        "gravillaDryM3": float(round_safe(gravilla_dry_weight / vol_m3, 2) or 0.0),
+        "gravaDryM3": float(round_safe(grava_dry_weight / vol_m3, 2) or 0.0),
+        "grava2DryM3": float(round_safe(grava2_dry_weight / vol_m3, 2) or 0.0),
+        "coarseDryTotalM3": float(
+            round_safe((gravilla_dry_weight + grava_dry_weight + grava2_dry_weight) / vol_m3, 2) or 0.0
+        ),
+        "superplasticizerKgM3": float(
+            round_safe(sum(float(r.get("weight", 0.0) or 0.0) for r in admixture_recipes) / vol_m3, 3) or 0.0
+        ),
         "netWaterFinal": float(round_safe(net_water_final, 4) or 0.0),
         "netWaterTheoretical": float(round_safe(net_water_theoretical, 4) or 0.0),
         "theoreticalDensity": float(round_safe(theoretical_density_kg_m3, 2) or 0.0),

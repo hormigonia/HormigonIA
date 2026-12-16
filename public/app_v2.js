@@ -42,18 +42,8 @@ function updateTabVisibility() {
     
     const email = window.activeUser ? window.activeUser.toLowerCase().trim() : "";
     
-    // AI Tab Control
-    const allowedAIEmails = ["hormix@gmail.com", "aledflores@gmail.com"];
-    if (optTabBtn) {
-        if (email && allowedAIEmails.includes(email)) {
-            optTabBtn.style.display = ""; // Show
-        } else {
-            optTabBtn.style.display = "none"; // Hide
-            if (optTabBtn.classList.contains("active")) {
-                const defaultTab = document.querySelector('.nav-tab[data-tab="laboratorio-hormigon"]');
-                if (defaultTab) defaultTab.click();
-            }
-        }
+    if (optTabBtn && optTabBtn.style.display === "none") {
+        optTabBtn.style.display = "";
     }
     
     // Admin Support Tab Control
@@ -2279,9 +2269,9 @@ function applyUserProfileFilter(role) {
     const tabButtons = document.querySelectorAll(".nav-tab");
     
     const roleVisibilities = {
-        "completo": ["laboratorio-aridos", "laboratorio-hormigon", "produccion", "geotecnia"],
-        "proveedor-materiales": ["laboratorio-aridos", "laboratorio-hormigon", "geotecnia"],
-        "proveedor-servicios": ["laboratorio-hormigon", "produccion", "geotecnia"],
+        "completo": ["laboratorio-aridos", "laboratorio-hormigon", "produccion", "geotecnia", "optimizacion-ia"],
+        "proveedor-materiales": ["laboratorio-aridos", "laboratorio-hormigon", "geotecnia", "optimizacion-ia"],
+        "proveedor-servicios": ["laboratorio-hormigon", "produccion", "geotecnia", "optimizacion-ia"],
         "operador": ["produccion"]
     };
     
@@ -2313,13 +2303,6 @@ function applyUserProfileFilter(role) {
     tabButtons.forEach(btn => {
         const tabName = btn.getAttribute("data-tab");
         
-        if (tabName === "optimizacion-ia") {
-            const email = window.activeUser ? window.activeUser.toLowerCase().trim() : "";
-            const canSeeAI = ["hormix@gmail.com", "aledflores@gmail.com"].includes(email) && (role === "completo" || role === "proveedor-servicios");
-            btn.style.display = canSeeAI ? "inline-block" : "none";
-            if (!canSeeAI) btn.classList.remove("active");
-            return;
-        }
         if (tabName === "admin-soporte") {
             const isAdmin = (typeof currentUserSession !== 'undefined' && currentUserSession && currentUserSession.user?.email === 'admin@hormigonia.com');
             if (isAdmin) {
@@ -3012,6 +2995,7 @@ function setupEventListeners() {
     const inputTargetStrength = document.getElementById("inputTargetStrength");
     if (inputTargetStrength) {
         inputTargetStrength.addEventListener("input", (e) => {
+            if (!window.__suppressAutoCarbonHook) window.__activeParetoScmContext = null;
             const val = parseFloat(e.target.value);
             if (isNaN(val)) return;
             autoAdjustCustomParamsFromStrength();
@@ -3298,16 +3282,19 @@ function setupEventListeners() {
     }
     // Custom parameters input changes update calculations
     const onCustomCementChange = () => {
+        if (!window.__suppressAutoCarbonHook) window.__activeParetoScmContext = null;
         isManualCementOverride = true;
         lastStrengthGoverningReason = "";
         calculateAndUpdate();
     };
     const onCustomWCChange = () => {
+        if (!window.__suppressAutoCarbonHook) window.__activeParetoScmContext = null;
         isManualCementOverride = false;
         lastStrengthGoverningReason = "";
         calculateAndUpdate();
     };
     const onStrengthParamChange = () => {
+        if (!window.__suppressAutoCarbonHook) window.__activeParetoScmContext = null;
         if (!isManualCementOverride) {
             autoAdjustCustomParamsFromStrength();
         }
@@ -3440,42 +3427,7 @@ function setupEventListeners() {
         });
     }
 
-    // Sub-Tabs for IA panel
-    const subtabIaBtnPredict = document.getElementById("subtabIaBtnPredict");
-    const subtabIaBtnOptimize = document.getElementById("subtabIaBtnOptimize");
-    const subtabIaBtnVision = document.getElementById("subtabIaBtnVision");
-    
-    const subtabIaContentPredict = document.getElementById("subtabIaContentPredict");
-    const subtabIaContentOptimize = document.getElementById("subtabIaContentOptimize");
-    const subtabIaContentVision = document.getElementById("subtabIaContentVision");
-    
-    const iaSubtabs = [subtabIaBtnPredict, subtabIaBtnOptimize, subtabIaBtnVision];
-    const iaContents = [subtabIaContentPredict, subtabIaContentOptimize, subtabIaContentVision];
-    
-    iaSubtabs.forEach((btn, idx) => {
-        if (btn) {
-            btn.addEventListener("click", () => {
-                iaSubtabs.forEach(b => {
-                    b.classList.remove("active");
-                    b.style.color = "var(--text-muted)";
-                    b.style.borderBottomColor = "transparent";
-                });
-                btn.classList.add("active");
-                btn.style.color = "var(--accent)";
-                btn.style.borderBottomColor = "var(--accent)";
-                
-                iaContents.forEach((c, cIdx) => {
-                    if (c) c.style.display = (cIdx === idx) ? "flex" : "none";
-                });
-            });
-        }
-    });
-
-    // Buttons actions for IA Tab
-    document.getElementById("btnImportActiveMix")?.addEventListener("click", importActivePhysicalMix);
-    document.getElementById("btnIaPredecir")?.addEventListener("click", runIaPrediction);
-    document.getElementById("btnIaOptimizar")?.addEventListener("click", runIaOptimization);
-    document.getElementById("btnIaCalibrar")?.addEventListener("click", runIaCalibration);
+    // Sub-Tabs de Pestaña 5 manejados por src/components/optimizacion/optimizacionPanel.js
 
     // Undo / Redo button listeners
     document.getElementById("btnUndoConfig")?.addEventListener("click", () => undoAction("config"));
@@ -5312,6 +5264,12 @@ async function calculateAndUpdate() {
         }
         if (typeof updateProdActiveLotsBadge === "function") {
             updateProdActiveLotsBadge();
+        }
+
+        if (typeof window.getHormigonActiveMixSnapshot === "function") {
+            window.dispatchEvent(new CustomEvent("hormigon:dosificacion-actualizada", {
+                detail: window.getHormigonActiveMixSnapshot()
+            }));
         }
     } catch (err) {
         console.error("Error de comunicaciÃ³n con el servidor:", err);
@@ -11543,241 +11501,118 @@ async function validateAndRescaleFormula() {
 window.runRheologyAdjustment = runRheologyAdjustment;
 window.validateAndRescaleFormula = validateAndRescaleFormula;
 
-let iaShapChartInstance = null;
-let iaParetoChartInstance = null;
-let slumpGuardAnimationInterval = null;
-let slumpGuardClassifiedSlump = 16.5;
+// Puente desacoplado entre Pestaña 2 (Hormigón) y Pestaña 5 (Optimización y Carbono)
+window.__activeParetoScmContext = window.__activeParetoScmContext || null;
+window.__suppressAutoCarbonHook = false;
 
-function importActivePhysicalMix() {
-    if (!lastDosificarResponse) {
-        showToast("Primero calculá la dosificación física activa en la pestaña del Calculador.", "warning");
-        return;
-    }
-    
-    const batchVol = Math.max(1.0, parseNumInput(document.getElementById("inputBatchVolume")?.value, 80.0));
-    const volM3 = (lastDosificarResponse.batchVolumeM3 > 0) ? lastDosificarResponse.batchVolumeM3 : (batchVol / 1000.0);
-    
-    document.getElementById("inputIaCement").value = Math.round(lastDosificarResponse.cementBaseM3);
-    document.getElementById("inputIaWater").value = Math.round(lastDosificarResponse.netWaterTheoretical / volM3);
-    document.getElementById("inputIaSand").value = Math.round(lastDosificarResponse.sandDryWeight / volM3);
-    document.getElementById("inputIaGravilla").value = Math.round(lastDosificarResponse.gravillaDryWeight / volM3);
-    
-    const numAgg = parseInt(document.getElementById("selectNumAggregates")?.value || 3);
-    if (numAgg === 4) {
-        document.getElementById("inputIaGrava").value = Math.round((lastDosificarResponse.gravaDryWeight + lastDosificarResponse.grava2DryWeight) / volM3);
-    } else if (numAgg === 3) {
-        document.getElementById("inputIaGrava").value = Math.round(lastDosificarResponse.gravaDryWeight / volM3);
-    } else {
-        document.getElementById("inputIaGrava").value = 0;
-    }
-    
-    let addPct = 0.0;
-    if (lastDosificarResponse.admixtureRecipes && lastDosificarResponse.admixtureRecipes.length > 0) {
-        const firstAdd = lastDosificarResponse.admixtureRecipes[0];
-        addPct = (firstAdd.dosage ?? firstAdd.percentage ?? (additives[0]?.dosage) ?? 0.0);
-    } else if (typeof additives !== "undefined" && additives.length > 0) {
-        addPct = additives[0].dosage || 0.0;
-    }
-    document.getElementById("inputIaAdditive").value = Number(addPct).toFixed(1);
-    
-    const slumpVal = parseNumInput(document.getElementById("inputSlumpMeasured")?.value, 8.0);
-    document.getElementById("inputIaSlumpMeasured").value = slumpVal;
-    
-    showToast("¡Dosificación física importada con éxito a la pestaña de IA!");
-}
+window.getHormigonActiveMixSnapshot = function() {
+    const resp = (typeof lastDosificarResponse !== "undefined" && lastDosificarResponse) ? lastDosificarResponse : null;
+    const scm = (window.__activeParetoScmContext && typeof window.__activeParetoScmContext === "object")
+        ? window.__activeParetoScmContext
+        : null;
+    const cementCat = document.getElementById("selectCementCategory")?.value || "CPC40";
+    const iramCode = document.getElementById("selectIramCementCarbon")?.value || (cementCat === "LC3" ? "LC3" : (cementCat === "CPN50" ? "CPN" : "CPC"));
+    const factorCustomRaw = parseOptionalNum(document.getElementById("inputCustomCementCo2Factor")?.value);
+    const transportProfile = document.getElementById("selectCarbonTransportProfile")?.value || "medio";
+    const norma = document.getElementById("selectNorma")?.value || "CIRSOC_201";
+    const env = typeof getActiveNormativeEnvelope === "function" ? getActiveNormativeEnvelope() : { clases: ["A1"] };
+    const volM3 = (resp && resp.batchVolumeM3 > 0) ? resp.batchVolumeM3 : 1.0;
 
-async function runIaPrediction() {
-    const payload = {
-        cement: parseNumInput(document.getElementById("inputIaCement")?.value, 350.0),
-        water: parseNumInput(document.getElementById("inputIaWater")?.value, 160.0),
-        sand: parseNumInput(document.getElementById("inputIaSand")?.value, 800.0),
-        gravilla: parseNumInput(document.getElementById("inputIaGravilla")?.value, 300.0),
-        grava: parseNumInput(document.getElementById("inputIaGrava")?.value, 700.0),
-        additive: parseNumInput(document.getElementById("inputIaAdditive")?.value, 0.8),
-        slump: parseNumInput(document.getElementById("inputIaSlumpMeasured")?.value, 8.0),
-        temp: parseNumInput(document.getElementById("inputIaTempConcrete")?.value, 22.0),
-        transitTime: parseNumInput(document.getElementById("inputIaTransitTime")?.value, 30.0)
+    const cementBase = resp ? Number(resp.cementBaseM3 || 0) : parseNumInput(document.getElementById("inputCustomCement")?.value, 350);
+    const waterM3 = resp ? Number(resp.waterTargetM3 || 0) : (cementBase * parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45));
+    const sandM3 = resp ? (Number.isFinite(Number(resp.sandDryM3)) ? Number(resp.sandDryM3) : Number(resp.sandDryWeight || 0) / volM3) : 0;
+    const coarseM3 = resp ? (Number.isFinite(Number(resp.coarseDryTotalM3)) ? Number(resp.coarseDryTotalM3) : (Number(resp.gravillaDryWeight || 0) + Number(resp.gravaDryWeight || 0) + Number(resp.grava2DryWeight || 0)) / volM3) : 0;
+    const spM3 = resp ? (Number.isFinite(Number(resp.superplasticizerKgM3)) ? Number(resp.superplasticizerKgM3) : 0) : 0;
+
+    return {
+        ready: Boolean(resp && Number(resp.cementBaseM3) > 0),
+        cemento_kg: scm && Number(scm.cemento_kg) > 0 ? Number(scm.cemento_kg) : cementBase,
+        escoria_kg: scm ? Number(scm.escoria_kg || 0) : 0,
+        ceniza_kg: scm ? Number(scm.ceniza_kg || 0) : 0,
+        agua_kg: waterM3,
+        agregado_fino_kg: sandM3,
+        agregado_grueso_kg: coarseM3,
+        superplastificante_kg: scm && Number(scm.superplastificante_kg) > 0 ? Number(scm.superplastificante_kg) : spM3,
+        resistencia_fc_mpa: Number(resp?.resistenciaTeorica?.fcMpa || parseNumInput(document.getElementById("inputTargetStrength")?.value, 21)),
+        resistencia_fcm_mpa: Number(resp?.resistenciaTeorica?.fcmMpa || 27.6),
+        aire_pct: parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5),
+        wc: Number(resp?.effectiveWC || parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45)),
+        norma,
+        clases_exposicion: Array.isArray(env?.clases) ? env.clases : [],
+        cement_category: cementCat,
+        tipo_cemento_iram: iramCode,
+        factor_custom: factorCustomRaw,
+        perfil_transporte: transportProfile,
+        pareto_scm_activo: scm
     };
-    
+};
+
+window.clearActiveParetoScmContext = function() {
+    window.__activeParetoScmContext = null;
+    if (window.HormigonCarbonCard && typeof window.HormigonCarbonCard.refresh === "function") {
+        window.HormigonCarbonCard.refresh({ immediate: true });
+    }
+};
+
+window.applyOptimizedMixToHormigon = async function(candidate, meta = {}) {
+    if (!candidate || typeof candidate !== "object") return false;
+    window.__suppressAutoCarbonHook = true;
     try {
-        const res = await fetch("/api/ia/predecir", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error("Error en api/ia/predecir");
-        const data = await res.json();
-        
-        document.getElementById("iaPredictCard").style.display = "flex";
-        document.getElementById("displayIaStrengthVal").textContent = Number(data.predictedStrength).toFixed(1);
-        
-        const relBadge = document.getElementById("displayIaReliabilityBadge");
-        if (relBadge) {
-            const relVal = Math.round(data.reliability * 100);
-            relBadge.textContent = `${relVal}% ${data.inDomain ? 'Dentro de Dominio' : 'Fuera de Dominio'}`;
-            if (data.inDomain) {
-                relBadge.className = "badge badge-success";
-                relBadge.style.backgroundColor = "#10b981";
-            } else {
-                relBadge.className = "badge badge-error";
-                relBadge.style.backgroundColor = "#ef4444";
-            }
+        const elCat = document.getElementById("selectCementCategory");
+        if (elCat && meta.cement_category) {
+            elCat.value = meta.cement_category;
         }
-        
-        if (iaShapChartInstance) {
-            iaShapChartInstance.destroy();
+        const elIram = document.getElementById("selectIramCementCarbon");
+        if (elIram && meta.tipo_cemento) {
+            elIram.value = meta.tipo_cemento;
         }
-        
-        const ctx = document.getElementById("iaShapChart").getContext("2d");
-        const shapLabels = Object.keys(data.shapValues);
-        const shapData = Object.values(data.shapValues);
-        const shapColors = shapData.map(v => v >= 0 ? "rgba(16, 185, 129, 0.7)" : "rgba(239, 68, 68, 0.7)");
-        
-        iaShapChartInstance = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: shapLabels,
-                datasets: [{
-                    label: 'Aporte marginal (MPa)',
-                    data: shapData,
-                    backgroundColor: shapColors,
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    x: {
-                        grid: { color: "rgba(255, 255, 255, 0.08)" },
-                        ticks: { color: "var(--text-muted)" }
-                    },
-                    y: {
-                        grid: { display: false },
-                        ticks: { color: "var(--text-muted)" }
-                    }
-                }
-            }
-        });
-        
-    } catch (err) {
-        console.error("Error predicting:", err);
-        showToast("Error en la predicción IA: " + (err?.message || "desconocido"), "error");
-    }
-}
+        const wrapCustom = document.getElementById("wrapCustomCementCo2Factor");
+        const elFactorCustom = document.getElementById("inputCustomCementCo2Factor");
+        if (meta.tipo_cemento === "CUSTOM") {
+            if (wrapCustom) wrapCustom.style.display = "block";
+            if (elFactorCustom && meta.factor_custom) elFactorCustom.value = String(meta.factor_custom);
+        } else if (wrapCustom) {
+            wrapCustom.style.display = "none";
+        }
+        const elTransp = document.getElementById("selectCarbonTransportProfile");
+        if (elTransp && meta.perfil_transporte) {
+            elTransp.value = meta.perfil_transporte;
+        }
+        const elAir = document.getElementById("inputAirPercentage");
+        if (elAir && Number.isFinite(Number(candidate.aire_pct))) {
+            elAir.value = Number(candidate.aire_pct).toFixed(1);
+        }
 
-async function runIaOptimization() {
-    const payload = {
-        cementBase: parseNumInput(document.getElementById("inputIaCement")?.value, 350.0),
-        targetStrength: parseNumInput(document.getElementById("inputIaTargetStrength")?.value, 30.0),
-        maxCO2: parseNumInput(document.getElementById("inputIaMaxCO2")?.value, 280.0),
-        maxCost: parseNumInput(document.getElementById("inputIaMaxCost")?.value, 8500.0)
-    };
-    
-    try {
-        const res = await fetch("/api/ia/optimizar", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error("Error en api/ia/optimizar");
-        const data = await res.json();
-        
-        document.getElementById("iaOptimizeCard").style.display = "flex";
-        
-        const tbody = document.getElementById("iaTopsisTableBody");
-        if (tbody) {
-            clearDomNode(tbody);
-            (data.topsisBest || []).forEach((item, idx) => {
-                tbody.appendChild(aridosEl("tr", { style: { borderBottom: "1px solid var(--border-color)" } }, [
-                    aridosEl("td", {}, [aridosEl("strong", { text: `Mezcla #${idx + 1}` })]),
-                    aridosEl("td", { text: `${Math.round(item.cement)} kg` }),
-                    aridosEl("td", { text: `${Math.round(item.water)} L` }),
-                    aridosEl("td", { text: Number(item.wc).toFixed(2) }),
-                    aridosEl("td", { style: { color: "var(--accent)" }, text: `$${Math.round(item.cost)}` }),
-                    aridosEl("td", { text: `${Math.round(item.co2)} kg` }),
-                    aridosEl("td", {}, [aridosEl("strong", { text: `${(Number(item.score) * 100).toFixed(0)}%` })])
-                ]));
-            });
-        }
-        
-        if (iaParetoChartInstance) {
-            iaParetoChartInstance.destroy();
-        }
-        
-        const ctx = document.getElementById("iaParetoChart").getContext("2d");
-        const points = data.paretoFront.map(pt => ({ x: pt.cost, y: pt.co2 }));
-        const bestPoints = data.topsisBest.map(pt => ({ x: pt.cost, y: pt.co2 }));
-        
-        iaParetoChartInstance = new Chart(ctx, {
-            type: 'scatter',
-            data: {
-                datasets: [
-                    {
-                        label: 'Frente de Pareto (Opciones NSGA-II)',
-                        data: points,
-                        backgroundColor: 'rgba(255, 255, 255, 0.4)',
-                        borderColor: 'transparent',
-                        pointRadius: 4
-                    },
-                    {
-                        label: 'Recomendadas TOPSIS',
-                        data: bestPoints,
-                        backgroundColor: 'var(--accent)',
-                        borderColor: '#000',
-                        pointRadius: 8,
-                        showLine: false
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        labels: { color: "var(--text-muted)", boxWidth: 10 }
-                    }
-                },
-                scales: {
-                    x: {
-                        title: { display: true, text: 'Costo ($/m³)', color: "var(--text-muted)", font: { size: 9 } },
-                        grid: { color: "rgba(255, 255, 255, 0.08)" },
-                        ticks: { color: "var(--text-muted)" }
-                    },
-                    y: {
-                        title: { display: true, text: 'CO₂ (kg/m³)', color: "var(--text-muted)", font: { size: 9 } },
-                        grid: { color: "rgba(255, 255, 255, 0.08)" },
-                        ticks: { color: "var(--text-muted)" }
-                    }
-                }
+        const escoria = Number(candidate.escoria_kg || 0);
+        const ceniza = Number(candidate.ceniza_kg || 0);
+        window.__activeParetoScmContext = (escoria > 0 || ceniza > 0)
+            ? {
+                cemento_kg: Number(candidate.cemento_kg || 0),
+                escoria_kg: escoria,
+                ceniza_kg: ceniza,
+                superplastificante_kg: Number(candidate.superplastificante_kg || 0),
+                estrategia: String(candidate.estrategia || "Con adiciones")
             }
-        });
-        
-    } catch (err) {
-        console.error("Error optimizing:", err);
-        showToast("Error en el diseño evolutivo: " + (err?.message || "desconocido"), "error");
-    }
-}
+            : null;
 
-function runIaCalibration() {
-    const btn = document.getElementById("btnIaCalibrar");
-    if (btn) {
-        btn.innerText = "⏳ Entrenando modelo...";
-        btn.disabled = true;
-        
-        setTimeout(() => {
-            btn.innerText = "⚙️ Calibrar con Datos Locales (Entrenamiento)";
-            btn.disabled = false;
-            showToast("¡Calibración incremental de CatBoost completada con éxito!\n\nDatos de entrenamiento: 18 muestras de tu obra.\nMétrica RMSE: Reducida de 3.20 MPa a 2.15 MPa.\nSesgo sistemático ajustado: -2.5% en la resistencia a 28 días.");
-        }, 2000);
-    }
-}
+        isManualCementOverride = true;
+        lastStrengthGoverningReason = "";
+        const elCement = document.getElementById("inputCustomCement");
+        const elWC = document.getElementById("inputCustomWC");
+        if (elCement) elCement.value = String(Math.round(Number(candidate.ligante_total_kg || candidate.cemento_kg || 350)));
+        if (elWC) elWC.value = Number(candidate.wc || 0.45).toFixed(2);
 
-window.importActivePhysicalMix = importActivePhysicalMix;
-window.runIaPrediction = runIaPrediction;
-window.runIaOptimization = runIaOptimization;
-window.runIaCalibration = runIaCalibration;
+        const tabHormigon = document.querySelector('.nav-tab[data-tab="laboratorio-hormigon"]');
+        if (tabHormigon) tabHormigon.click();
+
+        await calculateAndUpdate();
+    } finally {
+        window.__suppressAutoCarbonHook = false;
+    }
+
+    if (window.HormigonCarbonCard && typeof window.HormigonCarbonCard.refresh === "function") {
+        await window.HormigonCarbonCard.refresh({ immediate: true });
+    }
+    showToast(`Mezcla "${candidate.estrategia || "Pareto"}" aplicada en 2. Lab. Hormigón y huella GWP actualizada.`, "success");
+    return true;
+};
