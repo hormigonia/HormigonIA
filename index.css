@@ -2536,5 +2536,84 @@ body.printing-active .print-only {
     font-size: 0.72rem;
 }
 
+/* Pestaña 5: Layout Responsive (Desktop + Mobile <= 640px sin desborde horizontal) */
+#tab-optimizacion-ia,
+#tab-optimizacion-ia .panel,
+#tab-optimizacion-ia .panel-body,
+#tab-optimizacion-ia .form-group {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+#tab-optimizacion-ia .form-input,
+#tab-optimizacion-ia .form-select {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.opt-workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(290px, 0.95fr) minmax(340px, 1.45fr);
+    gap: 18px;
+    margin-top: 14px;
+    width: 100%;
+    min-width: 0;
+}
+
+.opt-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.opt-grid-cal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr);
+    gap: 8px;
+}
+
+.opt-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.opt-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.opt-charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.opt-charts-grid > div {
+    min-width: 0;
+}
+
+@media (max-width: 900px) {
+    .opt-workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .opt-grid-3,
+    .opt-grid-cal,
+    .opt-charts-grid,
+    .opt-grid-2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .opt-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+
 
 
