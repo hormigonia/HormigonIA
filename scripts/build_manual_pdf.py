@@ -17,6 +17,7 @@ import io
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 from typing import Any
 
@@ -28,6 +29,12 @@ from pypdf import PdfReader, PdfWriter
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CURSO_DIR = ROOT_DIR / "docs" / "curso"
 OUTPUT_PDF = CURSO_DIR / "HormigonIA_Curso_Tecnico.pdf"
+PUBLIC_CURSO_DIR = ROOT_DIR / "public" / "curso"
+PUBLIC_CURSO_ASSETS_DIR = PUBLIC_CURSO_DIR / "assets"
+OUTPUT_WEB_HTML = PUBLIC_CURSO_DIR / "index.html"
+OUTPUT_WEB_PDF = PUBLIC_CURSO_DIR / "HormigonIA_Curso_Tecnico.pdf"
+DEFAULT_COURSE_PDF_URL = "./HormigonIA_Curso_Tecnico.pdf"
+COURSE_PDF_URL = os.environ.get("COURSE_PDF_URL", "").strip() or DEFAULT_COURSE_PDF_URL
 
 CHROME_CANDIDATES = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -207,9 +214,11 @@ def _postprocess_html(
     raw_html: str,
     chap_slug: str,
     image_cache: dict[str, str],
+    embed_images: bool = True,
+    web_assets_dir: Path | None = None,
 ) -> tuple[str, list[dict[str, str]]]:
-    """Asigna IDs a H1/H2, resuelve imágenes Base64, limpia enlaces y etiqueta tablas."""
-    # 1. Reemplazar imágenes de párrafo completo por <figure> y cachear Base64
+    """Asigna IDs a H1/H2, resuelve imágenes (Base64 o ./assets), limpia enlaces y etiqueta tablas."""
+    # 1. Reemplazar imágenes de párrafo completo por <figure> y cachear ruta o Base64
     img_counter = 0
 
     def embed_img(alt_text: str, src: str) -> str:
@@ -219,13 +228,20 @@ def _postprocess_html(
             asset_path = (CURSO_DIR / src).resolve()
             if not asset_path.exists():
                 raise FileNotFoundError(f"Imagen faltante referenciada en {chap_slug}: {asset_path}")
-            if asset_path.suffix.lower() == ".svg":
-                image_cache[src] = _svg_to_b64(asset_path)
+            if embed_images:
+                if asset_path.suffix.lower() == ".svg":
+                    image_cache[src] = _svg_to_b64(asset_path)
+                else:
+                    image_cache[src] = _flatten_png_to_b64(asset_path)
             else:
-                image_cache[src] = _flatten_png_to_b64(asset_path)
-        data_uri = image_cache[src]
+                target_dir = web_assets_dir or PUBLIC_CURSO_ASSETS_DIR
+                target_dir.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(asset_path, target_dir / asset_path.name)
+                image_cache[src] = f"./assets/{asset_path.name}"
+        img_src = image_cache[src]
         safe_alt = html.escape(alt_text, quote=True)
-        return f'<img class="book-img" src="{data_uri}" alt="{safe_alt}" />'
+        lazy_attr = "" if embed_images else ' loading="lazy"'
+        return f'<img class="book-img" src="{img_src}"{lazy_attr} alt="{safe_alt}" />'
 
     def repl_p_img(m: re.Match[str]) -> str:
         alt_txt = m.group(1)
@@ -340,7 +356,10 @@ def _build_toc_html(all_toc: list[dict[str, str]]) -> str:
     return "\n".join(items)
 
 
-def build_html_document() -> tuple[str, int, int]:
+def build_course_parts(
+    embed_images: bool = True,
+    web_assets_dir: Path | None = None,
+) -> tuple[str, str, list[dict[str, str]], int, int]:
     chapter_files = sorted(CURSO_DIR.glob("0[0-6]_*.md"))
     if len(chapter_files) != 7:
         raise RuntimeError(f"Se esperaban 7 capítulos (00..06), se encontraron: {[p.name for p in chapter_files]}")
@@ -357,12 +376,28 @@ def build_html_document() -> tuple[str, int, int]:
         with_alerts = _convert_github_alerts(tokenized)
         raw_html = markdown.markdown(with_alerts, extensions=["tables", "sane_lists"])
         restored_html = _restore_tokens(raw_html, tokens)
-        final_html, toc_entries = _postprocess_html(restored_html, chap_slug, image_cache)
+        final_html, toc_entries = _postprocess_html(
+            restored_html,
+            chap_slug,
+            image_cache,
+            embed_images=embed_images,
+            web_assets_dir=web_assets_dir,
+        )
         all_toc.extend(toc_entries)
         chapters_html.append(f'<section class="chapter-section chapter-start" id="wrap-{chap_slug}">\n{final_html}\n</section>')
 
     toc_html = _build_toc_html(all_toc)
     chapters_joined = "\n".join(chapters_html)
+    chapter_nav_items = [e for e in all_toc if e["level"] == "1"]
+    return chapters_joined, toc_html, chapter_nav_items, len(chapter_files), len(image_cache)
+
+
+def build_html_document(chapters_joined: str | None = None, toc_html: str | None = None) -> tuple[str, int, int]:
+    if chapters_joined is None or toc_html is None:
+        chapters_joined, toc_html, _, n_chapters, n_unique_imgs = build_course_parts()
+    else:
+        n_chapters = 7
+        n_unique_imgs = 0
 
     css = """
     @page {
@@ -812,7 +847,7 @@ def build_html_document() -> tuple[str, int, int]:
         <div class="cover-meta-row">
           <div class="cover-meta-cell">
             <span class="cover-meta-label">Marcos Normativos Integrados</span>
-            CIRSOC 201 / IRAM · Código Estructural E-21 / UNE-EN / CTE
+            CIRSOC 200-24 / 201-25 / 401 (AR) · CódE-21 / CTE (ES) · ASTM / ACI 318 / IBC (US)
           </div>
           <div class="cover-meta-cell">
             <span class="cover-meta-label">Alcance del Volumen</span>
@@ -941,13 +976,639 @@ def build_html_document() -> tuple[str, int, int]:
 </body>
 </html>
 """
-    return full_html, len(chapter_files), len(image_cache)
+    return full_html, n_chapters, n_unique_imgs
+
+
+def build_web_html_document(
+    chapters_joined: str,
+    toc_html: str,
+    chapter_nav_items: list[dict[str, str]],
+    pdf_url: str = COURSE_PDF_URL,
+) -> str:
+    safe_pdf_url = html.escape(pdf_url, quote=True)
+    # Envolver tablas en un contenedor con scroll horizontal propio para que mobile 390px nunca desborde la página
+    web_chapters = re.sub(
+        r'(<table\b.*?</table>)',
+        r'<div class="table-scroll">\1</div>',
+        chapters_joined,
+        flags=re.S,
+    )
+
+    quick_pills = "\n".join(
+        f'<a class="chap-pill" href="#{html.escape(item["id"], quote=True)}">{item["html"]}</a>'
+        for item in chapter_nav_items
+    )
+
+    web_css = """
+    :root {
+      --bg: #f1f5f9;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --topbar-bg: #0f172a;
+      --topbar-fg: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; overflow-x: clip; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      overflow-x: clip;
+    }
+    .web-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--topbar-bg);
+      color: var(--topbar-fg);
+      border-bottom: 1px solid #334155;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .topbar-toggle {
+      display: none;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .topbar-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      background: #1e293b;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .topbar-btn:hover { background: #334155; }
+    .topbar-btn-primary {
+      background: #10b981;
+      border-color: #10b981;
+      color: #06281e;
+      font-weight: 700;
+    }
+    .topbar-btn-primary:hover { background: #34d399; border-color: #34d399; }
+    .web-layout {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      max-width: 1440px;
+      margin: 0 auto;
+      min-height: calc(100vh - 56px);
+    }
+    .web-sidebar {
+      position: sticky;
+      top: 54px;
+      height: calc(100vh - 54px);
+      overflow-y: auto;
+      background: #f8fafc;
+      border-right: 1px solid var(--border);
+      padding: 18px 16px 28px 16px;
+    }
+    .sidebar-heading {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .toc-h1 {
+      margin: 12px 0 4px 0;
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .toc-h1 a {
+      color: var(--ink);
+      text-decoration: none;
+      display: block;
+      padding: 4px 6px;
+      border-radius: 5px;
+    }
+    .toc-h2 {
+      margin: 2px 0 2px 10px;
+      font-size: 0.79rem;
+      line-height: 1.32;
+    }
+    .toc-h2 a {
+      color: var(--muted);
+      text-decoration: none;
+      display: block;
+      padding: 3px 6px;
+      border-radius: 4px;
+    }
+    .toc-list a:hover, .toc-list a.active-toc {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .web-content {
+      padding: 24px 36px 56px 36px;
+      background: var(--paper);
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    }
+    .web-hero {
+      padding: 22px 24px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1px solid var(--border);
+      border-left: 5px solid #0f172a;
+      margin-bottom: 24px;
+    }
+    .web-hero-kicker {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .web-hero h1 {
+      margin: 0 0 8px 0;
+      font-size: 1.85rem;
+      line-height: 1.2;
+      color: var(--ink);
+      border: none;
+      padding: 0;
+    }
+    .web-hero-sub {
+      margin: 0 0 14px 0;
+      color: #334155;
+      font-size: 1rem;
+    }
+    .web-hero-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .web-hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chap-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: #1e3a8a;
+      text-decoration: none;
+    }
+    .chap-pill:hover { background: #e0e7ff; }
+    .chapter-section {
+      position: relative;
+      padding-top: 12px;
+      margin-bottom: 36px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 24px;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    h1[id], h2[id], h3[id] { scroll-margin-top: 74px; }
+    .chapter-section h1 {
+      font-size: 1.65rem;
+      line-height: 1.22;
+      font-weight: 800;
+      margin: 0 0 14px 0;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #0f172a;
+    }
+    .chapter-section h2 {
+      font-size: 1.25rem;
+      line-height: 1.3;
+      font-weight: 700;
+      margin: 28px 0 10px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #94a3b8;
+    }
+    .chapter-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 18px 0 8px 0;
+      color: #1e293b;
+    }
+    .chapter-section h4 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin: 14px 0 6px 0;
+      color: #334155;
+    }
+    p { margin: 0 0 11px 0; }
+    ul, ol { margin: 0 0 12px 0; padding-left: 22px; }
+    li { margin-bottom: 4px; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    a { color: #1d4ed8; }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.88em;
+      background: #f1f5f9;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    p, li, a, .repo-ref, .repo-path {
+      overflow-wrap: anywhere;
+    }
+    .repo-path { font-size: 0.8em; color: var(--muted); }
+    .code-block {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .code-block code { background: transparent; padding: 0; }
+    .callout {
+      margin: 14px 0;
+      padding: 12px 16px;
+      border: 1px solid #94a3b8;
+      border-left-width: 5px;
+      border-radius: 6px;
+      background: #f8fafc;
+    }
+    .callout-note { border-left-color: #1e3a8a; }
+    .callout-tip { border-left-color: #15803d; }
+    .callout-important { border-left-color: #0f172a; background: #f1f5f9; }
+    .callout-warning { border-left-color: #b45309; background: #fffbeb; }
+    .callout-caution { border-left-color: #991b1b; background: #fef2f2; }
+    .callout-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .callout-body p:last-child { margin-bottom: 0; }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      margin: 14px 0 18px 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+    th, td {
+      border: 1px solid #94a3b8;
+      padding: 7px 10px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    .book-figure {
+      margin: 18px auto;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      text-align: center;
+      max-width: 100%;
+    }
+    .book-img {
+      display: block;
+      max-width: 100%;
+      max-height: 540px;
+      width: auto;
+      height: auto;
+      margin: 0 auto;
+    }
+    .book-figure figcaption {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #334155;
+      font-style: italic;
+    }
+    .mermaid-wrap {
+      margin: 16px 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .mermaid svg { max-width: 100%; height: auto; }
+    .katex-display-wrap {
+      position: relative;
+      margin: 12px 0;
+      padding: 6px 0;
+      text-align: center;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+    .katex-inl {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      vertical-align: middle;
+    }
+    .katex-inl .katex, .katex-display-wrap .katex {
+      position: relative;
+      white-space: nowrap;
+    }
+    .apa-section p {
+      padding-left: 28px;
+      text-indent: -28px;
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
+    .apa-section h2 + p, .apa-section .callout p { padding-left: 0; text-indent: 0; }
+    .colophon-box {
+      margin-top: 24px;
+      padding: 18px;
+      border: 1px solid #0f172a;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 0.9rem;
+    }
+    .colophon-box h2 { margin-top: 0; font-size: 1.1rem; }
+    .sidebar-backdrop { display: none; }
+    @media (max-width: 1024px) {
+      .topbar-toggle { display: inline-flex; align-items: center; }
+      .web-layout { grid-template-columns: minmax(0, 1fr); width: 100%; }
+      .web-sidebar {
+        position: fixed;
+        top: 52px;
+        left: 0;
+        width: 295px;
+        max-width: 85vw;
+        height: calc(100vh - 52px);
+        z-index: 50;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        box-shadow: 4px 0 20px rgba(15, 23, 42, 0.18);
+      }
+      .web-sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open {
+        display: block;
+        position: fixed;
+        inset: 52px 0 0 0;
+        background: rgba(15, 23, 42, 0.45);
+        z-index: 45;
+      }
+      .web-content { padding: 16px 14px 40px 14px; }
+      .web-hero { padding: 16px; }
+      .web-hero h1 { font-size: 1.38rem; }
+    }
+    @media print {
+      .web-topbar, .web-sidebar, .sidebar-backdrop, .web-hero-pills { display: none !important; }
+      .web-layout { display: block; }
+      .web-content { box-shadow: none; padding: 0; }
+    }
+    """
+
+    web_js = """
+    window.__renderStatus = null;
+    (async () => {
+      const katexErrors = [];
+      const mermaidErrors = [];
+      const decodeB64Utf8 = (b64) => {
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        return new TextDecoder("utf-8").decode(bytes);
+      };
+
+      document.querySelectorAll(".katex-disp").forEach((el, idx) => {
+        const expr = decodeB64Utf8(el.dataset.exprB64 || "");
+        try {
+          katex.render(expr, el, { displayMode: true, throwOnError: true, strict: false });
+        } catch (err) {
+          katexErrors.push({ idx, mode: "display", expr, msg: String(err && err.message ? err.message : err) });
+        }
+      });
+
+      document.querySelectorAll(".katex-inl").forEach((el, idx) => {
+        const expr = decodeB64Utf8(el.dataset.exprB64 || "");
+        try {
+          katex.render(expr, el, { displayMode: false, throwOnError: true, strict: false });
+        } catch (err) {
+          katexErrors.push({ idx, mode: "inline", expr, msg: String(err && err.message ? err.message : err) });
+        }
+      });
+
+      const mermaidNodes = document.querySelectorAll(".mermaid");
+      try {
+        mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+        if (mermaidNodes.length > 0) {
+          await mermaid.run({ querySelector: ".mermaid" });
+        }
+      } catch (err) {
+        mermaidErrors.push(String(err && err.message ? err.message : err));
+      }
+
+      const imgs = Array.from(document.querySelectorAll("img"));
+      await Promise.all(
+        imgs
+          .filter((img) => img.loading !== "lazy" || img.complete)
+          .map((img) =>
+            img.complete
+              ? (img.decode ? img.decode().catch(() => {}) : Promise.resolve())
+              : new Promise((resolve) => {
+                  img.addEventListener("load", resolve, { once: true });
+                  img.addEventListener("error", resolve, { once: true });
+                })
+          )
+      );
+
+      const brokenImgs = imgs.filter((img) => img.complete && img.naturalWidth <= 0).map((img) => img.alt);
+      const mermaidSvgs = document.querySelectorAll(".mermaid svg").length;
+
+      // UI interactiva de sidebar y resaltado de sección activa
+      const sidebar = document.getElementById("courseSidebar");
+      const backdrop = document.getElementById("courseSidebarBackdrop");
+      const toggleBtn = document.getElementById("btnCourseSidebarToggle");
+      const closeSidebar = () => {
+        if (sidebar) sidebar.classList.remove("open");
+        if (backdrop) backdrop.classList.remove("open");
+      };
+      if (toggleBtn && sidebar) {
+        toggleBtn.addEventListener("click", () => {
+          const isOpen = sidebar.classList.toggle("open");
+          if (backdrop) backdrop.classList.toggle("open", isOpen);
+        });
+      }
+      if (backdrop) backdrop.addEventListener("click", closeSidebar);
+      document.querySelectorAll("#courseSidebar a").forEach((link) => {
+        link.addEventListener("click", closeSidebar);
+      });
+
+      window.__renderStatus = {
+        katexTotal: document.querySelectorAll(".katex-disp, .katex-inl").length,
+        katexErrors,
+        mermaidExpected: mermaidNodes.length,
+        mermaidSvgs,
+        mermaidErrors,
+        imagesTotal: imgs.length,
+        brokenImgs,
+      };
+    })();
+    """
+
+    return f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HormigónIA — Curso Técnico Integral (Edición Online)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <style>{web_css}</style>
+</head>
+<body>
+  <header class="web-topbar">
+    <div class="topbar-left">
+      <button type="button" id="btnCourseSidebarToggle" class="topbar-toggle" aria-label="Abrir índice del curso">☰ Índice</button>
+      <span class="topbar-title">📚 HormigónIA — Curso Técnico Integral</span>
+    </div>
+    <div class="topbar-actions">
+      <a class="topbar-btn" href="/">← Volver a la App</a>
+      <a id="btnOpenCoursePdf" class="topbar-btn topbar-btn-primary" href="{safe_pdf_url}" target="_blank" rel="noopener noreferrer">📄 Descargar / Ver PDF</a>
+      <a id="btnDownloadCoursePdf" class="topbar-btn" href="{safe_pdf_url}" download="HormigonIA_Curso_Tecnico.pdf">⬇️ Guardar PDF</a>
+    </div>
+  </header>
+
+  <div id="courseSidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="web-layout">
+    <aside id="courseSidebar" class="web-sidebar" aria-label="Índice de capítulos">
+      <h2 class="sidebar-heading">Índice del Curso (Caps. 00–06)</h2>
+      <ul class="toc-list">
+        {toc_html}
+      </ul>
+    </aside>
+
+    <main class="web-content">
+      <section class="web-hero">
+        <div class="web-hero-kicker">Manual Técnico y Curso Aplicado de Ingeniería Civil · Edición 1.0 (Diciembre 2026)</div>
+        <h1>HormigónIA — Curso Técnico Integral</h1>
+        <p class="web-hero-sub">Geotecnia, Áridos, Dosificación, Producción, Curado y Optimización de Carbono</p>
+        <div class="web-hero-meta">
+          <strong>Marcos Normativos:</strong> CIRSOC 200-24 / 201-25 / 401 (AR) · Código Estructural E-21 / CTE DB-SE-C (ES) · ASTM / ACI 318 / IBC 1806.2 (US)
+        </div>
+        <div class="web-hero-pills">
+          {quick_pills}
+        </div>
+      </section>
+
+      <div class="callout callout-important">
+        <div class="callout-title">Validación obligatoria en laboratorio y obra</div>
+        <div class="callout-body">
+          <p>HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra.</p>
+        </div>
+      </div>
+
+      {web_chapters}
+
+      <section class="colophon-box">
+        <h2>Colofón Técnico — HormigónIA (Edición 1.0)</h2>
+        <p>
+          Edición web sincronizada directamente desde los capítulos técnicos verificados contra los motores de cálculo en servidor (<strong>hormigonia.com</strong>). También disponible en versión PDF paginada de 124 páginas mediante el botón superior <strong>Descargar / Ver PDF</strong>.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <script>{web_js}</script>
+</body>
+</html>
+"""
 
 
 def compile_pdf() -> int:
     print("[PDF] Construyendo HTML consolidado de los capítulos 00..06...")
-    full_html, n_chapters, n_unique_imgs = build_html_document()
-    print(f"[PDF] Capítulos procesados: {n_chapters} | Activos visuales embebidos: {n_unique_imgs}")
+    chapters_pdf, toc_pdf, _, n_chapters, n_unique_imgs = build_course_parts(embed_images=True)
+    full_html, _, _ = build_html_document(chapters_pdf, toc_pdf)
+
+    PUBLIC_CURSO_DIR.mkdir(parents=True, exist_ok=True)
+    chapters_web, toc_web, chapter_nav_items, _, n_web_imgs = build_course_parts(
+        embed_images=False,
+        web_assets_dir=PUBLIC_CURSO_ASSETS_DIR,
+    )
+    web_html = build_web_html_document(chapters_web, toc_web, chapter_nav_items, pdf_url=COURSE_PDF_URL)
+    OUTPUT_WEB_HTML.write_text(web_html, encoding="utf-8")
+    print(
+        f"[PDF] Capítulos procesados: {n_chapters} | Activos embebidos PDF: {n_unique_imgs} | "
+        f"Activos externos Web: {n_web_imgs} ({PUBLIC_CURSO_ASSETS_DIR})"
+    )
 
     browser_exe = _find_browser_executable()
     console_errors: list[str] = []
@@ -1023,6 +1684,76 @@ def compile_pdf() -> int:
             header_template=header_tpl,
             footer_template=footer_tpl,
         )
+
+        # Verificar versión web (public/curso/index.html) en Chromium desktop y mobile 390px
+        web_console_errs: list[str] = []
+        web_page_errs: list[str] = []
+        web_page = browser.new_page(viewport={"width": 1280, "height": 900})
+        web_page.on("pageerror", lambda err: web_page_errs.append(str(err)))
+        web_page.on("console", lambda msg: web_console_errs.append(msg.text) if msg.type == "error" else None)
+        web_page.goto(OUTPUT_WEB_HTML.as_uri(), wait_until="networkidle")
+        web_page.wait_for_function(
+            "() => Boolean(window.__renderStatus && typeof window.__renderStatus.katexTotal === 'number')",
+            timeout=30000,
+        )
+        # Forzar carga eager en todas las imágenes lazy para verificar que las 30/30 existen y decodifican sin error
+        web_imgs_check = web_page.evaluate(
+            """async () => {
+              const imgs = Array.from(document.querySelectorAll('img'));
+              imgs.forEach((im) => { im.loading = 'eager'; });
+              await Promise.all(imgs.map((im) =>
+                (im.complete && im.naturalWidth > 0)
+                  ? Promise.resolve()
+                  : new Promise((res) => {
+                      im.addEventListener('load', res, { once: true });
+                      im.addEventListener('error', res, { once: true });
+                    })
+              ));
+              return {
+                total: imgs.length,
+                loaded: imgs.filter((im) => im.complete && im.naturalWidth > 0).length,
+                broken: imgs.filter((im) => !im.complete || im.naturalWidth <= 0).map((im) => im.getAttribute('src')),
+              };
+            }"""
+        )
+        web_status = web_page.evaluate("window.__renderStatus")
+        web_status["imagesTotal"] = web_imgs_check["total"]
+        web_status["brokenImgs"] = web_imgs_check["broken"]
+        web_page.set_viewport_size({"width": 390, "height": 844})
+        web_page.wait_for_timeout(150)
+        web_mobile_overflow = web_page.evaluate(
+            "() => document.documentElement.scrollWidth > document.documentElement.clientWidth"
+        )
+        print(
+            f"[WEB] Render Chromium -> KaTeX: {web_status['katexTotal']} (errores={len(web_status['katexErrors'])}) | "
+            f"Mermaid: {web_status['mermaidSvgs']}/{web_status['mermaidExpected']} (errores={len(web_status['mermaidErrors'])}) | "
+            f"Imágenes: {web_status['imagesTotal']} (rotas={len(web_status['brokenImgs'])}) | "
+            f"MobileOverflow390: {web_mobile_overflow}"
+        )
+        if (
+            web_status["katexErrors"]
+            or web_status["mermaidErrors"]
+            or web_status["mermaidSvgs"] != web_status["mermaidExpected"]
+            or web_status["brokenImgs"]
+            or web_page_errs
+            or web_console_errs
+            or web_mobile_overflow
+        ):
+            print(
+                "[ERROR] Validación Web fallida:",
+                {
+                    "katexErrors": web_status["katexErrors"][:5],
+                    "mermaidErrors": web_status["mermaidErrors"],
+                    "brokenImgs": web_status["brokenImgs"],
+                    "pageErrors": web_page_errs,
+                    "consoleErrors": web_console_errs,
+                    "mobileOverflow": web_mobile_overflow,
+                },
+                file=sys.stderr,
+            )
+            browser.close()
+            return 1
+
         browser.close()
 
     r_cov = PdfReader(io.BytesIO(cover_bytes))
@@ -1046,6 +1777,7 @@ def compile_pdf() -> int:
 
     with open(OUTPUT_PDF, "wb") as f:
         writer.write(f)
+    shutil.copy2(OUTPUT_PDF, OUTPUT_WEB_PDF)
 
     # Verificación final del archivo PDF escrito en disco
     final_reader = PdfReader(str(OUTPUT_PDF))
@@ -1059,8 +1791,11 @@ def compile_pdf() -> int:
     )
     size_bytes = OUTPUT_PDF.stat().st_size
     size_mb = size_bytes / (1024.0 * 1024.0)
+    web_html_kb = OUTPUT_WEB_HTML.stat().st_size / 1024.0
     print(f"[PDF] OK -> {OUTPUT_PDF}")
     print(f"[PDF] Páginas totales: {len(final_reader.pages)} | Tamaño: {size_mb:.2f} MB ({size_bytes:,} bytes)")
+    print(f"[WEB] OK -> {OUTPUT_WEB_HTML} ({web_html_kb:.1f} KB)")
+    print(f"[WEB] OK -> {OUTPUT_WEB_PDF} ({size_mb:.2f} MB)")
     return 0
 
 

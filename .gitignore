@@ -29,3 +29,4 @@ docs/optimizacion_ia/Data/
 # Local bibliography, private keys, and compiled PDF manual (regenerable via scripts/build_manual_pdf.py)
 docs/Hormigon/
 docs/curso/HormigonIA_Curso_Tecnico.pdf
+public/curso/HormigonIA_Curso_Tecnico.pdf

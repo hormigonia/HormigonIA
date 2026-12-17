@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 370" width="940" height="370" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="940" height="370" fill="#ffffff"/>
+
+  <!-- Título -->
+  <text x="470" y="26" text-anchor="middle" font-size="15.5" font-weight="700" fill="#0f172a">
+    Circuito Cerrado de Control en Obra: 4. Producción y Curado (FastAPI + Pydantic)
+  </text>
+  <text x="470" y="45" text-anchor="middle" font-size="11" fill="#475569">
+    Integración desde 3. Laboratorio de Hormigón → Control Fresco, Reología, Clima y Probetas → 5. Optimización y Carbono
+  </text>
+
+  <!-- Caja origen: Pestaña 3 -->
+  <rect x="20" y="72" width="160" height="106" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+  <text x="100" y="93" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">3. Lab. Hormigón</text>
+  <line x1="34" y1="101" x2="166" y2="101" stroke="#bfdbfe" stroke-width="1"/>
+  <text x="100" y="118" text-anchor="middle" font-size="9.5" fill="#1e293b">Receta base 1 m³</text>
+  <text x="100" y="134" text-anchor="middle" font-size="9.5" fill="#1e293b">H-30 / Q2 · CPC40</text>
+  <text x="100" y="150" text-anchor="middle" font-size="9.5" fill="#1e293b">(a/c)_max = 0,45</text>
+  <text x="100" y="166" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369a1">ρ_teór = 2.349,4 kg/m³</text>
+
+  <!-- Flecha 3 -> Bloque 1 -->
+  <line x1="180" y1="125" x2="208" y2="125" stroke="#0f172a" stroke-width="1.6"/>
+  <polygon points="206,120 216,125 206,130" fill="#0f172a"/>
+
+  <!-- Bloque 1: Escalado y Gravimetria -->
+  <rect x="218" y="64" width="218" height="122" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
+  <text x="327" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">1. Escalado y Gravimetría</text>
+  <text x="327" y="99" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0369a1">IRAM 1562 / ASTM C138</text>
+  <line x1="230" y1="106" x2="424" y2="106" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="230" y="122" font-size="9.3" fill="#334155">• Pastón piloto (80–200 L) o mixer (6–12 m³)</text>
+  <text x="230" y="138" font-size="9.3" fill="#334155">• Rendimiento Ry = ρ_teór / ρ_real ∈ [0,98; 1,02]</text>
+  <text x="230" y="154" font-size="9.3" fill="#334155">• Densidad libre aire T = ρ_teór / (1 − A_dis)</text>
+  <text x="230" y="170" font-size="9.3" font-weight="700" fill="#0f172a">• Aire gravimétrico A_grav = (T − ρ_real) / T</text>
+
+  <!-- Flecha 1 -> 2 -->
+  <line x1="436" y1="125" x2="464" y2="125" stroke="#0f172a" stroke-width="1.6"/>
+  <polygon points="462,120 472,125 462,130" fill="#0f172a"/>
+
+  <!-- Bloque 2: Reología Roussel + Arrhenius -->
+  <rect x="474" y="64" width="222" height="122" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
+  <text x="585" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">2. Reología y Corrección Piloto</text>
+  <text x="585" y="99" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0f766e">/api/produccion/reologia/*</text>
+  <line x1="486" y1="106" x2="684" y2="106" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="486" y="122" font-size="9.3" fill="#334155">• Bingham–Roussel: τ₀ ↔ Cono de Abrams</text>
+  <text x="486" y="138" font-size="9.3" fill="#334155">• Arrhenius t_e + pérdida agua Menzel</text>
+  <text x="486" y="154" font-size="9.3" fill="#334155">• Seco: +SP o (+ΔW + ΔC) con (a/c)_max</text>
+  <text x="486" y="170" font-size="9.3" fill="#334155">• Fluido: sólidos (C + Arena) ≤ 15 % mortero</text>
+
+  <!-- Flecha 2 -> 3 (Clima) -->
+  <line x1="696" y1="125" x2="722" y2="125" stroke="#0f172a" stroke-width="1.6"/>
+  <polygon points="720,120 730,125 720,130" fill="#0f172a"/>
+
+  <!-- Bloque 3: Clima & Curado Menzel -->
+  <rect x="732" y="64" width="188" height="122" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.3"/>
+  <text x="826" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#713f12">3. Clima y Curado Menzel</text>
+  <text x="826" y="99" text-anchor="middle" font-size="9.3" font-weight="700" fill="#a16207">/api/produccion/clima</text>
+  <line x1="744" y1="106" x2="908" y2="106" stroke="#fde047" stroke-width="1"/>
+  <text x="744" y="122" font-size="9.3" fill="#334155">• Mapa GPS + Open-Meteo 72 h</text>
+  <text x="744" y="138" font-size="9.3" fill="#334155">• Umbrales E: 0,5 y 1,0 kg/m²/h</text>
+  <text x="744" y="154" font-size="9.3" fill="#334155">• Riego: cada 3 / 6 / 8 / 12 h</text>
+  <text x="744" y="170" font-size="9.3" fill="#334155">• Días: 7–14 d según T°, HR y LC3</text>
+
+  <!-- Flecha bajando desde 2 y 3 hacia fila inferior -->
+  <line x1="585" y1="186" x2="585" y2="210" stroke="#0f172a" stroke-width="1.4"/>
+  <line x1="210" y1="210" x2="826" y2="210" stroke="#0f172a" stroke-width="1.4"/>
+  <line x1="210" y1="210" x2="210" y2="226" stroke="#0f172a" stroke-width="1.4"/>
+  <polygon points="205,224 210,234 215,224" fill="#0f172a"/>
+  <line x1="826" y1="186" x2="826" y2="210" stroke="#0f172a" stroke-width="1.4"/>
+
+  <!-- Bloque 4: Recepción en Obra Piso 8 -->
+  <rect x="20" y="236" width="320" height="114" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
+  <text x="180" y="256" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">4. Recepción Hormigón Fresco (Piso 8)</text>
+  <text x="180" y="271" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0369a1">/api/produccion/recepcion</text>
+  <line x1="34" y1="278" x2="326" y2="278" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="34" y="295" font-size="9.3" fill="#334155">• IRAM 1666 (±1 / ±2 / ±3 cm) o CódE-21 (Seca–Líquida)</text>
+  <text x="34" y="311" font-size="9.3" fill="#334155">• Ventana térmica: 10–32 °C (CIRSOC) / 5–35 °C (CódE-21)</text>
+  <text x="34" y="327" font-size="9.3" fill="#334155">• T_máx descarga ≤ 90 min · Alerta agua en mixer</text>
+  <text x="34" y="343" font-size="9.3" font-weight="700" fill="#0f172a">• Calendario automático de roturas: +7 / +14 / +28 días</text>
+
+  <!-- Flecha 4 -> 5 -->
+  <line x1="340" y1="293" x2="372" y2="293" stroke="#0f172a" stroke-width="1.6"/>
+  <polygon points="370,288 380,293 370,298" fill="#0f172a"/>
+
+  <!-- Bloque 5: Probetas y Conformidad Piso 9 -->
+  <rect x="382" y="236" width="328" height="114" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
+  <text x="546" y="256" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">5. Control de Probetas y Lote (Piso 9)</text>
+  <text x="546" y="271" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0f766e">/api/produccion/probetas</text>
+  <line x1="396" y1="278" x2="696" y2="278" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="396" y="295" font-size="9.3" fill="#334155">• Moldes 100×200, 150×300 o h/d (esbeltez 0,87–1,00)</text>
+  <text x="396" y="311" font-size="9.3" fill="#334155">• Filtro recorrido: ≤ 15/17 % (CIRSOC) · ≤ 13/20 % (CódE-21)</text>
+  <text x="396" y="327" font-size="9.3" fill="#334155">• CIRSOC: Modo 1 / Modo 2 (media móvil 3 + mínimo)</text>
+  <text x="396" y="343" font-size="9.3" fill="#334155">• CódE-21: Caso 3 (K_N × x₁ ≥ f_ck) y Control 100 %</text>
+
+  <!-- Flecha 5 -> Destino -->
+  <line x1="710" y1="293" x2="740" y2="293" stroke="#0f172a" stroke-width="1.6"/>
+  <polygon points="738,288 748,293 738,298" fill="#0f172a"/>
+
+  <!-- Bloque Final: Trazabilidad y Pestaña 5 -->
+  <rect x="750" y="236" width="170" height="114" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+  <text x="835" y="257" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Trazabilidad y Cierre</text>
+  <line x1="762" y1="265" x2="908" y2="265" stroke="#a7f3d0" stroke-width="1"/>
+  <text x="835" y="283" text-anchor="middle" font-size="9.3" fill="#1e293b">Supabase lab_records</text>
+  <text x="835" y="299" text-anchor="middle" font-size="9.3" fill="#1e293b">+ Respaldo .json (≤ 5 MB)</text>
+  <text x="835" y="315" text-anchor="middle" font-size="9.3" fill="#1e293b">Reporte Imprimible Obra</text>
+  <text x="835" y="335" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">→ 5. Optimización (OLS)</text>
+</svg>

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" width="820" height="440" font-family="system-ui, -apple-system, Segoe UI, Arial, sans-serif">
+  <rect x="0" y="0" width="820" height="440" fill="#ffffff"/>
+  <text x="410" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Modelo Trifásico del Suelo: Fases, Volúmenes y Masas</text>
+
+  <!-- Dimensiones izquierda: Volúmenes -->
+  <!-- Bracket Vt -->
+  <line x1="88" y1="62" x2="72" y2="62" stroke="#0f172a" stroke-width="1.8"/>
+  <line x1="72" y1="62" x2="72" y2="302" stroke="#0f172a" stroke-width="1.8"/>
+  <line x1="88" y1="302" x2="72" y2="302" stroke="#0f172a" stroke-width="1.8"/>
+  <rect x="18" y="168" width="46" height="28" rx="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="41" y="187" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Vt</text>
+
+  <!-- Bracket Vp (Aire + Agua) -->
+  <line x1="168" y1="62" x2="152" y2="62" stroke="#0284c7" stroke-width="1.8"/>
+  <line x1="152" y1="62" x2="152" y2="188" stroke="#0284c7" stroke-width="1.8"/>
+  <line x1="168" y1="188" x2="152" y2="188" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="122" y="129" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">Vp</text>
+  <text x="122" y="144" text-anchor="middle" font-size="10.5" fill="#475569">(poros)</text>
+
+  <!-- Subcotas Vg, Vw, Vs -->
+  <line x1="210" y1="62" x2="196" y2="62" stroke="#64748b" stroke-width="1.4"/>
+  <line x1="196" y1="62" x2="196" y2="122" stroke="#64748b" stroke-width="1.4"/>
+  <line x1="210" y1="122" x2="196" y2="122" stroke="#64748b" stroke-width="1.4"/>
+  <text x="186" y="96" text-anchor="end" font-size="12" font-weight="700" fill="#334155">Vg</text>
+
+  <line x1="210" y1="124" x2="196" y2="124" stroke="#0284c7" stroke-width="1.4"/>
+  <line x1="196" y1="124" x2="196" y2="188" stroke="#0284c7" stroke-width="1.4"/>
+  <line x1="210" y1="188" x2="196" y2="188" stroke="#0284c7" stroke-width="1.4"/>
+  <text x="186" y="160" text-anchor="end" font-size="12" font-weight="700" fill="#0369a1">Vw</text>
+
+  <line x1="210" y1="190" x2="196" y2="190" stroke="#92400e" stroke-width="1.4"/>
+  <line x1="196" y1="190" x2="196" y2="302" stroke="#92400e" stroke-width="1.4"/>
+  <line x1="210" y1="302" x2="196" y2="302" stroke="#92400e" stroke-width="1.4"/>
+  <text x="186" y="250" text-anchor="end" font-size="12" font-weight="700" fill="#78350f">Vs</text>
+
+  <!-- Columna Central: Bloque Trifásico -->
+  <!-- Aire -->
+  <rect x="220" y="62" width="320" height="60" fill="#f1f5f9" stroke="#0f172a" stroke-width="2"/>
+  <text x="380" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">FASE GASEOSA (AIRE)</text>
+  <text x="380" y="107" text-anchor="middle" font-size="11.5" fill="#475569">Vacíos secos ocupados por aire · Peso despreciable</text>
+
+  <!-- Agua -->
+  <rect x="220" y="122" width="320" height="66" fill="#dbeafe" stroke="#0f172a" stroke-width="2"/>
+  <text x="380" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">FASE LÍQUIDA (AGUA)</text>
+  <text x="380" y="169" text-anchor="middle" font-size="11.5" fill="#1e40af">Agua intersticial · γw = 1,00 g/cm³</text>
+
+  <!-- Sólidos -->
+  <rect x="220" y="188" width="320" height="114" fill="#fef3c7" stroke="#0f172a" stroke-width="2"/>
+  <text x="380" y="236" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f">FASE SÓLIDA (PARTÍCULAS MINERALES)</text>
+  <text x="380" y="257" text-anchor="middle" font-size="11.5" fill="#92400e">Esqueleto mineral incompresible · Densidad real γs</text>
+  <text x="380" y="275" text-anchor="middle" font-size="11" fill="#78350f">(rango típico: 2,65 – 2,90 g/cm³)</text>
+
+  <!-- Dimensiones derecha: Masas / Pesos -->
+  <line x1="550" y1="62" x2="564" y2="62" stroke="#64748b" stroke-width="1.4"/>
+  <line x1="564" y1="62" x2="564" y2="122" stroke="#64748b" stroke-width="1.4"/>
+  <line x1="550" y1="122" x2="564" y2="122" stroke="#64748b" stroke-width="1.4"/>
+  <text x="574" y="96" font-size="12" font-weight="700" fill="#475569">Pg ≈ 0 g</text>
+
+  <line x1="550" y1="124" x2="564" y2="124" stroke="#0284c7" stroke-width="1.4"/>
+  <line x1="564" y1="124" x2="564" y2="188" stroke="#0284c7" stroke-width="1.4"/>
+  <line x1="550" y1="188" x2="564" y2="188" stroke="#0284c7" stroke-width="1.4"/>
+  <text x="574" y="160" font-size="12" font-weight="700" fill="#0369a1">Pw = Vw · γw</text>
+
+  <line x1="550" y1="190" x2="564" y2="190" stroke="#92400e" stroke-width="1.4"/>
+  <line x1="564" y1="190" x2="564" y2="302" stroke="#92400e" stroke-width="1.4"/>
+  <line x1="550" y1="302" x2="564" y2="302" stroke="#92400e" stroke-width="1.4"/>
+  <text x="574" y="250" font-size="12" font-weight="700" fill="#78350f">Ps = Vs · γs</text>
+
+  <!-- Bracket Pt -->
+  <line x1="678" y1="62" x2="694" y2="62" stroke="#0f172a" stroke-width="1.8"/>
+  <line x1="694" y1="62" x2="694" y2="302" stroke="#0f172a" stroke-width="1.8"/>
+  <line x1="678" y1="302" x2="694" y2="302" stroke="#0f172a" stroke-width="1.8"/>
+  <rect x="704" y="162" width="96" height="40" rx="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="752" y="180" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Pt = Ps + Pw</text>
+  <text x="752" y="195" text-anchor="middle" font-size="10" fill="#475569">(peso húmedo total)</text>
+
+  <!-- Recuadro inferior de relaciones -->
+  <rect x="40" y="328" width="740" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="410" y="350" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Relaciones Adimensionales e Invariantes Físicos Exigidos por el Motor (HTTP 422 si se violan)</text>
+  <text x="65" y="376" font-size="12" fill="#1e293b">• Porosidad: n = (Vp / Vt) · 100   [0 &lt; n &lt; 99%]</text>
+  <text x="430" y="376" font-size="12" fill="#1e293b">• Índice de poros: e = Vp / Vs = n / (1 − n)</text>
+  <text x="65" y="400" font-size="12" fill="#1e293b">• Humedad: w = (Pw / Ps) · 100   [Pt ≥ Ps]</text>
+  <text x="430" y="400" font-size="12" fill="#1e293b">• Saturación: Sr = (Vw / Vp) · 100   [0 ≤ Sr ≤ 100%, Vw ≤ Vp]</text>
+</svg>
