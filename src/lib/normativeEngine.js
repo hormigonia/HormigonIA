@@ -15,7 +15,7 @@ export const NORM_TAB_META = {
     defaultSieveStandard: "IRAM",
     sieveFamily: "ASTM",
     tabCitations: {
-      suelos: "SUCS (ASTM D2487) · AASHTO M 145 · SPT (IRAM 10517 / ASTM D1586) · Proctor (IRAM 10511) · Cono de Arena (IRAM 10539)",
+      suelos: "SUCS (ASTM D2487) · AASHTO M 145 · CIRSOC 401 (Terzaghi / SPT) · SPT (IRAM 10517) · Proctor (IRAM 10511) · Cono de Arena (IRAM 10539)",
       aridos: "IRAM 1505 / 1512 / 1531 / 1520 / 1533 · Tamices Serie ASTM / IRAM · Desgaste Los Ángeles (IRAM 1532)",
       hormigon: "Reglamento CIRSOC 201-2005 / CIRSOC 201-2023 · IRAM 1534 / 1666 · Cementos IRAM 50000",
       produccion: "Recepción IRAM 1666 · Rotura cilíndrica IRAM 1546 · Conformidad CIRSOC 201 (Modos 1 y 2) · Curado Menzel",
@@ -43,7 +43,7 @@ export const NORM_TAB_META = {
     defaultSieveStandard: "ASTM",
     sieveFamily: "ASTM",
     tabCitations: {
-      suelos: "USCS (ASTM D2487) · AASHTO M 145 · Atterberg (ASTM D4318) · SPT (ASTM D1586) · Proctor (ASTM D698 / D1557)",
+      suelos: "USCS (ASTM D2487) · AASHTO M 145 · IBC 1806.2 (Load-Bearing) · Atterberg (ASTM D4318) · SPT (ASTM D1586) · Proctor (ASTM D698 / D1557)",
       aridos: "ASTM C33 / C127 / C128 / C136 · Equivalente de Arena (ASTM D2419) · Los Ángeles (ASTM C131)",
       hormigon: "ACI 211.1 / ACI 318 · Diseño volumétrico y durabilidad · Unidades SI (MPa, kg/m³) + equivalencia psi",
       produccion: "ASTM C94 (Ready-Mixed Concrete) · Asentamiento ASTM C143 · Compresión ASTM C39 · Curado ASTM C309",

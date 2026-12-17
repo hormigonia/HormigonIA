@@ -12,8 +12,10 @@ import { mountSuelosHistoryPanel } from "./suelosHistoryPanel.js";
 import {
   mountAtterbergPanel,
   mountBaseCtePanel,
+  mountCirsoc401Panel,
   mountFisicasPanel,
   mountGranulometriaPanel,
+  mountIbc1806Panel,
   mountProctorPanel,
   mountReconocimientoPanel,
   mountSptPanel
@@ -35,6 +37,8 @@ async function getEjemplosCached() {
 
 const SUBTABS_SUELOS = [
   { btn: "btnSubtabSuelosBaseCte", content: "subtab-content-suelos-base-cte", charts: [] },
+  { btn: "btnSubtabSuelosCirsoc401", content: "subtab-content-suelos-cirsoc401", charts: [] },
+  { btn: "btnSubtabSuelosIbc1806", content: "subtab-content-suelos-ibc1806", charts: [] },
   { btn: "btnSubtabSuelosFisicas", content: "subtab-content-suelos-fisicas", charts: [] },
   { btn: "btnSubtabSuelosAtterberg", content: "subtab-content-suelos-atterberg", charts: ["atterbergFlow", "casagrande"] },
   { btn: "btnSubtabSuelosGranulometria", content: "subtab-content-suelos-granulometria", charts: ["granulometria"] },
@@ -94,6 +98,9 @@ export function initSuelosSuite() {
       onTerrainGroupUpdated: (grupo) => recHandle.setGrupoTerreno(grupo)
     }
   );
+
+  mountCirsoc401Panel(document.getElementById("subtab-content-suelos-cirsoc401"));
+  mountIbc1806Panel(document.getElementById("subtab-content-suelos-ibc1806"));
 
   const fisicasHandle = mountFisicasPanel(
     document.getElementById("subtab-content-suelos-fisicas"),

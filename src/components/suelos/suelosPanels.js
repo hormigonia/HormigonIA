@@ -36,6 +36,12 @@ import {
 } from "./domUtils.js";
 import { getAvailableOfficialSoilSieves, getProctorNormLabels, getSieveFamily, isSoilSieveCompatible } from "../../lib/normativeEngine.js";
 import {
+  IBC_1806_2_CLASSES,
+  calcularSptPortante,
+  calcularTerzaghi,
+  obtenerPresionIbc1806
+} from "../../lib/bearingCapacityEngine.js";
+import {
   fetchUnifiedGeotechRecordsAsync,
   getUnifiedGeotechRecords,
   saveSueloRecordAsync,
@@ -2835,3 +2841,330 @@ export function mountProctorPanel(container, { getEjemplos }) {
     }
   };
 }
+
+function formatBearingNum(val, decimals = 2, useThousands = false) {
+  if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
+  const fixed = Number(val).toFixed(decimals);
+  const [intPart, decPart] = fixed.split(".");
+  const intFmt = useThousands ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : intPart;
+  return decPart !== undefined ? `${intFmt},${decPart}` : intFmt;
+}
+
+// =============================================================================
+// MÓDULO AR (CIRSOC 401): CAPACIDAD PORTANTE TERZAGHI + CORRELACIÓN SPT (N60)
+// =============================================================================
+export function mountCirsoc401Panel(container) {
+  if (!container) return {};
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: "0" } });
+
+  // Bloque A: Terzaghi analítico
+  const selTipoZapata = el("select", { id: "cirsoc401TipoZapata", className: "form-select" }, [
+    el("option", { value: "corrida", text: "Zapata Corrida (sc=1,0 · sγ=0,5)" }),
+    el("option", { value: "cuadrada", text: "Zapata Cuadrada (sc=1,3 · sγ=0,4)" }),
+    el("option", { value: "circular", text: "Zapata Circular (sc=1,3 · sγ=0,3)" })
+  ]);
+  const inC = createDecimalInput({ id: "cirsoc401Cohesion", className: "form-input", value: "15,0", min: "0", max: "5000", step: "0.5", placeholder: "ej. 15,0 · ≥ 0" });
+  const inPhi = createDecimalInput({ id: "cirsoc401Phi", className: "form-input", value: "30,0", min: "0", max: "50", step: "0.5", placeholder: "ej. 30,0 · 0–50°" });
+  const inGamma = createDecimalInput({ id: "cirsoc401Gamma", className: "form-input", value: "18,5", min: "0.1", max: "35", step: "0.1", placeholder: "ej. 18,5 · > 0" });
+  const inDf = createDecimalInput({ id: "cirsoc401Df", className: "form-input", value: "1,5", min: "0", max: "30", step: "0.1", placeholder: "ej. 1,5 · ≥ 0" });
+  const inB = createDecimalInput({ id: "cirsoc401B", className: "form-input", value: "2,0", min: "0.1", max: "50", step: "0.1", placeholder: "ej. 2,0 · > 0" });
+  const inFs = createDecimalInput({ id: "cirsoc401Fs", className: "form-input", value: "3,0", min: "1", max: "10", step: "0.1", placeholder: "ej. 3,0 · ≥ 1,0" });
+
+  const statusTerzBox = el("div", { id: "cirsoc401TerzaghiStatus" });
+  const kpiTerzBox = el("div", { id: "cirsoc401TerzaghiKpis" });
+
+  function runTerzaghiCalc() {
+    const res = calcularTerzaghi({
+      tipoZapata: selTipoZapata.value,
+      cKpa: parseOptionalNumber(inC.value),
+      phiDeg: parseOptionalNumber(inPhi.value),
+      gammaKnM3: parseOptionalNumber(inGamma.value),
+      dfM: parseOptionalNumber(inDf.value),
+      bM: parseOptionalNumber(inB.value),
+      fs: parseOptionalNumber(inFs.value)
+    });
+    if (!res.ok) {
+      clearNode(kpiTerzBox);
+      renderStatusBox(statusTerzBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+    const d = res.data;
+    renderStatusBox(statusTerzBox, {
+      warnings: res.warnings,
+      successMsg: `CIRSOC 401 / Terzaghi (${d.tipoZapata}): q_adm = ${formatBearingNum(d.qAdmKpa, 2)} kPa (${formatBearingNum(d.qAdmKgCm2, 2)} kg/cm²).`
+    });
+    renderKpiGrid(kpiTerzBox, [
+      { label: "Factores Nc / Nq / Nγ", value: `${formatBearingNum(d.nc, 2)} / ${formatBearingNum(d.nq, 2)} / ${formatBearingNum(d.ngamma, 2)}`, subtext: "Corte general (Terzaghi)" },
+      { label: "Carga Última q_ult", value: formatBearingNum(d.qUltKpa, 2), unit: "kPa", subtext: `${formatBearingNum(d.qUltKgCm2, 2)} kg/cm²` },
+      { label: "Presión Admisible q_adm", value: formatBearingNum(d.qAdmKpa, 2), unit: "kPa", subtext: `FS = ${formatBearingNum(d.fs, 1)}`, tone: "success" },
+      { label: "q_adm (Sistema Técnico)", value: formatBearingNum(d.qAdmKgCm2, 2), unit: "kg/cm²", subtext: "1 kg/cm² = 98,0665 kPa", tone: "info" }
+    ]);
+  }
+
+  [selTipoZapata, inC, inPhi, inGamma, inDf, inB, inFs].forEach((node) => {
+    node.addEventListener("change", runTerzaghiCalc);
+  });
+
+  const { section: secTerz, body: bodyTerz } = createPanelShell(
+    "📐",
+    "CIRSOC 401 · Bloque A: Capacidad Portante Analítica (Terzaghi)",
+    "Falla por corte general según forma de zapata. Conversión dual kPa y kg/cm²."
+  );
+
+  bodyTerz.append(
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("Tipo de Zapata:", selTipoZapata, "cirsoc401TipoZapata"),
+      makeField("Cohesión c (kPa):", inC, "cirsoc401Cohesion"),
+      makeField("Ángulo de fricción φ (°):", inPhi, "cirsoc401Phi"),
+      makeField("Peso específico γ (kN/m³):", inGamma, "cirsoc401Gamma"),
+      makeField("Profundidad fundación Df (m):", inDf, "cirsoc401Df"),
+      makeField("Ancho zapata B (m):", inB, "cirsoc401B"),
+      makeField("Factor de Seguridad FS:", inFs, "cirsoc401Fs")
+    ]),
+    el("div", { style: { marginBottom: "12px" } }, [
+      el("button", {
+        type: "button",
+        id: "btnCalcCirsoc401Terzaghi",
+        className: "btn btn-primary",
+        text: "📐 Calcular Capacidad Portante (Terzaghi)",
+        onClick: runTerzaghiCalc
+      })
+    ]),
+    statusTerzBox,
+    kpiTerzBox
+  );
+
+  // Bloque B: Correlación SPT (N60)
+  const inSptN60 = createDecimalInput({ id: "cirsoc401SptN60", className: "form-input", value: "20", min: "1", max: "100", step: "1", placeholder: "ej. 20 · 1–100" });
+  const selSptTipo = el("select", { id: "cirsoc401SptTipoSuelo", className: "form-select" }, [
+    el("option", { value: "granular", text: "Granular — Meyerhof / Bowles (s ≤ 25 mm)" }),
+    el("option", { value: "cohesivo", text: "Cohesivo — Terzaghi & Peck (qu ≈ 12,5·N60)" })
+  ]);
+  const inSptB = createDecimalInput({ id: "cirsoc401SptB", className: "form-input", value: "2,0", min: "0.1", max: "50", step: "0.1", placeholder: "ej. 2,0 · > 0" });
+  const inSptDf = createDecimalInput({ id: "cirsoc401SptDf", className: "form-input", value: "1,5", min: "0", max: "30", step: "0.1", placeholder: "ej. 1,5 · ≥ 0" });
+  const inSptFs = createDecimalInput({ id: "cirsoc401SptFs", className: "form-input", value: "3,0", min: "1", max: "10", step: "0.1", placeholder: "ej. 3,0 · ≥ 1,0" });
+
+  const statusSptBox = el("div", { id: "cirsoc401SptStatus" });
+  const kpiSptBox = el("div", { id: "cirsoc401SptKpis" });
+  const noteSptEl = el("p", {
+    id: "cirsoc401SptNote",
+    className: "text-muted",
+    style: { fontSize: "0.75rem", marginTop: "10px", lineHeight: "1.45" }
+  });
+
+  function runCirsocSptCalc() {
+    const res = calcularSptPortante({
+      n60: parseOptionalNumber(inSptN60.value),
+      tipoSuelo: selSptTipo.value,
+      bM: parseOptionalNumber(inSptB.value),
+      dfM: parseOptionalNumber(inSptDf.value),
+      fs: parseOptionalNumber(inSptFs.value)
+    });
+    if (!res.ok) {
+      clearNode(kpiSptBox);
+      noteSptEl.textContent = "";
+      renderStatusBox(statusSptBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+    const d = res.data;
+    renderStatusBox(statusSptBox, {
+      warnings: res.warnings,
+      successMsg: `Correlación SPT (${d.tipoSuelo}): q_adm,SPT = ${formatBearingNum(d.qAdmKpa, 2)} kPa (${formatBearingNum(d.qAdmKgCm2, 2)} kg/cm²).`
+    });
+    const extraKpi = d.tipoSuelo === "granular"
+      ? { label: "Factor de profundidad Fd", value: formatBearingNum(d.fd, 3), subtext: "mín(1 + 0,33·Df/B ; 1,33)" }
+      : { label: "Resistencia simple qu / cu", value: `${formatBearingNum(d.quKpa, 1)} / ${formatBearingNum(d.cuKpa, 1)}`, unit: "kPa", subtext: "qu ≈ 12,5·N60 · cu = qu/2" };
+
+    renderKpiGrid(kpiSptBox, [
+      { label: "Presión Admisible SPT (kPa)", value: formatBearingNum(d.qAdmKpa, 2), unit: "kPa", tone: "success" },
+      { label: "Presión Admisible SPT (kg/cm²)", value: formatBearingNum(d.qAdmKgCm2, 2), unit: "kg/cm²", tone: "info" },
+      extraKpi
+    ]);
+    noteSptEl.textContent = d.notaTecnica;
+  }
+
+  [inSptN60, selSptTipo, inSptB, inSptDf, inSptFs].forEach((node) => {
+    node.addEventListener("change", runCirsocSptCalc);
+  });
+
+  const { section: secSpt, body: bodySpt } = createPanelShell(
+    "🔨",
+    "CIRSOC 401 · Bloque B: Correlación Orientativa por Ensayo SPT (N60)",
+    "Estimación rápida para suelos granulares (Meyerhof/Bowles) y cohesivos (Terzaghi & Peck)."
+  );
+
+  bodySpt.append(
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("Golpes corregidos N60:", inSptN60, "cirsoc401SptN60"),
+      makeField("Comportamiento del suelo:", selSptTipo, "cirsoc401SptTipoSuelo"),
+      makeField("Ancho zapata B (m):", inSptB, "cirsoc401SptB"),
+      makeField("Profundidad fundación Df (m):", inSptDf, "cirsoc401SptDf"),
+      makeField("Factor de Seguridad FS:", inSptFs, "cirsoc401SptFs")
+    ]),
+    el("div", { style: { marginBottom: "12px" } }, [
+      el("button", {
+        type: "button",
+        id: "btnCalcCirsoc401Spt",
+        className: "btn btn-primary",
+        text: "🔨 Estimar q_adm por SPT",
+        onClick: runCirsocSptCalc
+      })
+    ]),
+    statusSptBox,
+    kpiSptBox,
+    noteSptEl
+  );
+
+  grid.append(secTerz, secSpt);
+  container.appendChild(grid);
+
+  runTerzaghiCalc();
+  runCirsocSptCalc();
+
+  return { recalculate: () => { runTerzaghiCalc(); runCirsocSptCalc(); } };
+}
+
+// =============================================================================
+// MÓDULO US (IBC TABLE 1806.2): PRESUMPTIVE LOAD-BEARING VALUES + SPT CHECK
+// =============================================================================
+export function mountIbc1806Panel(container) {
+  if (!container) return {};
+  clearNode(container);
+
+  const grid = el("div", { className: "workspace-grid", style: { marginTop: "0" } });
+
+  const selClass = el(
+    "select",
+    { id: "ibc1806SoilClass", className: "form-select" },
+    IBC_1806_2_CLASSES.map((item) =>
+      el("option", {
+        value: item.id,
+        text: `${item.label} — ${formatBearingNum(item.psf, 0, true)} psf (${formatBearingNum(item.kpa, 1)} kPa)`
+      })
+    )
+  );
+  selClass.value = "sand_silty_clayey";
+
+  const statusIbcBox = el("div", { id: "ibc1806Status" });
+  const kpiIbcBox = el("div", { id: "ibc1806Kpis" });
+
+  function runIbcCalc() {
+    const res = obtenerPresionIbc1806(selClass.value);
+    if (!res.ok) {
+      clearNode(kpiIbcBox);
+      renderStatusBox(statusIbcBox, { errors: res.errors });
+      return;
+    }
+    const d = res.data;
+    renderStatusBox(statusIbcBox, {
+      successMsg: `IBC Table 1806.2 · ${d.label}: ${formatBearingNum(d.psf, 0, true)} psf (${formatBearingNum(d.kpa, 1)} kPa).`
+    });
+    renderKpiGrid(kpiIbcBox, [
+      { label: "Allowable Foundation Pressure (psf)", value: formatBearingNum(d.psf, 0, true), unit: "psf", tone: "success" },
+      { label: "Allowable Pressure (ksf)", value: formatBearingNum(d.ksf, 2), unit: "ksf", tone: "info" },
+      { label: "SI Equivalent (kPa)", value: formatBearingNum(d.kpa, 1), unit: "kPa", subtext: "1 psf = 0,04788 kPa" }
+    ]);
+  }
+
+  // Bloque B: Verificación rápida SPT (N60)
+  const inSptN60 = createDecimalInput({ id: "ibc1806SptN60", className: "form-input", value: "20", min: "1", max: "100", step: "1", placeholder: "e.g. 20 · 1–100" });
+  const selSptTipo = el("select", { id: "ibc1806SptTipoSuelo", className: "form-select" }, [
+    el("option", { value: "granular", text: "Granular — Meyerhof / Bowles (≤ 1 in)" }),
+    el("option", { value: "cohesivo", text: "Cohesive — Terzaghi & Peck" })
+  ]);
+  const inSptB = createDecimalInput({ id: "ibc1806SptB", className: "form-input", value: "2,0", min: "0.1", max: "50", step: "0.1", placeholder: "e.g. 2,0 · > 0 m" });
+  const inSptDf = createDecimalInput({ id: "ibc1806SptDf", className: "form-input", value: "1,5", min: "0", max: "30", step: "0.1", placeholder: "e.g. 1,5 · ≥ 0 m" });
+  const inSptFs = createDecimalInput({ id: "ibc1806SptFs", className: "form-input", value: "3,0", min: "1", max: "10", step: "0.1", placeholder: "e.g. 3,0 · ≥ 1,0" });
+
+  const statusSptBox = el("div", { id: "ibc1806SptStatus" });
+  const kpiSptBox = el("div", { id: "ibc1806SptKpis" });
+
+  function runIbcSptCalc() {
+    const res = calcularSptPortante({
+      n60: parseOptionalNumber(inSptN60.value),
+      tipoSuelo: selSptTipo.value,
+      bM: parseOptionalNumber(inSptB.value),
+      dfM: parseOptionalNumber(inSptDf.value),
+      fs: parseOptionalNumber(inSptFs.value)
+    });
+    if (!res.ok) {
+      clearNode(kpiSptBox);
+      renderStatusBox(statusSptBox, { errors: res.errors, warnings: res.warnings });
+      return;
+    }
+    const d = res.data;
+    const presRes = obtenerPresionIbc1806(selClass.value);
+    const refPsf = presRes.ok ? presRes.data.psf : null;
+    const compText = refPsf !== null
+      ? (d.qAdmPsf >= refPsf ? `>= IBC Table 1806.2 (${formatBearingNum(refPsf, 0, true)} psf)` : `< IBC Table 1806.2 (${formatBearingNum(refPsf, 0, true)} psf)`)
+      : "";
+
+    renderStatusBox(statusSptBox, {
+      warnings: res.warnings,
+      successMsg: `SPT Check (${d.tipoSuelo}): ${formatBearingNum(d.qAdmPsf, 0, true)} psf (${formatBearingNum(d.qAdmKpa, 1)} kPa).`
+    });
+    renderKpiGrid(kpiSptBox, [
+      { label: "SPT Allowable Bearing (psf)", value: formatBearingNum(d.qAdmPsf, 0, true), unit: "psf", subtext: compText, tone: "success" },
+      { label: "SPT Allowable Bearing (ksf)", value: formatBearingNum(d.qAdmKsf, 2), unit: "ksf" },
+      { label: "SPT Allowable Bearing (kPa)", value: formatBearingNum(d.qAdmKpa, 1), unit: "kPa", tone: "info" }
+    ]);
+  }
+
+  selClass.addEventListener("change", () => {
+    runIbcCalc();
+    runIbcSptCalc();
+  });
+  [inSptN60, selSptTipo, inSptB, inSptDf, inSptFs].forEach((node) => {
+    node.addEventListener("change", runIbcSptCalc);
+  });
+
+  const { section: secIbc, body: bodyIbc } = createPanelShell(
+    "🏛️",
+    "IBC Table 1806.2 · Presumptive Load-Bearing Values",
+    "Allowable vertical foundation pressure for soils and bedrock without detailed lab shear testing (US)."
+  );
+  bodyIbc.append(
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("Class of Materials (IBC Table 1806.2):", selClass, "ibc1806SoilClass")
+    ]),
+    statusIbcBox,
+    kpiIbcBox
+  );
+
+  const { section: secIbcSpt, body: bodyIbcSpt } = createPanelShell(
+    "🔨",
+    "Quick SPT N60 Verification (Meyerhof / Bowles)",
+    "Cross-check presumptive IBC values against field N60 blow count in psf and kPa."
+  );
+  bodyIbcSpt.append(
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("Corrected N60 blow count:", inSptN60, "ibc1806SptN60"),
+      makeField("Soil behavior:", selSptTipo, "ibc1806SptTipoSuelo"),
+      makeField("Footing width B (m):", inSptB, "ibc1806SptB"),
+      makeField("Embedment depth Df (m):", inSptDf, "ibc1806SptDf"),
+      makeField("Factor of Safety FS:", inSptFs, "ibc1806SptFs")
+    ]),
+    el("div", { style: { marginBottom: "12px" } }, [
+      el("button", {
+        type: "button",
+        id: "btnCalcIbc1806Spt",
+        className: "btn btn-primary",
+        text: "🔨 Verify Bearing by SPT (psf / kPa)",
+        onClick: runIbcSptCalc
+      })
+    ]),
+    statusSptBox,
+    kpiSptBox
+  );
+
+  grid.append(secIbc, secIbcSpt);
+  container.appendChild(grid);
+
+  runIbcCalc();
+  runIbcSptCalc();
+
+  return { recalculate: () => { runIbcCalc(); runIbcSptCalc(); } };
+}
+

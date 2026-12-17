@@ -2473,6 +2473,12 @@
                     <button type="button" class="subtab-geo-btn active" id="btnSubtabSuelosBaseCte">
                         <span>🧭</span> Clasificación CTE &amp; Presiones
                     </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosCirsoc401" style="display: none;">
+                        <span>🧭</span> Capacidad Portante (CIRSOC 401)
+                    </button>
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosIbc1806" style="display: none;">
+                        <span>🧭</span> Load-Bearing Values (IBC 1806.2)
+                    </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosFisicas">
                         <span>🧪</span> Propiedades Físicas
                     </button>
@@ -2507,6 +2513,8 @@
 
                 <!-- NUEVOS SUBMÓDULOS LABORATORIO DE SUELOS (BACKEND FASTAPI /api/suelos) -->
                 <div id="subtab-content-suelos-base-cte" class="subtab-geo-content"></div>
+                <div id="subtab-content-suelos-cirsoc401" class="subtab-geo-content" style="display: none;"></div>
+                <div id="subtab-content-suelos-ibc1806" class="subtab-geo-content" style="display: none;"></div>
                 <div id="subtab-content-suelos-fisicas" class="subtab-geo-content" style="display: none;"></div>
                 <div id="subtab-content-suelos-atterberg" class="subtab-geo-content" style="display: none;"></div>
                 <div id="subtab-content-suelos-granulometria" class="subtab-geo-content" style="display: none;"></div>

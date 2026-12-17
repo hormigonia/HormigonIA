@@ -271,9 +271,13 @@ function applySuelosIsolation(stdCode, prevStdCode) {
     }
   };
 
+  const prevActiveId = document.getElementById("tab-geotecnia")?.querySelector(".subtab-geo-btn.active")?.id || null;
+
   // Ocultamiento dinámico limpio de sub-pestañas exclusivas por país (Proctor visible en AR, ES y US)
   setSuelosSubtabVisible("btnSubtabSuelosBaseCte", "subtab-content-suelos-base-cte", isES);
   setSuelosSubtabVisible("btnSubtabSuelosReconocimiento", "subtab-content-suelos-reconocimiento", isES);
+  setSuelosSubtabVisible("btnSubtabSuelosCirsoc401", "subtab-content-suelos-cirsoc401", stdCode === "AR");
+  setSuelosSubtabVisible("btnSubtabSuelosIbc1806", "subtab-content-suelos-ibc1806", stdCode === "US");
   setSuelosSubtabVisible("btnSubtabUscs", "subtab-content-uscs", !isES);
   setSuelosSubtabVisible("btnSubtabProctor", "subtab-content-proctor", true);
 
@@ -320,7 +324,7 @@ function applySuelosIsolation(stdCode, prevStdCode) {
     }
   }
 
-  // Si la sub-pestaña activa quedó oculta al cambiar de norma, redirigir a la primera visible
+  // Si la sub-pestaña activa quedó oculta al cambiar de norma, redirigir al módulo equivalente o a la primera visible
   const tabGeo = document.getElementById("tab-geotecnia");
   if (tabGeo) {
     const activeBtn = tabGeo.querySelector(".subtab-geo-btn.active");
@@ -329,19 +333,47 @@ function applySuelosIsolation(stdCode, prevStdCode) {
       activeBtn.style.display === "none" ||
       activeBtn.getAttribute("data-norm-hidden") === "1";
     if (activeHidden) {
+      const BEARING_EQUIV = {
+        ES: { btn: "btnSubtabSuelosBaseCte", content: "subtab-content-suelos-base-cte" },
+        AR: { btn: "btnSubtabSuelosCirsoc401", content: "subtab-content-suelos-cirsoc401" },
+        US: { btn: "btnSubtabSuelosIbc1806", content: "subtab-content-suelos-ibc1806" }
+      };
+      const BEARING_BTNS = new Set([
+        "btnSubtabSuelosBaseCte",
+        "btnSubtabSuelosCirsoc401",
+        "btnSubtabSuelosIbc1806"
+      ]);
+      const CONTENT_MAP = {
+        btnSubtabSuelosBaseCte: "subtab-content-suelos-base-cte",
+        btnSubtabSuelosCirsoc401: "subtab-content-suelos-cirsoc401",
+        btnSubtabSuelosIbc1806: "subtab-content-suelos-ibc1806",
+        btnSubtabSuelosFisicas: "subtab-content-suelos-fisicas"
+      };
+
       const visibleBtns = Array.from(tabGeo.querySelectorAll(".subtab-geo-btn")).filter(
         (b) => b.style.display !== "none" && b.getAttribute("data-norm-hidden") !== "1"
       );
-      if (visibleBtns.length > 0) {
-        const nextBtn = visibleBtns[0];
+      let nextBtn = null;
+      if (prevActiveId && BEARING_BTNS.has(prevActiveId) && BEARING_EQUIV[stdCode]) {
+        const cand = document.getElementById(BEARING_EQUIV[stdCode].btn);
+        if (cand && cand.style.display !== "none" && cand.getAttribute("data-norm-hidden") !== "1") {
+          nextBtn = cand;
+        }
+      }
+      if (!nextBtn && visibleBtns.length > 0) {
+        nextBtn = visibleBtns[0];
+      }
+
+      if (nextBtn) {
         tabGeo.querySelectorAll(".subtab-geo-btn").forEach((b) => b.classList.remove("active"));
+        tabGeo.querySelectorAll(".subtab-geo-content").forEach((c) => {
+          c.style.display = "none";
+        });
         nextBtn.classList.add("active");
-        if (nextBtn.id === "btnSubtabSuelosFisicas") {
-          const fisContent = document.getElementById("subtab-content-suelos-fisicas");
-          if (fisContent) fisContent.style.display = "block";
-        } else if (nextBtn.id === "btnSubtabSuelosBaseCte") {
-          const cteContent = document.getElementById("subtab-content-suelos-base-cte");
-          if (cteContent) cteContent.style.display = "block";
+        const fallbackContentId = CONTENT_MAP[nextBtn.id];
+        if (fallbackContentId) {
+          const nextContent = document.getElementById(fallbackContentId);
+          if (nextContent) nextContent.style.display = "block";
         }
         nextBtn.click();
       }
