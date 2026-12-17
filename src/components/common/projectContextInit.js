@@ -12,12 +12,17 @@ import {
   isGuestMode,
   syncFromAuthSession
 } from "../../lib/projectConfig.js";
+import {
+  initWorkspaceManager,
+  refreshWorkspaceAuthState
+} from "../../lib/workspaceManager.js";
 import { applyNormativeThemeAndIsolation } from "./normativeUi.js";
 import {
   applyGuestSaveGuards,
   bindInnerNormSelectors,
   mountProjectContextBar,
   renderContextBar,
+  renderWorkspaceBarControls,
   resolveActiveTabKey,
   setActiveTabFromDom,
   syncAllTabsStandardsToUI
@@ -48,6 +53,7 @@ function initProjectContext() {
     }
     renderContextBar();
     applyGuestSaveGuards(isGuestMode());
+    refreshWorkspaceAuthState();
   });
 
   window.addEventListener("hormigonia:tab-changed", (ev) => {
@@ -87,6 +93,8 @@ function initProjectContext() {
     lastAppliedConfig = cfg;
     syncAllTabsStandardsToUI(cfg);
     applyGuestSaveGuards(isGuestMode());
+    initWorkspaceManager();
+    renderWorkspaceBarControls();
   }, 150);
 
   maybeShowInitialWelcome();

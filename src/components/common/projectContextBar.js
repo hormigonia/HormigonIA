@@ -14,6 +14,18 @@ import {
   setTabStandard
 } from "../../lib/projectConfig.js";
 import { openWelcomeOverlay } from "./welcomeOverlay.js";
+import { openNewProjectModal, openProjectsListModal } from "./workspaceModals.js";
+import {
+  TAB_SHORT_LABELS,
+  WORKSPACE_EVENT,
+  formatTimeHHMMSS,
+  getWorkspaceState,
+  isWorkspaceRestoring,
+  jumpToHistory,
+  redo,
+  saveWorkspaceNow,
+  undo
+} from "../../lib/workspaceManager.js";
 
 export const GUEST_SAVE_TOOLTIP = "Modo invitado: iniciá sesión con Google para guardar ensayos e historial en la nube";
 
@@ -46,6 +58,7 @@ function dom(tag, attrs = {}, children = []) {
     if (v === undefined || v === null) continue;
     if (k === "className") node.className = v;
     else if (k === "text") node.textContent = String(v);
+    else if (k === "disabled" || k === "checked" || k === "readOnly") node[k] = Boolean(v);
     else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
     else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
     else node.setAttribute(k, String(v));
@@ -81,7 +94,7 @@ export function bindInnerNormSelectors() {
   innerNormSelectorsBound = true;
 
   document.addEventListener("change", (ev) => {
-    if (isSyncingNormUI) return;
+    if (isSyncingNormUI || isWorkspaceRestoring()) return;
     const el = ev?.target;
     if (!el || !el.id) return;
 
@@ -154,10 +167,16 @@ export function syncTabStandardToUI(tabKey, standardCode) {
   }
 }
 
-export function syncAllTabsStandardsToUI(cfg = getProjectConfig()) {
+export function syncAllTabsStandardsToUI(cfg = getProjectConfig(), { skipHormigon = false } = {}) {
   for (const [tabKey, stdCode] of Object.entries(cfg.tabStandards || {})) {
+    if (skipHormigon && tabKey === "hormigon") continue;
     syncTabStandardToUI(tabKey, stdCode);
   }
+}
+
+if (typeof window !== "undefined") {
+  window.__syncAllTabsStandardsToUI = syncAllTabsStandardsToUI;
+  window.__renderProjectContextBar = renderContextBar;
 }
 
 export function applyGuestSaveGuards(guest = isGuestMode()) {
@@ -226,6 +245,57 @@ export function renderContextBar() {
   if (sessionBadge) sessionBadge.style.display = guest ? "none" : "inline-flex";
 }
 
+let wsHistoryOutsideBound = false;
+let wsHistorySubscribed = false;
+
+export function renderWorkspaceBarControls() {
+  if (typeof document === "undefined") return;
+  const st = getWorkspaceState();
+
+  const btnUndo = document.getElementById("btnWsUndo");
+  const btnRedo = document.getElementById("btnWsRedo");
+  const badgeStatus = document.getElementById("wsSaveStatusBadge");
+  const dropdown = document.getElementById("wsHistoryDropdown");
+
+  if (btnUndo) btnUndo.disabled = !st.canUndo;
+  if (btnRedo) btnRedo.disabled = !st.canRedo;
+  if (badgeStatus) {
+    badgeStatus.textContent = st.saveStatus?.label || "Guardado local";
+    badgeStatus.setAttribute("data-ws-state", st.saveStatus?.state || "idle");
+  }
+
+  if (dropdown) {
+    while (dropdown.firstChild) dropdown.removeChild(dropdown.firstChild);
+    const entries = Array.isArray(st.historyEntries) ? [...st.historyEntries].reverse() : [];
+    if (entries.length === 0) {
+      dropdown.appendChild(dom("div", { className: "ws-history-empty", text: "Sin acciones registradas" }));
+    } else {
+      for (const entry of entries) {
+        const cls = `ws-history-item${entry.isCurrent ? " is-current" : ""}${entry.isFuture ? " is-future" : ""}`;
+        const itemBtn = dom(
+          "button",
+          {
+            type: "button",
+            className: cls,
+            "data-history-index": String(entry.index),
+            onClick: () => {
+              jumpToHistory(entry.index);
+              dropdown.style.display = "none";
+              dropdown.classList.remove("open");
+            }
+          },
+          [
+            dom("span", { className: "ws-history-time", text: formatTimeHHMMSS(entry.timestamp) }),
+            dom("span", { className: "ws-history-tab", text: TAB_SHORT_LABELS[entry.tab] || entry.tab || "Proyecto" }),
+            dom("span", { className: "ws-history-desc", text: entry.label })
+          ]
+        );
+        dropdown.appendChild(itemBtn);
+      }
+    }
+  }
+}
+
 export function mountProjectContextBar() {
   const host = document.getElementById("projectContextBar");
   if (!host) return;
@@ -258,6 +328,110 @@ export function mountProjectContextBar() {
     onClick: () => openWelcomeOverlay({ mode: "settings" })
   });
 
+  const btnWsNew = dom("button", {
+    type: "button",
+    id: "btnWsNew",
+    className: "btn btn-secondary btn-xs ctx-btn",
+    text: "Nuevo",
+    title: "Crear un proyecto nuevo",
+    onClick: () => openNewProjectModal()
+  });
+
+  const btnWsOpen = dom("button", {
+    type: "button",
+    id: "btnWsOpen",
+    className: "btn btn-secondary btn-xs ctx-btn",
+    text: "Abrir",
+    title: "Abrir un proyecto guardado",
+    onClick: () => openProjectsListModal()
+  });
+
+  const btnWsSave = dom("button", {
+    type: "button",
+    id: "btnWsSave",
+    className: "btn btn-secondary btn-xs ctx-btn",
+    text: "Guardar",
+    title: "Guardar estado actual del proyecto",
+    onClick: () => saveWorkspaceNow({ forceCloud: true })
+  });
+
+  const wsStatusBadge = dom("span", {
+    id: "wsSaveStatusBadge",
+    className: "ws-status-pill",
+    text: "Guardado local"
+  });
+
+  const btnWsUndo = dom("button", {
+    type: "button",
+    id: "btnWsUndo",
+    className: "btn btn-secondary btn-xs ctx-btn ctx-hist-icon",
+    text: "↩",
+    title: "Deshacer (Ctrl+Z)",
+    disabled: true,
+    onClick: () => undo()
+  });
+
+  const btnWsRedo = dom("button", {
+    type: "button",
+    id: "btnWsRedo",
+    className: "btn btn-secondary btn-xs ctx-btn ctx-hist-icon",
+    text: "↪",
+    title: "Rehacer (Ctrl+Y)",
+    disabled: true,
+    onClick: () => redo()
+  });
+
+  const historyDropdown = dom("div", {
+    id: "wsHistoryDropdown",
+    className: "ws-history-dropdown",
+    style: { display: "none" }
+  });
+
+  const btnWsHistoryToggle = dom("button", {
+    type: "button",
+    id: "btnWsHistoryToggle",
+    className: "btn btn-secondary btn-xs ctx-btn",
+    text: "Historial ▾",
+    title: "Ver acciones recientes del proyecto",
+    onClick: (ev) => {
+      ev.stopPropagation();
+      const isOpen = historyDropdown.style.display === "block";
+      if (!isOpen) renderWorkspaceBarControls();
+      historyDropdown.style.display = isOpen ? "none" : "block";
+      historyDropdown.classList.toggle("open", !isOpen);
+    }
+  });
+
+  const historyWrap = dom("div", { className: "ws-history-wrap" }, [btnWsHistoryToggle, historyDropdown]);
+
+  if (!wsHistoryOutsideBound && typeof document !== "undefined") {
+    wsHistoryOutsideBound = true;
+    document.addEventListener("click", (ev) => {
+      const dd = document.getElementById("wsHistoryDropdown");
+      const wrap = dd?.closest(".ws-history-wrap");
+      if (dd && dd.style.display === "block" && wrap && !wrap.contains(ev.target)) {
+        dd.style.display = "none";
+        dd.classList.remove("open");
+      }
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        const dd = document.getElementById("wsHistoryDropdown");
+        if (dd && dd.style.display === "block") {
+          dd.style.display = "none";
+          dd.classList.remove("open");
+        }
+      }
+    });
+  }
+
+  if (!wsHistorySubscribed && typeof window !== "undefined") {
+    wsHistorySubscribed = true;
+    window.addEventListener(WORKSPACE_EVENT, () => {
+      renderWorkspaceBarControls();
+    });
+  }
+
   const btnGoogle = dom("button", {
     type: "button",
     id: "btnCtxGoogleLogin",
@@ -287,6 +461,19 @@ export function mountProjectContextBar() {
     btnConfig
   ]);
 
+  const workspaceGroup = dom("div", { className: "ctx-group ctx-ws-group" }, [
+    btnWsNew,
+    btnWsOpen,
+    btnWsSave,
+    wsStatusBadge
+  ]);
+
+  const historyGroup = dom("div", { className: "ctx-group ctx-history-group" }, [
+    btnWsUndo,
+    btnWsRedo,
+    historyWrap
+  ]);
+
   const centerGroup = dom("div", { className: "ctx-group ctx-norm-group" }, [
     dom("label", { id: "ctxActiveTabLabel", for: "ctxTabStandardSelect", className: "ctx-kicker", text: "Norma:" }),
     stdSelect,
@@ -314,7 +501,8 @@ export function mountProjectContextBar() {
     btnGoogle
   ]);
 
-  host.append(leftGroup, centerGroup, rightGroup);
+  host.append(leftGroup, workspaceGroup, historyGroup, centerGroup, rightGroup);
   renderContextBar();
+  renderWorkspaceBarControls();
   applyGuestSaveGuards(isGuestMode());
 }
