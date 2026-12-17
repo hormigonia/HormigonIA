@@ -1,10 +1,10 @@
 # Capítulo 2 — Laboratorio de Áridos: Caracterización, Homogeneidad y Mezclas de Fuller
 
 **Pestaña en la aplicación:** `2. Laboratorio de Áridos`  
-**Normativa de referencia:** `IRAM 1505 / 1512 / 1520 / 1525 / 1532 / 1533 / 1540 / 1622 / 1682` · `ASTM C29 / C33 / C127 / C128 / C131 / C136 / D2419` · `UNE-EN 933 / 1097 / 12620 / 1744-1` · `UNE 7104`
+**Normativa de referencia:** `CIRSOC 200-24 (Cap. 3 y Anexo A2-2)` · `IRAM 1505 / 1512 / 1520 / 1525 / 1532 / 1533 / 1540 / 1622 / 1674 / 1682 / 1687-1 / 1687-2 / 1700` · `ASTM C29 / C33 / C127 / C128 / C131 / C136 / D2419` · `UNE-EN 933 / 1097 / 12620 / 1744-1` · `UNE 7104`
 
 > [!NOTE]
-> Entre el **65 % y el 80 % del volumen absoluto** de un hormigón estructural está ocupado por áridos (arenas y gravas). En consecuencia, casi cualquier error de dosificación en obra nace en el acopio: medir arena esponjada por volumen sin corregir la humedad del día, ignorar el polvo adherido que impide pegar a la pasta, o combinar fracciones sin conocer sus huecos y su granulometría real. Este capítulo recorre de punta a punta las **7 áreas técnicas** de `2. Laboratorio de Áridos` —todas calculadas en el backend (`FastAPI` + `Pydantic` estricto) y sincronizadas por lote individual con `3. Laboratorio de Hormigón`.
+> Entre el **65 % y el 80 % del volumen absoluto** de un hormigón estructural está ocupado por áridos (arenas y gravas). En consecuencia, casi cualquier error de dosificación en obra nace en el acopio: medir arena esponjada por volumen sin corregir la humedad del día, ignorar el polvo adherido que impide pegar a la pasta, o combinar fracciones sin conocer sus huecos y su granulometría real. Este capítulo recorre de punta a punta las **8 áreas técnicas** de `2. Laboratorio de Áridos`, incluyendo el verificador normativo específico de **`CIRSOC 200-24 (Cap. 3 y Anexo A2-2)`** en perfil `AR` (oculto dinámicamente en `ES` y `US`) y manteniendo intactos los criterios `UNE-EN` (`ES`) y `ASTM C33` (`US`).
 
 ---
 
@@ -19,6 +19,7 @@
 | **2.5** | **Mecánica / Geométrica → Módulos 4 y 6** | `/api/aridos/evaluar` | Desgaste Los Ángeles (`LA`), Índice de Lajas ($I_{\text{lajas}}$), Coeficiente de Forma ($C_f$) con Asistente Pie de Rey, Sanidad (`IRAM 1525`) y Mortero (`IRAM 1622`) | Verificación de aptitud mecánica y advertencias reológicas en *Asesor Técnico de Materiales* |
 | **2.6** | **Química / Calidad → Módulos 4 y 7** | `/api/aridos/evaluar` | Finos por lavado ($< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`), $\text{Cl}^-$, $\text{SO}_3$, `RAS` y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
 | **2.7** | **Granulometría y Mezclador de Fuller** | `/api/aridos/evaluar` y `/api/aridos/fuller` | Curva pasante (`ASTM/IRAM` vs. `UNE/ISO`), $MF$, $MG$, fracción $d/D$, huso de arena y dosificación óptima de 2, 3 o 4 áridos contra $100\sqrt{d/D}$ | Pesos retenidos por tamiz, determinación automática de $D_{\max}$ sin errores manuales y cálculo de compacidad |
+| **2.8** | **Verificador CIRSOC 200-24 y RAS** *(solo `AR`)* | `cirsoc200_24_aridos` | Compensación de finos `LFAG` (art. 3.2.4.3.c), husos Tablas 3.3 y 3.5, no monogranularidad ($\le 45\%$), forma/abrasión (Tabla 3.7) y evaluador `RAS` Anexo A2-2 ($R0$–$R3$, $S1$–$S4$, $V$–$ZZ$) | Auditoría de pliego argentino `CIRSOC 200-24` y prescripción de tope de $\text{Na}_2\text{O}_{\text{eq}}$ / adiciones minerales |
 
 ---
 
@@ -558,3 +559,135 @@ Con muestra total de `1000.0 g` (`4.75`: `25 g`, `2.36`: `115 g`, `1.18`: `240 g
 - **Cargar porcentajes pasantes en lugar de gramos retenidos en la tabla de laboratorio:** la tabla de `2. Laboratorio de Áridos` pide **peso retenido parcial en gramos** sobre cada malla; cargar porcentajes acumulados deforma el $MF$ y produce un $D_{\max}$ falso en Dosificación.
 - **Comparar un $MF$ medido en serie `UNE` contra especificaciones redactadas en `ASTM`:** cambian levemente las mallas (`4.0/2.0/1.0/0.5` vs. `4.75/2.36/1.18/0.60`), por lo que la familia seleccionada en **Norma de Tamices** debe coincidir con la batería de mallas física del tamizador usado en el mesón.
 - **Usar únicamente 2 fracciones para $D_{\max} = 32\text{ mm}$ en hormigón bombeado:** como muestra el Caso 2 (`RMSE = 10.34%`) frente al Caso 4 (`RMSE = 1.26%`), incorporar al menos un árido intermedio (`gravilla`) elimina el bache granulométrico entre `4` y `16 mm`, reduce la segregación y baja la demanda de pasta.
+
+---
+
+## 2.8 Verificación Normativa `CIRSOC 200-24` (Cap. 3) y Evaluador Integral de Reacción Álcali-Sílice (`RAS`, Anexo A2-2)
+
+### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
+
+Cuando el proyecto está configurado en perfil **`AR` (`CIRSOC 200-24 / 201-25`)**, se habilita al pie de `2. Laboratorio de Áridos` un módulo específico (oculto dinámicamente en `ES` y `US`) que responde dos problemas críticos de planta y obra en Argentina:
+
+1. **¿Puedo aceptar una piedra partida con algo más de polvo si mi arena viene muy limpia? ¿Cumple mi mezcla con los husos argentinos, el desgaste Los Ángeles y la no monogranularidad?** El Capítulo 3 del **`CIRSOC 200-24`** permite compensar numéricamente el fino pasante por tamiz `N° 200` (`0,075 mm`) entre arena y agregado grueso (`LFAG`) y fija límites precisos de forma (`IRAM 1687`), abrasión (`IRAM 1532`) y continuidad granulométrica.
+2. **¿Puede explotar internamente mi hormigón en 5 o 15 años por Reacción Álcali-Sílice (`RAS`)?** Si una grava volcánica patagónica o cuyana, o un granito deformado bonaerense, entra en contacto con humedad y álcalis del cemento sin prevención, el gel expansivo fisura toda la estructura. El **Anexo A2-2** sistematiza el nivel de reactividad ($R0$–$R3$), el riesgo (`1`–`5`), la importancia de la obra ($S1$–$S4$) y dicta el nivel de prevención exacto ($V$–$ZZ$) con el tope de $\text{Na}_2\text{O}_{\text{eq}}$ o el porcentaje mínimo de adición mineral activa.
+
+### 2. El motor matemático y normativo (Nivel Ingeniería)
+
+Implementado en el motor puro `cirsoc200_24_aridos.js`:
+
+#### A. Compensación de finos pasa Nº 200 en agregado grueso (`LFAG`, art. 3.2.4.3.c) y Tablas 3.4 / 3.6
+
+Si el agregado fino cumple con su límite máximo admisible de material que pasa el tamiz `IRAM 75 µm` (`N° 200`), el reglamento permite trasladar el margen remanente hacia el agregado grueso mediante la fórmula de compensación:
+
+$$LFAG = 1 + \frac{PFAF \cdot (LFAF - CFAF)}{100 - PFAF}$$
+
+donde:
+- **$PFAF$ (`%`):** porcentaje en masa del agregado fino respecto al total de áridos ($0 \le PFAF < 100$).
+- **$LFAF$ (`%`, Tabla 3.4):** límite máximo de finos pasa `N° 200` admitido para el fino: **`3,0 %`** en hormigones expuestos a desgaste superficial y **`5,0 %`** en otros hormigones, incrementados en **`+2,0 %`** (`5,0 %` y `7,0 %`) si la arena es de trituración (polvo calizo/silíceo no arcilloso).
+- **$CFAF$ (`%`):** contenido real ensayado de finos pasa `N° 200` en el agregado fino.
+- **Tope base de grueso (Tabla 3.6):** **`1,0 %`** para grava natural y **`1,5 %`** para piedra partida.
+
+El motor impone una regla de seguridad estricta: si $CFAF > LFAF$, la arena ya excede Tabla 3.4, **se anula toda compensación** (`lfagAdmisible = baseGrueso`) y se emite advertencia normativa. Si la arena cumple, se adopta $\max(\text{baseGrueso},\, LFAG)$ y se contrasta contra el fino real del grueso ($CFAG$).
+
+#### B. Granulometría del fino (art. 3.2.3.2 y Tabla 3.3), no monogranularidad y husos de grueso (Tabla 3.5)
+
+Para agregado fino, el **`CIRSOC 200-24`** fija tres curvas de referencia (**A, B y C**, Tabla 3.3, pasantes en `%`):
+
+| Tamiz (`mm`) | Curva A (`% pasa`) | Curva B (`% pasa`) | Curva C (`% pasa`) |
+| :--- | :---: | :---: | :---: |
+| **`9,5`** ($3/8''$) | `100` | `100` | `100` |
+| **`4,75`** (`N° 4`) | `95 – 100` | `95 – 100` | `85 – 100` |
+| **`2,36`** (`N° 8`) | `80 – 100` | `95 – 100` | `65 – 85` |
+| **`1,18`** (`N° 16`) | `50 – 85` | `85 – 100` | `40 – 65` |
+| **`0,60`** (`N° 30`) | `25 – 60` | `60 – 85` | `20 – 45` |
+| **`0,30`** (`N° 50`) | `10 – 30` | `25 – 60` | `5 – 25` |
+| **`0,15`** (`N° 100`) | `2 – 10` | `5 – 15` | `0 – 10` |
+
+Complementariamente, `verificarGranulometriaFinoCirsoc` verifica tres controles críticos:
+1. **Rango de Módulo de Finura (art. 3.2.3.2):** $2{,}30 \le MF \le 3{,}10$.
+2. **Estabilidad respecto a dosificación:** $|\Delta MF| = |MF - MF_{\text{dosif}}| \le 0{,}20$ (superar `±0,20` exige reajuste de dosificación).
+3. **Regla de no monogranularidad:** el material retenido entre **dos tamices consecutivos** no debe superar el **`45 %`** para evitar mezclas ásperas y segregables.
+
+Para agregado grueso, **Tabla 3.5** codifica **7 husos oficiales (`%` pasa acumulado)**:
+
+| Huso | Designación (`mm`) | `63,0` | `53,0` | `37,5` | `26,5` | `19,0` | `13,2` | `9,5` | `4,75` | `2,36` |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | `53,0 – 4,75` | `100` | `95–100` | — | `35–70` | — | `10–30` | — | `0–5` | — |
+| **2** | `37,5 – 4,75` | — | `100` | `95–100` | — | `35–70` | — | `10–30` | `0–5` | — |
+| **3** | `26,5 – 4,75` | — | — | `100` | `95–100` | — | `25–60` | — | `0–10` | `0–5` |
+| **4** | `19,0 – 4,75` | — | — | — | `100` | `90–100` | — | `20–55` | `0–10` | `0–5` |
+| **5** | `13,2 – 4,75` | — | — | — | — | `100` | `90–100` | `40–70` | `0–15` | `0–5` |
+| **6** | `53,0 – 26,5` | `100` | `90–100` | `35–70` | `0–15` | — | `0–5` | — | — | — |
+| **7** | `37,5 – 19,0` | — | `100` | `90–100` | `20–55` | `0–15` | — | `0–5` | — | — |
+
+#### C. Forma y Abrasión del Agregado Grueso (Tabla 3.7 y art. 3.2.4.5)
+
+| Propiedad y Norma | Hormigón de Uso General (`< H-50`) | Exposición Severa / Alta Resistencia |
+| :--- | :---: | :---: |
+| **Desgaste Los Ángeles (`IRAM 1532`)** | $\le 50{,}0\%$ | $\le 30{,}0\%$ (expuesto a abrasión superficial) |
+| **Índice de Lajosidad (`IRAM 1687-1`)** | $\le 30{,}0\%$ | $\le 25{,}0\%$ ($f'_c \ge 50\text{ MPa}$) |
+| **Índice de Elongación (`IRAM 1687-2`)** | $\le 45{,}0\%$ | $\le 40{,}0\%$ ($f'_c \ge 50\text{ MPa}$) |
+
+#### D. Evaluador Integral de Reacción Álcali-Sílice (`RAS`, Anexo A2-2)
+
+El algoritmo encadena las cuatro matrices oficiales del **Anexo A2-2**:
+
+1. **Grado de reactividad potencial ($R0$–$R3$):**
+   - **Por ensayo acelerado (Tabla A2-2.1):**
+     - `IRAM 1674` (barra de mortero 16 d): $< 0{,}10\% \to R0$; $[0{,}10,\, 0{,}30)\% \to R1$; $[0{,}30,\, 0{,}45)\% \to R2$; $\ge 0{,}45\% \to R3$.
+     - `IRAM 1700` (prismas $60^\circ\text{C}$ / $38^\circ\text{C}$): $< 0{,}04\% \to R0$; $[0{,}04,\, 0{,}12)\% \to R1$; $[0{,}12,\, 0{,}24)\% \to R2$; $\ge 0{,}24\% \to R3$.
+   - **Por origen / cantera argentina (Tabla A2-2.2):** Tandil, Córdoba, San Luis y Chaco $\to R1$; Olavarría, cuenca del Río Uruguay (Entre Ríos), Misiones, Corrientes, Tucumán y Salta $\to R2$; Bahía Blanca / Sierras Australes, Mendoza, Río Negro, Patagonia Austral o *sin datos petrográficos* $\to R3$ por defecto.
+
+2. **Nivel de riesgo (Tabla A2-2.3, escala `1` a `5`):**
+
+| Condición de Exposición y Dimensión del Elemento | $R0$ | $R1$ | $R2$ | $R3$ |
+| :--- | :---: | :---: | :---: | :---: |
+| **Ambiente seco, menor dimensión $< 0{,}90\text{ m}$** | `1` | `1` | `2` | `3` |
+| **Ambiente seco, dimensión $\ge 0{,}90\text{ m}$** | `1` | `2` | `3` | `4` |
+| **Ambiente húmedo o sumergido** | `1` | `3` | `4` | `5` |
+| **Húmedo con aporte de álcalis externos** *(deshielo, marino, suelo salino)* | `1` | `4` | `5` | `5` |
+
+3. **Clase de estructura ($S1$–$S4$, Tabla A2-2.4) y Nivel de Prevención (Tabla A2-2.5):**
+
+| Riesgo | $S1$ *(no críticas / temporarias)* | $S2$ *(edificios comunes)* | $S3$ *(infraestructura / vivienda crítica)* | $S4$ *(presas, puentes, vida útil larga)* |
+| :-: | :-: | :-: | :-: | :-: |
+| **1** | `V` | `V` | `V` | `V` |
+| **2** | `V` | `V` | `W` | `X` |
+| **3** | `V` | `W` | `X` | `Y` |
+| **4** | `W` | `X` | `Y` | `Z` |
+| **5** | `X` | `Y` | `Z` | `ZZ` |
+
+4. **Medidas prescriptivas (Tablas A2-2.6 a A2-2.8):** para cemento con álcalis medios (`0,70–1,00%` $\text{Na}_2\text{O}_{\text{eq}}$):
+
+| Nivel | Tope Máximo de Álcalis ($\text{kg Na}_2\text{O}_{\text{eq}}/\text{m}^3$) | Ceniza Volante mín. (`%`) | Escoria Granulada mín. (`%`) | Humo de Sílice mín. (`%`) | Criterio de Cumplimiento |
+| :-: | :---: | :---: | :---: | :---: | :--- |
+| **`V`** | Sin límite específico | `0 %` | `0 %` | `0 %` | No requiere medidas preventivas adicionales |
+| **`W`** | $\le 3{,}0$ | `15 %` | `25 %` | `5 %` | Cumplir tope de álcalis **o** adición mineral |
+| **`X`** | $\le 2{,}4$ | `20 %` | `35 %` | `7 %` | Cumplir tope de álcalis **o** adición mineral |
+| **`Y`** | $\le 1{,}8$ | `25 %` | `50 %` | `10 %` | Cumplir tope de álcalis **o** adición mineral |
+| **`Z`** | $\le 1{,}8$ *(+ adición)* | `25 %` | `50 %` | `10 %` | **Tope $\le 1{,}8\text{ kg/m}^3$ + adición mineral obligatoria** |
+| **`ZZ`** | $\le 1{,}8$ *(+ adición)* | `30 %` | `60 %` | `12 %` | **Doble barrera o reemplazo de agregado reactivo obligatorio** |
+
+Cuando el cemento tiene bajos álcalis (`< 0,70%`), las dosis mínimas de ceniza, escoria y humo de sílice se reducen en `-5% / -5% / -2%` (pisos `10% / 20% / 4%`); si posee altos álcalis (`1,00–1,25%`), se incrementan en `+5% / +10% / +2%`.
+
+### 3. Paso a paso en la app
+
+1. Con perfil **`AR`** seleccionado en la barra superior, bajá en `2. Laboratorio de Áridos` hasta la tarjeta **`Verificador CIRSOC 200-24 (Cap. 3)`** y **`Evaluador de Reactividad RAS (Anexo A2-2)`**.
+2. En **Compensación `LFAG` y Calidad Física**, ingresá $PFAF$, $CFAF$, $CFAG$, tildá si aplica desgaste superficial o arena de trituración, elegí el huso de Tabla 3.5 y cargá Los Ángeles (`IRAM 1532`), Lajosidad y Elongación.
+3. En **Evaluador `RAS`**, elegí entre **Región / Cantera** o **Ensayo (`IRAM 1674` / `IRAM 1700`)**, seleccioná condición de humedad, clase estructural ($S1$–$S4$) y tenor de álcalis del cemento para leer el nivel de prevención (`V`–$ZZ$) y las dosis exigidas.
+
+### 4. Casos prácticos resueltos (Verificados en `cirsoc200_24_aridos.js`)
+
+- **Caso 1 — Compensación de finos `LFAG` (art. 3.2.4.3.c):** mezcla con $PFAF = 40\%$ de arena natural ($CFAF = 2{,}0\%$) y piedra partida (límite base `1,5%`, ensayo $CFAG = 2{,}5\%$) en obra sin desgaste superficial ($LFAF = 5{,}0\%$):
+  $$LFAG = 1 + \frac{40 \cdot (5{,}0 - 2{,}0)}{100 - 40} = \mathbf{3{,}00 \%} \implies \text{Admisible} = \mathbf{3{,}00 \%} \ge CFAG\,(2{,}50\%)\ (\textbf{CONFORME}).$$
+- **Caso 2 — Evaluación `RAS` por región:** piedra partida de **Olavarría (`R2`)** en elemento **húmedo/sumergido**, estructura **`S3`** y cemento de álcalis medios (`0,70–1,00%`):
+  - Riesgo **Tabla A2-2.3:** **`4`** $\to$ Nivel de prevención **Tabla A2-2.5:** **`Y`**.
+  - Prescripción: limitar álcalis del hormigón a **$\le 1{,}8\text{ kg Na}_2\text{O}_{\text{eq}}/\text{m}^3$** o incorporar **`25 %`** de ceniza volante, **`50 %`** de escoria granulada o **`10 %`** de humo de sílice.
+- **Caso 3 — Evaluación `RAS` por ensayo acelerado:** expansión **`IRAM 1674` = `0,480 %`** en obra **húmeda con álcalis externos** y estructura **`S4`**:
+  - Reactividad: **`R3`** ($\ge 0{,}45\%$) $\to$ Riesgo: **`5`** $\to$ Nivel máximo **`ZZ`**.
+  - Prescripción: **doble barrera obligatoria** ($\le 1{,}8\text{ kg/m}^3$ de álcalis + **`30 %`** de ceniza volante / **`60 %`** de escoria / **`12 %`** de humo de sílice) o reemplazo del agregado.
+
+### 5. Errores frecuentes y buenas prácticas
+
+- **Aplicar la compensación `LFAG` con $CFAF$ mayor al tope de arena:** cuando la arena ya excede `5,0%` (o `3,0%` con desgaste), la fórmula arrojaría un valor menor al base o negativo; el reglamento prohíbe compensar en ese caso y obliga a lavar la arena o volver al límite estricto de Tabla 3.6.
+- **Elegir `S2` o `V` cuando no existen ensayos de cantera:** ante falta de antecedentes petrográficos y de expansión (`sin_datos`), el Anexo A2-2 exige asumir **`R3`** por defecto para no subestimar un agregado potencialmente deletéreo.

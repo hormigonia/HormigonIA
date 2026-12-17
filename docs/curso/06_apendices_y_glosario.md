@@ -211,7 +211,7 @@ Todas las referencias de normativa, literatura técnica consultada en el proyect
 
 American Concrete Institute. (s. f.). *Standard practice for selecting proportions for normal, heavyweight, and mass concrete* (ACI 211.1); *Guide to hot weather concreting* (ACI 305R); *Guide to cold weather concreting* (ACI 306R). American Concrete Institute.
 
-Asociación Española de Normalización. (s. f.-a). *Ensayos de geotécnica en laboratorio* (Serie UNE 103101 a UNE 103501); *Reconocimiento e investigación geotécnica: Ensayo de penetración estándar (SPT)* (UNE-EN ISO 22476-3). AENOR / UNE.
+Asociación Española de Normalización. (s. f.-a). *Ensayos de geotécnica en laboratorio: Próctor normal y Próctor modificado* (Serie UNE 103101 a UNE 103501, incl. UNE 103500 y UNE 103501); *Reconocimiento e investigación geotécnica: Ensayo de penetración estándar (SPT)* (UNE-EN ISO 22476-3). AENOR / UNE.
 
 Asociación Española de Normalización. (s. f.-b). *Hormigón: Especificación, prestaciones, producción y conformidad* (UNE-EN 206); *Ensayos para determinar propiedades geométricas de los áridos* (UNE-EN 933); *Propiedades mecánicas y físicas de los áridos* (UNE-EN 1097); *Ensayos de hormigón fresco y endurecido* (UNE-EN 12350; UNE-EN 12390-3); *Sostenibilidad en la construcción: Declaraciones ambientales de producto* (UNE-EN 15804). AENOR / UNE.
 
@@ -221,11 +221,17 @@ ASTM International. (s. f.-b). *Standard test methods for laboratory compaction,
 
 Instituto Argentino de Normalización y Certificación. (2024). *Hormigón de cemento pórtland: Método de ensayo de consistencia y compactación / vibradores* (IRAM 1524:2024). IRAM.
 
-Instituto Argentino de Normalización y Certificación. (s. f.-a). *Agregados para hormigones y suelos: Tamices, granulometría, densidades, absorción, desgaste Los Ángeles, durabilidad al sulfato de sodio, equivalente de arena, forma/lajas, mortero y ensayos químicos* (Normas IRAM 1501, 1505, 1512, 1520, 1525, 1531, 1532, 1533, 1548, 1622, 1627, 1647, 1682). IRAM.
+Instituto Argentino de Normalización y Certificación. (s. f.-a). *Agregados para hormigones y suelos: Tamices, granulometría, densidades, absorción, desgaste Los Ángeles, durabilidad al sulfato de sodio, equivalente de arena, forma/lajas/elongación, mortero, reactividad álcali-sílice y ensayos químicos* (Normas IRAM 1501, 1505, 1512, 1520, 1525, 1531, 1532, 1533, 1548, 1622, 1627, 1647, 1674, 1682, 1687-1, 1687-2, 1700). IRAM.
 
 Instituto Argentino de Normalización y Certificación. (s. f.-b). *Cementos para uso general y con propiedades especiales* (IRAM 50000; IRAM 50001); *Hormigón fresco y endurecido: Moldeo, curado, asentamiento, compresión, esbeltez, masa unitaria, aire gravimétrico y hormigón elaborado* (IRAM 1534, 1536, 1546, 1551, 1562, 1666). IRAM.
 
-Instituto Nacional de Tecnología Industrial – Centro de Investigación de los Reglamentos Nacionales de Seguridad para las Obras Civiles. (s. f.). *Reglamento argentino de estructuras de hormigón* (CIRSOC 201). INTI–CIRSOC.
+Instituto Nacional de Tecnología Industrial – Centro de Investigación de los Reglamentos Nacionales de Seguridad para las Obras Civiles. (2024). *Reglamento argentino de tecnología del hormigón* (CIRSOC 200-24). INTI–CIRSOC.
+
+Instituto Nacional de Tecnología Industrial – Centro de Investigación de los Reglamentos Nacionales de Seguridad para las Obras Civiles. (2025). *Reglamento argentino de estructuras de hormigón* (CIRSOC 201-2025, Resolución 11/2026). INTI–CIRSOC.
+
+Instituto Nacional de Tecnología Industrial – Centro de Investigación de los Reglamentos Nacionales de Seguridad para las Obras Civiles. (s. f.). *Reglamento argentino de estudios geotécnicos* (CIRSOC 401); *Reglamento argentino de estructuras de hormigón* (CIRSOC 201-2005). INTI–CIRSOC.
+
+International Code Council. (s. f.). *International Building Code: Soils and foundations — Presumptive load-bearing values* (IBC Table 1806.2). International Code Council.
 
 International Organization for Standardization. (s. f.). *Environmental management: Life cycle assessment — Principles and framework / Requirements and guidelines* (ISO 14040; ISO 14044). ISO.
 

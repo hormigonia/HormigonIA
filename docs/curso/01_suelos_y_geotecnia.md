@@ -1,26 +1,28 @@
 # Capítulo 1 — Suelos, Geotecnia y Control de Compactación
 
 **Pestaña en la aplicación:** `1. Suelos y Geotecnia`  
-**Normativa de referencia:** `CTE DB-SE-C` · `ASTM D2487 / D4318 / D698 / D1557 / D6951` · `AASHTO M 145` · `UNE-EN ISO 22476-3` · `IRAM 10511 / 10536`
+**Normativa de referencia:** `CIRSOC 401` · `CTE DB-SE-C` · `IBC Table 1806.2` · `ASTM D2487 / D4318 / D698 / D1557 / D6951` · `AASHTO M 145` · `UNE 103500 / 103501` · `UNE-EN ISO 22476-3` · `IRAM 10511 / 10536`
 
 > [!NOTE]
-> Todo proyecto estructural empieza bajo la cota cero. Este capítulo recorre las **11 sub-pestañas** de `1. Suelos y Geotecnia` siguiendo el orden natural de una investigación geotécnica real: desde la clasificación preliminar del terreno y su eventual agresividad química hacia el hormigón, pasando por los ensayos físicos, plásticos y granulométricos en laboratorio, hasta la campaña de campo (`SPT`, `DCP`), el ensayo Proctor de compactación y el control *in situ* por Cono de Arena.
+> Todo proyecto estructural empieza bajo la cota cero. Este capítulo recorre las sub-pestañas de `1. Suelos y Geotecnia` siguiendo el orden natural de una investigación geotécnica real: evaluación de capacidad portante y presiones admisibles según el perfil normativo activo (**`CIRSOC 401`** en `AR`, **`CTE DB-SE-C`** en `ES` e **`IBC Table 1806.2`** en `US`, con **ocultamiento dinámico limpio** de las sub-pestañas exclusivas de otros países y redirección automática al módulo equivalente al cambiar de norma), modelo trifásico, límites de Atterberg, granulometría, campaña de campo (`SPT`, `DCP`), ensayo Proctor en las tres normas y control *in situ* por Cono de Arena.
 
 ---
 
 ## Mapa Operativo de `1. Suelos y Geotecnia`
 
-| Orden | Sub-pestaña en la Interfaz | Prefijo de Historial | Motor en Servidor | Qué Resuelve |
+| Orden | Sub-pestaña en la Interfaz | Prefijo de Historial | Motor | Qué Resuelve |
 | :-: | :--- | :---: | :--- | :--- |
-| **1.1** | **Clasificación CTE & Presiones** | `CTE` | `/api/suelos/base-cte` | Grupo `T1/T2/T3`, tabla orientativa de presiones y detección de suelo agresivo hacia Hormigón |
+| **1.1** | **Clasificación CTE & Presiones** *(solo `ES`)* | `CTE` | `/api/suelos/base-cte` | Grupo `T1/T2/T3`, tabla orientativa de presiones `CTE` y detección de suelo agresivo hacia Hormigón |
+| **1.1b** | **Capacidad Portante (`CIRSOC 401`)** *(solo `AR`)* | — | `bearingCapacityEngine` | Falla por corte general de Terzaghi (`c, φ, γ, Df, B, FS`) y correlación orientativa `SPT (N60)` |
+| **1.1c** | **Load-Bearing Values (`IBC 1806.2`)** *(solo `US`)* | — | `bearingCapacityEngine` | Valores presuntivos en `psf / ksf / kPa` (5 clases de suelo/roca) y verificación orientativa `SPT` |
 | **1.2** | **Propiedades Físicas** | `FIS` | `/api/suelos/fisicas` | Modelo trifásico completo ($\gamma_d, \gamma, \gamma_{\text{sat}}, \gamma', n, e, w, S_r$) |
 | **1.3** | **Atterberg & Casagrande** | `ATT` | `/api/suelos/atterberg` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
-| **1.4** | **Granulometría USCS/UNE** | `GRA` | `/api/suelos/granulometria` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM` vs. `UNE`) y detección de finos $> 50\%$ |
-| **1.5** | **Reconocimiento CTE** | `REC` | `/api/suelos/reconocimiento` | Tipología `C0–C4`, puntos mínimos, distancia $d_{\max}$, profundidad y selector Calicata vs. Sondeo |
+| **1.4** | **Granulometría (`SUCS/IRAM` · `UNE` · `ASTM`)** | `GRA` | `/api/suelos/granulometria` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM/IRAM` vs. `UNE`) y detección de finos $> 50\%$ |
+| **1.5** | **Reconocimiento CTE** *(solo `ES`)* | `REC` | `/api/suelos/reconocimiento` | Tipología `C0–C4`, puntos mínimos, distancia $d_{\max}$, profundidad y selector Calicata vs. Sondeo |
 | **1.6** | **Ensayo SPT** | `SPT` | `/api/suelos/spt` | Cómputo de $N_{\text{SPT}}$, descarte del tramo de asiento, regla de rechazo `"R"` y perfil geotécnico |
-| **1.7** | **Proctor & Control de Obra** | `PRO` | `/api/suelos/proctor` | Parábola Proctor, $\gamma_{d,\max}$, $w_{\text{opt}}$, curva de saturación 100 % (`ZAV`) y grado de compactación |
+| **1.7** | **Proctor & Control de Obra** *(`AR/ES/US`)* | `PRO` | `/api/suelos/proctor` | Parábola Proctor (`IRAM 10511` / `UNE 103500–103501` / `ASTM D698–D1557`), $\gamma_{d,\max}$, $w_{\text{opt}}$, `ZAV` y $GC\%$ |
 | **1.8a** | **Sondeo Dinámico (DCP)** | `DCP` | `/api/geotecnia/dcp` | Penetrómetro dinámico (`ASTM D6951`), $\text{DPI}$, $\text{CBR}\%$, $k_{30}$, $\sigma_{\text{adm}}$ y estratos |
-| **1.8b** | **USCS / AASHTO (Vial)** | `SUELO` | `/api/geotecnia/suelos` | Clasificación conjunta `USCS` + `AASHTO` con Índice de Grupo (`GI`) para subrasantes viales |
+| **1.8b** | **USCS / AASHTO (Vial)** *(`AR/US`)* | `SUELO` | `/api/geotecnia/suelos` | Clasificación conjunta `USCS` + `AASHTO` con Índice de Grupo (`GI`) para subrasantes viales |
 | **1.8c** | **Cono de Arena (IRAM)** | `CONO` | `/api/geotecnia/cono-arena` | Densidad seca en terraplén y verificación frente a exigencia `IRAM 10536` |
 | **1.9** | **Historial & Reportes** | Todos | Almacén local / nube | Trazabilidad unificada, importación `.json` blindada y memoria geotécnica imprimible |
 
@@ -74,6 +76,85 @@ Cargando el caso oficial **`desfavorableT3ExpansivoSalino`** (`Cargar ejemplo de
 
 - **Usar la tabla de presiones admisibles para dimensionar zapatas definitivas:** esa tabla es exclusivamente orientativa de anteproyecto; la tensión admisible final debe surgir de ensayos de campo (`SPT`, `DCP`) y laboratorio (*edómetro, corte directo, triaxial*).
 - **Ignorar un pH levemente ácido o sales moderadas:** en excavaciones donde hay yeso o napa salina, no activar la alerta en `1. Suelos y Geotecnia` deja al calculista estructural especificando cemento común y relaciones $a/c = 0.55$, comprometiendo la vida útil de las fundaciones.
+
+---
+
+## 1.1b Capacidad Portante y Presiones Admisibles en `AR` (`CIRSOC 401`) y `US` (`IBC Table 1806.2`)
+
+### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
+
+Cuando el proyecto opera bajo perfil **`AR`** o **`US`**, la sub-pestaña de `Clasificación CTE & Presiones` (propia de España) se oculta automáticamente y deja lugar al módulo de capacidad portante específico de cada reglamento:
+
+- En **`AR` (`CIRSOC 401`)**, en lugar de depender de una tabla cerrada de rocas y suelos, se estima la **presión admisible por falla al corte general de Terzaghi** a partir de la cohesión $c$, el ángulo de fricción interna $\phi$, el peso unitario $\gamma$ y la geometría de la zapata ($D_f, B$), junto con una correlación rápida a partir del número de golpes corregido **`SPT` ($N_{60}$)**.
+- En **`US` (`IBC Table 1806.2`)**, se consultan directamente las **5 clases presuntivas oficiales** del *International Building Code* en libras por pie cuadrado (`psf`), `ksf` y `kPa`, contrastables con el ensayo de campo **`SPT` ($N_{60}$)**.
+
+Si estás parado en cualquiera de estas tres sub-pestañas (`CTE` en `ES`, `CIRSOC 401` en `AR` o `IBC 1806.2` en `US`) y cambiás la norma en la barra superior, HormigónIA te redirige automáticamente al módulo equivalente de la nueva norma.
+
+### 2. El motor matemático y normativo (Nivel Ingeniería)
+
+Implementado en el motor puro `bearingCapacityEngine.js`:
+
+#### A. Perfil `AR` — Capacidad Portante Analítica `CIRSOC 401` (Terzaghi y `SPT` $N_{60}$)
+
+**1. Ecuación de falla por corte general (Terzaghi):**
+
+$$q_{\text{ult}} = s_c \cdot c \cdot N_c + \gamma \cdot D_f \cdot N_q + s_\gamma \cdot \gamma \cdot B \cdot N_\gamma, \qquad q_{\text{adm}} = \frac{q_{\text{ult}}}{FS}$$
+
+donde los factores de forma dependen del tipo de zapata:
+
+| Tipo de Zapata | $s_c$ | $s_\gamma$ |
+| :--- | :---: | :---: |
+| **Corrida (faja)** | `1,0` | `0,5` |
+| **Cuadrada** | `1,3` | `0,4` |
+| **Circular** | `1,3` | `0,3` |
+
+Para $\phi = 0^\circ$ (suelo puramente cohesivo no drenado), el motor adopta $N_c = 5{,}7$, $N_q = 1{,}0$ y $N_\gamma = 0{,}0$. Para $\phi \in (0^\circ, 50^\circ]$, calcula en radianes $\phi_r = \frac{\pi \phi}{180}$:
+
+$$a_\theta = \exp\!\left[\left(\frac{3\pi}{4} - \frac{\phi_r}{2}\right)\tan\phi_r\right], \qquad N_q = \frac{a_\theta^2}{2\cos^2\!\left(\frac{\pi}{4} + \frac{\phi_r}{2}\right)}, \qquad N_c = \frac{N_q - 1}{\tan\phi_r}, \qquad N_\gamma = \frac{2\,(N_q + 1)\tan\phi_r}{1 + 0{,}4\sin(4\phi_r)}$$
+
+**2. Correlación orientativa por ensayo `SPT` ($N_{60}$):**
+- **Suelo granular** (Meyerhof / Bowles para asentamiento $\le 25\text{ mm}$), con factor de empotramiento $F_d = \min\!\left(1 + 0{,}33\,\frac{D_f}{B},\ 1{,}33\right)$:
+  $$q_{\text{adm}}\;(\text{kPa}) = \begin{cases} 19{,}16 \cdot N_{60} \cdot F_d, & B \le 1{,}22\text{ m} \\ 11{,}98 \cdot N_{60} \cdot \left(\dfrac{3{,}28\,B + 1}{3{,}28\,B}\right)^2 F_d, & B > 1{,}22\text{ m} \end{cases}$$
+- **Suelo cohesivo** (Terzaghi & Peck):
+  $$q_u = 12{,}5 \cdot N_{60}\ (\text{kPa}), \qquad c_u = \frac{q_u}{2}, \qquad q_{\text{adm}} = \frac{5{,}14 \cdot c_u}{FS}$$
+
+**Validaciones y alertas (`CIRSOC 401`):** exige $c \in [0, 5000]\text{ kPa}$, $\phi \in [0^\circ, 50^\circ]$, $\gamma \in (0, 35]\text{ kN/m}^3$, $D_f \in [0, 30]\text{ m}$, $B \in (0, 50]\text{ m}$, $FS \in [1{,}0,\; 10{,}0]$ y $N_{60} \in (0, 100]$. Emite advertencia si $FS < 2{,}5$ (exigencia habitual de carga permanente en `CIRSOC 401`) o si $N_{60} < 5$ golpes (alto riesgo de asentamientos excesivos).
+
+#### B. Perfil `US` — `IBC Table 1806.2` (*Presumptive Load-Bearing Values*)
+
+El motor convierte exactamente `psf` $\to$ `kPa` mediante el factor $0{,}04788025898\text{ kPa/psf}$ (`1 ksf = 1.000 psf`):
+
+| Clase en `IBC Table 1806.2` | Presión (`psf`) | Equivalente (`ksf`) | Equivalente (`kPa`) |
+| :--- | :---: | :---: | :---: |
+| *Crystalline bedrock* | `12.000` | `12,0` | `574,6` |
+| *Sedimentary and foliated rock* | `4.000` | `4,0` | `191,5` |
+| *Sandy gravel and/or gravel (`GW`, `GP`)* | `3.000` | `3,0` | `143,6` |
+| *Sand, silty/clayey sand, silty/clayey gravel (`SW, SP, SM, SC, GM, GC`)* | `2.000` | `2,0` | `95,8` |
+| *Clay, sandy/silty clay, silt (`CL, ML, MH, CH`)* | `1.500` | `1,5` | `71,8` |
+
+La sub-pestaña incluye además la verificación orientativa por `SPT` $N_{60}$ reportando simultáneamente `psf`, `ksf`, `kPa` y `kg/cm²`.
+
+### 3. Paso a paso en la app
+
+1. Seleccioná **`AR · Argentina`** o **`US · EE. UU.`** en la barra superior de contexto para habilitar automáticamente la sub-pestaña **`Capacidad Portante (CIRSOC 401)`** o **`Load-Bearing Values (IBC 1806.2)`**.
+2. En **`AR` (`CIRSOC 401`)**: completá en la tarjeta **Bloque A (Terzaghi)** el tipo de zapata, $c$, $\phi$, $\gamma$, $D_f$, $B$ y $FS$, y opcionalmente evaluá el **Bloque B (Correlación SPT $N_{60}$)** eligiendo suelo `Granular` o `Cohesivo`.
+3. En **`US` (`IBC 1806.2`)**: elegí la clase de roca o suelo de la Tabla 1806.2 para obtener la presión presuntiva en `psf / ksf / kPa` y, debajo, verificá la correlación orientativa por $N_{60}$.
+
+### 4. Casos prácticos resueltos (Verificados en `bearingCapacityEngine.js`)
+
+- **Caso 1 (`AR`, Terzaghi — zapata cuadrada):** $c = 15\text{ kPa}$, $\phi = 28^\circ$, $\gamma = 18{,}5\text{ kN/m}^3$, $D_f = 1{,}5\text{ m}$, $B = 2{,}0\text{ m}$, $FS = 3{,}0$:
+  - Factores de Terzaghi: $N_c = \mathbf{31{,}61}$, $N_q = \mathbf{17{,}81}$, $N_\gamma = \mathbf{14{,}59}$.
+  - Presión última: $q_{\text{ult}} = \mathbf{1.326{,}54\text{ kPa}}$ (**`13,53 kg/cm²`**).
+  - Presión admisible: $q_{\text{adm}} = \mathbf{442{,}18\text{ kPa}}$ (**`4,51 kg/cm²`**).
+- **Caso 2 (`AR`, SPT $N_{60}$):**
+  - Suelo **granular** ($N_{60} = 18$, $B = 2{,}0\text{ m}$, $D_f = 1{,}5\text{ m}$): $F_d = 1{,}2475 \implies q_{\text{adm}} = \mathbf{357{,}28\text{ kPa}}$ (**`3,64 kg/cm²`** / `7.461,9 psf`).
+  - Suelo **cohesivo** ($N_{60} = 12$, $FS = 3{,}0$): $q_u = 150{,}0\text{ kPa}$, $c_u = 75{,}0\text{ kPa} \implies q_{\text{adm}} = \mathbf{128{,}50\text{ kPa}}$ (**`1,31 kg/cm²`** / `2.683,8 psf`).
+- **Caso 3 (`US`, `IBC Table 1806.2`):** clase **`Sandy gravel and/or gravel (GW, GP)`** $\implies$ presión presuntiva **`3.000 psf`** (**`3,0 ksf`** / **`143,6 kPa`**).
+
+### 5. Errores frecuentes y buenas prácticas
+
+- **Aplicar Terzaghi de corte general en arenas muy sueltas o arcillas blandas sin revisar asentamientos:** las presiones de falla por corte pueden resultar altas en arenas limpias mientras la zapata ya supera los $25\text{ mm}$ de descenso; contrastá siempre con `SPT` $N_{60}$ o cálculo de asentamientos elásticos/edómetricos.
+- **Usar valores presuntivos de `IBC 1806.2` donde existen arcillas expansivas, rellenos no controlados o napa alta:** la propia sección 1806 exige estudio geotécnico específico ante suelos problemáticos o cargas estructurales importantes.
 
 ---
 
@@ -399,11 +480,11 @@ El ensayo **Proctor** compacta de 4 a 6 moldes del mismo suelo aumentando el agu
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-El módulo soporta 4 configuraciones predefinidas (`PROCTOR_PRESETS`) con parámetros editables:
-- **`UNE_NORMAL`:** molde $1000\text{ cm}^3$, maza $2.5\text{ kg}$, caída $305\text{ mm}$, $3$ capas, $26$ golpes/capa.
-- **`UNE_MODIFICADO`:** molde $2320\text{ cm}^3$, maza $4.54\text{ kg}$, caída $457\text{ mm}$, $5$ capas, $60$ golpes/capa.
-- **`ASTM_ESTANDAR` (`ASTM D698 / IRAM 10511`):** molde $944\text{ cm}^3$, $2.5\text{ kg}$, $305\text{ mm}$, $3$ capas, $25$ golpes/capa.
-- **`ASTM_MODIFICADO` (`ASTM D1557 / IRAM 10511`):** molde $2124\text{ cm}^3$, $4.54\text{ kg}$, $457\text{ mm}$, $5$ capas, $56$ golpes/capa.
+El módulo está habilitado en **las tres normas (`AR`, `ES` y `US`)** y adapta automáticamente el título y los presets visibles según el perfil normativo activo en la barra superior (**`IRAM 10511`** en `AR`, **`UNE 103500 / UNE 103501`** en `ES` y **`ASTM D698 / ASTM D1557`** en `US`), filtrando los presets de otros países sin perder la continuidad del cálculo. Soporta las 4 configuraciones predefinidas (`PROCTOR_PRESETS`) con parámetros editables:
+- **`UNE_NORMAL` (`UNE 103500`, perfil `ES`):** molde $1000\text{ cm}^3$, maza $2.5\text{ kg}$, caída $305\text{ mm}$, $3$ capas, $26$ golpes/capa.
+- **`UNE_MODIFICADO` (`UNE 103501`, perfil `ES`):** molde $2320\text{ cm}^3$, maza $4.54\text{ kg}$, caída $457\text{ mm}$, $5$ capas, $60$ golpes/capa.
+- **`ASTM_ESTANDAR` (`IRAM 10511` en `AR` / `ASTM D698` en `US`):** molde $944\text{ cm}^3$, $2.5\text{ kg}$, $305\text{ mm}$, $3$ capas, $25$ golpes/capa.
+- **`ASTM_MODIFICADO` (`IRAM 10511` en `AR` / `ASTM D1557` en `US`):** molde $2124\text{ cm}^3$, $4.54\text{ kg}$, $457\text{ mm}$, $5$ capas, $56$ golpes/capa.
 
 **Cálculo de cada punto y ajuste parabólico:**
 Para cada molde con peso total $P_{\text{molde+suelo}}$ y tara $P_{\text{molde}}$:
