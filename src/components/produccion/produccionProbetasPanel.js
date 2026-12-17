@@ -401,7 +401,17 @@ function renderProbetasResults(data, warnings = []) {
   if (!resultWrap || !badge || !tbody) return;
 
   resultWrap.style.display = "block";
-  if (saveBtn) saveBtn.disabled = false;
+  if (saveBtn) {
+    saveBtn.dataset.prevDisabled = "0";
+    if (window.HormigonProjectConfig?.isGuestMode?.()) {
+      saveBtn.dataset.guestLocked = "1";
+      saveBtn.disabled = true;
+      saveBtn.classList.add("guest-save-disabled");
+      saveBtn.setAttribute("title", "Modo invitado: iniciá sesión con Google para guardar ensayos e historial en la nube");
+    } else {
+      saveBtn.disabled = false;
+    }
+  }
 
   const conf = data.conformidad_lote || {};
   const resumen = data.resumen || {};

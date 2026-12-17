@@ -304,7 +304,17 @@ function initOptimizacionPanel() {
     lastPredictInput = payload;
     lastPredictWarnings = Array.isArray(res.warnings) ? res.warnings : [];
     const btnSave = getEl("btnOptSaveCarbono");
-    if (btnSave) btnSave.disabled = false;
+    if (btnSave) {
+      btnSave.dataset.prevDisabled = "0";
+      if (window.HormigonProjectConfig?.isGuestMode?.()) {
+        btnSave.dataset.guestLocked = "1";
+        btnSave.disabled = true;
+        btnSave.classList.add("guest-save-disabled");
+        btnSave.setAttribute("title", "Modo invitado: iniciá sesión con Google para guardar ensayos e historial en la nube");
+      } else {
+        btnSave.disabled = false;
+      }
+    }
 
     const d = res.data;
     if (card) card.style.display = "flex";
@@ -474,7 +484,17 @@ function initOptimizacionPanel() {
     lastParetoInput = payload;
     lastParetoWarnings = Array.isArray(res.warnings) ? res.warnings : [];
     const btnSave = getEl("btnOptSavePareto");
-    if (btnSave) btnSave.disabled = false;
+    if (btnSave) {
+      btnSave.dataset.prevDisabled = "0";
+      if (window.HormigonProjectConfig?.isGuestMode?.()) {
+        btnSave.dataset.guestLocked = "1";
+        btnSave.disabled = true;
+        btnSave.classList.add("guest-save-disabled");
+        btnSave.setAttribute("title", "Modo invitado: iniciá sesión con Google para guardar ensayos e historial en la nube");
+      } else {
+        btnSave.disabled = false;
+      }
+    }
 
     renderAlertList(warnBox, res.warnings, res.data.factible ? "info" : "warning");
     if (!res.data.factible || !res.data.pareto_front.length) {
@@ -638,7 +658,18 @@ function initOptimizacionPanel() {
     lastCalSamples = payload;
     lastCalWarnings = Array.isArray(res.warnings) ? res.warnings : [];
     const btnSave = getEl("btnOptCalSaveActivate");
-    if (btnSave) btnSave.disabled = !res.data.calibrado;
+    if (btnSave) {
+      const canSave = Boolean(res.data.calibrado);
+      btnSave.dataset.prevDisabled = canSave ? "0" : "1";
+      if (window.HormigonProjectConfig?.isGuestMode?.()) {
+        btnSave.dataset.guestLocked = "1";
+        btnSave.disabled = true;
+        btnSave.classList.add("guest-save-disabled");
+        btnSave.setAttribute("title", "Modo invitado: iniciá sesión con Google para guardar ensayos e historial en la nube");
+      } else {
+        btnSave.disabled = !canSave;
+      }
+    }
 
     renderAlertList(warnBox, res.warnings, res.data.calibrado ? "info" : "warning");
     if (!res.data.calibrado) {

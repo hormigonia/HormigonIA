@@ -1,0 +1,87 @@
+/**
+ * Inicializador de Etapa 1:
+ * - Monta la barra superior de contexto activo.
+ * - Conecta autenticación (Supabase + fallback local) con projectConfig y guardas de invitado.
+ * - Sincroniza cambios de normativa y pestaña activa.
+ * - Muestra la pantalla inicial de bienvenida cuando entra sin sesión activa.
+ */
+
+import {
+  TAB_DOM_TO_CONFIG_KEY,
+  isGuestMode,
+  syncFromAuthSession
+} from "../../lib/projectConfig.js";
+import {
+  applyGuestSaveGuards,
+  bindInnerNormSelectors,
+  mountProjectContextBar,
+  renderContextBar,
+  resolveActiveTabKey,
+  setActiveTabFromDom,
+  syncAllTabsStandardsToUI
+} from "./projectContextBar.js";
+import { closeWelcomeOverlay, maybeShowInitialWelcome } from "./welcomeOverlay.js";
+
+function initProjectContext() {
+  mountProjectContextBar();
+  bindInnerNormSelectors();
+
+  // Sincronizar con el estado inicial de autenticación si el script clásico ya corrió
+  const fallbackUser = !window.supabase ? localStorage.getItem("hormigonmix_active_user") : null;
+  if (fallbackUser) {
+    syncFromAuthSession(null, fallbackUser);
+  }
+
+  window.addEventListener("hormigonia:auth-changed", (ev) => {
+    const session = ev?.detail?.session || null;
+    const activeUser = ev?.detail?.activeUser || null;
+    syncFromAuthSession(session, activeUser);
+    if (!isGuestMode()) {
+      closeWelcomeOverlay();
+    }
+    renderContextBar();
+    applyGuestSaveGuards(isGuestMode());
+  });
+
+  window.addEventListener("hormigonia:tab-changed", (ev) => {
+    const domTab = ev?.detail?.tab || "";
+    if (domTab) setActiveTabFromDom(domTab);
+  });
+
+  // Respaldo por si el cambio de pestaña ocurrió antes de registrar el listener o por click directo
+  document.querySelectorAll(".nav-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const domTab = btn.getAttribute("data-tab") || "";
+      if (TAB_DOM_TO_CONFIG_KEY[domTab]) {
+        setTimeout(() => setActiveTabFromDom(domTab), 0);
+      }
+    });
+  });
+
+  window.addEventListener("projectConfig:changed", (ev) => {
+    const cfg = ev?.detail?.config;
+    const changedKeys = Array.isArray(ev?.detail?.changedKeys) ? ev.detail.changedKeys : [];
+    renderContextBar();
+    const normsChanged = changedKeys.some(
+      (k) => k === "defaultStandard" || k === "tabStandards" || k.startsWith("tab:")
+    );
+    if (cfg && normsChanged) syncAllTabsStandardsToUI(cfg);
+    applyGuestSaveGuards(isGuestMode());
+  });
+
+  // Aplicar perfil inicial en los selectores montados y mostrar bienvenida si corresponde
+  setTimeout(() => {
+    resolveActiveTabKey();
+    renderContextBar();
+    syncAllTabsStandardsToUI();
+    applyGuestSaveGuards(isGuestMode());
+  }, 150);
+
+  maybeShowInitialWelcome();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initProjectContext);
+} else {
+  initProjectContext();
+}

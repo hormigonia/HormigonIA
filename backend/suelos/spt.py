@@ -1,5 +1,5 @@
 """
-Módulo 5: Ensayo de Penetración Estándar – SPT (Lección 9).
+Módulo 5: Ensayo de Penetración Estándar – SPT (ASTM D1586 / IRAM 10517).
 Norma: UNE-EN ISO 22476-3 (maza 63.5 kg, caída 76.2 cm, 3 tramos de 15 cm).
 """
 

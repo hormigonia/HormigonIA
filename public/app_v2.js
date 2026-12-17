@@ -471,6 +471,7 @@ function initLoginSystem() {
                     if (authOfflineAndForms) authOfflineAndForms.style.display = "block";
                 }
                 loadSavedMixes();
+                window.dispatchEvent(new CustomEvent("hormigonia:auth-changed", { detail: { session: currentUserSession, activeUser } }));
             });
         } else {
             // Local fallback logic
@@ -513,6 +514,7 @@ function initLoginSystem() {
                 if (authOfflineAndForms) authOfflineAndForms.style.display = "block";
             }
             loadSavedMixes();
+            window.dispatchEvent(new CustomEvent("hormigonia:auth-changed", { detail: { session: null, activeUser } }));
         }
     };
 
@@ -728,6 +730,7 @@ function initLoginSystem() {
                 if (userProfileWidget) userProfileWidget.style.display = "none";
                 LOCAL_STORAGE_MIXES_KEY = "hormigonmix_saved_mixes";
                 loadSavedMixes();
+                window.dispatchEvent(new CustomEvent("hormigonia:auth-changed", { detail: { session: null, activeUser: null } }));
                 showToast("Sesión cerrada correctamente.", "info");
             }
         });
@@ -2263,6 +2266,8 @@ function switchTab(tabName) {
             }
         }, 150);
     }
+
+    window.dispatchEvent(new CustomEvent("hormigonia:tab-changed", { detail: { tab: tabName } }));
 }
 
 function applyUserProfileFilter(role) {

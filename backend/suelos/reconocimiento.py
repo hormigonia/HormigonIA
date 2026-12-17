@@ -1,5 +1,5 @@
 """
-Módulo 4: Planificación de Reconocimiento del Terreno según CTE DB-SE-C (Lección 8).
+Módulo 4: Planificación de Reconocimiento del Terreno según CTE DB-SE-C / EN 1997-2.
 """
 
 from __future__ import annotations

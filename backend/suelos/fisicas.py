@@ -1,5 +1,5 @@
 """
-Módulo 1: Propiedades Físicas y Modelo Trifásico (Lección 3).
+Módulo 1: Propiedades Físicas y Modelo Trifásico (IRAM / ASTM D7263 / ISO 17892).
 Unidades internas: g, cm³, porcentaje (%) explícitamente tipado.
 """
 

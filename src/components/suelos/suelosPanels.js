@@ -186,7 +186,16 @@ function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
         renderStatusBox(statusBox, { errors: [err?.message || "No se pudo guardar el ensayo en Historial."] });
       } finally {
         btnSave.textContent = prevLabel;
-        btnSave.disabled = !getSnapshot()?.resultados;
+        const canSave = Boolean(getSnapshot()?.resultados);
+        btnSave.dataset.prevDisabled = canSave ? "0" : "1";
+        if (window.HormigonProjectConfig?.isGuestMode?.()) {
+          btnSave.dataset.guestLocked = "1";
+          btnSave.disabled = true;
+          btnSave.classList.add("guest-save-disabled");
+          btnSave.setAttribute("title", "Modo invitado: iniciá sesión con Google para guardar ensayos e historial en la nube");
+        } else {
+          btnSave.disabled = !canSave;
+        }
       }
     }
   });
@@ -207,8 +216,21 @@ function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
 
   return {
     node,
-    enable: () => { btnSave.disabled = false; },
-    disable: () => { btnSave.disabled = true; },
+    enable: () => {
+      btnSave.dataset.prevDisabled = "0";
+      if (window.HormigonProjectConfig?.isGuestMode?.()) {
+        btnSave.dataset.guestLocked = "1";
+        btnSave.disabled = true;
+        btnSave.classList.add("guest-save-disabled");
+        btnSave.setAttribute("title", "Modo invitado: iniciá sesión con Google para guardar ensayos e historial en la nube");
+      } else {
+        btnSave.disabled = false;
+      }
+    },
+    disable: () => {
+      btnSave.dataset.prevDisabled = "1";
+      btnSave.disabled = true;
+    },
     setMetadata: (rec = {}) => {
       inProj.value = rec.proyecto || "";
       inMuestra.value = rec.muestra || "";
@@ -707,7 +729,7 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
 }
 
 // ---------------------------------------------------------------------------
-// MÓDULO 1: PROPIEDADES FÍSICAS Y MODELO TRIFÁSICO (LECCIÓN 3)
+// MÓDULO 1: PROPIEDADES FÍSICAS Y MODELO TRIFÁSICO
 // ---------------------------------------------------------------------------
 export function mountFisicasPanel(container, { getEjemplos }) {
   if (!container) return { loadFromRecord: () => {} };
@@ -873,13 +895,13 @@ export function mountFisicasPanel(container, { getEjemplos }) {
       inW.value = "";
       lastSnapshot = null;
       saveBar.disable();
-      renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 3 cargado desde el servidor (D=5 cm, h=10 cm, Ps=365.75 g, γs=2.7 g/cm³)." });
+      renderStatusBox(statusBox, { successMsg: "Ejemplo de propiedades físicas cargado desde el servidor (D=5 cm, h=10 cm, Ps=365.75 g, γs=2.7 g/cm³)." });
     }
   });
 
   const { section, body } = createPanelShell(
     "🧪",
-    "Módulo 1: Propiedades Físicas y Modelo Trifásico (Lección 3)",
+    "Módulo 1: Propiedades Físicas y Modelo Trifásico (IRAM / ASTM D7263 / ISO 17892)",
     "Unidades internas en g y cm³; conversión explícita a kg/m³ o kN/m³ al renderizar.",
     [selUnit, btnEjemplo]
   );
@@ -940,7 +962,7 @@ export function mountFisicasPanel(container, { getEjemplos }) {
 }
 
 // ---------------------------------------------------------------------------
-// MÓDULO 2: ATTERBERG, CASAGRANDE E ÍNDICE DE CONSISTENCIA (LECCIONES 4 Y 5)
+// MÓDULO 2: ATTERBERG, CASAGRANDE E ÍNDICE DE CONSISTENCIA
 // ---------------------------------------------------------------------------
 export function mountAtterbergPanel(container, { getEjemplos }) {
   if (!container) return { loadFromRecord: () => {} };
@@ -1146,28 +1168,28 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     type: "button",
     id: "btnLoadEjemploAtterbergL4",
     className: "btn btn-secondary btn-xs",
-    text: "Cargar ejemplo del ensayo (L4)",
+    text: "Cargar ejemplo (ASTM multipunto)",
     onClick: async () => {
       const bundle = await getEjemplos();
       if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
-      loadEjemplo(bundle.data.ejemplos.atterbergL4, "Ejemplo Atterberg Lección 4");
+      loadEjemplo(bundle.data.ejemplos.atterbergAstm, "Ejemplo Atterberg (ASTM multipunto)");
     }
   });
   const btnL5 = el("button", {
     type: "button",
     id: "btnLoadEjemploAtterbergL5",
     className: "btn btn-secondary btn-xs",
-    text: "Cargar ejemplo L5",
+    text: "Cargar ejemplo (lineal 2 puntos)",
     onClick: async () => {
       const bundle = await getEjemplos();
       if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
-      loadEjemplo(bundle.data.ejemplos.atterbergL5, "Ejemplo Atterberg Lección 5");
+      loadEjemplo(bundle.data.ejemplos.atterbergLineal, "Ejemplo Atterberg (lineal 2 puntos)");
     }
   });
 
   const { section, body } = createPanelShell(
     "💧",
-    "Módulo 2: Límites de Atterberg, Casagrande e Índice de Consistencia (Lecciones 4 y 5)",
+    "Módulo 2: Límites de Atterberg, Casagrande e Índice de Consistencia (ASTM D4318 / IRAM 10501 / ISO 17892-12)",
     "Aplica a suelos cohesivos / grano fino. Curva de fluidez (N=25) y Carta de Plasticidad.",
     [btnL4, btnL5]
   );
@@ -1281,7 +1303,7 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
 }
 
 // ---------------------------------------------------------------------------
-// MÓDULO 3: GRANULOMETRÍA USCS / UNE (LECCIONES 6 Y 7)
+// MÓDULO 3: GRANULOMETRÍA SUCS / AASHTO / UNE-EN ISO 14688
 // ---------------------------------------------------------------------------
 export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtterberg }) {
   if (!container) return { loadFromRecord: () => {} };
@@ -1498,18 +1520,18 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
     type: "button",
     id: "btnLoadEjemploGranL7",
     className: "btn btn-secondary btn-xs",
-    text: "Cargar ejemplo del ensayo (L7 UNE)",
+    text: "Cargar ejemplo por tamices (UNE)",
     onClick: async () => {
       const bundle = await getEjemplos();
       if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
-      const ex = bundle.data.ejemplos.granulometriaL7;
+      const ex = bundle.data.ejemplos.granulometriaTamices;
       selNorma.value = ex.norma || "UNE";
       selModo.value = "pasante";
       sieveRows = (ex.tamices || []).map((t) => ({ ...t }));
       syncModoUI();
       lastSnapshot = null;
       saveBar.disable();
-      renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 7 (UNE -> GP) cargado desde el servidor." });
+      renderStatusBox(statusBox, { successMsg: "Ejemplo de granulometría por tamices (UNE -> GP) cargado desde el servidor." });
     }
   });
 
@@ -1517,11 +1539,11 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
     type: "button",
     id: "btnLoadEjemploGranL6",
     className: "btn btn-secondary btn-xs",
-    text: "Cargar ejemplo L6 (Parámetros)",
+    text: "Cargar ejemplo por parámetros (D10/D30/D60)",
     onClick: async () => {
       const bundle = await getEjemplos();
       if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
-      const ex = bundle.data.ejemplos.granulometriaL6;
+      const ex = bundle.data.ejemplos.granulometriaParametros;
       selNorma.value = ex.norma || "UNE";
       selModo.value = "parametros";
       syncModoUI();
@@ -1533,13 +1555,13 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
       inFinos.value = String(ex.finosPct);
       lastSnapshot = null;
       saveBar.disable();
-      renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 6 (D10=0.16, D30=1.25, D60=6.3 -> GW) cargado." });
+      renderStatusBox(statusBox, { successMsg: "Ejemplo de parámetros granulométricos (D10=0.16, D30=1.25, D60=6.3 -> GW) cargado." });
     }
   });
 
   const { section, body } = createPanelShell(
     "🪨",
-    "Módulo 3: Granulometría de Suelos y Clasificación USCS / UNE (Lecciones 6 y 7)",
+    "Módulo 3: Granulometría de Suelos y Clasificación (SUCS / AASHTO / UNE-EN ISO 14688)",
     "Interpolación logarítmica sin extrapolación fuera de rango. Curva semilogarítmica con D10, D30 y D60.",
     [btnL7, btnL6]
   );
@@ -1628,7 +1650,7 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
 }
 
 // ---------------------------------------------------------------------------
-// MÓDULO 4: PLANIFICACIÓN DE RECONOCIMIENTO DEL TERRENO (LECCIÓN 8)
+// MÓDULO 4: PLANIFICACIÓN DE RECONOCIMIENTO DEL TERRENO
 // ---------------------------------------------------------------------------
 export function mountReconocimientoPanel(container, { getEjemplos }) {
   if (!container) return { setGrupoTerreno: () => {}, loadFromRecord: () => {} };
@@ -1747,13 +1769,13 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
       chkInalt.checked = Boolean(ex.requiereMuestrasInalteradas);
       lastSnapshot = null;
       saveBar.disable();
-      renderStatusBox(statusBox, { successMsg: "Ejemplo Lección 8 (C2 + T1) cargado desde el servidor." });
+      renderStatusBox(statusBox, { successMsg: "Ejemplo de campaña de reconocimiento (C2 + T1) cargado desde el servidor." });
     }
   });
 
   const { section, body } = createPanelShell(
     "📋",
-    "Módulo 4: Planificación de Reconocimiento del Terreno (CTE DB-SE-C — Lección 8)",
+    "Módulo 4: Planificación de Reconocimiento del Terreno (CTE DB-SE-C / EN 1997-2)",
     "Cálculo de puntos mínimos, distancia máxima, profundidad y selector Calicata vs. Sondeo Mecánico.",
     [btnEj]
   );
@@ -1820,7 +1842,7 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
 }
 
 // ---------------------------------------------------------------------------
-// MÓDULO 5: ENSAYO DE PENETRACIÓN ESTÁNDAR – SPT (LECCIÓN 9)
+// MÓDULO 5: ENSAYO DE PENETRACIÓN ESTÁNDAR – SPT
 // ---------------------------------------------------------------------------
 export function mountSptPanel(container, { getEjemplos }) {
   if (!container) return { loadFromRecord: () => {} };
@@ -2126,13 +2148,13 @@ export function mountSptPanel(container, { getEjemplos }) {
       renderInputTable();
       lastSnapshot = null;
       saveBar.disable();
-      renderStatusBox(statusBox, { successMsg: 'Ejemplo Lección 9 cargado (z=5.0 m -> 29, z=12.5 m -> "R (Rechazo)").' });
+      renderStatusBox(statusBox, { successMsg: 'Ejemplo SPT cargado (z=5.0 m -> 29, z=12.5 m -> "R (Rechazo)").' });
     }
   });
 
   const { section, body } = createPanelShell(
     "🔨",
-    "Módulo 5: Ensayo de Penetración Estándar — SPT (ASTM D1586 / UNE-EN ISO 22476-3 — Lección 9)",
+    "Módulo 5: Ensayo de Penetración Estándar — SPT (ASTM D1586 / IRAM 10517 / UNE-EN ISO 22476-3)",
     'Maza 63.5 kg, caída 76.2 cm. N0-15 de asiento no se suma. Tramo >= 50, >= 100 acumulados o "R" implica R (Rechazo).',
     [btnEj]
   );
@@ -2223,7 +2245,7 @@ export function mountSptPanel(container, { getEjemplos }) {
 }
 
 // ---------------------------------------------------------------------------
-// MÓDULO 6: PROCTOR Y CONTROL DE COMPACTACIÓN EN OBRA (LECCIÓN 10)
+// MÓDULO 6: PROCTOR Y CONTROL DE COMPACTACIÓN EN OBRA
 // ---------------------------------------------------------------------------
 export function mountProctorPanel(container, { getEjemplos }) {
   if (!container) return { loadFromRecord: () => {} };
@@ -2484,13 +2506,13 @@ export function mountProctorPanel(container, { getEjemplos }) {
       lastCurva = null;
       lastControl = null;
       saveBar.disable();
-      renderStatusBox(statusProctorBox, { successMsg: "Ejemplo Lección 10 (Proctor Normal UNE + Control de Obra GC≈95.4%) cargado." });
+      renderStatusBox(statusProctorBox, { successMsg: "Ejemplo Proctor Normal UNE y Control en Obra (GC≈95.4%) cargado." });
     }
   });
 
   const { section: panelCurva, body: bodyCurva } = createPanelShell(
     "⚖️",
-    "Módulo 6A: Ensayo de Compactación Proctor (Presets editables UNE y ASTM/IRAM — Lección 10)",
+    "Módulo 6A: Ensayo de Compactación Proctor (ASTM D698-D1557 / IRAM 10511 / UNE 103500)",
     "Volumen del molde y golpes editables. Ajuste parabólico exigiendo >= 3 puntos a ambos lados del pico.",
     [selUnit, btnEj]
   );

@@ -1,6 +1,6 @@
 """
 Módulo 0 y 0B: Clasificación Base de Terrenos (T1 / T2 / T3 según CTE DB-SE-C)
-y Tabla Orientativa de Presiones Admisibles (Lecciones 1 y 2).
+y Tabla Orientativa de Presiones Admisibles (Pre-dimensionado).
 """
 
 from __future__ import annotations

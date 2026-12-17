@@ -1,5 +1,5 @@
 """
-Módulo 3: Granulometría de Suelos y Clasificación USCS / UNE (Lecciones 6 y 7).
+Módulo 3: Granulometría de Suelos y Clasificación SUCS / AASHTO / UNE-EN ISO 14688.
 Unidades internas: abertura en mm, masas en g, porcentajes en %.
 """
 

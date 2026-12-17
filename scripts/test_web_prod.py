@@ -131,7 +131,10 @@ def run_block_1_health_and_tabs(page: Any, telemetry: dict[str, Any]) -> BlockRe
         nav_start = time.perf_counter()
         page.goto(f"{PROD_URL}/", wait_until="networkidle", timeout=35000)
         nav_ms = (time.perf_counter() - nav_start) * 1000.0
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(800)
+        if page.locator("#welcomeOverlay.open").count() > 0:
+            page.click("#btnWelcomeGuestContinue")
+            page.wait_for_timeout(250)
         res.details.append(f"Carga inicial (`networkidle`): `{nav_ms:.1f} ms`")
 
         # Verificar que el orden real de los botones .nav-tab visibles coincida con TABS

@@ -1,6 +1,6 @@
 """
 Módulo 2: Límites de Atterberg, Carta de Plasticidad de Casagrande
-e Índice de Consistencia (Lecciones 4 y 5).
+e Índice de Consistencia (ASTM D4318 / IRAM 10501 / UNE-EN ISO 17892-12).
 """
 
 from __future__ import annotations

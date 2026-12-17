@@ -32,8 +32,8 @@ def _assert_safe_json(payload: dict) -> None:
     assert "NaN" not in raw and "Infinity" not in raw
 
 
-def test_fisicas_leccion_2_y_validaciones():
-    # Lección 2: 24 kg arena seca, rho_rel=2.5 g/cm³, rho_conj=1.5 g/cm³ -> O=40%, V_conj=16 L, V_pasta=6.4 L
+def test_fisicas_referencia_y_validaciones():
+    # Caso de referencia: 24 kg arena seca, rho_rel=2.5 g/cm³, rho_conj=1.5 g/cm³ -> O=40%, V_conj=16 L, V_pasta=6.4 L
     res = evaluar_fisicas(
         {
             "tipoArido": "arena",
@@ -65,7 +65,7 @@ def test_fuller_2_3_y_4_aridos():
     assert abs(calcular_mg_fuller(16.0) - 5.74) <= 0.01
     assert abs(calcular_mg_fuller(32.0) - 6.69) <= 0.01
 
-    # Lección 5 (2 áridos): MG_A=3.33, MG_G=8.79, D=32 -> A ≈ 38.46%, G ≈ 61.54%
+    # Ajuste analítico (2 áridos): MG_A=3.33, MG_G=8.79, D=32 -> A ≈ 38.46%, G ≈ 61.54%
     r2 = calcular_mezcla_fuller(
         {
             "norma": "UNE",
@@ -85,7 +85,7 @@ def test_fuller_2_3_y_4_aridos():
     assert len(r2["data"]["curvasIndividuales"]) == 2
     assert len(r2["data"]["curvasIndividuales"][0]["puntos"]) == len(r2["data"]["curvaMezcla"])
 
-    # Lección 7 (3 áridos): MG_A=4.56, MG_g=7.65 (D=16), MG_G=9.09 (D=32) -> A≈44.23%, g≈27.41%, G≈28.36%
+    # Ajuste analítico (3 áridos): MG_A=4.56, MG_g=7.65 (D=16), MG_G=9.09 (D=32) -> A≈44.23%, g≈27.41%, G≈28.36%
     r3 = calcular_mezcla_fuller(
         {
             "norma": "UNE",
@@ -284,7 +284,7 @@ def test_http_endpoints_aridos_y_seguridad_422():
     assert ej.status_code == 200
     ej_json = ej.json()
     assert ej_json["ok"] is True
-    assert "fuller3AridosLeccion7" in ej_json["data"]
+    assert "fuller3Aridos" in ej_json["data"]
 
     # POST evaluar con payload válido
     ev_ok = client.post("/api/aridos/evaluar", json=ej_json["data"]["evaluacionArena"])
@@ -293,7 +293,7 @@ def test_http_endpoints_aridos_y_seguridad_422():
     _assert_safe_json(ev_ok.json())
 
     # POST fuller con 3 áridos
-    fl_ok = client.post("/api/aridos/fuller", json=ej_json["data"]["fuller3AridosLeccion7"])
+    fl_ok = client.post("/api/aridos/fuller", json=ej_json["data"]["fuller3Aridos"])
     assert fl_ok.status_code == 200
     assert fl_ok.json()["ok"] is True
 

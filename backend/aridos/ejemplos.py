@@ -9,7 +9,7 @@ from typing import Any
 
 def obtener_ejemplos_aridos() -> dict[str, Any]:
     return {
-        "fisicasLeccion2": {
+        "fisicasReferencia": {
             "tipoArido": "arena",
             "rhoConjKgDm3": 1.5,
             "rhoRelGCm3": 2.5,
@@ -88,7 +88,7 @@ def obtener_ejemplos_aridos() -> dict[str, Any]:
             "rasMineralogy": "sano",
             "azufreTotalPct": 0.08,
         },
-        "fuller2AridosLeccion5": {
+        "fuller2Aridos": {
             "norma": "UNE",
             "dFullerMm": 32.0,
             "aridos": [
@@ -96,7 +96,7 @@ def obtener_ejemplos_aridos() -> dict[str, Any]:
                 {"nombre": "Grava (G)", "slot": "grava", "mg": 8.79},
             ],
         },
-        "fuller3AridosLeccion7": {
+        "fuller3Aridos": {
             "norma": "UNE",
             "dFullerMm": 32.0,
             "dIntermedioMm": 16.0,

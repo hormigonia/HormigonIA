@@ -1,5 +1,5 @@
 """
-Datasets de ejemplo oficiales (Lecciones 1 a 10) servidos por GET /api/suelos/ejemplos
+Datasets de ejemplo oficiales (IRAM / ASTM / UNE / CTE) servidos por GET /api/suelos/ejemplos
 para pruebas y el botón "Cargar ejemplo del ensayo" en la interfaz.
 """
 
@@ -28,14 +28,14 @@ EJEMPLO_BASE_CTE: dict[str, Any] = {
     },
 }
 
-EJEMPLO_FISICAS_L3: dict[str, Any] = {
+EJEMPLO_FISICAS_REF: dict[str, Any] = {
     "diametroCm": 5,
     "alturaCm": 10,
     "psG": 365.75,
     "gammaSGcm3": 2.7,
 }
 
-EJEMPLO_ATTERBERG_L4: dict[str, Any] = {
+EJEMPLO_ATTERBERG_ASTM: dict[str, Any] = {
     "metodoLL": "astm",
     "puntosLL": [
         {"golpes": 37, "humedadPct": 15},
@@ -47,7 +47,7 @@ EJEMPLO_ATTERBERG_L4: dict[str, Any] = {
     "humedadNaturalPct": 8.0,
 }
 
-EJEMPLO_ATTERBERG_L5: dict[str, Any] = {
+EJEMPLO_ATTERBERG_LINEAL: dict[str, Any] = {
     "metodoLL": "lineal",
     "puntosLL": [
         {"golpes": 30, "humedadPct": 30},
@@ -57,7 +57,7 @@ EJEMPLO_ATTERBERG_L5: dict[str, Any] = {
     "humedadNaturalPct": 24.0,
 }
 
-EJEMPLO_GRANULOMETRIA_L6_PARAMETROS: dict[str, Any] = {
+EJEMPLO_GRANULOMETRIA_PARAMETROS: dict[str, Any] = {
     "norma": "UNE",
     "d10": 0.16,
     "d30": 1.25,
@@ -67,7 +67,7 @@ EJEMPLO_GRANULOMETRIA_L6_PARAMETROS: dict[str, Any] = {
     "finosPct": 2.0,
 }
 
-EJEMPLO_GRANULOMETRIA_L7_UNE: dict[str, Any] = {
+EJEMPLO_GRANULOMETRIA_TAMICES: dict[str, Any] = {
     "norma": "UNE",
     "tamices": [
         {"tamiz": "40 mm", "aberturaMm": 40, "pasantePct": 100},
@@ -91,14 +91,14 @@ EJEMPLO_RECONOCIMIENTO_C2_T1: dict[str, Any] = {
     "requiereMuestrasInalteradas": True,
 }
 
-EJEMPLO_SPT_L9: list[dict[str, Any]] = [
+EJEMPLO_SPT_REF: list[dict[str, Any]] = [
     {"profundidadM": 2.0, "n0_15": 3, "n15_30": 5, "n30_45": 6},
     {"profundidadM": 5.0, "n0_15": 10, "n15_30": 13, "n30_45": 16},
     {"profundidadM": 8.5, "n0_15": 12, "n15_30": 18, "n30_45": 21},
     {"profundidadM": 12.5, "n0_15": 20, "n15_30": 45, "n30_45": 51},
 ]
 
-EJEMPLO_PROCTOR_L10: dict[str, Any] = {
+EJEMPLO_PROCTOR_REF: dict[str, Any] = {
     "opciones": {
         "preset": "UNE_NORMAL",
         "volumenMoldeCm3": 1000,
@@ -128,14 +128,14 @@ def obtener_ejemplos_suelos() -> dict[str, Any]:
     return {
         "ejemplos": {
             "baseCte": EJEMPLO_BASE_CTE,
-            "fisicas": EJEMPLO_FISICAS_L3,
-            "atterbergL4": EJEMPLO_ATTERBERG_L4,
-            "atterbergL5": EJEMPLO_ATTERBERG_L5,
-            "granulometriaL6": EJEMPLO_GRANULOMETRIA_L6_PARAMETROS,
-            "granulometriaL7": EJEMPLO_GRANULOMETRIA_L7_UNE,
+            "fisicas": EJEMPLO_FISICAS_REF,
+            "atterbergAstm": EJEMPLO_ATTERBERG_ASTM,
+            "atterbergLineal": EJEMPLO_ATTERBERG_LINEAL,
+            "granulometriaParametros": EJEMPLO_GRANULOMETRIA_PARAMETROS,
+            "granulometriaTamices": EJEMPLO_GRANULOMETRIA_TAMICES,
             "reconocimiento": EJEMPLO_RECONOCIMIENTO_C2_T1,
-            "spt": {"lecturas": EJEMPLO_SPT_L9},
-            "proctor": EJEMPLO_PROCTOR_L10,
+            "spt": {"lecturas": EJEMPLO_SPT_REF},
+            "proctor": EJEMPLO_PROCTOR_REF,
         },
         "catalogos": {
             "condicionesT3": CONDICIONES_T3,

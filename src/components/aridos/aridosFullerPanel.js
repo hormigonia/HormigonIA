@@ -72,9 +72,9 @@ function lotToTamicesArray(lot) {
 }
 
 function normalizeExampleKeyForCount(count) {
-  if (count === 2) return "fuller2AridosLeccion5";
+  if (count === 2) return "fuller2Aridos";
   if (count === 4) return "fuller4Aridos";
-  return "fuller3AridosLeccion7";
+  return "fuller3Aridos";
 }
 
 function createKpiCard(label, value, highlight = false) {

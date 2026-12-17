@@ -1,5 +1,5 @@
 """
-Suite completa de Unit Tests + TestClient FastAPI para backend/suelos (Lecciones 1 a 10).
+Suite completa de Unit Tests + TestClient FastAPI para backend/suelos.
 """
 
 from __future__ import annotations
@@ -18,14 +18,14 @@ if ROOT_DIR not in sys.path:
 from backend.main import app
 from backend.suelos import (
     AVISO_PRESIONES_ADMISIBLES,
-    EJEMPLO_ATTERBERG_L4,
-    EJEMPLO_ATTERBERG_L5,
-    EJEMPLO_FISICAS_L3,
-    EJEMPLO_GRANULOMETRIA_L6_PARAMETROS,
-    EJEMPLO_GRANULOMETRIA_L7_UNE,
-    EJEMPLO_PROCTOR_L10,
+    EJEMPLO_ATTERBERG_ASTM,
+    EJEMPLO_ATTERBERG_LINEAL,
+    EJEMPLO_FISICAS_REF,
+    EJEMPLO_GRANULOMETRIA_PARAMETROS,
+    EJEMPLO_GRANULOMETRIA_TAMICES,
+    EJEMPLO_PROCTOR_REF,
     EJEMPLO_RECONOCIMIENTO_C2_T1,
-    EJEMPLO_SPT_L9,
+    EJEMPLO_SPT_REF,
     PROCTOR_PRESETS,
     ajustar_curva_proctor,
     analizar_granulometria,
@@ -148,10 +148,10 @@ def test_base_cte_t1_t2_t3_y_presiones():
 
 
 # ---------------------------------------------------------------------------
-# 3. Módulo 1: Propiedades Físicas (Lección 3)
+# 3. Módulo 1: Propiedades Físicas
 # ---------------------------------------------------------------------------
-def test_fisicas_leccion_3_y_bloqueos():
-    res = calcular_propiedades_fisicas(EJEMPLO_FISICAS_L3)
+def test_fisicas_referencia_y_bloqueos():
+    res = calcular_propiedades_fisicas(EJEMPLO_FISICAS_REF)
     assert res["ok"] is True
     assert find_invalid_outputs(res) == []
     assert res["data"]["vtCm3"] == pytest.approx(196.35, abs=0.05)
@@ -186,17 +186,17 @@ def test_fisicas_leccion_3_y_bloqueos():
 
 
 # ---------------------------------------------------------------------------
-# 4. Módulo 2: Atterberg y Casagrande (Lecciones 4 y 5)
+# 4. Módulo 2: Atterberg y Casagrande
 # ---------------------------------------------------------------------------
-def test_atterberg_l4_l5_y_regla_lp_mayor_ll():
-    res4 = evaluar_atterberg(EJEMPLO_ATTERBERG_L4)
+def test_atterberg_astm_lineal_y_regla_lp_mayor_ll():
+    res4 = evaluar_atterberg(EJEMPLO_ATTERBERG_ASTM)
     assert res4["ok"] is True
     assert 20 < res4["data"]["llPct"] < 26
     assert res4["data"]["lpPct"] == pytest.approx(5.42, abs=0.01)
     assert res4["data"]["clasificacionCasagrande"]["simbolo"] == "CL"
     assert res4["data"]["consistencia"]["estado"] == "Firme"
 
-    res5 = evaluar_atterberg(EJEMPLO_ATTERBERG_L5)
+    res5 = evaluar_atterberg(EJEMPLO_ATTERBERG_LINEAL)
     assert res5["ok"] is True
     assert res5["data"]["llPct"] == pytest.approx(35.77, abs=0.02)
     assert res5["data"]["ipPct"] == pytest.approx(18.48, abs=0.02)
@@ -220,10 +220,10 @@ def test_atterberg_l4_l5_y_regla_lp_mayor_ll():
 
 
 # ---------------------------------------------------------------------------
-# 5. Módulo 3: Granulometría USCS / UNE (Lecciones 6 y 7)
+# 5. Módulo 3: Granulometría SUCS / UNE
 # ---------------------------------------------------------------------------
-def test_granulometria_l6_l7_y_reglas():
-    gw = clasificar_granulometria_desde_parametros(EJEMPLO_GRANULOMETRIA_L6_PARAMETROS)
+def test_granulometria_parametros_tamices_y_reglas():
+    gw = clasificar_granulometria_desde_parametros(EJEMPLO_GRANULOMETRIA_PARAMETROS)
     assert gw["ok"] is True
     assert gw["data"]["cu"] == pytest.approx(39.38, abs=0.1)
     assert gw["data"]["cc"] == pytest.approx(1.55, abs=0.02)
@@ -241,7 +241,7 @@ def test_granulometria_l6_l7_y_reglas():
     assert sw["ok"] is True
     assert sw["data"]["simbolo"] == "SW"
 
-    gp = analizar_granulometria(EJEMPLO_GRANULOMETRIA_L7_UNE)
+    gp = analizar_granulometria(EJEMPLO_GRANULOMETRIA_TAMICES)
     assert gp["ok"] is True
     assert gp["data"]["d10Mm"] == pytest.approx(0.367, abs=0.005)
     assert gp["data"]["d30Mm"] == pytest.approx(5.495, abs=0.05)
@@ -266,7 +266,7 @@ def test_granulometria_l6_l7_y_reglas():
 
 
 # ---------------------------------------------------------------------------
-# 6. Módulo 4: Reconocimiento CTE (Lección 8)
+# 6. Módulo 4: Reconocimiento CTE / EN 1997-2
 # ---------------------------------------------------------------------------
 def test_reconocimiento_cte():
     res = planificar_reconocimiento_cte(EJEMPLO_RECONOCIMIENTO_C2_T1)
@@ -291,9 +291,9 @@ def test_reconocimiento_cte():
 
 
 # ---------------------------------------------------------------------------
-# 7. Módulo 5: SPT (Lección 9)
+# 7. Módulo 5: SPT
 # ---------------------------------------------------------------------------
-def test_spt_leccion_9():
+def test_spt_perfil_y_rechazos():
     p1 = evaluar_punto_spt({"profundidadM": 5.0, "n0_15": 10, "n15_30": 13, "n30_45": 16})
     assert p1["ok"] is True
     assert p1["data"]["nSpt"] == 29
@@ -343,7 +343,7 @@ def test_spt_leccion_9():
     assert p_toggle["data"]["tramoRechazo"] == "30-45"
     assert p_toggle["data"]["rechazoManual"] is True
 
-    perfil = procesar_perfil_spt(list(reversed(EJEMPLO_SPT_L9)))
+    perfil = procesar_perfil_spt(list(reversed(EJEMPLO_SPT_REF)))
     assert perfil["ok"] is True
     assert perfil["data"]["puntos"][0]["profundidadM"] == 2.0
     assert perfil["data"]["puntos"][1]["nSpt"] == 29
@@ -353,9 +353,9 @@ def test_spt_leccion_9():
 
 
 # ---------------------------------------------------------------------------
-# 8. Módulo 6: Proctor y Control en Obra (Lección 10)
+# 8. Módulo 6: Proctor y Control en Obra
 # ---------------------------------------------------------------------------
-def test_proctor_leccion_10():
+def test_proctor_y_control_en_obra():
     assert PROCTOR_PRESETS["UNE_NORMAL"]["volumenMoldeCm3"] == 1000
     assert PROCTOR_PRESETS["ASTM_ESTANDAR"]["golpesPorCapa"] == 25
 
@@ -363,7 +363,7 @@ def test_proctor_leccion_10():
     assert pt1["ok"] is True
     assert pt1["data"]["gammaDGcm3"] == pytest.approx(1.53, abs=0.01)
 
-    curva = ajustar_curva_proctor(EJEMPLO_PROCTOR_L10["puntos"], EJEMPLO_PROCTOR_L10["opciones"])
+    curva = ajustar_curva_proctor(EJEMPLO_PROCTOR_REF["puntos"], EJEMPLO_PROCTOR_REF["opciones"])
     assert curva["ok"] is True
     assert curva["data"]["gammaDMaxGcm3"] > 1.70
     assert 14 < curva["data"]["wOptPct"] < 17
@@ -375,7 +375,7 @@ def test_proctor_leccion_10():
     ])
     assert unilateral["ok"] is False
 
-    ctrl = evaluar_control_compactacion_obra(EJEMPLO_PROCTOR_L10["controlObra"])
+    ctrl = evaluar_control_compactacion_obra(EJEMPLO_PROCTOR_REF["controlObra"])
     assert ctrl["ok"] is True
     assert ctrl["data"]["pSecG"] == pytest.approx(471.94, abs=0.05)
     assert ctrl["data"]["gammaDObraGcm3"] == pytest.approx(1.67, abs=0.01)
@@ -407,17 +407,17 @@ def test_http_endpoints_suelos_y_seguridad():
     assert r_cte.json()["data"]["suelo_salino_o_agresivo"] is True
 
     # POST /api/suelos/fisicas
-    r_fis = client.post("/api/suelos/fisicas", json=EJEMPLO_FISICAS_L3)
+    r_fis = client.post("/api/suelos/fisicas", json=EJEMPLO_FISICAS_REF)
     assert r_fis.status_code == 200
     assert r_fis.json()["data"]["nPct"] == pytest.approx(31.01, abs=0.2)
 
     # POST /api/suelos/atterberg
-    r_att = client.post("/api/suelos/atterberg", json=EJEMPLO_ATTERBERG_L4)
+    r_att = client.post("/api/suelos/atterberg", json=EJEMPLO_ATTERBERG_ASTM)
     assert r_att.status_code == 200
     assert r_att.json()["data"]["clasificacionCasagrande"]["simbolo"] == "CL"
 
     # POST /api/suelos/granulometria
-    r_gran = client.post("/api/suelos/granulometria", json=EJEMPLO_GRANULOMETRIA_L7_UNE)
+    r_gran = client.post("/api/suelos/granulometria", json=EJEMPLO_GRANULOMETRIA_TAMICES)
     assert r_gran.status_code == 200
     assert r_gran.json()["data"]["simbolo"] == "GP"
 
@@ -427,13 +427,13 @@ def test_http_endpoints_suelos_y_seguridad():
     assert r_rec.json()["data"]["dMaxM"] == 30
 
     # POST /api/suelos/spt
-    r_spt = client.post("/api/suelos/spt", json={"lecturas": EJEMPLO_SPT_L9})
+    r_spt = client.post("/api/suelos/spt", json={"lecturas": EJEMPLO_SPT_REF})
     assert r_spt.status_code == 200
     assert r_spt.json()["data"]["puntos"][1]["nSpt"] == 29
     assert r_spt.json()["data"]["puntos"][3]["resultado"] == "R"
 
     # POST /api/suelos/proctor (curva + control en obra)
-    r_proc = client.post("/api/suelos/proctor", json=EJEMPLO_PROCTOR_L10)
+    r_proc = client.post("/api/suelos/proctor", json=EJEMPLO_PROCTOR_REF)
     assert r_proc.status_code == 200
     assert r_proc.json()["data"]["controlObra"]["dictamen"] == "APROBADO"
 
@@ -497,7 +497,7 @@ def test_ola1_cotas_fisicas_atterberg_fisicas_y_proctor():
     ).status_code == 422
     assert client.post(
         "/api/suelos/proctor",
-        json={"opciones": {"volumenMoldeCm3": 1e-9}, "puntos": EJEMPLO_PROCTOR_L10["puntos"]},
+        json={"opciones": {"volumenMoldeCm3": 1e-9}, "puntos": EJEMPLO_PROCTOR_REF["puntos"]},
     ).status_code == 422
 
     zav_directo = ajustar_curva_proctor(

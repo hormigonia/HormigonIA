@@ -1,5 +1,5 @@
 """
-Módulo 6: Compactación – Ensayo Proctor y Control en Obra (Lección 10).
+Módulo 6: Compactación – Ensayo Proctor y Control en Obra (ASTM D698-D1557 / IRAM 10511 / UNE 103500).
 Soporta presets UNE y ASTM/IRAM con volumen de molde y golpes editables.
 """
 
