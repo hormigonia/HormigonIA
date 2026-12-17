@@ -1826,8 +1826,8 @@ export function mountSptPanel(container, { getEjemplos }) {
   let lastSnapshot = null;
 
   let sptRows = [
-    { profundidadM: 2.0, n0_15: 3, n15_30: 5, n30_45: 6, rechazo: false },
-    { profundidadM: 5.0, n0_15: 10, n15_30: 13, n30_45: 16, rechazo: false }
+    { profundidadM: 1.5, n0_15: 3, n15_30: 5, n30_45: 6, rechazo: false },
+    { profundidadM: 3.0, n0_15: 10, n15_30: 13, n30_45: 16, rechazo: false }
   ];
 
   const saveBar = createSaveHistoryBar({
@@ -1838,11 +1838,31 @@ export function mountSptPanel(container, { getEjemplos }) {
 
   const inputTbody = el("tbody");
 
+  function isTramoRefusalValue(val) {
+    if (val === null || val === undefined || typeof val === "boolean") return false;
+    const txt = String(val).trim().toUpperCase();
+    if (txt === "R") return true;
+    const num = parseOptionalNumber(val);
+    return num !== undefined && num >= 50;
+  }
+
+  function fmtSptTramo(val) {
+    if (val === null || val === undefined || val === "") return "—";
+    return String(val);
+  }
+
+  function fmtSptDepthInput(val) {
+    if (val === null || val === undefined || val === "") return "";
+    const num = parseOptionalNumber(val);
+    if (num === undefined) return String(val);
+    return Number.isInteger(num) ? `${num},0` : String(num).replace(".", ",");
+  }
+
   function rowHasRefusalToken(row) {
     return (
-      String(row.n0_15 ?? "").trim().toUpperCase() === "R" ||
-      String(row.n15_30 ?? "").trim().toUpperCase() === "R" ||
-      String(row.n30_45 ?? "").trim().toUpperCase() === "R"
+      isTramoRefusalValue(row.n0_15) ||
+      isTramoRefusalValue(row.n15_30) ||
+      isTramoRefusalValue(row.n30_45)
     );
   }
 
@@ -1851,7 +1871,8 @@ export function mountSptPanel(container, { getEjemplos }) {
     sptRows.forEach((row, idx) => {
       const inProf = createDecimalInput({
         className: "table-input spt-input-z",
-        value: row.profundidadM ?? "",
+        value: fmtSptDepthInput(row.profundidadM),
+        placeholder: "ej. 1,5",
         min: "0",
         step: "0.5",
         style: { width: "75px", textAlign: "center" },
@@ -1866,11 +1887,44 @@ export function mountSptPanel(container, { getEjemplos }) {
       });
       const toggleLabel = el("label", {
         className: `suelos-spt-r-toggle${chkRechazo.checked ? " active" : ""}`,
-        title: "Marcar cota como R (Rechazo)"
+        title: "Marcar rechazo en el tramo activo o escribir 'R' / >= 50 directo en N0-15, N15-30 o N30-45"
       }, [chkRechazo, el("span", { text: "R" })]);
 
-      const syncToggleUi = () => {
-        const active = Boolean(row.rechazo) || rowHasRefusalToken(row);
+      const clearAndDisableInput = (field) => {
+        row[field] = undefined;
+        const inp = blowInputs[field];
+        if (!inp) return;
+        inp.value = "";
+        inp.disabled = true;
+        inp.placeholder = "—";
+        inp.classList.remove("suelos-input-invalid");
+      };
+
+      const enableInput = (field) => {
+        const inp = blowInputs[field];
+        if (!inp) return;
+        inp.disabled = false;
+        inp.placeholder = "0-50 o R";
+      };
+
+      const syncRowRefusalCascade = () => {
+        const ref0 = isTramoRefusalValue(row.n0_15);
+        const ref1 = !ref0 && isTramoRefusalValue(row.n15_30);
+        const ref2 = !ref0 && !ref1 && isTramoRefusalValue(row.n30_45);
+
+        enableInput("n0_15");
+        if (ref0) {
+          clearAndDisableInput("n15_30");
+          clearAndDisableInput("n30_45");
+        } else if (ref1) {
+          enableInput("n15_30");
+          clearAndDisableInput("n30_45");
+        } else {
+          enableInput("n15_30");
+          enableInput("n30_45");
+        }
+
+        const active = Boolean(row.rechazo) || ref0 || ref1 || ref2;
         chkRechazo.checked = active;
         toggleLabel.classList.toggle("active", active);
       };
@@ -1878,32 +1932,63 @@ export function mountSptPanel(container, { getEjemplos }) {
       const mkBlowInput = (field) => {
         const inp = createDecimalInput({
           allowR: true,
-          className: `table-input spt-input-${field}`,
+          className: `table-input spt-blow-input spt-input-${field}`,
           value: row[field] ?? "",
           placeholder: "0-50 o R",
           style: { width: "78px", textAlign: "center" },
+          onFocus: () => { row._activeTramo = field; },
           onInput: (e) => {
+            row._activeTramo = field;
             row[field] = parseSptBlowsInput(e.target.value);
-            if (row[field] === "R") {
-              row.rechazo = true;
-            }
-            syncToggleUi();
+            syncRowRefusalCascade();
           }
         });
         blowInputs[field] = inp;
         return inp;
       };
 
+      const trEl = el("tr", {}, [
+        el("td", {}, [inProf]),
+        el("td", {}, [mkBlowInput("n0_15")]),
+        el("td", {}, [mkBlowInput("n15_30")]),
+        el("td", {}, [mkBlowInput("n30_45")]),
+        el("td", {}, [toggleLabel]),
+        el("td", {}, [
+          el("button", {
+            type: "button",
+            className: "btn btn-secondary btn-xs",
+            text: "✖",
+            onClick: () => {
+              if (sptRows.length <= 1) return;
+              sptRows.splice(idx, 1);
+              renderInputTable();
+            }
+          })
+        ])
+      ]);
+
       chkRechazo.addEventListener("change", () => {
-        row.rechazo = chkRechazo.checked;
         if (chkRechazo.checked) {
-          for (const f of ["n0_15", "n15_30", "n30_45"]) {
-            if (row[f] === undefined || row[f] === null || String(row[f]).trim() === "") {
-              row[f] = "R";
-              if (blowInputs[f]) blowInputs[f].value = "R";
+          row.rechazo = true;
+          if (!rowHasRefusalToken(row)) {
+            const activeField = row._activeTramo;
+            const activeInp = activeField ? blowInputs[activeField] : null;
+            const isEmptyVal = (v) => v === undefined || v === null || String(v).trim() === "";
+            if (activeField && activeInp && !activeInp.disabled && isEmptyVal(row[activeField])) {
+              row[activeField] = "R";
+              activeInp.value = "R";
+            } else {
+              const firstEmpty = ["n0_15", "n15_30", "n30_45"].find(
+                (f) => blowInputs[f] && !blowInputs[f].disabled && isEmptyVal(row[f])
+              );
+              if (firstEmpty) {
+                row[firstEmpty] = "R";
+                blowInputs[firstEmpty].value = "R";
+              }
             }
           }
         } else {
+          row.rechazo = false;
           for (const f of ["n0_15", "n15_30", "n30_45"]) {
             if (String(row[f] ?? "").trim().toUpperCase() === "R") {
               row[f] = undefined;
@@ -1911,27 +1996,11 @@ export function mountSptPanel(container, { getEjemplos }) {
             }
           }
         }
-        syncToggleUi();
+        syncRowRefusalCascade();
       });
 
-      const btnDel = el("button", {
-        type: "button",
-        className: "btn btn-secondary btn-xs",
-        text: "✖",
-        onClick: () => {
-          if (sptRows.length <= 1) return;
-          sptRows.splice(idx, 1);
-          renderInputTable();
-        }
-      });
-      inputTbody.appendChild(el("tr", {}, [
-        el("td", {}, [inProf]),
-        el("td", {}, [mkBlowInput("n0_15")]),
-        el("td", {}, [mkBlowInput("n15_30")]),
-        el("td", {}, [mkBlowInput("n30_45")]),
-        el("td", {}, [toggleLabel]),
-        el("td", {}, [btnDel])
-      ]));
+      syncRowRefusalCascade();
+      inputTbody.appendChild(trEl);
     });
   }
 
@@ -1949,7 +2018,7 @@ export function mountSptPanel(container, { getEjemplos }) {
       {
         label: 'Rechazos ("R")',
         value: String(d.resumen.cantidadRechazos),
-        subtext: 'Etiquetados R (Rechazo) · N = 100',
+        subtext: 'Identificados por tramo · N = 100',
         tone: d.resumen.cantidadRechazos > 0 ? "danger" : "ok"
       }
     ]);
@@ -1957,7 +2026,7 @@ export function mountSptPanel(container, { getEjemplos }) {
     for (const p of d.puntos) {
       const badge = el("span", {
         className: `suelos-spt-badge ${p.esRechazo ? "rechazo" : "valido"}`,
-        text: p.esRechazo ? "R (Rechazo)" : String(p.nSpt)
+        text: p.esRechazo ? (p.resultadoEtiqueta || "R (Rechazo)") : String(p.nSpt)
       });
       const compText = p.esRechazo && p.motivoRechazo
         ? `${p.compacidadOrientativa} — ${p.motivoRechazo}`
@@ -1965,9 +2034,9 @@ export function mountSptPanel(container, { getEjemplos }) {
       resTbody.appendChild(
         el("tr", {}, [
           el("td", { text: `${formatNum(p.profundidadM, 2)} m` }),
-          el("td", { text: `${p.n0_15} / ${p.n15_30} / ${p.n30_45}` }),
+          el("td", { text: `${fmtSptTramo(p.n0_15)} / ${fmtSptTramo(p.n15_30)} / ${fmtSptTramo(p.n30_45)}` }),
           el("td", {}, [badge]),
-          el("td", { text: p.esRechazo ? "R (Rechazo) · 100" : String(p.valorGrafico) }),
+          el("td", { text: p.esRechazo ? "100 (R)" : String(p.valorGrafico) }),
           el("td", { text: compText, style: { textAlign: "left" } })
         ])
       );
@@ -1980,22 +2049,30 @@ export function mountSptPanel(container, { getEjemplos }) {
     const lecturas = sptRows
       .filter((r) => r.profundidadM !== undefined)
       .map((r) => {
-        const isRechazo = Boolean(r.rechazo);
-        const normTramo = (val) => {
-          if (val !== undefined && val !== null && String(val).trim() !== "") return val;
-          return isRechazo ? "R" : undefined;
-        };
-        const n0 = normTramo(r.n0_15);
-        const n1 = normTramo(r.n15_30);
-        const n2 = normTramo(r.n30_45);
-        if (n0 === undefined || n1 === undefined || n2 === undefined) return null;
+        const isRechazoManual = Boolean(r.rechazo);
+        const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "";
+        let n0 = hasVal(r.n0_15) ? r.n0_15 : undefined;
+        let n1 = hasVal(r.n15_30) ? r.n15_30 : undefined;
+        let n2 = hasVal(r.n30_45) ? r.n30_45 : undefined;
+
+        if (n0 === undefined && isRechazoManual) {
+          n0 = "R";
+        }
+        if (n0 === undefined) return null;
+
+        const ref0 = isTramoRefusalValue(n0);
+        const ref1 = !ref0 && isTramoRefusalValue(n1);
+
+        if (!ref0 && n1 === undefined) return null;
+        if (!ref0 && !ref1 && n2 === undefined) return null;
+
         const item = {
           profundidadM: r.profundidadM,
-          n0_15: n0,
-          n15_30: n1,
-          n30_45: n2
+          n0_15: n0
         };
-        if (isRechazo) item.rechazo = true;
+        if (!ref0 && n1 !== undefined) item.n15_30 = n1;
+        if (!ref0 && !ref1 && n2 !== undefined) item.n30_45 = n2;
+        if (isRechazoManual) item.rechazo = true;
         return item;
       })
       .filter(Boolean);
@@ -2005,7 +2082,7 @@ export function mountSptPanel(container, { getEjemplos }) {
       saveBar.disable();
       clearNode(kpiBox);
       clearNode(resTbody);
-      renderStatusBox(statusBox, { errors: ["Completá al menos una cota SPT con profundidad y los tres tramos (o marcá R)."] });
+      renderStatusBox(statusBox, { errors: ['Completá al menos una cota SPT con profundidad y los tramos requeridos (o ingresá "R" / >= 50 donde ocurra el rechazo).'] });
       return;
     }
 
@@ -2065,7 +2142,7 @@ export function mountSptPanel(container, { getEjemplos }) {
   body.append(
     el("div", { className: "geo-card-surface", style: { padding: "12px", marginBottom: "12px" } }, [
       el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } }, [
-        el("strong", { text: "Lecturas de Golpeo por Profundidad (acepta números o 'R')", style: { fontSize: "0.82rem" } }),
+        el("strong", { text: "Lecturas de Golpeo por Profundidad (decimales con ',' o '.', y 'R' para rechazo)", style: { fontSize: "0.82rem" } }),
         el("button", {
           type: "button",
           id: "btnAddSptRow",

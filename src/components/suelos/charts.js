@@ -367,7 +367,14 @@ function buildSptConfig(data, printMode = false) {
   const theme = getThemeColors(printMode);
   const puntos = Array.isArray(data.puntos) ? data.puntos : [];
   const serie = puntos.map((p) => ({ x: p.valorGrafico, y: p.profundidadM }));
-  const rechazos = puntos.filter((p) => p.esRechazo).map((p) => ({ x: 100, y: p.profundidadM }));
+  const rechazos = puntos
+    .filter((p) => p.esRechazo)
+    .map((p) => ({
+      x: 100,
+      y: p.profundidadM,
+      etiqueta: p.resultadoEtiqueta || "R (Rechazo)",
+      tramoRechazo: p.tramoRechazo || null
+    }));
   const validos = puntos.filter((p) => !p.esRechazo).map((p) => ({ x: p.valorGrafico, y: p.profundidadM }));
 
   const sptRefusalTextPlugin = {
@@ -376,6 +383,7 @@ function buildSptConfig(data, printMode = false) {
       const idxRechazo = chart.data.datasets.findIndex((ds) => ds && ds.isRefusalDataset);
       if (idxRechazo < 0) return;
       const meta = chart.getDatasetMeta(idxRechazo);
+      const rawData = chart.data.datasets[idxRechazo]?.data || [];
       if (!meta || !Array.isArray(meta.data) || meta.data.length === 0) return;
       const ctx = chart.ctx;
       ctx.save();
@@ -383,10 +391,12 @@ function buildSptConfig(data, printMode = false) {
       ctx.font = "bold 10px Outfit, Arial, sans-serif";
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-      for (const pt of meta.data) {
-        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
-        ctx.fillText("R (Rechazo)", pt.x - 10, pt.y);
-      }
+      meta.data.forEach((pt, idx) => {
+        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+        const tramo = rawData[idx]?.tramoRechazo;
+        const shortLabel = tramo ? `R (${tramo} cm)` : "R (Rechazo)";
+        ctx.fillText(shortLabel, pt.x - 10, pt.y);
+      });
       ctx.restore();
     }
   };
@@ -455,7 +465,8 @@ function buildSptConfig(data, printMode = false) {
                 const yVal = ctx.parsed?.y;
                 const xVal = ctx.parsed?.x;
                 if (ctx.dataset?.isRefusalDataset || dsLabel.includes("Rechazo")) {
-                  return `z = ${yVal} m · R (Rechazo)`;
+                  const etiq = ctx.raw?.etiqueta || "R (Rechazo)";
+                  return `z = ${yVal} m · ${etiq}`;
                 }
                 return `z = ${yVal} m · N_SPT = ${xVal}`;
               }

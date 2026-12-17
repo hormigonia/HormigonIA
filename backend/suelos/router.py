@@ -152,8 +152,8 @@ class SptLecturaIn(StrictSchema):
     profundidadM: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
     z: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
     n0_15: SptGolpesValue
-    n15_30: SptGolpesValue
-    n30_45: SptGolpesValue
+    n15_30: Optional[SptGolpesValue] = None
+    n30_45: Optional[SptGolpesValue] = None
     rechazo: Optional[StrictBool] = None
 
 

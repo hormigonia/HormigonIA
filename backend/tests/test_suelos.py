@@ -303,25 +303,44 @@ def test_spt_leccion_9():
     p2 = evaluar_punto_spt({"profundidadM": 12.5, "n0_15": 20, "n15_30": 45, "n30_45": 51})
     assert p2["ok"] is True
     assert p2["data"]["esRechazo"] is True
+    assert p2["data"]["tramoRechazo"] == "30-45"
     assert p2["data"]["resultado"] == "R"
-    assert p2["data"]["resultadoEtiqueta"] == "R (Rechazo)"
+    assert p2["data"]["resultadoEtiqueta"] == "R (Rechazo en 30–45 cm)"
     assert p2["data"]["valorGrafico"] == 100
 
-    p_r_token = evaluar_punto_spt({"profundidadM": 14.0, "n0_15": 18, "n15_30": "R", "n30_45": "r"})
-    assert p_r_token["ok"] is True
-    assert p_r_token["data"]["esRechazo"] is True
-    assert p_r_token["data"]["n15_30"] == "R"
-    assert p_r_token["data"]["n30_45"] == "R"
-    assert p_r_token["data"]["resultadoEtiqueta"] == "R (Rechazo)"
+    p_r0 = evaluar_punto_spt({"profundidadM": 6.0, "n0_15": "R"})
+    assert p_r0["ok"] is True
+    assert p_r0["data"]["esRechazo"] is True
+    assert p_r0["data"]["tramoRechazo"] == "0-15"
+    assert p_r0["data"]["n15_30"] is None
+    assert p_r0["data"]["n30_45"] is None
+    assert p_r0["data"]["resultadoEtiqueta"] == "R (Rechazo en asiento 0–15 cm)"
+    assert any("piedra" in w.lower() for w in p_r0["warnings"])
+
+    p_r0_50 = evaluar_punto_spt({"profundidadM": 7.0, "n0_15": 50})
+    assert p_r0_50["ok"] is True
+    assert p_r0_50["data"]["tramoRechazo"] == "0-15"
+    assert p_r0_50["data"]["resultadoEtiqueta"] == "R (Rechazo en asiento 0–15 cm)"
+
+    p_r1 = evaluar_punto_spt({"profundidadM": 14.0, "n0_15": 18, "n15_30": "R"})
+    assert p_r1["ok"] is True
+    assert p_r1["data"]["esRechazo"] is True
+    assert p_r1["data"]["tramoRechazo"] == "15-30"
+    assert p_r1["data"]["n15_30"] == "R"
+    assert p_r1["data"]["n30_45"] is None
+    assert p_r1["data"]["resultadoEtiqueta"] == "R (Rechazo en 15–30 cm)"
 
     p_acum = evaluar_punto_spt({"profundidadM": 16.0, "n0_15": 35, "n15_30": 35, "n30_45": 35})
     assert p_acum["ok"] is True
     assert p_acum["data"]["esRechazo"] is True
+    assert p_acum["data"]["tramoRechazo"] == "30-45"
+    assert p_acum["data"]["resultadoEtiqueta"] == "R (Rechazo en 30–45 cm)"
     assert "100" in p_acum["data"]["motivoRechazo"]
 
     p_toggle = evaluar_punto_spt({"profundidadM": 18.0, "n0_15": 12, "n15_30": 20, "n30_45": 22, "rechazo": True})
     assert p_toggle["ok"] is True
     assert p_toggle["data"]["esRechazo"] is True
+    assert p_toggle["data"]["tramoRechazo"] == "30-45"
     assert p_toggle["data"]["rechazoManual"] is True
 
     perfil = procesar_perfil_spt(list(reversed(EJEMPLO_SPT_L9)))
@@ -330,7 +349,7 @@ def test_spt_leccion_9():
     assert perfil["data"]["puntos"][1]["nSpt"] == 29
     assert perfil["data"]["puntos"][3]["resultado"] == "R"
     assert perfil["data"]["serieGrafico"][3]["x"] == 100
-    assert perfil["data"]["serieGrafico"][3]["etiqueta"] == "R (Rechazo)"
+    assert perfil["data"]["serieGrafico"][3]["etiqueta"] == "R (Rechazo en 30–45 cm)"
 
 
 # ---------------------------------------------------------------------------
@@ -527,19 +546,34 @@ def test_ola2_suelos_http_422_y_granulometria_invertida():
         json={"puntosLL": [{"golpes": 25, "humedadPct": 0.0}, {"golpes": 15, "humedadPct": 30.0}], "lpPct": 15.0},
     ).status_code == 422
 
-    # SPT HTTP con "R", toggle rechazo, acumulado >= 100 y rechazo 422 ante strings/bool inválidos
+    # SPT HTTP con rechazo temprano por tramo ("0-15", "15-30", "30-45") y rechazo 422 si faltan tramos sin rechazo
     r_spt_r = client.post(
         "/api/suelos/spt",
         json={
             "lecturas": [
-                {"profundidadM": 3.0, "n0_15": 10, "n15_30": "R", "n30_45": "R"},
+                {"profundidadM": 2.0, "n0_15": "R"},
+                {"profundidadM": 3.0, "n0_15": 10, "n15_30": "R"},
                 {"profundidadM": 4.0, "n0_15": 35, "n15_30": 35, "n30_45": 35},
                 {"profundidadM": 5.0, "n0_15": 8, "n15_30": 14, "n30_45": 18, "rechazo": True},
             ]
         },
     )
     assert r_spt_r.status_code == 200
-    assert all(p["resultadoEtiqueta"] == "R (Rechazo)" for p in r_spt_r.json()["data"]["puntos"])
+    spt_data = r_spt_r.json()["data"]
+    assert spt_data["puntos"][0]["resultadoEtiqueta"] == "R (Rechazo en asiento 0–15 cm)"
+    assert spt_data["puntos"][1]["resultadoEtiqueta"] == "R (Rechazo en 15–30 cm)"
+    assert spt_data["puntos"][2]["resultadoEtiqueta"] == "R (Rechazo en 30–45 cm)"
+    assert spt_data["puntos"][3]["resultadoEtiqueta"] == "R (Rechazo en 30–45 cm)"
+    assert any("piedra" in w.lower() for w in r_spt_r.json()["warnings"])
+
+    assert client.post(
+        "/api/suelos/spt",
+        json={"lecturas": [{"profundidadM": 2.0, "n0_15": 12}]},
+    ).status_code == 422
+    assert client.post(
+        "/api/suelos/spt",
+        json={"lecturas": [{"profundidadM": 2.0, "n0_15": 12, "n15_30": 15}]},
+    ).status_code == 422
     assert client.post(
         "/api/suelos/spt",
         json={"lecturas": [{"profundidadM": 3.0, "n0_15": "XYZ", "n15_30": 10, "n30_45": 10}]},

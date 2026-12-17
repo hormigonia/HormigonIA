@@ -79,11 +79,12 @@ function buildAssaySection(record) {
     ]));
   } else if (record.tipo_ensayo === "spt") {
     const tbody = el("tbody");
+    const fmtTramo = (v) => (v === null || v === undefined || v === "" ? "—" : String(v));
     for (const p of r.puntos || []) {
       tbody.appendChild(el("tr", {}, [
         el("td", { text: `${formatNum(p.profundidadM, 2)} m` }),
-        el("td", { text: `${p.n0_15} / ${p.n15_30} / ${p.n30_45}` }),
-        el("td", { text: p.esRechazo ? "R (Rechazo)" : String(p.nSpt), style: { fontWeight: "700" } }),
+        el("td", { text: `${fmtTramo(p.n0_15)} / ${fmtTramo(p.n15_30)} / ${fmtTramo(p.n30_45)}` }),
+        el("td", { text: p.esRechazo ? (p.resultadoEtiqueta || "R (Rechazo)") : String(p.nSpt), style: { fontWeight: "700" } }),
         el("td", { text: p.compacidadOrientativa || "—" })
       ]));
     }
