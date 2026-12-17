@@ -2868,6 +2868,172 @@ button.guest-save-disabled {
     }
 }
 
+/* ETAPA 2: IDENTIDAD VISUAL POR NORMA, BLOQUEO EN GRIS CLARO Y FALTANTES EN ROJO */
+.tab-content[data-norm-theme="AR"] {
+    --norm-accent: #0ea5e9;
+    --norm-accent-soft: rgba(14, 165, 233, 0.12);
+    --norm-accent-border: rgba(14, 165, 233, 0.42);
+}
+
+.tab-content[data-norm-theme="ES"] {
+    --norm-accent: #10b981;
+    --norm-accent-soft: rgba(16, 185, 129, 0.12);
+    --norm-accent-border: rgba(16, 185, 129, 0.42);
+}
+
+.tab-content[data-norm-theme="US"] {
+    --norm-accent: #6366f1;
+    --norm-accent-soft: rgba(99, 102, 241, 0.12);
+    --norm-accent-border: rgba(99, 102, 241, 0.42);
+}
+
+.tab-content[data-norm-theme] .panel {
+    border-top: 3px solid var(--norm-accent, var(--border-color));
+}
+
+.tab-content[data-norm-theme] .panel-header h2 {
+    color: var(--norm-accent, var(--text-main));
+}
+
+.tab-norm-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    max-width: 1400px;
+    margin: 0 auto 12px auto;
+    padding: 8px 14px;
+    border-radius: 9px;
+    background: var(--norm-accent-soft, rgba(14, 165, 233, 0.1));
+    border: 1px solid var(--norm-accent-border, var(--border-color));
+    font-size: 0.76rem;
+    box-sizing: border-box;
+}
+
+.tab-norm-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.72rem;
+    background: var(--norm-accent, var(--primary));
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.tab-norm-citation {
+    color: var(--text-main);
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.norm-strength-designation {
+    margin-top: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--norm-accent, var(--accent));
+}
+
+.norm-locked-block {
+    background: #f1f5f9 !important;
+    color: #64748b !important;
+    border: 1px dashed #cbd5e1 !important;
+    border-radius: 8px;
+    opacity: 0.62 !important;
+    cursor: not-allowed !important;
+    position: relative;
+}
+
+.norm-locked-block *:not(.norm-locked-badge) {
+    cursor: not-allowed !important;
+}
+
+.norm-locked-block input,
+.norm-locked-block select,
+.norm-locked-block textarea {
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    border: 1px dashed #cbd5e1 !important;
+}
+
+.norm-locked-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    margin-bottom: 6px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.norm-locked-row {
+    background: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    opacity: 0.62;
+    cursor: not-allowed;
+}
+
+.norm-locked-row td {
+    border-top: 1px dashed #cbd5e1 !important;
+    border-bottom: 1px dashed #cbd5e1 !important;
+}
+
+.norm-locked-row input {
+    background: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    border: 1px dashed #cbd5e1 !important;
+    cursor: not-allowed !important;
+}
+
+.norm-subtab-lock-tag {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.norm-missing-field {
+    border: 1.5px solid #ef4444 !important;
+    background-color: rgba(239, 68, 68, 0.09) !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.16) !important;
+}
+
+.norm-missing-hint {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #ef4444;
+}
+
+@media (max-width: 640px) {
+    .tab-norm-banner {
+        padding: 8px 10px;
+        gap: 6px;
+    }
+}
+
+@media print {
+    .norm-locked-badge,
+    .norm-subtab-lock-tag {
+        display: none !important;
+    }
+}
+
 .suelos-sync-bar {
     display: flex;
     align-items: center;
@@ -3359,6 +3525,172 @@ button.guest-save-disabled {
 
     .welcome-card {
         padding: 18px 14px;
+    }
+}
+
+/* ETAPA 2: IDENTIDAD VISUAL POR NORMA, BLOQUEO EN GRIS CLARO Y FALTANTES EN ROJO */
+.tab-content[data-norm-theme="AR"] {
+    --norm-accent: #0ea5e9;
+    --norm-accent-soft: rgba(14, 165, 233, 0.12);
+    --norm-accent-border: rgba(14, 165, 233, 0.42);
+}
+
+.tab-content[data-norm-theme="ES"] {
+    --norm-accent: #10b981;
+    --norm-accent-soft: rgba(16, 185, 129, 0.12);
+    --norm-accent-border: rgba(16, 185, 129, 0.42);
+}
+
+.tab-content[data-norm-theme="US"] {
+    --norm-accent: #6366f1;
+    --norm-accent-soft: rgba(99, 102, 241, 0.12);
+    --norm-accent-border: rgba(99, 102, 241, 0.42);
+}
+
+.tab-content[data-norm-theme] .panel {
+    border-top: 3px solid var(--norm-accent, var(--border-color));
+}
+
+.tab-content[data-norm-theme] .panel-header h2 {
+    color: var(--norm-accent, var(--text-main));
+}
+
+.tab-norm-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    max-width: 1400px;
+    margin: 0 auto 12px auto;
+    padding: 8px 14px;
+    border-radius: 9px;
+    background: var(--norm-accent-soft, rgba(14, 165, 233, 0.1));
+    border: 1px solid var(--norm-accent-border, var(--border-color));
+    font-size: 0.76rem;
+    box-sizing: border-box;
+}
+
+.tab-norm-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.72rem;
+    background: var(--norm-accent, var(--primary));
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.tab-norm-citation {
+    color: var(--text-main);
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.norm-strength-designation {
+    margin-top: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--norm-accent, var(--accent));
+}
+
+.norm-locked-block {
+    background: #f1f5f9 !important;
+    color: #64748b !important;
+    border: 1px dashed #cbd5e1 !important;
+    border-radius: 8px;
+    opacity: 0.62 !important;
+    cursor: not-allowed !important;
+    position: relative;
+}
+
+.norm-locked-block *:not(.norm-locked-badge) {
+    cursor: not-allowed !important;
+}
+
+.norm-locked-block input,
+.norm-locked-block select,
+.norm-locked-block textarea {
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    border: 1px dashed #cbd5e1 !important;
+}
+
+.norm-locked-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    margin-bottom: 6px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.norm-locked-row {
+    background: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    opacity: 0.62;
+    cursor: not-allowed;
+}
+
+.norm-locked-row td {
+    border-top: 1px dashed #cbd5e1 !important;
+    border-bottom: 1px dashed #cbd5e1 !important;
+}
+
+.norm-locked-row input {
+    background: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    border: 1px dashed #cbd5e1 !important;
+    cursor: not-allowed !important;
+}
+
+.norm-subtab-lock-tag {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.norm-missing-field {
+    border: 1.5px solid #ef4444 !important;
+    background-color: rgba(239, 68, 68, 0.09) !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.16) !important;
+}
+
+.norm-missing-hint {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #ef4444;
+}
+
+@media (max-width: 640px) {
+    .tab-norm-banner {
+        padding: 8px 10px;
+        gap: 6px;
+    }
+}
+
+@media print {
+    .norm-locked-badge,
+    .norm-subtab-lock-tag {
+        display: none !important;
     }
 }
 

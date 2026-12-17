@@ -164,6 +164,9 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
 
   const proyecto = snapshot?.proyecto || "Obra Personal";
 
+  const tabStdOpt = window.HormigonProjectConfig?.getTabStandard?.("optimizacion") || "AR";
+  const normMetaOpt = window.HormigonNormEngine?.getTabMeta?.(tabStdOpt, "optimizacion");
+
   const root = el("div", { className: "soil-report-root" }, [
     el(
       "header",
@@ -176,7 +179,7 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
           el("h1", { text: "Informe Técnico de Huella de Carbono (EPD), Predicción y Optimización" }),
           el("p", {
             className: "soil-report-sub",
-            text: `Obra / Referencia: ${proyecto} · HormigónIA`
+            text: `Obra / Referencia: ${proyecto} · ${normMetaOpt?.badgeLabel || "CIRSOC 201"} · HormigónIA`
           }),
           el("p", {
             className: "soil-report-sub",
@@ -185,7 +188,7 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
         ]),
         el("div", { className: "soil-report-header-meta" }, [
           el("div", { text: `Fecha: ${nowStr}` }),
-          el("div", { text: `Norma: ${norm.norma || snapshot?.formPayload?.norma || "CIRSOC_201"}` }),
+          el("div", { text: `Norma activa: ${normMetaOpt?.badgeLabel || norm.norma || snapshot?.formPayload?.norma || "CIRSOC_201"}` }),
           el("div", {
             text: `Cemento IRAM 50000: ${cem.codigo || "—"} (Factor: ${cem.factor_aplicado_kg_co2_por_kg ?? "—"} kg CO₂/kg)`
           })

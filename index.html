@@ -562,6 +562,7 @@
                                                 Resistencia Teórica Lograda: <br>
                                                 f'<sub>c</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFc">21.0</span> MPa</strong> | f'<sub>cm</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFcm">27.6</span> MPa</strong>
                                                 <div id="valStrengthGoverningNote" style="font-size: 0.72rem; color: #f59e0b; font-weight: 600; margin-top: 2px; display: none;"></div>
+                                                <div id="lblNormStrengthDesignation" class="norm-strength-designation">H-21 (f'c = 21 MPa · CIRSOC 201)</div>
                                             </div>
                                         </div>
                                     </div>
@@ -1260,7 +1261,7 @@
 
                             <div id="freshConcreteResultPanel" class="geo-card-surface" style="padding: 14px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
-                                    <h3 style="font-size: 0.9rem; font-weight: bold; color: var(--text); margin: 0;">Dictamen de Recepción IRAM 1666:</h3>
+                                    <h3 id="titleFreshReceptionVerdict" style="font-size: 0.9rem; font-weight: bold; color: var(--text); margin: 0;">Dictamen de Recepción IRAM 1666:</h3>
                                     <span id="badgeFreshVerdict" style="padding: 4px 12px; border-radius: 12px; font-weight: bold; font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981;">CONFORME</span>
                                 </div>
                                 <div id="textFreshToleranceInfo" style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">
@@ -1730,7 +1731,7 @@
                                 </div>
                                 <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
                                     <!-- Índice de Lajas -->
-                                    <div style="background: rgba(255, 255, 255, 0.01); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                    <div id="cardAridoLajas" style="background: rgba(255, 255, 255, 0.01); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
                                         <h3 style="font-size: 0.88rem; font-weight: bold; color: var(--accent); margin-bottom: 8px;">A. Índice de Lajas (I<sub>Lajas</sub>)</h3>
                                         <div class="form-grid-2" style="margin-bottom: 8px;">
                                             <div class="form-group">
@@ -1749,7 +1750,7 @@
                                     </div>
 
                                     <!-- Coeficiente de Forma con Asistente Digital -->
-                                    <div style="background: rgba(255, 255, 255, 0.01); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                    <div id="cardAridoCoefForma" style="background: rgba(255, 255, 255, 0.01); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
                                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                                             <h3 style="font-size: 0.88rem; font-weight: bold; color: var(--accent); margin: 0;">B. Coeficiente de Forma (C<sub>f</sub>)</h3>
                                             <button type="button" id="btnToggleCaliperAssistant" class="btn btn-secondary btn-xs" style="font-size: 0.72rem; padding: 2px 8px;">📏 Asistente Pie de Rey (Calibres)</button>

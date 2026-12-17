@@ -34,6 +34,7 @@ import {
   renderKpiGrid,
   renderStatusBox
 } from "./domUtils.js";
+import { getSieveFamily, isSoilSieveCompatible } from "../../lib/normativeEngine.js";
 import {
   fetchUnifiedGeotechRecordsAsync,
   getUnifiedGeotechRecords,
@@ -1317,13 +1318,17 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
 
   let lastSnapshot = null;
 
+  const getActiveSuelosStd = () => window.HormigonProjectConfig?.getTabStandard?.("suelos") || "AR";
+
   let sieveRows = [
-    { tamiz: "20 mm", aberturaMm: 20, pasantePct: 100 },
+    { tamiz: "19.0 mm (3/4\")", aberturaMm: 19.0, pasantePct: 100 },
     { tamiz: "12.5 mm", aberturaMm: 12.5, pasantePct: 75 },
     { tamiz: "4.75 mm (Nº 4)", aberturaMm: 4.75, pasantePct: 58 },
-    { tamiz: "2.0 mm", aberturaMm: 2.0, pasantePct: 42 },
-    { tamiz: "0.40 mm", aberturaMm: 0.4, pasantePct: 18 },
-    { tamiz: "0.075 mm (Nº 200)", aberturaMm: 0.075, pasantePct: 4 }
+    { tamiz: "2.36 mm (Nº 8)", aberturaMm: 2.36, pasantePct: 44 },
+    { tamiz: "0.425 mm (Nº 40)", aberturaMm: 0.425, pasantePct: 18 },
+    { tamiz: "0.075 mm (Nº 200)", aberturaMm: 0.075, pasantePct: 4 },
+    { tamiz: "2.0 mm (UNE)", aberturaMm: 2.0, pasantePct: null },
+    { tamiz: "0.063 mm (UNE)", aberturaMm: 0.063, pasantePct: null }
   ];
 
   const selNorma = el("select", { id: "suelosGranNorma", className: "form-select" }, [
@@ -1366,48 +1371,73 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
   function renderSieveTable() {
     clearNode(tbody);
     const isRet = selModo.value === "retenido";
+    const activeStd = getActiveSuelosStd();
     sieveRows.forEach((row, idx) => {
+      const compatible = isSoilSieveCompatible(row.aberturaMm, activeStd);
+      const valRaw = isRet ? row.retenidoG : row.pasantePct;
+      const isEmpty = valRaw === null || valRaw === undefined || valRaw === "";
+      const isMissingReq = Boolean(compatible && row.isMissingRequired && isEmpty);
+      const lockBadgeText = activeStd === "ES" ? "🔒 Solo AR/US (ASTM)" : "🔒 Solo ES (UNE-EN)";
+
       const inName = el("input", {
         type: "text",
         className: "table-input",
         value: row.tamiz || "",
-        style: { width: "110px" },
+        disabled: !compatible,
+        title: !compatible ? lockBadgeText : "",
+        style: { width: "130px" },
         onInput: (e) => { row.tamiz = e.target.value; }
       });
       const inAb = createDecimalInput({
         className: "table-input",
-        value: row.aberturaMm ?? "",
+        value: compatible ? (row.aberturaMm ?? "") : "",
         step: "0.001",
         min: "0.001",
-        placeholder: "ej. 4,75",
+        disabled: !compatible,
+        placeholder: compatible ? "ej. 4,75" : "—",
+        title: !compatible ? lockBadgeText : "",
         style: { width: "85px", textAlign: "center" },
         onInput: (e) => { row.aberturaMm = parseOptionalNumber(e.target.value); }
       });
       const inVal = createDecimalInput({
-        className: "table-input",
-        value: isRet ? (row.retenidoG ?? 0) : (row.pasantePct ?? ""),
+        className: `table-input${isMissingReq ? " norm-missing-field" : ""}`,
+        value: compatible ? (isRet ? (row.retenidoG ?? "") : (row.pasantePct ?? "")) : "",
         step: "0.01",
         min: "0",
-        placeholder: isRet ? "ej. 120,5" : "0–100%",
+        disabled: !compatible,
+        placeholder: !compatible ? "—" : (isRet ? "ej. 120,5" : "0–100%"),
+        title: !compatible
+          ? lockBadgeText
+          : (isMissingReq ? "Dato requerido para la norma activa — no existe en la norma anterior" : ""),
         style: { width: "90px", textAlign: "center" },
         onInput: (e) => {
           const v = parseOptionalNumber(e.target.value);
           if (isRet) row.retenidoG = v;
           else row.pasantePct = v;
+          if (v !== null) {
+            row.isMissingRequired = false;
+            inVal.classList.remove("norm-missing-field");
+          }
         }
       });
       const btnDel = el("button", {
         type: "button",
         className: "btn btn-secondary btn-xs",
         text: "✖",
+        disabled: !compatible,
         onClick: () => {
           if (sieveRows.length <= 2) return;
           sieveRows.splice(idx, 1);
           renderSieveTable();
         }
       });
-      tbody.appendChild(el("tr", {}, [
-        el("td", {}, [inName]),
+
+      const nameCellChildren = compatible
+        ? [inName]
+        : [inName, el("div", { className: "norm-locked-badge", text: lockBadgeText, style: { marginTop: "4px", marginBottom: "0" } })];
+
+      tbody.appendChild(el("tr", { className: compatible ? "" : "norm-locked-row" }, [
+        el("td", {}, nameCellChildren),
         el("td", {}, [inAb]),
         el("td", {}, [inVal]),
         el("td", {}, [btnDel])
@@ -1485,8 +1515,14 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
       if (d60 !== undefined) payload.d60 = d60;
     } else {
       const isRet = selModo.value === "retenido";
+      const activeStd = getActiveSuelosStd();
       payload.tamices = sieveRows
-        .filter((r) => r.aberturaMm !== undefined)
+        .filter((r) => {
+          if (r.aberturaMm === undefined || r.aberturaMm === null) return false;
+          if (!isSoilSieveCompatible(r.aberturaMm, activeStd)) return false;
+          const v = isRet ? r.retenidoG : r.pasantePct;
+          return v !== null && v !== undefined && v !== "";
+        })
         .map((r) => (
           isRet
             ? { tamiz: r.tamiz || `${r.aberturaMm} mm`, aberturaMm: r.aberturaMm, retenidoG: r.retenidoG ?? 0 }
@@ -1617,6 +1653,45 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
 
   grid.appendChild(section);
   container.appendChild(grid);
+
+  if (typeof window !== "undefined") {
+    window.HormigonSuelosNormSync = (stdCode, prevStdCode) => {
+      const targetGranNorma = stdCode === "ES" ? "UNE" : "ASTM";
+      Array.from(selNorma.options).forEach((opt) => {
+        opt.disabled = opt.value !== targetGranNorma;
+      });
+      if (selNorma.value !== targetGranNorma) {
+        selNorma.value = targetGranNorma;
+      }
+
+      if (prevStdCode && getSieveFamily(prevStdCode) !== getSieveFamily(stdCode)) {
+        const isTargetES = stdCode === "ES";
+        const requiredCuts = isTargetES
+          ? [{ tamiz: "2.0 mm (UNE)", aberturaMm: 2.0 }, { tamiz: "0.063 mm (UNE)", aberturaMm: 0.063 }]
+          : [{ tamiz: "4.75 mm (Nº 4)", aberturaMm: 4.75 }, { tamiz: "0.075 mm (Nº 200)", aberturaMm: 0.075 }];
+
+        for (const cut of requiredCuts) {
+          let row = sieveRows.find((r) => Math.abs((r.aberturaMm || 0) - cut.aberturaMm) < 0.01);
+          if (!row) {
+            row = { tamiz: cut.tamiz, aberturaMm: cut.aberturaMm, pasantePct: null, retenidoG: null, isMissingRequired: true };
+            sieveRows.push(row);
+          } else if (row.pasantePct === null || row.pasantePct === undefined) {
+            row.isMissingRequired = true;
+          }
+        }
+
+        // Asegurar al menos una referencia de la norma anterior para visualización bloqueada
+        const oldRef = isTargetES
+          ? { tamiz: "4.75 mm (Nº 4)", aberturaMm: 4.75, pasantePct: null }
+          : { tamiz: "2.0 mm (UNE)", aberturaMm: 2.0, pasantePct: null };
+        if (!sieveRows.some((r) => Math.abs((r.aberturaMm || 0) - oldRef.aberturaMm) < 0.01)) {
+          sieveRows.push(oldRef);
+        }
+      }
+
+      renderSieveTable();
+    };
+  }
 
   return {
     loadFromRecord: (record) => {

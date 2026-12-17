@@ -1493,9 +1493,13 @@ function applyNormaUI(normaVal, { switchSieveSeries = true } = {}) {
     const wrapCirsoc = document.getElementById("wrapExposureCirsoc");
     const wrapCode21 = document.getElementById("wrapExposureCode21");
     const wrapMerma = document.getElementById("wrapCompensarMermaFresco");
-    if (wrapCirsoc) wrapCirsoc.style.display = (norma === "CIRSOC_201") ? "flex" : "none";
-    if (wrapCode21) wrapCode21.style.display = (norma === "CODE_21_UNE") ? "flex" : "none";
-    if (wrapMerma) wrapMerma.style.display = (norma === "CODE_21_UNE") ? "flex" : "none";
+    if (window.HormigonNormUI && typeof window.HormigonNormUI.applyHormigonExposureLocks === "function") {
+        window.HormigonNormUI.applyHormigonExposureLocks(norma);
+    } else {
+        if (wrapCirsoc) wrapCirsoc.style.display = (norma === "CIRSOC_201") ? "flex" : "none";
+        if (wrapCode21) wrapCode21.style.display = (norma === "CODE_21_UNE") ? "flex" : "none";
+        if (wrapMerma) wrapMerma.style.display = (norma === "CODE_21_UNE") ? "flex" : "none";
+    }
 
     if (switchSieveSeries) {
         const selectSieveSeriesEl = document.getElementById("selectSieveSeries");
@@ -3003,6 +3007,7 @@ function setupEventListeners() {
             if (!window.__suppressAutoCarbonHook) window.__activeParetoScmContext = null;
             const val = parseOptionalNum(e.target.value);
             if (val === null) return;
+            window.HormigonNormUI?.updateStrengthDesignationUI?.(window.HormigonProjectConfig?.getTabStandard?.("hormigon") || "AR");
             autoAdjustCustomParamsFromStrength();
             calculateAndUpdate();
         });
@@ -3017,6 +3022,7 @@ function setupEventListeners() {
             } else if (val > 60) {
                 e.target.value = 60;
             }
+            window.HormigonNormUI?.updateStrengthDesignationUI?.(window.HormigonProjectConfig?.getTabStandard?.("hormigon") || "AR");
             autoAdjustCustomParamsFromStrength();
             calculateAndUpdate();
         });
@@ -3076,6 +3082,7 @@ function setupEventListeners() {
             autoAdjustCustomParamsFromStrength();
         }
         updateCode21EnvelopeSummaryUI();
+        window.HormigonNormUI?.updateStrengthDesignationUI?.(window.HormigonProjectConfig?.getTabStandard?.("hormigon") || "AR");
         calculateAndUpdate();
     };
 
@@ -7344,7 +7351,10 @@ function updatePrintCalcMemory(customName = null) {
     
     const normEnvMem = getActiveNormativeEnvelope();
     const maxAllowedWC = normEnvMem.maxWC;
-    const normProfileLabel = normEnvMem.norma === "CODE_21_UNE" ? "Código Estructural 2021 (UNE-EN)" : "CIRSOC 201 (IRAM / ASTM)";
+    const activeTabStdMem = window.HormigonProjectConfig?.getTabStandard?.("hormigon") || (normEnvMem.norma === "CODE_21_UNE" ? "ES" : "AR");
+    const normProfileLabel = activeTabStdMem === "ES"
+        ? "Código Estructural 2021 (UNE-EN)"
+        : (activeTabStdMem === "US" ? "ACI 211.1 / ACI 318 (ASTM)" : "CIRSOC 201 (IRAM / ASTM)");
     const exposureLabelMem = `${normEnvMem.clases.join("+")} (${normProfileLabel})`;
     
     const classLabel = concreteClass === "Personalizado" ? currentCustomName : concreteClass;
@@ -7481,7 +7491,7 @@ function updatePrintCalcMemory(customName = null) {
         aridosEl("h2", { className: "calc-mem-subtitle", text: "1. Criterios de Diseño y Datos de Entrada" }),
         aridosEl("p", {
             className: "calc-mem-text",
-            text: "El diseño de la mezcla se realiza en base a la metodología de volúmenes absolutos de la ACI 211.1 y Larrard, optimizando el esqueleto granular."
+            text: `El diseño de la mezcla se realiza bajo el perfil ${normProfileLabel} mediante balance de volúmenes absolutos y optimización del esqueleto granular (${methodNice}).`
         }),
         sec1Table
     ]));
@@ -7948,21 +7958,30 @@ function readMainSievesMapForSlot(slot) {
     return out;
 }
 
-function writeMainSievesMapForSlot(slot, sievesMap) {
+function writeMainSievesMapForSlot(slot, sievesMap, { isCrossNorm = false } = {}) {
     if (!sievesMap) return;
     const colClass = getSlotColClass(slot);
     document.querySelectorAll("#tableSieves tbody tr").forEach(tr => {
         const sizeNum = parseFloat(tr.dataset.sieve);
         const inp = tr.querySelector(`.${colClass}`);
         if (!inp) return;
-        let matchedVal = 0;
+        let matchedVal = null;
         for (const k of Object.keys(sievesMap)) {
             if (Math.abs(parseFloat(k) - sizeNum) < 0.01) {
                 matchedVal = parseFloat(sievesMap[k]) || 0;
                 break;
             }
         }
-        inp.value = matchedVal;
+        if (matchedVal !== null) {
+            inp.value = matchedVal;
+            window.HormigonNormUI?.markMissingField?.(inp, false);
+        } else if (isCrossNorm && sizeNum > 0) {
+            inp.value = "";
+            window.HormigonNormUI?.markMissingField?.(inp, true);
+        } else {
+            inp.value = 0;
+            window.HormigonNormUI?.markMissingField?.(inp, false);
+        }
     });
 }
 
@@ -8004,9 +8023,18 @@ function syncSieveStandardUI(standard, shouldRenderLab = true) {
     const mainSel = document.getElementById("selectSieveSeries");
     const labSel = document.getElementById("selectLabSieveStandard");
     const badge = document.getElementById("lblMixSieveStandardBadge");
-    if (mainSel && mainSel.value !== std) mainSel.value = std;
-    if (labSel && labSel.value !== std) labSel.value = std;
-    if (badge) badge.innerText = `Norma: ${std}`;
+    const targetFam = getSieveStandardFamily(std);
+    if (mainSel && mainSel.value !== std) {
+        const opt = Array.from(mainSel.options).find(o => o.value === std);
+        if (opt && !opt.disabled) mainSel.value = std;
+    }
+    if (labSel && labSel.value !== std) {
+        const opt = Array.from(labSel.options).find(o => o.value === std);
+        if (opt && !opt.disabled && getSieveStandardFamily(labSel.value) === targetFam) {
+            labSel.value = std;
+        }
+    }
+    if (badge && mainSel) badge.innerText = `Norma: ${mainSel.value}`;
     if (typeof updateSieveSeriesAndSizes === "function") updateSieveSeriesAndSizes();
     if (shouldRenderLab && typeof renderLabActiveSieves === "function") renderLabActiveSieves();
 }
@@ -9110,8 +9138,24 @@ function startNewBlankLot() {
 function loadExampleIntoActiveLab() {
     const agg = activeLabAggregate || "arena";
     aridosLabData[agg] = JSON.parse(JSON.stringify(EXAMPLE_ARIDOS_LAB_DATA[agg]));
-    if (!aridosLabData[agg].sieves || Object.keys(aridosLabData[agg].sieves).length === 0) {
-        aridosLabData[agg].sieves = { ...(EXAMPLE_ARIDOS_LAB_DATA[agg].sieves || {}) };
+    const rawExampleSieves = { ...(aridosLabData[agg].sieves || EXAMPLE_ARIDOS_LAB_DATA[agg].sieves || {}) };
+    const activeStd = document.getElementById("selectLabSieveStandard")?.value || "ASTM";
+    const activeFam = window.HormigonNormEngine?.getSieveFamily?.(activeStd) || "ASTM";
+    const allowedSeries = window.HormigonNormEngine?.ARIDOS_SIEVES?.[activeFam]?.[agg === "arena" ? "fine" : "coarse"];
+    if (Array.isArray(allowedSeries) && allowedSeries.length > 0) {
+        const filtered = {};
+        for (const [k, v] of Object.entries(rawExampleSieves)) {
+            const numK = Number(k);
+            if (allowedSeries.some(sz => Math.abs(sz - numK) < 0.01)) {
+                filtered[k] = v;
+            }
+        }
+        aridosLabData[agg].sieves = filtered;
+    } else {
+        aridosLabData[agg].sieves = rawExampleSieves;
+    }
+    if (window.__aridosMissingSieves instanceof Set) {
+        window.__aridosMissingSieves.clear();
     }
     loadAridosLabStateToUI(agg);
     renderLabActiveSieves();
@@ -9812,7 +9856,9 @@ function applySelectedMixLotsToCalculator(shouldRecalc = true) {
                 document.getElementById(coefId).value = Number(m.coefAporte).toFixed(2);
             }
             if (lot.sieves) {
-                writeMainSievesMapForSlot(slot, lot.sieves);
+                const activeSeriesFam = getSieveStandardFamily(document.getElementById("selectSieveSeries")?.value || "ASTM");
+                const lotFam = getSieveStandardFamily(lot.sieveStandard || "ASTM");
+                writeMainSievesMapForSlot(slot, lot.sieves, { isCrossNorm: activeSeriesFam !== lotFam });
             }
             if (activeSlots.includes(slot)) {
                 const std = lot.sieveStandard || "ASTM";
@@ -9916,9 +9962,11 @@ function renderLabActiveSieves() {
     if (titleEl) titleEl.innerText = `Granulometría de: ${nameMap[activeLabAggregate] || activeLabAggregate}`;
 
     let cumRetainedPct = 0;
+    const missingSet = window.__aridosMissingSieves instanceof Set ? window.__aridosMissingSieves : null;
     sieves.forEach(size => {
         const rawVal = sieveWeights[size];
-        const val = rawVal !== null && rawVal !== undefined ? rawVal : 0;
+        const val = rawVal !== null && rawVal !== undefined ? valValOrZero(rawVal) : 0;
+        function valValOrZero(x) { return x; }
         const partRetainedPct = totalWeight > 0 ? (val / totalWeight) * 100 : 0;
         
         if (size > 0) {
@@ -9930,6 +9978,7 @@ function renderLabActiveSieves() {
         const passingPct = Math.max(0, 100 - cumRetainedPct);
         const labelKey = labelMap[size.toString()] ? size.toString() : size.toFixed(1);
         const label = labelMap[labelKey] || `${size} mm`;
+        const isMissingReq = Boolean(size > 0 && missingSet && missingSet.has(size) && (rawVal === null || rawVal === undefined));
 
         const tr = aridosEl("tr", { dataset: { sieve: size } }, [
             aridosEl("td", { style: { textAlign: "left", fontWeight: "bold", padding: "6px 10px" }, text: label }),
@@ -9937,11 +9986,13 @@ function renderLabActiveSieves() {
                 aridosEl("input", {
                     type: "text",
                     inputmode: "decimal",
+                    "data-sieve-size": String(size),
                     value: (rawVal === null || rawVal === undefined) ? "" : String(rawVal),
                     placeholder: "0,0",
                     min: "0",
                     step: "any",
-                    className: "table-input lab-active-sieve-input",
+                    title: isMissingReq ? "Dato requerido para la norma activa — no existe en la norma anterior" : "",
+                    className: `table-input lab-active-sieve-input${isMissingReq ? " norm-missing-field" : ""}`,
                     style: {
                         width: "80px", textAlign: "center", fontWeight: "bold",
                         backgroundColor: "var(--bg-panel)", color: "var(--text)",
@@ -9959,6 +10010,10 @@ function renderLabActiveSieves() {
         input.addEventListener("input", (e) => {
             const rawStr = String(e.target.value ?? "").trim();
             isEditingLabSieves = true;
+            if (rawStr !== "" && window.__aridosMissingSieves instanceof Set) {
+                window.__aridosMissingSieves.delete(size);
+                input.classList.remove("norm-missing-field");
+            }
             if (!aridosLabData[activeLabAggregate].sieves) {
                 aridosLabData[activeLabAggregate].sieves = {};
             }
@@ -9978,6 +10033,32 @@ function renderLabActiveSieves() {
         tbody.appendChild(tr);
     });
 
+    // Filas de referencia incompatibles visibles y bloqueadas en gris claro (aislamiento normativo sin ocultar)
+    const refRows = window.HormigonNormEngine?.getIncompatibleRefSieves?.(standard, isFine) || [];
+    refRows.forEach((refItem) => {
+        const refTr = aridosEl("tr", { className: "norm-locked-row", dataset: { sieveRef: refItem.size } }, [
+            aridosEl("td", { style: { textAlign: "left", padding: "6px 10px" } }, [
+                aridosEl("span", { text: refItem.label, style: { marginRight: "6px", fontWeight: "600" } }),
+                aridosEl("span", { className: "norm-locked-badge", text: `🔒 ${refItem.normTag}`, style: { marginBottom: "0" } })
+            ]),
+            aridosEl("td", { style: { padding: "4px 6px" } }, [
+                aridosEl("input", {
+                    type: "text",
+                    inputmode: "decimal",
+                    disabled: true,
+                    placeholder: "—",
+                    title: refItem.normTag,
+                    className: "table-input lab-locked-sieve-input",
+                    style: { width: "80px", textAlign: "center", padding: "2px 4px", fontSize: "0.75rem" }
+                })
+            ]),
+            aridosEl("td", { style: { padding: "6px 10px" }, text: "—" }),
+            aridosEl("td", { style: { padding: "6px 10px" }, text: "—" }),
+            aridosEl("td", { style: { padding: "6px 10px" }, text: "—" })
+        ]);
+        tbody.appendChild(refTr);
+    });
+
     recalculateLocalActiveSieves();
 }
 
@@ -9994,7 +10075,7 @@ function recalculateLocalActiveSieves() {
         [75.0, 37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.6, 0.3, 0.15];
 
     let totalWeight = 0;
-    const rows = tbody.querySelectorAll("tr");
+    const rows = tbody.querySelectorAll("tr:not(.norm-locked-row)");
     rows.forEach(tr => {
         const input = tr.querySelector(".lab-active-sieve-input");
         const parsed = input ? parseOptionalNum(input.value) : null;
@@ -11748,3 +11829,6 @@ window.applyOptimizedMixToHormigon = async function(candidate, meta = {}) {
     showToast(`Mezcla "${candidate.estrategia || "Pareto"}" aplicada en 3. Lab. Hormigón y huella GWP actualizada.`, "success");
     return true;
 };
+
+window.aridosLabData = aridosLabData;
+window.renderLabActiveSieves = renderLabActiveSieves;

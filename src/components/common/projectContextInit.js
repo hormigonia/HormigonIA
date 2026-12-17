@@ -8,9 +8,11 @@
 
 import {
   TAB_DOM_TO_CONFIG_KEY,
+  getProjectConfig,
   isGuestMode,
   syncFromAuthSession
 } from "../../lib/projectConfig.js";
+import { applyNormativeThemeAndIsolation } from "./normativeUi.js";
 import {
   applyGuestSaveGuards,
   bindInnerNormSelectors,
@@ -22,6 +24,8 @@ import {
 } from "./projectContextBar.js";
 import { closeWelcomeOverlay, maybeShowInitialWelcome } from "./welcomeOverlay.js";
 
+let lastAppliedConfig = null;
+
 function initProjectContext() {
   mountProjectContextBar();
   bindInnerNormSelectors();
@@ -31,6 +35,9 @@ function initProjectContext() {
   if (fallbackUser) {
     syncFromAuthSession(null, fallbackUser);
   }
+
+  lastAppliedConfig = getProjectConfig();
+  applyNormativeThemeAndIsolation(lastAppliedConfig, null);
 
   window.addEventListener("hormigonia:auth-changed", (ev) => {
     const session = ev?.detail?.session || null;
@@ -59,9 +66,11 @@ function initProjectContext() {
   });
 
   window.addEventListener("projectConfig:changed", (ev) => {
-    const cfg = ev?.detail?.config;
+    const cfg = ev?.detail?.config || getProjectConfig();
     const changedKeys = Array.isArray(ev?.detail?.changedKeys) ? ev.detail.changedKeys : [];
     renderContextBar();
+    applyNormativeThemeAndIsolation(cfg, lastAppliedConfig);
+    lastAppliedConfig = cfg;
     const normsChanged = changedKeys.some(
       (k) => k === "defaultStandard" || k === "tabStandards" || k.startsWith("tab:")
     );
@@ -72,8 +81,11 @@ function initProjectContext() {
   // Aplicar perfil inicial en los selectores montados y mostrar bienvenida si corresponde
   setTimeout(() => {
     resolveActiveTabKey();
+    const cfg = getProjectConfig();
     renderContextBar();
-    syncAllTabsStandardsToUI();
+    applyNormativeThemeAndIsolation(cfg, lastAppliedConfig);
+    lastAppliedConfig = cfg;
+    syncAllTabsStandardsToUI(cfg);
     applyGuestSaveGuards(isGuestMode());
   }, 150);
 

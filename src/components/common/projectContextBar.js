@@ -97,10 +97,10 @@ export function bindInnerNormSelectors() {
       } else if (el.value === "CIRSOC_201" && getTabStandard("produccion") === "ES") {
         setTabStandard("produccion", "AR");
       }
-    } else if (el.id === "selectSieveStandard") {
-      if (el.value === "UNE" && getTabStandard("aridos") !== "ES") {
+    } else if (el.id === "selectLabSieveStandard") {
+      if ((el.value === "UNE" || el.value === "ISO") && getTabStandard("aridos") !== "ES") {
         setTabStandard("aridos", "ES");
-      } else if (el.value === "ASTM" && getTabStandard("aridos") === "ES") {
+      } else if ((el.value === "ASTM" || el.value === "IRAM" || el.value === "ACI") && getTabStandard("aridos") === "ES") {
         setTabStandard("aridos", "AR");
       }
     } else if (el.id === "suelosGranNorma") {
@@ -125,7 +125,7 @@ export function syncTabStandardToUI(tabKey, standardCode) {
         selGran.dispatchEvent(new Event("change", { bubbles: true }));
       }
     } else if (tabKey === "aridos") {
-      const selSieve = document.getElementById("selectSieveStandard");
+      const selSieve = document.getElementById("selectLabSieveStandard");
       if (selSieve && selSieve.value !== prof.aridosNorma) {
         selSieve.value = prof.aridosNorma;
         selSieve.dispatchEvent(new Event("change", { bubbles: true }));

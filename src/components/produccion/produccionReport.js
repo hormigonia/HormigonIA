@@ -73,10 +73,13 @@ export function buildProduccionReportNode(recordsInput = null) {
   const records = Array.isArray(recordsInput) ? recordsInput : loadLocalProduccionStore().records || [];
 
   const mixName = document.getElementById("activeMixNameDisplay")?.textContent?.trim() || "Diseño Activo HormigónIA";
+  const tabStdProd = window.HormigonProjectConfig?.getTabStandard?.("produccion") || "AR";
+  const normMetaProd = window.HormigonNormEngine?.getTabMeta?.(tabStdProd, "produccion");
   const normaProfile =
-    document.getElementById("selectNormaProfile")?.value === "CODE_21_UNE"
+    normMetaProd?.badgeLabel ||
+    (document.getElementById("selectProbetasNorma")?.value === "CODE_21_UNE"
       ? "Código Estructural 2021 (UNE-EN)"
-      : "CIRSOC 201 / IRAM";
+      : "CIRSOC 201 / IRAM");
   const targetStr = document.getElementById("inputTargetStrength")?.value?.trim() || "21";
   const batchVal = document.getElementById("inputBatchVolumeValue")?.value || "80";
   const batchUnit = document.getElementById("selectBatchVolumeUnit")?.value === "m3" ? "m³" : "L";

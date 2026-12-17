@@ -134,6 +134,8 @@ export function buildConsolidatedReportNode(records = []) {
 
   const proyectos = Array.from(new Set(ordered.map((r) => r.proyecto).filter(Boolean)));
   const fechaStr = new Date().toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" });
+  const tabStdSuelos = window.HormigonProjectConfig?.getTabStandard?.("suelos") || "AR";
+  const normMetaSuelos = window.HormigonNormEngine?.getTabMeta?.(tabStdSuelos, "suelos");
 
   const root = el("div", { className: "soil-report-root" });
 
@@ -142,7 +144,10 @@ export function buildConsolidatedReportNode(records = []) {
     el("div", { className: "soil-report-header" }, [
       el("div", {}, [
         el("h1", { text: "Informe Técnico de Suelos y Geotecnia" }),
-        el("p", { text: "HormigónIA V2 — Laboratorio de Suelos y Control Geotécnico", className: "soil-report-sub" })
+        el("p", {
+          text: `HormigónIA — Laboratorio de Suelos (${normMetaSuelos?.badgeLabel || "IRAM / ASTM / CTE"})`,
+          className: "soil-report-sub"
+        })
       ]),
       el("div", { className: "soil-report-header-meta" }, [
         el("div", { text: `Obra / Proyecto: ${proyectos.join(" · ") || "Estudio Geotécnico"}` }),
