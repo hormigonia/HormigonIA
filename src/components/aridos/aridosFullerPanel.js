@@ -182,13 +182,11 @@ export function mountAridosFullerPanel(mountNode) {
   selectNorma.value = state.norma;
 
   const inputDMax = el("input", {
-    type: "number",
+    type: "text",
+    inputmode: "decimal",
     id: "inputFullerDMax",
     className: "form-input",
-    placeholder: "Auto (ej: 32)",
-    min: "1",
-    max: "150",
-    step: "0.5"
+    placeholder: "Auto (ej. 32,0 · 1–500)"
   });
 
   const controlsGrid = el("div", { className: "form-grid-4", style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "10px" } }, [

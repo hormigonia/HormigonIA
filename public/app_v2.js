@@ -2996,15 +2996,15 @@ function setupEventListeners() {
     if (inputTargetStrength) {
         inputTargetStrength.addEventListener("input", (e) => {
             if (!window.__suppressAutoCarbonHook) window.__activeParetoScmContext = null;
-            const val = parseFloat(e.target.value);
-            if (isNaN(val)) return;
+            const val = parseOptionalNum(e.target.value);
+            if (val === null) return;
             autoAdjustCustomParamsFromStrength();
             calculateAndUpdate();
         });
         
         inputTargetStrength.addEventListener("change", (e) => {
-            let val = parseFloat(e.target.value);
-            if (isNaN(val)) return;
+            let val = parseOptionalNum(e.target.value);
+            if (val === null) return;
             
             const minStrength = getMinConcreteClassStrength();
             if (val < minStrength) {
@@ -3495,7 +3495,7 @@ function getMinConcreteClassStrength() {
 
 function getStrengthValuesForClass(cClass) {
     const targetInput = document.getElementById("inputTargetStrength");
-    const fce = targetInput ? (parseFloat(targetInput.value) || 21) : 21;
+    const fce = targetInput ? parseNumInput(targetInput.value, 21) : 21;
     const S = 4.0;
     const fcm = fce + 1.65 * S;
     return { fce, fcm };
@@ -3758,7 +3758,9 @@ function renderAdditivesList() {
         });
 
         const doseInput = aridosEl("input", {
-            type: "number",
+            type: "text",
+            inputmode: "decimal",
+            placeholder: "ej. 0,80",
             value: String(add.dosage ?? 0),
             step: "0.05",
             min: String(spec.minDosage),
@@ -4423,7 +4425,7 @@ function calculateDosificacionLocal(p) {
         return ((y2 - csl)/(y2 - y1))*r1 + ((csl - y1)/(y2 - y1))*r2;
     };
 
-    const slumpRef = p.slumpTarget ? parseFloat(p.slumpTarget) : 10.0;
+    const slumpRef = p.slumpTarget ? parseNumInput(p.slumpTarget, 10.0) : 10.0;
     let baseWaterM3 = interpolateWater(combinedFM, slumpRef) * (isCrushed ? 1.07 : 1.0);
     if ((p.airPct || 1.5) > 1.0) {
         baseWaterM3 *= (1.0 - 0.025 * ((p.airPct || 1.5) - 1.0));
@@ -4431,10 +4433,10 @@ function calculateDosificacionLocal(p) {
 
     let waterReduction = 1.0;
     (p.additives || []).forEach(add => {
-        const dosage = parseFloat(add.dosage || 0);
+        const dosage = parseNumInput(add.dosage, 0);
         if (dosage <= 0) return;
         if (add.waterReductionPct !== undefined && add.waterReductionPct !== null) {
-            const redPct = Math.max(0.0, parseFloat(add.waterReductionPct));
+            const redPct = Math.max(0.0, parseNumInput(add.waterReductionPct, 0));
             waterReduction *= (1.0 - (redPct / 100.0));
         } else if (add.type === "plasticizer") {
             const minD = add.minDosage ?? 0.5;
@@ -4450,7 +4452,7 @@ function calculateDosificacionLocal(p) {
     let targetWC = p.targetWC || 0.45;
     let cementBaseM3;
     if (p.concreteClass === "Personalizado" || p.useCustomCement) {
-        cementBaseM3 = Math.max(10.0, parseFloat(p.customCement) || 350.0);
+        cementBaseM3 = Math.max(10.0, parseNumInput(p.customCement, 350.0));
     } else {
         cementBaseM3 = designWaterM3 / targetWC;
         if (!p.allowBelowMinCement) {
@@ -7935,7 +7937,7 @@ function readMainSievesMapForSlot(slot) {
     const out = {};
     document.querySelectorAll("#tableSieves tbody tr").forEach(tr => {
         const key = String(parseFloat(tr.dataset.sieve));
-        const val = parseFloat(tr.querySelector(`.${colClass}`)?.value) || 0;
+        const val = parseNumInput(tr.querySelector(`.${colClass}`)?.value, 0);
         out[key] = val;
     });
     return out;
@@ -9928,9 +9930,10 @@ function renderLabActiveSieves() {
             aridosEl("td", { style: { textAlign: "left", fontWeight: "bold", padding: "6px 10px" }, text: label }),
             aridosEl("td", { style: { padding: "4px 6px" } }, [
                 aridosEl("input", {
-                    type: "number",
+                    type: "text",
+                    inputmode: "decimal",
                     value: (rawVal === null || rawVal === undefined) ? "" : String(rawVal),
-                    placeholder: "0",
+                    placeholder: "0,0",
                     min: "0",
                     step: "any",
                     className: "table-input lab-active-sieve-input",
@@ -10493,7 +10496,7 @@ function initAridosLab() {
             });
 
             // Read actual measured volume of the N grains
-            const vMuestra = parseFloat(document.getElementById("inputCaliperMeasuredVol")?.value || 35.0);
+            const vMuestra = parseNumInput(document.getElementById("inputCaliperMeasuredVol")?.value, 35.0);
 
             // Scale to 20 grains standard if n != 20
             const scaleFactor = 20.0 / n;
@@ -10542,7 +10545,9 @@ function renderCaliperParticleGrid(n) {
                 text: `Grano #${i + 1}`
             }),
             aridosEl("input", {
-                type: "number",
+                type: "text",
+                inputmode: "decimal",
+                placeholder: "ej. 26,0",
                 className: "caliper-particle-input form-input",
                 dataset: { index: i },
                 value: String(caliperParticlesData[i]),
@@ -10557,7 +10562,7 @@ function renderCaliperParticleGrid(n) {
     grid.querySelectorAll(".caliper-particle-input").forEach(input => {
         input.addEventListener("input", (e) => {
             const idx = parseInt(e.target.getAttribute("data-index"));
-            const val = parseFloat(e.target.value) || 0;
+            const val = parseNumInput(e.target.value, 0);
             caliperParticlesData[idx] = val;
             updateCaliperCalculations(n);
         });
@@ -10578,7 +10583,7 @@ function updateCaliperCalculations(n) {
     });
 
     const avgL = n > 0 ? (sumL / n) : 0;
-    const vMuestra = parseFloat(document.getElementById("inputCaliperMeasuredVol")?.value || 35.0);
+    const vMuestra = parseNumInput(document.getElementById("inputCaliperMeasuredVol")?.value, 35.0);
     const cf = sumL3_cm > 0 ? (6.0 * vMuestra) / (Math.PI * sumL3_cm) : 0;
 
     if (document.getElementById("caliperAvgL")) document.getElementById("caliperAvgL").innerText = avgL.toFixed(1);

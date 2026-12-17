@@ -256,7 +256,7 @@ function renderDcpTable() {
         const tr = document.createElement("tr");
         tr.innerHTML = `
             <td><strong>#${i + 1}</strong></td>
-            <td><input type="text" inputmode="decimal" class="table-input dcp-row-blows" data-idx="${i}" value="${curr.blows}" style="width: 70px; text-align: center;"></td>
+            <td><input type="text" inputmode="numeric" class="table-input dcp-row-blows" data-idx="${i}" value="${curr.blows}" style="width: 70px; text-align: center;"></td>
             <td><input type="text" inputmode="decimal" class="table-input dcp-row-pen" data-idx="${i}" value="${curr.penetration_mm}" style="width: 80px; text-align: center; color: var(--accent); font-weight: bold;"></td>
             <td>${deltaBlows}</td>
             <td>${deltaPen}</td>

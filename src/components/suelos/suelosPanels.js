@@ -264,7 +264,7 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     className: "form-input",
     step: "0.1",
     min: "0",
-    placeholder: "Ej: 0.0"
+    placeholder: "ej. 0,0 · >= 0"
   });
   const inPendiente = createDecimalInput({
     id: "suelosCtePendiente",
@@ -272,7 +272,7 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     step: "0.5",
     min: "0",
     max: "90",
-    placeholder: "Ej: 3.0"
+    placeholder: "ej. 3,0 · 0–90°"
   });
   const inPh = createDecimalInput({
     id: "suelosCtePh",
@@ -280,7 +280,7 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     step: "0.1",
     min: "0",
     max: "14",
-    placeholder: "Vacío = no informado"
+    placeholder: "Vacío = N/D · 0–14"
   });
 
   const chkSales = el("input", { type: "checkbox", id: "suelosCteSales" });
@@ -731,13 +731,13 @@ export function mountFisicasPanel(container, { getEjemplos }) {
     el("option", { value: "kn_m3", text: "Mostrar peso esp. en kN/m³" })
   ]);
 
-  const inD = createDecimalInput({ id: "suelosFisD", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 5" });
-  const inH = createDecimalInput({ id: "suelosFisH", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
-  const inVt = createDecimalInput({ id: "suelosFisVt", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 196.35", disabled: true });
-  const inPs = createDecimalInput({ id: "suelosFisPs", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 365.75" });
-  const inGammaS = createDecimalInput({ id: "suelosFisGammaS", className: "form-input", step: "0.01", min: "0", value: "2.70", placeholder: "Ej: 2.70" });
-  const inPt = createDecimalInput({ id: "suelosFisPt", className: "form-input", step: "0.01", min: "0", placeholder: "Opcional (peso natural)" });
-  const inW = createDecimalInput({ id: "suelosFisW", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional (%)" });
+  const inD = createDecimalInput({ id: "suelosFisD", className: "form-input", step: "0.1", min: "0", placeholder: "ej. 5,0 · > 0" });
+  const inH = createDecimalInput({ id: "suelosFisH", className: "form-input", step: "0.1", min: "0", placeholder: "ej. 10,0 · > 0" });
+  const inVt = createDecimalInput({ id: "suelosFisVt", className: "form-input", step: "0.01", min: "0", placeholder: "—", disabled: true });
+  const inPs = createDecimalInput({ id: "suelosFisPs", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 365,75 · > 0" });
+  const inGammaS = createDecimalInput({ id: "suelosFisGammaS", className: "form-input", step: "0.01", min: "0", value: "2.70", placeholder: "ej. 2,70 · 1,0–4,5" });
+  const inPt = createDecimalInput({ id: "suelosFisPt", className: "form-input", step: "0.01", min: "0", placeholder: "Opcional (ej. 420,5)" });
+  const inW = createDecimalInput({ id: "suelosFisW", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional (ej. 15,0 · 0–500%)" });
 
   const saveBar = createSaveHistoryBar({
     tipoEnsayo: "fisicas",
@@ -750,6 +750,9 @@ export function mountFisicasPanel(container, { getEjemplos }) {
     inD.disabled = !isCil;
     inH.disabled = !isCil;
     inVt.disabled = isCil;
+    inD.placeholder = isCil ? "ej. 5,0 · > 0" : "—";
+    inH.placeholder = isCil ? "ej. 10,0 · > 0" : "—";
+    inVt.placeholder = isCil ? "—" : "ej. 196,35 · > 0";
   }
   selGeom.addEventListener("change", syncGeomFields);
 
@@ -970,8 +973,8 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     el("option", { value: "directo", text: "Ingresar LP (%) directo" }),
     el("option", { value: "recipientes", text: "Calcular LP desde pesadas de recipientes" })
   ]);
-  const inLpDirecto = createDecimalInput({ id: "suelosAttLpDirecto", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 5.42" });
-  const inWNat = createDecimalInput({ id: "suelosAttWNat", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional para IC (%)" });
+  const inLpDirecto = createDecimalInput({ id: "suelosAttLpDirecto", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 5,42 · 0–500%" });
+  const inWNat = createDecimalInput({ id: "suelosAttWNat", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional para IC (ej. 20,5)" });
 
   const saveBar = createSaveHistoryBar({
     tipoEnsayo: "atterberg",
@@ -987,10 +990,12 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     clearNode(llTbody);
     llRows.forEach((row, idx) => {
       const inG = createDecimalInput({
+        integer: true,
         className: "table-input",
         value: row.golpes ?? "",
         min: "1",
         step: "1",
+        placeholder: "1–1000",
         style: { width: "80px", textAlign: "center" },
         onInput: (e) => { row.golpes = parseOptionalNumber(e.target.value); }
       });
@@ -999,6 +1004,7 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
         value: row.humedadPct ?? "",
         min: "0",
         step: "0.01",
+        placeholder: "0–500%",
         style: { width: "90px", textAlign: "center" },
         onInput: (e) => { row.humedadPct = parseOptionalNumber(e.target.value); }
       });
@@ -1055,6 +1061,7 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     const isRec = selLpModo.value === "recipientes";
     lpRecWrap.style.display = isRec ? "block" : "none";
     inLpDirecto.disabled = isRec;
+    inLpDirecto.placeholder = isRec ? "—" : "ej. 5,42 · 0–500%";
   }
   selLpModo.addEventListener("change", syncLpMode);
 
@@ -1310,12 +1317,12 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
   const inMasaTotal = createDecimalInput({ id: "suelosGranMasa", className: "form-input", step: "0.1", min: "0", placeholder: "Auto (suma + fondo)" });
   const inFondo = createDecimalInput({ id: "suelosGranFondo", className: "form-input", step: "0.1", min: "0", value: "0" });
 
-  const inD10 = createDecimalInput({ id: "suelosGranD10", className: "form-input", step: "0.001", min: "0", placeholder: "Ej: 0.16" });
-  const inD30 = createDecimalInput({ id: "suelosGranD30", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.25" });
-  const inD60 = createDecimalInput({ id: "suelosGranD60", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 6.30" });
-  const inGrava = createDecimalInput({ id: "suelosGranGravaPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 54" });
-  const inArena = createDecimalInput({ id: "suelosGranArenaPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 44" });
-  const inFinos = createDecimalInput({ id: "suelosGranFinosPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 2" });
+  const inD10 = createDecimalInput({ id: "suelosGranD10", className: "form-input", step: "0.001", min: "0", placeholder: "ej. 0,16 · > 0" });
+  const inD30 = createDecimalInput({ id: "suelosGranD30", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 1,25 · > 0" });
+  const inD60 = createDecimalInput({ id: "suelosGranD60", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 6,30 · > 0" });
+  const inGrava = createDecimalInput({ id: "suelosGranGravaPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "ej. 54,0 · 0–100%" });
+  const inArena = createDecimalInput({ id: "suelosGranArenaPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "ej. 44,0 · 0–100%" });
+  const inFinos = createDecimalInput({ id: "suelosGranFinosPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "ej. 2,0 · 0–100%" });
 
   const saveBar = createSaveHistoryBar({
     tipoEnsayo: "granulometria",
@@ -1350,6 +1357,7 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
         value: row.aberturaMm ?? "",
         step: "0.001",
         min: "0.001",
+        placeholder: "ej. 4,75",
         style: { width: "85px", textAlign: "center" },
         onInput: (e) => { row.aberturaMm = parseOptionalNumber(e.target.value); }
       });
@@ -1358,6 +1366,7 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
         value: isRet ? (row.retenidoG ?? 0) : (row.pasantePct ?? ""),
         step: "0.01",
         min: "0",
+        placeholder: isRet ? "ej. 120,5" : "0–100%",
         style: { width: "90px", textAlign: "center" },
         onInput: (e) => {
           const v = parseOptionalNumber(e.target.value);
@@ -1645,9 +1654,9 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
     el("option", { value: "C3", text: "C3 (11 a 20 plantas)" }),
     el("option", { value: "C4", text: "C4 (> 20 plantas o singular)" })
   ]);
-  const inPlantas = createDecimalInput({ id: "suelosRecPlantas", className: "form-input", min: "1", step: "1", placeholder: "Ej: 6" });
-  const inSup = createDecimalInput({ id: "suelosRecSup", className: "form-input", min: "1", step: "10", placeholder: "Ej: 450" });
-  const inProfPrev = createDecimalInput({ id: "suelosRecProfPrev", className: "form-input", min: "0.5", step: "0.5", placeholder: "Vacío = usar P tabla CTE" });
+  const inPlantas = createDecimalInput({ id: "suelosRecPlantas", integer: true, className: "form-input", min: "1", step: "1", placeholder: "ej. 6 · 1–200" });
+  const inSup = createDecimalInput({ id: "suelosRecSup", className: "form-input", min: "1", step: "10", placeholder: "ej. 450,0 · > 0" });
+  const inProfPrev = createDecimalInput({ id: "suelosRecProfPrev", className: "form-input", min: "0.5", step: "0.5", placeholder: "Vacío = P tabla CTE (ej. 6,0)" });
 
   const chkFreatico = el("input", { type: "checkbox", id: "suelosRecFreatico" });
   const chkExcavable = el("input", { type: "checkbox", id: "suelosRecExcavable", checked: true });
@@ -2250,10 +2259,10 @@ export function mountProctorPanel(container, { getEjemplos }) {
     el("option", { value: "kg_m3", text: "Unidades UI: kg/m³" }),
     el("option", { value: "kn_m3", text: "Unidades UI: kN/m³" })
   ]);
-  const inVolMolde = createDecimalInput({ id: "suelosProcVolMolde", className: "form-input", value: "1000", min: "1", step: "1" });
-  const inGolpes = createDecimalInput({ id: "suelosProcGolpes", className: "form-input", value: "26", min: "1", step: "1" });
-  const inCapas = createDecimalInput({ id: "suelosProcCapas", className: "form-input", value: "3", min: "1", step: "1" });
-  const inGammaS = createDecimalInput({ id: "suelosProcGammaS", className: "form-input", value: "2.65", min: "1", step: "0.01" });
+  const inVolMolde = createDecimalInput({ id: "suelosProcVolMolde", className: "form-input", value: "1000", min: "1", step: "1", placeholder: "ej. 1000 · > 0" });
+  const inGolpes = createDecimalInput({ id: "suelosProcGolpes", integer: true, className: "form-input", value: "26", min: "1", step: "1", placeholder: "1–200" });
+  const inCapas = createDecimalInput({ id: "suelosProcCapas", integer: true, className: "form-input", value: "3", min: "1", step: "1", placeholder: "1–20" });
+  const inGammaS = createDecimalInput({ id: "suelosProcGammaS", className: "form-input", value: "2.65", min: "1", step: "0.01", placeholder: "ej. 2,65 · 1,0–4,5" });
 
   selPreset.addEventListener("change", () => {
     const p = PROCTOR_PRESETS_DEF[selPreset.value];
@@ -2314,12 +2323,12 @@ export function mountProctorPanel(container, { getEjemplos }) {
     });
   }
 
-  const inObraRefMax = createDecimalInput({ id: "suelosObraRefMax", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.75" });
-  const inObraD = createDecimalInput({ id: "suelosObraD", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 6" });
-  const inObraH = createDecimalInput({ id: "suelosObraH", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
-  const inObraPNat = createDecimalInput({ id: "suelosObraPNat", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 534.94" });
-  const inObraPerdida = createDecimalInput({ id: "suelosObraPerdida", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 63" });
-  const inObraExig = createDecimalInput({ id: "suelosObraExig", className: "form-input", value: "95", step: "0.5", min: "50", max: "105" });
+  const inObraRefMax = createDecimalInput({ id: "suelosObraRefMax", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 1,75 · > 0" });
+  const inObraD = createDecimalInput({ id: "suelosObraD", className: "form-input", step: "0.1", min: "0", placeholder: "ej. 6,0 · > 0" });
+  const inObraH = createDecimalInput({ id: "suelosObraH", className: "form-input", step: "0.1", min: "0", placeholder: "ej. 10,0 · > 0" });
+  const inObraPNat = createDecimalInput({ id: "suelosObraPNat", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 534,94 · > 0" });
+  const inObraPerdida = createDecimalInput({ id: "suelosObraPerdida", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 63,0 · >= 0" });
+  const inObraExig = createDecimalInput({ id: "suelosObraExig", className: "form-input", value: "95", step: "0.5", min: "50", max: "105", placeholder: "ej. 95,0 · 50–105%" });
 
   function renderProctorKPIs() {
     if (!lastCurva) {

@@ -558,9 +558,18 @@ function initOptimizacionPanel() {
     if (!tbody) return;
     clearEl(tbody);
     calibrationRows.forEach((row, idx) => {
-      const makeCellInput = (field) =>
-        domEl("input", {
+      const FIELD_CONFIG = {
+        wc: { inputmode: "decimal", placeholder: "ej. 0,45 · 0,2–1,5" },
+        fcm_28d: { inputmode: "decimal", placeholder: "ej. 34,5 · >0–150" },
+        aire_pct: { inputmode: "decimal", placeholder: "ej. 1,5 · 0–25" },
+        etiqueta: { inputmode: "text", placeholder: "ej. Pastón 1" }
+      };
+      const makeCellInput = (field) => {
+        const cfg = FIELD_CONFIG[field] || { inputmode: "text", placeholder: "" };
+        return domEl("input", {
           type: "text",
+          inputmode: cfg.inputmode,
+          placeholder: cfg.placeholder,
           className: "form-input",
           value: row[field],
           style: { height: "26px", fontSize: "0.74rem", textAlign: "center", padding: "2px 4px" },
@@ -568,6 +577,7 @@ function initOptimizacionPanel() {
             calibrationRows[idx][field] = e.target.value;
           }
         });
+      };
 
       const delBtn = domEl("button", {
         type: "button",

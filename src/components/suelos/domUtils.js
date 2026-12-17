@@ -3,6 +3,8 @@
  * para el módulo de Laboratorio de Suelos.
  */
 
+import { isValidNumericText, parseDecimalNumber } from "../../lib/numericInput.js";
+
 export function clearNode(node) {
   if (!node) return;
   while (node.firstChild) {
@@ -64,15 +66,7 @@ export function el(tag, attrs = {}, children = []) {
  * Acepta indistintamente coma (,) o punto (.) como separador decimal.
  */
 export function parseOptionalNumber(rawValue) {
-  if (rawValue === null || rawValue === undefined || typeof rawValue === "boolean") return undefined;
-  if (typeof rawValue === "number") {
-    return Number.isFinite(rawValue) ? rawValue : undefined;
-  }
-  const normalized = String(rawValue).trim().replace(/\s+/g, "").replace(",", ".");
-  if (normalized === "") return undefined;
-  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(normalized)) return undefined;
-  const num = Number(normalized);
-  return Number.isFinite(num) ? num : undefined;
+  return parseDecimalNumber(rawValue);
 }
 
 /**
@@ -94,6 +88,7 @@ export function parseSptBlowsInput(rawValue) {
  * e inputmode="decimal" (evita rechazos nativos de <input type="number"> según locale).
  */
 export function createDecimalInput({
+  integer = false,
   allowR = false,
   min,
   max,
@@ -111,20 +106,16 @@ export function createDecimalInput({
   let inputNode = null;
   const validateVisual = (raw) => {
     if (!inputNode) return;
-    const trimmed = String(raw ?? "").trim();
-    if (trimmed === "") {
-      inputNode.classList.remove("suelos-input-invalid");
-      return;
-    }
-    const isValidR = allowR && trimmed.toUpperCase() === "R";
-    const isValidNum = parseOptionalNumber(trimmed) !== undefined;
-    inputNode.classList.toggle("suelos-input-invalid", !isValidR && !isValidNum);
+    inputNode.classList.toggle(
+      "suelos-input-invalid",
+      !isValidNumericText(raw, { integer, allowR })
+    );
   };
 
   inputNode = el("input", {
     ...rest,
     type: "text",
-    inputmode: allowR ? "text" : "decimal",
+    inputmode: integer ? "numeric" : (allowR ? "text" : "decimal"),
     autocomplete: "off",
     className,
     value: value !== undefined && value !== null ? String(value) : "",

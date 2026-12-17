@@ -2389,7 +2389,10 @@ body.printing-active .print-only {
     border-color: #ef4444 !important;
     box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
 }
-.table-input.spt-blow-input:disabled {
+input.form-input:disabled,
+input.table-input:disabled,
+input[inputmode="decimal"]:disabled,
+input[inputmode="numeric"]:disabled {
     background: #f1f5f9;
     color: #94a3b8;
     opacity: 0.55;

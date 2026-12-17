@@ -156,7 +156,7 @@ function renderAmasadasDraft() {
             type: "text",
             inputmode: "decimal",
             className: "form-input probeta-diametro",
-            placeholder: "d (mm)",
+            placeholder: "d ej. 150",
             value: prob.diametro_mm ?? "",
             style: { width: "74px", height: "30px", fontSize: "0.75rem" },
             onInput: (e) => {
@@ -167,7 +167,7 @@ function renderAmasadasDraft() {
             type: "text",
             inputmode: "decimal",
             className: "form-input probeta-altura",
-            placeholder: "h (mm)",
+            placeholder: "h ej. 300",
             value: prob.altura_mm ?? "",
             style: { width: "74px", height: "30px", fontSize: "0.75rem" },
             onInput: (e) => {
@@ -221,7 +221,7 @@ function renderAmasadasDraft() {
             type: "text",
             inputmode: "decimal",
             className: "form-input probeta-carga-kn",
-            placeholder: "Carga (kN)",
+            placeholder: "ej. 500,0",
             value: prob.carga_kn ?? "",
             style: { width: "110px", height: "30px", fontSize: "0.78rem", fontWeight: "600" },
             onInput: (e) => {
@@ -279,9 +279,9 @@ function renderAmasadasDraft() {
               }),
               el("span", { style: { fontSize: "0.73rem", color: "var(--text-muted)" }, text: "Edad (d):" }),
               el("input", {
-                type: "number",
-                min: "1",
-                max: "365",
+                type: "text",
+                inputmode: "numeric",
+                placeholder: "1–365",
                 className: "form-input probeta-amasada-edad",
                 value: String(ama.edad_dias ?? "28"),
                 style: { width: "68px", height: "28px", fontSize: "0.76rem" },
@@ -798,6 +798,7 @@ export function initProduccionProbetasPanel() {
             inputmode: "decimal",
             id: "inputProbetasFc",
             className: "form-input",
+            placeholder: "ej. 25,0 · 5–120",
             value: defaultFc
           })
         ]),
@@ -815,7 +816,7 @@ export function initProduccionProbetasPanel() {
               inputmode: "decimal",
               id: "inputProbetasKnOverride",
               className: "form-input",
-              placeholder: "Automático según N"
+              placeholder: "Auto (0,50–1,20)"
             })
           ]
         )
