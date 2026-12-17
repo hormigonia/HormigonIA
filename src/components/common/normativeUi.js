@@ -511,6 +511,7 @@ function applyHormigonIsolation(stdCode, prevStdCode) {
       : "Exposición Ambiental (CIRSOC 200-24 / 201-25)";
   }
   setBlockNormHidden(document.getElementById("wrapCirsocConcreteType"), stdCode !== "AR", "flex");
+  setBlockNormHidden(document.getElementById("hormigonCirsocClimaHacMount"), stdCode !== "AR", "flex");
 
   applyCementCatalogToSelect(
     document.getElementById("selectIramCementCarbon"),
