@@ -1,7 +1,7 @@
 # Capítulo 3 — Laboratorio de Hormigón: Diseño de Mezclas, Volúmenes Absolutos y Huella de Carbono
 
 **Pestaña en la aplicación:** `3. Laboratorio de Hormigón`  
-**Normativa de referencia:** `CIRSOC 201` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `IRAM 1536 / 1546 / 1666 / 50000` · `ACI 211.1` · `Modelo de Empaquetamiento Compresible (De Larrard LPDM / CPM)`
+**Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ACI 211.1 / 318` (`US`) · `IRAM 1536 / 1546 / 1554 / 1666 / 1857 / 1871 / 1890-1 / 1890-2 / 50000` · `ASTM C1610` · `Modelo de Empaquetamiento Compresible (De Larrard LPDM / CPM)`
 
 > [!NOTE]
 > Todo lo ensayado en `1. Suelos y Geotecnia` (agresividad química del terreno) y en `2. Laboratorio de Áridos` (densidades, coeficiente de aporte $C_a$, humedad equivalente, absorción $Ab$ y tamaño máximo real $D_{\max}$) converge en `3. Laboratorio de Hormigón`. El navegador **no ejecuta ninguna fórmula de dosificación ni de carbono**: el cliente envía la configuración y los lotes seleccionados hacia `POST /api/hormigon/dosificar` y `POST /api/optimizacion/carbono` (`FastAPI` + `Pydantic` estricto con `extra="forbid"` y `allow_inf_nan=False`), garantizando trazabilidad matemática, aislamiento normativo y cero salidas `NaN` o `Infinity`.
@@ -12,50 +12,68 @@
 
 | Sección | Bloque en la Interfaz | Motor en Servidor | Qué Resuelve | Salida Principal / Trazabilidad |
 | :-: | :--- | :--- | :--- | :--- |
-| **3.1** | **Perfil Normativo y Exposición + Banner Geotécnico** | `POST /api/hormigon/dosificar` · `GET /api/hormigon/normas` | Perfiles aislados `CIRSOC_201` vs. `CODE_21_UNE`, envolvente de exposición combinable y puente automático desde suelo agresivo (`Q2`) | Topes de $a/c_{\max}$, cemento mínimo/máximo, aire mínimo y alertas normativas |
-| **3.2** | **Cemento, Resistencia Objetivo y Aire Incorporado** | `calcular_resistencia_abrams` | Margen estadístico ($f'_{cm} = f'_c + 1{,}65\,S$), Ley de Abrams por constante $K$ de cemento y penalización por aire | $a/c$ gobernante y resistencia estimada ($f'_{cm}$, $f'_c$) |
+| **3.1** | **Perfil Normativo y Exposición + Banner Geotécnico** | `POST /api/hormigon/dosificar` · `cirsoc200_24.js` | Perfiles aislados `CIRSOC 200-24 / 201-25` (`AR`), `CODE_21_UNE` (`ES`) y `ACI 318` (`US`); clases `H-15` a `H-110`, Tabla 2.5 (`CL1`, `CL2`, `Q4`), techo térmico `465 kg/m³` y puente geotécnico (`Q2`) | Topes de $a/c_{\max}$, cementicio mín./máx., pulverulentos Tabla 4.4 y aire mínimo |
+| **3.2** | **Cemento, Resistencia de Diseño ($f'_{cr}$), Abrams y Aire** | `calcular_resistencia_abrams` · `calcularResistenciaDisenoFcr` | Criterio $f'_{cr}$ (art. 4.2.2.2 y Tabla 4.5, piso $s_n = 3{,}0\text{ MPa}$), Ley de Abrams por constante $K$ de cemento y penalización por aire | $a/c$ gobernante y resistencia estimada ($f'_{cm}$, $f'_c$) |
 | **3.3** | **Elemento a Hormigonar y Auditoría de $D_{\max}$** | `ELEMENT_SETTINGS` + validación cruzada | Perfil de clase mínima (`H8`–`H35`), aditivos sugeridos y lectura automática de $D_{\max}$ desde los áridos activos | Bloqueo preventivo contra atoramiento entre armaduras |
 | **3.4** | **Esqueleto Granular (2, 3 o 4 Áridos)** | `dosificar_hormigon` (`mezcla.py`) | Proporcionamiento por **Bolomey**, **Fuller**, **De la Peña**, **ACI 211.1**, **De Larrard (CPM)** y **Manual**; serie dinámica `ASTM` / `UNE` | Fracciones óptimas, $MF_{\text{comb}}$, `MPT`, `MFP` y compacidad $\gamma$ |
 | **3.5** | **Demanda de Agua, Aditivos y Cierre Volumétrico** | `dosificar_hormigon` (`mezcla.py`) | Interpolación en `ABACO1_GRID`, reducción por plastificante y cierre en $1.000\text{ L/m}^3$ o $1.025\text{ dm}^3/\text{m}^3$ | Receta seca, $\rho_{\text{teór}}$ normalizada a $1\text{ m}^3$ y unidad explícita `L`/`m3` |
 | **3.6** | **Corrección Higrométrica de Obra y Balanza** | `dosificar_hormigon` (`mezcla.py`) | Conversión de masas secas a cargas húmedas de balanza (`kg_m3` o `%`) y descuento de agua libre superficial | Agua neta a cargar en hormigonera ($W_{\text{neta}}$) |
-| **3.7** | **Huella de Carbono Viva, Nube y Memoria Imprimible** | `POST /api/optimizacion/carbono` · `lab_records` | GWP A1–A3 (`IRAM 50000`) frente a `35.755 EPD`, guardado *in-place* / respaldo `.json` y Memoria de Cálculo de 6 secciones | Semáforo `P20/P50/P80`, enlace `?mixId=` y PDF sin exigir login |
+| **3.7** | **Huella de Carbono Viva, Nube y Memoria Imprimible** | `POST /api/optimizacion/carbono` · `lab_records` | GWP A1–A3 (`IRAM 50000` / `UNE-EN 197-1` / `ASTM C150`) frente a `35.755 EPD`, guardado *in-place* / respaldo `.json` y Memoria de Cálculo de 6 secciones | Semáforo `P20/P50/P80`, enlace `?mixId=` y PDF sin exigir login |
+| **3.8** | **Clima, Durabilidad Avanzada y HAC** *(solo `AR`)* | `cirsoc200_24_clima_hac.js` | Balance térmico Ecs. 5-1/5-2 (con/sin hielo), evaporación Ec. 5-4, cloruros Tabla 2.6, succión `IRAM 1871`, penetración `IRAM 1554`, consistencia y verificador `HAC` art. 9.2 | Temperatura fresca, riesgo de fisuración plástica y conformidad `HAC` |
 
 ---
 
-## 3.1 Perfiles Normativos Aislados (`CIRSOC 201` vs. `Código Estructural 2021`) y Puente desde Geotecnia
+## 3.1 Perfiles Normativos Aislados (`CIRSOC 200-24 / 201-25` vs. `Código Estructural 2021` vs. `ACI 318`) y Puente desde Geotecnia
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
 Dosificar un hormigón mirando únicamente la resistencia a los 28 días ("quiero un H-30") es uno de los errores más costosos de la construcción. Dos elementos con idéntica resistencia mecánica pueden envejecer de forma opuesta según dónde trabajen: una viga interior seca dura décadas con un cemento moderado y relación $a/c = 0{,}60$, mientras que una zapata en contacto con suelo sulfatado o un muelle expuesto a sales marinas se fisura en pocos años si no restringe su permeabilidad capilar ($a/c \le 0{,}45$), su contenido mínimo de ligante y el tipo de cemento.
 
-En `3. Laboratorio de Hormigón` elegís desde arriba un **perfil normativo explícito**:
+En `3. Laboratorio de Hormigón`, la normativa se alinea automáticamente con el perfil activo en la barra superior (ocultando dinámicamente los bloques exclusivos de otros países):
 
-- **`CIRSOC 201` (Argentina — tamices `ASTM / IRAM`):** trabaja con una clase de exposición única (`A1` a `M2`), cementos normalizados (`CPC30`, `CPC40`, `CPN50`, `LC3`) y volumen fresco base de $1.000\text{ L/m}^3$.
-- **`Código Estructural 2021` (`CódE-21 / UNE-EN` — tamices `UNE / ISO`):** permite marcar **varias clases de exposición simultáneas** (por ejemplo, corrosión por carbonatación `XC4` + cloruros `XD3` + hielo con sales `XF2`), aplica automáticamente la envolvente más estricta de todas ellas y vigila límites de seguridad adicionales (techo de cemento, tope de aditivos y adiciones minerales, y opción de compensar un $2{,}5\%$ de merma por aire/compactación en fresco).
+- **`AR` — `CIRSOC 200-24 / CIRSOC 201-2025` (Resolución 11/2026 — tamices `IRAM / ASTM`):** adopta las clases resistentes `H-15` (hormigón simple) y `H-20` a `H-110` (Tabla 2.8), las **14 clases de exposición** de **Tabla 2.5** (`A1–A3`, `CL1–CL2`, `M1–M3`, `C1–C2`, `Q1–Q4`) diferenciadas por tipo estructural (`Simple / Armado / Pretensado`), cementos `IRAM 50000` + `LC3` y el módulo exclusivo de **Clima, Durabilidad Avanzada y HAC**.
+- **`ES` — `Código Estructural 2021` (`CódE-21 / UNE-EN` — tamices `UNE / ISO`):** permite marcar **varias clases de exposición simultáneas** (`XC4 + XD3 + XF2`), aplica la envolvente más estricta y vigila límites adicionales (`500 kg/m³`, tope de aditivos/adiciones y merma de $2{,}5\%$ en fresco).
+- **`US` — `ACI 211.1 / ACI 318` (tamices `ASTM`):** expresa las clases en `psi` y mapea los requisitos de durabilidad equivalente sobre familias de cemento `ASTM C150/C595` (`Type I/II`, `Type IL`, `Type IS`, etc.).
 
 Además, si previamente cargaste un ensayo geotécnico en `1. Suelos y Geotecnia` que detectó **terreno salino o sulfatado agresivo**, al ingresar a Hormigón aparece un banner de alerta conectado en vivo con la pestaña geotécnica para trasladar los requisitos de durabilidad en un solo clic.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-El backend ([`backend/hormigon/normativa.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/hormigon/normativa.py)) impone **aislamiento estricto de perfiles** mediante `validar_clases_exposicion(norma, clases)`. Intentar enviar una clase de `CODE_21_UNE` bajo el perfil `CIRSOC_201` (o viceversa) devuelve un rechazo inmediato **`HTTP 422`** en `HormigonDosificarRequest` ([`backend/hormigon/router.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/hormigon/router.py)), impidiendo mezclar criterios incompatibles.
+El backend ([`backend/hormigon/normativa.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/hormigon/normativa.py)) impone **aislamiento estricto de perfiles** mediante `validar_clases_exposicion(norma, clases)` (rechazo `HTTP 422` si se mezclan criterios), mientras [`src/lib/cirsoc200_24.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/lib/cirsoc200_24.js) codifica todas las especificaciones vigentes del **`CIRSOC 200-24 / 201-25`**.
 
-#### Perfil `CIRSOC_201` (`CIRSOC_EXPOSURE_TABLE`)
+#### Perfil `AR` — Clases de Hormigón (`Tabla 2.8`), Exposición (`Tabla 2.5`) y Límites de Cementicio/Pulverulento
 
-| Clase | Ambiente / Mecanismo de Ataque | $f'_{c,\min}$ (MPa) | $(a/c)_{\max}$ | Cemento mín. ($\text{kg/m}^3$) | Aire mín. (%) |
+**Clases de hormigón normalizadas (Tabla 2.8):**  
+- **Hormigón simple únicamente:** `H-15` ($f'_c = 15\text{ MPa}$).  
+- **Hormigón armado y pretensado:** `H-20`, `H-25`, `H-30`, `H-35`, `H-40`, `H-45`, `H-50` y hormigones de alta resistencia `H-60`, `H-70`, `H-80`, `H-90`, `H-100` y `H-110`.
+
+**Requisitos de durabilidad por clase de exposición (`CIRSOC 200-24 Tabla 2.5`, diferenciando Simple / Armado / Pretensado):**
+
+| Clase | Mecanismo / Ambiente | Simple (`a/c` \| $f'_c$ \| $C_{\min}$) | Armado (`a/c` \| $f'_c$ \| $C_{\min}$) | Pretensado (`a/c` \| $f'_c$ \| $C_{\min}$) | Aire mín. (%) |
 | :---: | :--- | :---: | :---: | :---: | :---: |
-| **`A1`** | Sin exigencia (interiores secos) | `8` | `0,85` | `220` *(o `300` si $f'_c \ge 10\text{ MPa}$)* | `1,0` |
-| **`A2`** | Exposición moderada (humedad / exteriores) | `21` | `0,60` | `300` | `1,0` |
-| **`A3`** | Exposición severa (intemperie / lluvia) | `25` | `0,50` | `300` | `1,0` |
-| **`H1`** | Humedad continua (elementos sumergidos) | `25` | `0,50` | `300` | `1,0` |
-| **`C1`** | Congelación y deshielo sin sales | `25` | `0,50` | `300` | **`5,0`** |
-| **`C2`** | Congelación y deshielo con sales descongelantes | `30` | `0,45` | `300` | **`6,0`** |
-| **`Q1`** | Ataque químico leve | `25` | `0,50` | `300` | `1,0` |
-| **`Q2`** | Ataque químico moderado (sulfatos en suelo/agua) | `30` | `0,45` | `300` | `1,0` |
-| **`Q3`** | Ataque químico fuerte | `35` | `0,40` | `300` | `1,0` |
-| **`M1`** | Exposición marina aérea ($< 5\text{ km}$ de costa) | `30` | `0,45` | `300` | `1,0` |
-| **`M2`** | Exposición marina directa (mareas / salpicaduras) | `35` | `0,40` | `300` | `1,0` |
+| **`A1`** | Ambiente interior seco / sin agresividad | `0,60` \| `15` \| `220` | `0,60` \| `20` \| `280` | `0,60` \| `25` \| `280` | `1,0` |
+| **`A2`** | Humedad media o exteriores protegidos | `0,60` \| `15` \| `220` | `0,60` \| `20` \| `280` | `0,60` \| `25` \| `280` | `1,0` |
+| **`A3`** | Exposición severa / ciclos humedad-secado | `0,50` \| `20` \| `220` | `0,50` \| `25` \| `280` | `0,50` \| `30` \| `280` | `1,0` |
+| **`CL1`** | Cloruros no marinos · exposición moderada | `0,50` \| `25` \| `250` | `0,50` \| `30` \| `280` | `0,50` \| `35` \| `280` | `1,0` |
+| **`CL2`** | Cloruros severos o emanaciones de gas $\text{Cl}_2$ | `0,40` \| `35` \| `280` | `0,40` \| `40` \| `280` | `0,40` \| `45` \| `280` | `1,0` |
+| **`M1`** | Marino aéreo / brisa marina | `0,50` \| `25` \| `250` | `0,50` \| `30` \| `280` | `0,50` \| `35` \| `280` | `1,0` |
+| **`M2`** | Marino sumergido permanente | `0,45` \| `30` \| `280` | `0,45` \| `35` \| `280` | `0,45` \| `40` \| `280` | `1,0` |
+| **`M3`** | Marino en carrera de mareas o salpicaduras | `0,40` \| `35` \| `280` | `0,40` \| `40` \| `280` | `0,40` \| `45` \| `280` | `1,0` |
+| **`C1`** | Congelación y deshielo moderado | `0,45` \| `30` \| `280` | `0,45` \| `30` \| `280` | `0,45` \| `30` \| `280` | **`5,0`** |
+| **`C2`** | Congelación severa con sales descongelantes | `0,40` \| `35` \| `280` | `0,40` \| `35` \| `280` | `0,40` \| `35` \| `280` | **`6,0`** |
+| **`Q1`** | Ataque químico débil / sulfatos moderados | `0,50` \| `30` \| `280` | `0,50` \| `30` \| `280` | `0,50` \| `35` \| `280` | `1,0` |
+| **`Q2`** | Ataque químico moderado / sulfatos fuertes | `0,45` \| `35` \| `280` | `0,45` \| `35` \| `280` | `0,45` \| `40` \| `280` | `1,0` |
+| **`Q3`** | Ataque químico muy fuerte *(art. 2.2.9.3)* | `0,40` \| `40` \| **`380`** | `0,40` \| `40` \| **`380`** | `0,40` \| `45` \| **`380`** | `1,0` |
+| **`Q4`** | **Ácido biogénico** en cloacas a pelo libre *(art. 2.2.10.2)* | `0,40` \| `40` \| **`380`** | `0,40` \| `40` \| **`380`** | `0,40` \| `45` \| **`380`** | `1,0` |
 
-*Regla estructural `CIRSOC_201`:* cuando $f'_c \ge 10\text{ MPa}$ y `allowBelowMinCement = false`, el motor eleva el cemento mínimo efectivo a **`300 kg/m³`** aunque se elija `A1`. Si se habilita explícitamente la excepción experimental (`allowBelowMinCement = true`), el piso absoluto pasa a **`150 kg/m³`**.
+**Límites de material cementicio y pulverulento (`< 300 µm`):**
+- **Mínimo general (hormigón armado/pretensado):** **`280 kg/m³`** (y **`380 kg/m³`** obligatorio en exposiciones **`Q3`** y **`Q4`**).
+- **Techo térmico por fisuración (`art. 2.1.5`):** superar **`465 kg/m³`** de material cementicio total ($\text{cemento} + \text{adiciones}$) dispara una alerta por calor de hidratación y retracción térmica.
+- **Tope de material pulverulento pasa tamiz `300 µm` (`Tabla 4.4`):** varía inversamente con el tamaño máximo nominal del agregado grueso:
+
+| `TMN` agregado grueso (`mm`) | `13,2` | `19,0` | `26,5` | `37,5` | `53,0` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Pulverulento máx. `< 300 µm` (`kg/m³`)** | `480` | `440` | `410` | `380` | `350` |
 
 #### Perfil `CODE_21_UNE` (`CODE_21_EXPOSURE_TABLE` y `CODE_21_LIMITS`)
 
@@ -126,8 +144,14 @@ En [`backend/hormigon/normativa.py`](file:///c:/Users/54113/.gemini/antigravity/
    - `CPN50`: $K = 120{,}0$
    - `LC3` (cemento ternario de arcilla calcinada y caliza): $K = 85{,}0$
 
-2. **Margen estadístico de dosificación ($S = 4{,}0\text{ MPa}$ por defecto):**
-   $$f'_{cm} = f'_c + 1{,}65 \cdot S = f'_c + 6{,}60\text{ MPa}$$
+2. **Margen estadístico de dosificación en el motor de dosificación ($S = 4{,}0\text{ MPa}$ por defecto) y criterio normativo `CIRSOC 200-24` ($f'_{cr}$, art. 4.2.2.2 y Tabla 4.5):**
+   - En el balance estándar de Abrams del dosificador: $f'_{cm} = f'_c + 1{,}65 \cdot S = f'_c + 6{,}60\text{ MPa}$.
+   - Para la determinación formal de la **resistencia media de diseño $f'_{cr}$ (`calcularResistenciaDisenoFcr`)** según **`CIRSOC 200-24`**:
+     - **Cuando se conoce el desvío estándar muestral $s_n$ (art. 4.2.2.3):** rige siempre el piso mínimo **$s_n \ge 3{,}0\text{ MPa}$** y la mayor de dos ecuaciones según modo y clase:
+       - **Modo 1 ($f'_c \le 35\text{ MPa}$):** $f'_{cr} = \max\!\bigl(f'_c + 1{,}34\,s_n,\; f'_c + 2{,}33\,s_n - 3{,}5\bigr)$.
+       - **Modo 1 ($f'_c > 35\text{ MPa}$):** $f'_{cr} = \max\!\bigl(f'_c + 1{,}34\,s_n,\; 0{,}90\,f'_c + 2{,}33\,s_n\bigr)$.
+       - **Modo 2:** $f'_{cr} = \max\!\bigl(f'_c + 5{,}0 + 1{,}34\,s_n,\; f'_c + 2{,}33\,s_n\bigr)$.
+     - **Cuando no se dispone de registros suficientes para calcular $s_n$ (Tabla 4.5):** $f'_{cr} = f'_c + 7{,}0\text{ MPa}$ si $f'_c \le 20\text{ MPa}$; $f'_{cr} = f'_c + 8{,}5\text{ MPa}$ si $20 < f'_c \le 35\text{ MPa}$; y $f'_{cr} = f'_c + 10{,}0\text{ MPa}$ si $f'_c > 35\text{ MPa}$.
 
 3. **Factor de penalización por aire ocluido/incorporado (`airCorrection`):**
    $$C_{\text{aire}} = \max\!\bigl(0{,}40,\; 1{,}0 - 0{,}05 \cdot \max(0,\; \text{Aire}\% - 1{,}5)\bigr)$$
@@ -528,3 +552,82 @@ Pasar de un `CPN` tradicional (`387,8 kg CO₂/m³`) a un `LC3` (`253,7 kg CO₂
 
 - **Asumir que todos los cementos `CPC40` del mercado tienen el mismo GWP:** si el fabricante cuenta con su propia Declaración Ambiental de Producto verificada, elegí **`CUSTOM`** e ingresá el factor exacto de su ficha EPD para que tanto la tarjeta viva como la Sección 6 de la Memoria queden documentadas con el valor real de planta.
 - **No validar la mezcla en laboratorio tras optimizar carbono:** reducir clínker (`CAH` o alto porcentaje de adiciones) modifica la velocidad de ganancia inicial de resistencia a 3 y 7 días y la sensibilidad al curado; verificá siempre los ensayos de control en `4. Producción y Curado` antes de liberar un cronograma de desencofrado temprano.
+
+---
+
+## 3.8 Clima, Durabilidad Avanzada y Hormigón Autocompactante (`HAC`) — `CIRSOC 200-24` (Cap. 2, 4, 5, 9 y Anexo A5-1)
+
+### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
+
+Bajo el perfil **`AR`** (`CIRSOC 200-24`), la pestaña `3. Laboratorio de Hormigón` despliega al pie dos tarjetas colapsables específicas (ocultas dinámicamente en `ES` y `US`) para validar condiciones reales de colocación y hormigones especiales sin salir del dosificador:
+
+1. **Clima (Tiempo Frío / Cálido) y Evaporación Superficial (Cap. 5 / Anexo A5-1):** estima la temperatura exacta de salida del pastón a partir de la temperatura de cemento, agregados, agua y hielo en escamas, verifica si cumple el umbral mínimo de tiempo frío (según espesor de la pieza) o el máximo de tiempo cálido (`32 / 35 °C`) y calcula la velocidad de evaporación superficial para prevenir **fisuración por retracción plástica**.
+2. **Durabilidad Avanzada y Verificador `HAC` (Cap. 2, 4 y 9.2):** audita los topes de **ion cloruro soluble (`Tabla 2.6`)**, la **succión capilar (`IRAM 1871`)**, la **penetración de agua a presión (`IRAM 1554`)**, las tolerancias de consistencia (**Tablas 4.1–4.2**) y el conjunto completo de ensayos del **Hormigón Autocompactante (`HAC`)**.
+
+### 2. El motor matemático y normativo (Nivel Ingeniería)
+
+Implementado en el motor puro [`src/lib/cirsoc200_24_clima_hac.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/lib/cirsoc200_24_clima_hac.js):
+
+#### A. Balance térmico del hormigón fresco (Ecs. 5-1 a 5-3) y límites (Tabla 5.1 / art. 5.2.2.1)
+
+Dadas las masas por $\text{m}^3$ de cemento ($P_c$), agregado fino ($P_{af}$), agregado grueso ($P_{ag}$), agua libre superficial en áridos ($P_{afs}, P_{ags}$), agua líquida añadida ($P_a$) y hielo en escamas ($P_h$), con calor específico sólido $0{,}22$ y calor latente de fusión del hielo $80\text{ cal/g}$:
+
+$$T_{\text{mezcla}} = \frac{0{,}22\,(P_c T_c + P_{af} T_{af} + P_{ag} T_{ag}) + P_a T_a + E_{afs} + E_{ags} - 80\,P_h}{0{,}22\,(P_c + P_{af} + P_{ag}) + P_a + P_{afs} + P_{ags} + P_h}$$
+
+donde $E_{afs} = P_{afs} T_{af}$ si $T_{af} \ge 0^\circ\text{C}$, pero si la humedad superficial del agregado está **congelada ($T < 0^\circ\text{C}$, Ec. 5-2)** el motor aplica automáticamente la energía de fusión del hielo: $E_{afs} = P_{afs}(0{,}50\,T_{af} - 80)$ (y análogamente para $E_{ags}$).
+
+| Criterio Térmico en Colocación | Condición / Menor Dimensión Lineal | Límite Normativo `CIRSOC 200-24` |
+| :--- | :--- | :---: |
+| **Tiempo Frío (`Tabla 5.1`)** | $< 30\text{ cm}$ | $T \ge 13^\circ\text{C}$ |
+| **Tiempo Frío (`Tabla 5.1`)** | $30\text{ a }90\text{ cm}$ | $T \ge 10^\circ\text{C}$ |
+| **Tiempo Frío (`Tabla 5.1`)** | $90\text{ a }180\text{ cm}$ | $T \ge 7^\circ\text{C}$ |
+| **Tiempo Frío (`Tabla 5.1`)** | $> 180\text{ cm}$ | $T \ge 5^\circ\text{C}$ |
+| **Tiempo Cálido (`art. 5.2.2.1`)** | General ($> 30\text{ cm}$) / Esbelto ($\le 30\text{ cm}$) | $T \le 32^\circ\text{C}$ / $T \le 35^\circ\text{C}$ |
+
+#### B. Velocidad de evaporación superficial (`Ec. 5-4` y `C 5.2.6.2`)
+
+Con temperatura del hormigón $T_h$ (`°C`), aire $T_a$ (`°C`), humedad relativa $HR$ (`%`) y viento $V$ (`km/h`):
+
+$$E = 5\left[(T_h + 18)^{2{,}5} - \frac{HR}{100}\,(T_a + 18)^{2{,}5}\right](V + 4)\times 10^{-6}\quad[\text{kg/m}^2\cdot\text{h}]$$
+
+- **$E < 0{,}5\text{ kg/m}^2\cdot\text{h}$:** condición normal (curado estándar).
+- **$0{,}5 \le E < 1{,}0\text{ kg/m}^2\cdot\text{h}$:** **`PRECAUCIÓN`** (protección contra sol/viento e inicio inmediato de curado húmedo).
+- **$E \ge 1{,}0\text{ kg/m}^2\cdot\text{h}$:** **`CRÍTICO`** (fisuración plástica muy probable; exigir cortavientos, neblina humectante o retardador de evaporación y enfriar mezcla).
+
+#### C. Cloruros (`Tabla 2.6`), Succión Capilar (`IRAM 1871`), Penetración (`IRAM 1554`) y Consistencia (`Tablas 4.1–4.2`)
+
+- **Cloruros solubles en agua (`Tabla 2.6`, `IRAM 1857`, `%` masa de cemento):** hormigón simple **`1,20 %`**; hormigón armado curado normal **`0,30 %`** (`A1–A3`, `C1`, `Q1–Q4` sin cloruros) o **`0,15 %`** (`CL1`, `CL2`, `M1–M3`, `C2`, o `Q` con cloruros); armado curado a vapor **`0,10 %`**; pretensado **`0,06 %`**.
+- **Succión capilar (`art. 2.2.15.1`, `IRAM 1871`):**
+  - $a/mc \le 0{,}45$: capacidad $S_{0,25} \le 120\text{ g/m}^2$ y velocidad $S_{0,5} \le 4{,}0\text{ g/m}^2\cdot\text{s}^{1/2}$.
+  - $a/mc \le 0{,}50$: $S_{0,25} \le 160\text{ g/m}^2$ y $S_{0,5} \le 6{,}0\text{ g/m}^2\cdot\text{s}^{1/2}$.
+  - $a/mc > 0{,}50$: $S_{0,25} \le 200\text{ g/m}^2$ y $S_{0,5} \le 8{,}0\text{ g/m}^2\cdot\text{s}^{1/2}$.
+- **Penetración de agua a presión (`art. 2.2.15.2`, `IRAM 1554`):** penetración máxima **$\le 50\text{ mm}$** y media **$\le 30\text{ mm}$**.
+- **Consistencia (`Tablas 4.1–4.2`):** `Seca (2–5 cm, ±1 cm)`, `Plástica (5–10 cm, ±2 cm)`, `Muy plástica (10–15 cm, ±2 cm)`, `Fluida (15–18 cm, ±3 cm)` y `Muy fluida (extendido 60–65 cm, ±2 cm)`.
+
+#### D. Verificador de Hormigón Autocompactante — `HAC` (`art. 9.2`)
+
+1. **Extendido libre (`IRAM 1890-1`):** horizontales comunes **`560 ± 50 mm`**, verticales comunes **`630 ± 50 mm`**, muy densamente armados / hormigón visto **`700 ± 50 mm`**.
+2. **Viscosidad $T_{50}$:** recomendable **`2 a 5 s`** (obligatorio en hormigón visto) y **$\le 7\text{ s}$** si se realiza con cono invertido.
+3. **Estabilidad visual (`IEV`):** únicamente admisible **`0` o `1`** (**`IEV ≥ 2` produce rechazo directo** por exudación o halo de segregación).
+4. **Habilidad de paso por Anillo J (`IRAM 1890-2`):** $\Delta = \text{Extendido} - \text{Anillo J} \le \mathbf{50\text{ mm}}$ en elementos normales, o **$< 25\text{ mm}$** si hay alta congestión de armaduras.
+5. **Segregación estática en columna (`ASTM C1610`):** **`< 10 %`** y **`TMN ≤ 19 mm`** (`> 19 mm` emite advertencia / riesgo de bloqueo entre barras).
+
+### 3. Paso a paso en la app
+
+1. Con perfil **`AR`** seleccionado arriba, abrí las tarjetas colapsables al pie de `3. Laboratorio de Hormigón`: **Clima y Evaporación** y **Durabilidad Avanzada y Verificador HAC**.
+2. En **Clima**, tocá **`🔄 Traer pesos de la dosificación (1 m³)`**, completá las temperaturas de los materiales, menor dimensión del elemento y condiciones de viento/humedad ambiente para evaluar $T_{\text{mezcla}}$ y $E$.
+3. En **Durabilidad / HAC**, cargá el contenido de cloruros medido, la succión capilar (`IRAM 1871`), la penetración `IRAM 1554` y los ensayos de autocompactabilidad (`Extendido`, `T50`, `IEV`, `Anillo J`, `Segregación` y `TMN`).
+
+### 4. Casos prácticos resueltos (Verificados en `cirsoc200_24_clima_hac.js`)
+
+- **Caso 3.8A — Balance térmico en día cálido con reemplazo por hielo en escamas y evaporación (`Cap. 5`):**
+  - Mezcla de verano ($P_c=360\text{ kg}$ a $42^\circ\text{C}$, $P_{af}=760$ a $31^\circ\text{C}$, $P_{ag}=1040$ a $31^\circ\text{C}$, $P_{afs}=15$, $P_{ags}=5$, $P_a=165\text{ kg}$ a $28^\circ\text{C}$, espesor $40\text{ cm}$): sin hielo resulta $T_{\text{mezcla}} = \mathbf{31{,}57^\circ\text{C}}$ (al borde del techo de $32^\circ\text{C}$).
+  - Reemplazando $45\text{ kg}$ de agua líquida por hielo en escamas ($P_a = 120\text{ kg}$, $P_h = 45\text{ kg}$): la temperatura cae **`7,36 °C`**, bajando a $T_{\text{mezcla}} = \mathbf{24{,}21^\circ\text{C}}$ (`CONFORME`).
+  - Si la mezcla sin enfriar ($T_h = 31{,}57^\circ\text{C}$) se coloca con aire a $34^\circ\text{C}$, $HR = 25\%$ y viento de $28\text{ km/h}$, la Ec. 5-4 arroja $E = \mathbf{1{,}99\text{ kg/m}^2\cdot\text{h}}$ (**`RIESGO CRÍTICO`** $\ge 1{,}0$).
+- **Caso 3.8B — Verificador `HAC` (`art. 9.2`) en tabique visto:**
+  - Elemento `vertical_comun`, hormigón visto, extendido $= 640\text{ mm}$ (`[580–680]`), `IEV = 0`, $T_{50} = 3{,}2\text{ s}$, Anillo J $= 615\text{ mm}$ ($\Delta = \mathbf{25\text{ mm}} \le 50\text{ mm}$), segregación estática $= 6{,}5\% < 10\%$, `TMN = 19 mm` $\implies$ **`CONFORME`**. Si la muestra hubiera presentado halo severo (`IEV = 2`) o diferencia de Anillo J superior a `50 mm`, el verificador emite **`RECHAZADO`**.
+
+### 5. Errores frecuentes y buenas prácticas
+
+- **Descontar mal el agua del hielo en escamas:** el hielo aporta masa de agua al volumen total y al cálculo de $a/c$; cada kilogramo de hielo agregado debe restarse exactamente de $P_a$ (como en el Caso 3.8A: `165 = 120 agua + 45 hielo`).
+- **Usar piedra de `TMN > 19 mm` o ignorar `IEV = 2` en `HAC`:** aun con un extendido de `650 mm`, si la columna presenta halo de pasta o `Δ Anillo J > 50 mm`, el hormigón bloqueará entre armaduras generando nidos de abeja ocultos.

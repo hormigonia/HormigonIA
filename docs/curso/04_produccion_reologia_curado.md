@@ -1,7 +1,7 @@
 # Capítulo 4 — Producción, Reología, Curado y Control de Calidad en Obra
 
 **Pestaña en la aplicación:** `4. Producción y Curado`  
-**Normativa de referencia:** `CIRSOC 201` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `IRAM 1534 / 1536 / 1546 / 1551 / 1562 / 1666` · `ASTM C39 / C138` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
+**Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138` (`US`) · `IRAM 1534 / 1536 / 1546 / 1551 / 1562 / 1602 / 1604 / 1666` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
 
 > [!NOTE]
 > Un diseño perfecto en `3. Laboratorio de Hormigón` puede fracasar por completo en los 90 minutos que separan la planta dosificadora del encofrado o durante los primeros siete días de curado. La pestaña `4. Producción y Curado` cierra el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, audita el rendimiento volumétrico real (`IRAM 1562`), simula y corrige la reología del hormigón fresco sin destruir la relación $a/c$, estima la evaporación de Menzel hora a hora desde `Open-Meteo`, controla la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo ejecutado íntegramente en FastAPI (`backend/produccion/`) con validación `Pydantic` (`extra="forbid"`, `allow_inf_nan=False`).
@@ -17,8 +17,9 @@
 | **4.3** | **Corrección del Pastón Piloto y Reformulación 7/28 d** | `POST /api/produccion/reologia/{corregir,recalcular}` | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero) y re-escalado a $1\text{ m}^3$ | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
 | **4.4** | **Ubicación GPS, Clima 72 h y Plan de Curado** | `POST /api/produccion/clima` | Mapa `#curingMap` (`OSM` + `Esri Satélite`), `Open-Meteo`, tasa de Menzel $E$, frecuencia de riego y días de curado | Cronómetro activo, alertas de lluvia/helada y riego (`3–12 h`) |
 | **4.5** | **Recepción de Hormigón Fresco (`Piso 8`)** | `POST /api/produccion/recepcion` | Tolerancias `IRAM 1666` (`±1/±2/±3 cm`) vs. clases `CódE-21`, ventana térmica, límite `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
-| **4.6** | **Control de Probetas y Conformidad (`Piso 9`)** | `POST /api/produccion/probetas` | Tensión `kN -> MPa` (`100×200`, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1/2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
+| **4.6** | **Control de Probetas y Conformidad (`Piso 9`)** | `POST /api/produccion/probetas` · `cirsoc200_24.js` | Tensión `kN -> MPa` (`100×200` factor `0,95` mín. 3 probetas, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1` ($\le 35$ / $> 35\text{ MPa}$) / `Modo 2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
 | **4.7** | **Persistencia, Respaldo `.json` y Reporte Imprimible** | `produccionHistoryStore.js` · `produccionReport.js` | Guardado híbrido (`lab_records` / `localStorage`), migración desde `geotecnia`, `.json <= 5 MB` e informe integral sin login | Legajo de obra e insumo directo de roturas para `5. Optimización y Carbono` |
+| **4.8** | **Control de Planta, Obra y Vida Útil (`CIRSOC 200-24`, solo `AR`)** | `cirsoc200_24_produccion_obra.js` | Tolerancias pesaje Tabla 4.7, lotes, ajuste $s_n$, testigos ($0{,}75/0{,}85\,f'_c$), madurez Nurse-Saul, curado/desencofrado (Tablas 4.9, 7.1, 7.2) y recubrimientos 50–100 años + carbonatación (Tablas 8.3–8.5 y 2.7) | Dictámenes de planta, plazos de obra y $R_{nom}$ gobernante de proyecto |
 
 ---
 
@@ -370,10 +371,11 @@ $$\text{Recorrido}\;(\%) = \frac{\sigma_{\max} - \sigma_{\min}}{\bar{\sigma}_{\t
 
 #### 3. Criterios de conformidad del lote (sobre las $n_{\text{válidas}}$ amasadas no anuladas)
 
-- **Perfil `CIRSOC_201`:**
-  - **`MODO_1`** (Control con producción continua / nivel 1): cada **media móvil de 3 amasadas consecutivas** $\ge f'_c$ y cada **amasada individual** $\ge f'_c - 3{,}5\text{ MPa}$. *(Si hay $< 3$ amasadas válidas, compara la media global contra $f'_c$ con advertencia.)*
-  - **`MODO_2`** (Control reducido / sin historial continuo): cada **media móvil de 3** $\ge f'_c + 5{,}0\text{ MPa}$ y cada **amasada individual** $\ge f'_c$.
-- **Perfil `CODE_21_UNE`:**
+- **Perfil `CIRSOC 200-24 / 201-25` (`AR`):**
+  - **Probetas cilíndricas `10 × 20 cm` (`arts. 6.1.6.1 y 6.1.6.3`):** el módulo `cirsoc200_24.js` (`corregirProbeta10x20Cirsoc`) aplica el factor por **efecto tamaño `0,95`** ($f'_{c,15\times 30} = 0{,}95 \cdot f'_{c,10\times 20}$) y exige un **mínimo de `3` probetas compañeras** por amasada/ensayo (emitiendo alerta normativa si se ensayan menos de 3).
+  - **`MODO_1` (`art. 6.2.3.7.c`, control con producción continua):** cada **media móvil de 3 amasadas consecutivas** $\ge f'_c$; y cada **amasada individual** $\ge f'_c - 3{,}5\text{ MPa}$ cuando **$f'_c \le 35\text{ MPa}$**, o bien **$f'_{ci} \ge 0{,}90\,f'_c$** cuando **$f'_c > 35\text{ MPa}$**. *(Por ejemplo, para un `H-50` el mínimo individual pasa a `0,90 × 50 = 45,0 MPa` en lugar de `46,5 MPa`.)*
+  - **`MODO_2` (`art. 6.2.4`, control sin historial estadístico continuo):** cada **media móvil de 3** $\ge f'_c + 5{,}0\text{ MPa}$ y cada **amasada individual** $\ge f'_c$.
+- **Perfil `CODE_21_UNE` (`ES`):**
   - **`ESTADISTICO_CASO_3`:** exige $n_{\text{válidas}} \ge 2$ y $f_{\text{est}} = K_N \cdot x_1 \ge f_{ck}$, donde $x_1 = \min(\bar{\sigma}_{\text{amasadas}})$ y la tabla `CODE_21_KN_TABLE` asigna: $N=2 \to 0{,}85$, $3 \to 0{,}88$, $4 \to 0{,}91$, $5 \to 0{,}93$, $6 \to 0{,}94$, $7 \to 0{,}95$, $8 \to 0{,}96$ (`> 8` $\to 0{,}97$, ajustable con `k_n_override` $\in [0{,}50,\, 1{,}20]$).
   - **`CONTROL_100`:** para $n_{\text{válidas}} \le 20$ exige $f_{\text{est}} = x_1 \ge f_{ck}$; para $n_{\text{válidas}} > 20$ toma el estadístico de orden $k = \lfloor 0{,}05\, n \rfloor$.
 
@@ -457,3 +459,120 @@ Cuando un laboratorio registra en la misma jornada el remito `REM-00412` (`HF-00
 
 - **Guardar únicamente el remito fresco (`HF`) y olvidar archivar los ajustes reológicos (`REO`) y probetas (`PR`):** sin la cadena completa entre mezcla real despachada (`cementBaseM3`, `wcFinal`) y resistencia de rotura medida (`media_mpa`), la calibración estadística de planta por regresión OLS en **`5. Optimización y Carbono`** no puede distinguir si una baja de resistencia vino de fábrica o de agua añadida en obra.
 - **Editar archivos `.json` de respaldo manualmente:** alterar manualmente claves o insertar texto no numérico puede provocar errores estructurales durante la validación estricta del importador; exportá e importá siempre desde los botones nativos de la aplicación.
+
+---
+
+## 4.8 Control de Planta, Obra y Vida Útil (`CIRSOC 200-24` Cap. 4, 6, 7 y 8)
+
+### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
+
+Bajo perfil **`AR`** (`CIRSOC 200-24 / 201-25`), al final de `4. Producción y Curado` se habilitan dos tarjetas colapsables específicas (ocultas dinámicamente en `ES` y `US`) que cubren la gestión integral de planta elaboradora, obra y proyecto durable a `50` o `100 años`:
+
+1. **Control de Planta, Lotes, Testigos y Madurez (`Cap. 4 y 6`):** audita la precisión de las balanzas de planta por pastón, verifica las dimensiones máximas del lote de aceptación, corrige el desvío estándar cuando tenés entre `15` y `29` ensayos previos, evalúa **testigos calados** si un lote dio no conforme y acumula la **madurez térmica** para habilitar desencofrados o tesados tempranos.
+2. **Curado, Desencofrado y Recubrimientos / Vida Útil 50–100 años (`Cap. 4, 7 y 8`):** determina los días mínimos de curado húmedo continuo según cemento y categoría, las horas/días mínimos de remoción de encofrados laterales y puntales, los recubrimientos efectivos tabulares para `50` o `100 años` y el cálculo prestacional por **carbonatación** ($R_{nom} = R_{ef} + \Delta r$).
+
+### 2. El motor matemático y normativo (Nivel Ingeniería)
+
+Implementado en el motor puro [`src/lib/cirsoc200_24_produccion_obra.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/lib/cirsoc200_24_produccion_obra.js):
+
+#### A. Tolerancias de pesaje por pastón (`Tabla 4.7`)
+
+Para cada material dosificado con masa nominal $M_{\text{nom}} > 0$ y masa real pesada $M_{\text{med}}$:
+
+$$\Delta\% = \frac{M_{\text{med}} - M_{\text{nom}}}{M_{\text{nom}}} \times 100, \qquad \text{CONFORME} \iff |\Delta\%| \le \text{Tol}\%$$
+
+| Material / Componente del Pastón | Tolerancia `Tabla 4.7` | Observación de Planta |
+| :--- | :---: | :--- |
+| **Cemento y adiciones minerales** | **`± 1,0 %`** | Error mayor altera directamente $a/c$ y $f'_{cm}$ |
+| **Cada fracción de agregado** (`arena`, `grava`, `grava 2`) | **`± 2,0 %`** | Verificar humedad previa antes de tarar balanza |
+| **Agua de mezclado (incl. hielo)** | **`± 1,0 %`** | Incluye agua medida por caudalímetro o báscula |
+| **Aditivos químicos (polvo/líquido), pigmentos y fibras** | **`± 3,0 %`** | Desvíos altos causan retardo excesivo o segregación |
+
+#### B. Tamaño máximo de lotes (`Tabla 6.1`) y factor de corrección del desvío $s_n$ (`Tabla 4.6`)
+
+**Dimensiones máximas de los lotes de aceptación (`Tabla 6.1`):**
+
+| Modo / Tipo de Elemento | Volumen máx. | Pastones máx. | Tiempo máx. | Superficie máx. | Plantas máx. |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`Modo 1` — Comprimidos** *(col., tabiques)* | `200 m³` | `100` | `2 semanas` | `1.000 m²` | `2` |
+| **`Modo 1` — Flexión** *(vigas, losas)* | `200 m³` | `100` | `2 semanas` | `2.000 m²` | `2` |
+| **`Modo 1` — Grandes dimensiones** | `400 m³` | `200` | `2 semanas` | `—` | `—` |
+| **`Modo 2` — Comprimidos** | `100 m³` | `50` | `1 día` | `500 m²` | `1` |
+| **`Modo 2` — Flexión** | `100 m³` | `50` | `1 día` | `1.000 m²` | `1` |
+| **`Modo 2` — Grandes dimensiones** | `200 m³` | `100` | `1 día` | `—` | `—` |
+
+**Factor de ajuste del desvío estándar $s_n$ (`Tabla 4.6`, 15–29 ensayos):** cuando la muestra estadística tiene entre `15` y `29` ensayos consecutivos, $s_n$ debe multiplicarse por el factor $k$ con interpolación lineal entre los puntos tabulados (`n < 15`: no aplicable, debe usarse Tabla 4.5):
+
+| Número de ensayos $n$ | `< 15` | `15` | `20` | `25` | `≥ 30` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Factor de ajuste $k$ de $s_n$ (`Tabla 4.6`)** | No aplicable | **`1,16`** | **`1,08`** | **`1,03`** | **`1,00`** |
+
+#### C. Verificación por testigos (`art. 6.4.3`) y Madurez Nurse-Saul (`art. 6.3.3`)
+
+- **Testigos calados ante lote no conforme:** el sector ensayado (recomendado mínimo 3 testigos) resulta **`CONFORME`** si y solo si cumple ambas condiciones simultáneamente:
+  $$f'_{ci} \ge 0{,}75\,f'_c\quad (\forall\text{ testigo individual}) \qquad \text{y} \qquad \bar{f}'_{cm} \ge 0{,}85\,f'_c\quad (\text{media del sector})$$
+- **Función de Madurez Nurse-Saul (`T₀ = -10 °C`):** integra la historia temperatura-tiempo real de la estructura en `°C·h` o `°C·día`:
+  $$M(t) = \sum_{i} \max\!\bigl(0,\; T_i + 10\bigr)\,\Delta t_i$$
+  *(Si algún tramo registra $T_i \le -10^\circ\text{C}$, la hidratación se asume detenida con aporte nulo y el motor emite alerta).*
+
+#### D. Plazos mínimos de curado (`Tabla 4.9`), desencofrado lateral (`Tabla 7.1`) y apuntalamientos (`Tabla 7.2`)
+
+- **Curado húmedo continuo (`Tabla 4.9`):**
+  - Edad de diseño `7 días`, cemento **`ARI` categoría `50`**: **`3 días`**.
+  - Edad de diseño `28 días`, cementos **`CPN / CPF / CPC / CPE / CPP`** categoría `40–50`: **`5 días`**; categoría `30`: **`8 días`**.
+  - Edad de diseño `28 días`, cemento **`CAH`** (`30–50`): **`8 días`**.
+- **Remoción de encofrados laterales con `CPN` (`Tabla 7.1`):**
+
+| Elemento | $\ge 24^\circ\text{C}$ | $16^\circ\text{C}$ | $8^\circ\text{C}$ | $2^\circ\text{C}$ |
+| :--- | :---: | :---: | :---: | :---: |
+| **Tabiques, columnas y laterales de vigas** | `9 h` | `12 h` | `18 h` | `30 h` |
+| **Casetonados interiores ancho $\le 75\text{ cm}$** | `2 d` (`48 h`) | `3 d` (`72 h`) | `5 d` (`120 h`) | `8 d` (`192 h`) |
+| **Casetonados interiores ancho $> 75\text{ cm}$** | `3 d` (`72 h`) | `4 d` (`96 h`) | `6 d` (`144 h`) | `10 d` (`240 h`) |
+
+- **Remoción de apuntalamientos con `CPN` (`Tabla 7.2`):**
+
+| Elemento y Relación de Cargas | Luz $< 3\text{ m}$ | Luz $3\text{ a }6\text{ m}$ | Luz $> 6\text{ m}$ |
+| :--- | :---: | :---: | :---: |
+| **Losas 1 dirección** — Sobrecarga $<$ peso propio | `4 días` | `7 días` | `10 días` |
+| **Losas 1 dirección** — Sobrecarga $>$ peso propio | `3 días` | `4 días` | `7 días` |
+| **Vigas y nervios** — Sobrecarga $<$ peso propio | `7 días` | `14 días` | `21 días` |
+| **Vigas y nervios** — Sobrecarga $>$ peso propio | `4 días` | `7 días` | `14 días` |
+
+#### E. Recubrimientos efectivos (`Tablas 8.3–8.5`) y Carbonatación prestacional (`art. 2.2.13` y `Tabla 2.7`)
+
+El motor determina el recubrimiento efectivo mínimo tabular $R_{ef,\text{tab}}$ (`mm`) diferenciando **In situ no pretensado (`Tabla 8.3`)**, **In situ pretensado (`Tabla 8.4`)** y **Prefabricado (`Tabla 8.5`)** para vida útil **`50`** o **`100 años`** (exigiendo además $R_{ef} \ge d_b$, diámetro de la armadura).
+
+En paralelo, para el diseño prestacional frente a corrosión por carbonatación (**art. 2.2.13** y **Tabla 2.7**):
+
+$$R_{ef,\text{carb}} = \Phi \cdot K_n \cdot t^{0{,}5}, \qquad R_{nom} = R_{ef} + \Delta r$$
+
+donde $\Delta r = \mathbf{0\text{ mm}}$ (*prefabricado con control*), **`5 mm`** (*in situ con control de ejecución*) o **`10 mm`** (*in situ sin control específico / resto*), emitiendo alerta normativa si $K_n > 5{,}0\text{ mm/año}^{0{,}5}$. Los factores $\Phi$ de **Tabla 2.7** son:
+
+| Exposición frente a Carbonatación (`Tabla 2.7`) | $< \text{H-25}$ | $\text{H-25}$ y $\text{H-30}$ | $> \text{H-30}$ |
+| :--- | :---: | :---: | :---: |
+| **Exterior `A2`** *(protegido de la lluvia)* | `1,50` | `1,00` | `0,80` |
+| **Exterior `A3`** *(no protegido de la lluvia)* | `0,75` | `0,50` | `0,40` |
+| **`A1`** *(sumergido o enterrado saturado)* | `0,45` | `0,40` | `0,30` |
+
+### 3. Paso a paso en la app
+
+1. Con perfil **`AR`** seleccionado en la barra superior, bajá en `4. Producción y Curado` hasta **`Control de Planta, Lotes, Testigos y Madurez`** y **`Curado, Desencofrado y Recubrimientos / Vida Útil 50–100 años`**.
+2. Cargá nominal vs. medido de balanza para auditar **Tabla 4.7**, elegí modo/elemento y $n$ ensayos para interpolar $s_n$, o ingresá testigos e intervalos $(T_i, \Delta t_i)$ para obtener $M$.
+3. Abrí la segunda tarjeta colapsable para consultar los plazos mínimos de curado y desencofrado, y verificá el $R_{nom}$ gobernante a `50` o `100 años` combinando **Tablas 8.3–8.5** y carbonatación prestacional.
+
+### 4. Casos prácticos resueltos (Verificados en `cirsoc200_24_produccion_obra.js`)
+
+- **Caso 4.8A — Ajuste de $s_n$, Testigos y Madurez (`Cap. 4 y 6`):**
+  - **Desvío estándar con `n = 18` ensayos y $s_n = 3{,}50\text{ MPa}$:** interpolación entre `(15 → 1,16)` y `(20 → 1,08)` resulta $k = \mathbf{1{,}112} \implies s_{n,\text{ajustado}} = 1{,}112 \times 3{,}50 = \mathbf{3{,}892\text{ MPa}}$.
+  - **Testigos en lote `H-30` (`[26,0; 27,0; 25,5] MPa`):** mínimo individual $= \mathbf{25{,}50\text{ MPa}} \ge 0{,}75 \times 30 = 22{,}50\text{ MPa}$ y media $= \mathbf{26{,}17\text{ MPa}} \ge 0{,}85 \times 30 = 25{,}50\text{ MPa} \implies$ **`CONFORME`**.
+  - **Madurez Nurse-Saul en 3 jornadas (`22 °C`, `18 °C`, `20 °C` de `24 h` c/u):** $(32 + 28 + 30)\times 24 = \mathbf{2.160\text{ }^\circ\text{C}\cdot\text{h}}$ (**`90,0 °C·día`**).
+- **Caso 4.8B — Recubrimiento efectivo y carbonatación a `100 años` (`Cap. 2 y 8`):**
+  - **Viga/columna in situ no pretensada expuesta al suelo o intemperie**, $d_b = 16\text{ mm}$, vida útil $t = 100\text{ años}$: **Tabla 8.3** exige $R_{ef,\text{tab}} = \mathbf{50\text{ mm}}$.
+  - **Verificación por carbonatación:** exposición `A2`, hormigón `H-30` ($\Phi = \mathbf{1{,}00}$), $K_n = 2{,}80\text{ mm/año}^{0{,}5}$, in situ con control ($\Delta r = \mathbf{5\text{ mm}}$):
+    $$R_{ef,\text{carb}} = 1{,}00 \times 2{,}80 \times \sqrt{100} = \mathbf{28{,}0\text{ mm}}, \qquad R_{nom,\text{carb}} = 28{,}0 + 5 = \mathbf{33{,}0\text{ mm}}$$
+    Gobierna la exigencia tabular ($50\text{ mm} > 28\text{ mm}$), definiendo un **recubrimiento nominal de plano $= 50 + 5 = \mathbf{55{,}0\text{ mm}}$**.
+
+### 5. Errores frecuentes y buenas prácticas
+
+- **Omitir los `± 1 %` de balanza en cemento o agua sobre mezclas de alta resistencia:** un exceso de `+3 %` de agua sin ajustar cemento equivale a subir $a/c$ en $+0{,}015$, suficiente para hacer caer $2\text{ MPa}$ la resistencia media del lote.
+- **Indicar en planos únicamente el recubrimiento efectivo $R_{ef}$ sin sumar $\Delta r$:** en obra los separadores y el atado tienen tolerancias geométricas inevitables; olvidar los $+5\text{ mm}$ o $+10\text{ mm}$ de $\Delta r$ reduce el recubrimiento real por debajo de la vida útil proyectada.

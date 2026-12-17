@@ -215,7 +215,7 @@ Asociación Española de Normalización. (s. f.-a). *Ensayos de geotécnica en l
 
 Asociación Española de Normalización. (s. f.-b). *Hormigón: Especificación, prestaciones, producción y conformidad* (UNE-EN 206); *Ensayos para determinar propiedades geométricas de los áridos* (UNE-EN 933); *Propiedades mecánicas y físicas de los áridos* (UNE-EN 1097); *Ensayos de hormigón fresco y endurecido* (UNE-EN 12350; UNE-EN 12390-3); *Sostenibilidad en la construcción: Declaraciones ambientales de producto* (UNE-EN 15804). AENOR / UNE.
 
-ASTM International. (s. f.-a). *Standard specifications and test methods for concrete aggregates and fresh/hardened concrete* (ASTM C33, C39, C127, C128, C131, C138, C143). ASTM International.
+ASTM International. (s. f.-a). *Standard specifications and test methods for concrete aggregates and fresh/hardened concrete* (ASTM C33, C39, C127, C128, C131, C138, C143, C1610). ASTM International.
 
 ASTM International. (s. f.-b). *Standard test methods for laboratory compaction, soil classification, Atterberg limits, and dynamic cone penetrometer* (ASTM D698, D1557, D2487, D4318, D6951). ASTM International.
 
@@ -223,7 +223,7 @@ Instituto Argentino de Normalización y Certificación. (2024). *Hormigón de ce
 
 Instituto Argentino de Normalización y Certificación. (s. f.-a). *Agregados para hormigones y suelos: Tamices, granulometría, densidades, absorción, desgaste Los Ángeles, durabilidad al sulfato de sodio, equivalente de arena, forma/lajas/elongación, mortero, reactividad álcali-sílice y ensayos químicos* (Normas IRAM 1501, 1505, 1512, 1520, 1525, 1531, 1532, 1533, 1548, 1622, 1627, 1647, 1674, 1682, 1687-1, 1687-2, 1700). IRAM.
 
-Instituto Argentino de Normalización y Certificación. (s. f.-b). *Cementos para uso general y con propiedades especiales* (IRAM 50000; IRAM 50001); *Hormigón fresco y endurecido: Moldeo, curado, asentamiento, compresión, esbeltez, masa unitaria, aire gravimétrico y hormigón elaborado* (IRAM 1534, 1536, 1546, 1551, 1562, 1666). IRAM.
+Instituto Argentino de Normalización y Certificación. (s. f.-b). *Cementos para uso general y con propiedades especiales* (IRAM 50000; IRAM 50001); *Hormigón fresco, endurecido y autocompactante: Moldeo, curado, asentamiento, compresión, esbeltez, masa unitaria, aire gravimétrico, penetración de agua, cloruros, succión capilar, extendido, Anillo J, hormigones de obra y hormigón elaborado* (IRAM 1534, 1536, 1546, 1551, 1554, 1562, 1602, 1604, 1666, 1857, 1871, 1890-1, 1890-2). IRAM.
 
 Instituto Nacional de Tecnología Industrial – Centro de Investigación de los Reglamentos Nacionales de Seguridad para las Obras Civiles. (2024). *Reglamento argentino de tecnología del hormigón* (CIRSOC 200-24). INTI–CIRSOC.
 
