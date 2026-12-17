@@ -1319,6 +1319,20 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
   let lastSnapshot = null;
 
   const getActiveSuelosStd = () => window.HormigonProjectConfig?.getTabStandard?.("suelos") || "AR";
+  const getGranTitle = (stdCode) => {
+    if (stdCode === "ES") {
+      return "Módulo 3: Granulometría de Suelos y Clasificación (UNE-EN ISO 14688)";
+    }
+    if (stdCode === "US") {
+      return "Módulo 3: Granulometría de Suelos y Clasificación (USCS / ASTM D2487 / AASHTO)";
+    }
+    return "Módulo 3: Granulometría de Suelos y Clasificación (SUCS / AASHTO / IRAM 10507)";
+  };
+  const getGranExampleBtnLabel = (stdCode) => {
+    if (stdCode === "ES") return "Cargar ejemplo por tamices (UNE-EN)";
+    if (stdCode === "US") return "Cargar ejemplo por tamices (ASTM)";
+    return "Cargar ejemplo por tamices (IRAM / ASTM)";
+  };
 
   let sieveRows = [
     { tamiz: "19.0 mm (3/4\")", aberturaMm: 19.0, pasantePct: 100 },
@@ -1332,8 +1346,8 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
   ];
 
   const selNorma = el("select", { id: "suelosGranNorma", className: "form-select" }, [
-    el("option", { value: "ASTM", text: "ASTM / USCS (corte Nº 4 = 4.75 mm | Nº 200 = 0.075 mm)" }),
-    el("option", { value: "UNE", text: "UNE / CTE (corte 2.0 mm | 0.08 mm)" })
+    el("option", { value: "ASTM", text: "ASTM / USCS (corte Nº 4 = 4,75 mm | Nº 200 = 0,075 mm)" }),
+    el("option", { value: "UNE", text: "UNE / CTE (corte 2,0 mm | 0,08 mm)" })
   ]);
   const selModo = el("select", { id: "suelosGranModo", className: "form-select" }, [
     el("option", { value: "pasante", text: "Tamices con % Pasante directo" }),
@@ -1556,18 +1570,43 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
     type: "button",
     id: "btnLoadEjemploGranL7",
     className: "btn btn-secondary btn-xs",
-    text: "Cargar ejemplo por tamices (UNE)",
+    text: getGranExampleBtnLabel(getActiveSuelosStd()),
     onClick: async () => {
-      const bundle = await getEjemplos();
-      if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
-      const ex = bundle.data.ejemplos.granulometriaTamices;
-      selNorma.value = ex.norma || "UNE";
+      const activeStd = getActiveSuelosStd();
+      if (activeStd === "ES") {
+        const bundle = await getEjemplos();
+        if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
+        const ex = bundle.data.ejemplos.granulometriaTamices;
+        selNorma.value = ex.norma || "UNE";
+        selModo.value = "pasante";
+        sieveRows = (ex.tamices || []).map((t) => ({ ...t }));
+        syncModoUI();
+        lastSnapshot = null;
+        saveBar.disable();
+        renderStatusBox(statusBox, { successMsg: "Ejemplo de granulometría por tamices (UNE-EN -> GP) cargado desde el servidor." });
+        return;
+      }
+
+      selNorma.value = "ASTM";
       selModo.value = "pasante";
-      sieveRows = (ex.tamices || []).map((t) => ({ ...t }));
+      sieveRows = [
+        { tamiz: "19,0 mm (3/4\")", aberturaMm: 19.0, pasantePct: 100 },
+        { tamiz: "12,5 mm", aberturaMm: 12.5, pasantePct: 75 },
+        { tamiz: "4,75 mm (Nº 4)", aberturaMm: 4.75, pasantePct: 58 },
+        { tamiz: "2,36 mm (Nº 8)", aberturaMm: 2.36, pasantePct: 44 },
+        { tamiz: "0,425 mm (Nº 40)", aberturaMm: 0.425, pasantePct: 18 },
+        { tamiz: "0,075 mm (Nº 200)", aberturaMm: 0.075, pasantePct: 4 },
+        { tamiz: "2,0 mm (UNE)", aberturaMm: 2.0, pasantePct: null },
+        { tamiz: "0,063 mm (UNE)", aberturaMm: 0.063, pasantePct: null }
+      ];
       syncModoUI();
       lastSnapshot = null;
       saveBar.disable();
-      renderStatusBox(statusBox, { successMsg: "Ejemplo de granulometría por tamices (UNE -> GP) cargado desde el servidor." });
+      renderStatusBox(statusBox, {
+        successMsg: activeStd === "US"
+          ? "Ejemplo de granulometría por tamices (ASTM) cargado."
+          : "Ejemplo de granulometría por tamices (IRAM / ASTM) cargado."
+      });
     }
   });
 
@@ -1580,7 +1619,7 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
       const bundle = await getEjemplos();
       if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
       const ex = bundle.data.ejemplos.granulometriaParametros;
-      selNorma.value = ex.norma || "UNE";
+      selNorma.value = getActiveSuelosStd() === "ES" ? "UNE" : "ASTM";
       selModo.value = "parametros";
       syncModoUI();
       inD10.value = String(ex.d10);
@@ -1597,10 +1636,12 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
 
   const { section, body } = createPanelShell(
     "🪨",
-    "Módulo 3: Granulometría de Suelos y Clasificación (SUCS / AASHTO / UNE-EN ISO 14688)",
+    getGranTitle(getActiveSuelosStd()),
     "Interpolación logarítmica sin extrapolación fuera de rango. Curva semilogarítmica con D10, D30 y D60.",
     [btnL7, btnL6]
   );
+  const granTitleEl = section.querySelector(".panel-header h2");
+  if (granTitleEl) granTitleEl.id = "titleSuelosGranulometria";
 
   const table = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
     el("thead", {}, [el("tr", {}, [el("th", { text: "Tamiz" }), el("th", { text: "Abertura (mm)" }), thValLabel, el("th", { text: "Acción" })])]),
@@ -1656,6 +1697,9 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
 
   if (typeof window !== "undefined") {
     window.HormigonSuelosNormSync = (stdCode, prevStdCode) => {
+      if (granTitleEl) granTitleEl.textContent = getGranTitle(stdCode);
+      btnL7.textContent = getGranExampleBtnLabel(stdCode);
+
       const targetGranNorma = stdCode === "ES" ? "UNE" : "ASTM";
       Array.from(selNorma.options).forEach((opt) => {
         opt.disabled = opt.value !== targetGranNorma;

@@ -2895,6 +2895,12 @@ button.guest-save-disabled {
     color: var(--norm-accent, var(--text-main));
 }
 
+.tab-content[data-norm-theme] .subtab-geo-btn.active {
+    background: var(--norm-accent, var(--accent)) !important;
+    color: #ffffff !important;
+    border-color: var(--norm-accent, var(--accent)) !important;
+}
+
 .tab-norm-banner {
     display: flex;
     align-items: center;
@@ -3553,6 +3559,12 @@ button.guest-save-disabled {
 
 .tab-content[data-norm-theme] .panel-header h2 {
     color: var(--norm-accent, var(--text-main));
+}
+
+.tab-content[data-norm-theme] .subtab-geo-btn.active {
+    background: var(--norm-accent, var(--accent)) !important;
+    color: #ffffff !important;
+    border-color: var(--norm-accent, var(--accent)) !important;
 }
 
 .tab-norm-banner {

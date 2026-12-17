@@ -227,6 +227,15 @@ export function updateStrengthDesignationUI(stdCode = "AR") {
 function applySuelosIsolation(stdCode, prevStdCode) {
   const isES = stdCode === "ES";
 
+  const granSubtabLbl = document.getElementById("lblSubtabSuelosGranulometria");
+  if (granSubtabLbl) {
+    granSubtabLbl.textContent = isES
+      ? "Granulometría UNE-EN ISO"
+      : stdCode === "US"
+        ? "Granulometría USCS/ASTM"
+        : "Granulometría SUCS/IRAM";
+  }
+
   // Bloques específicos CTE DB-SE-C bloqueados en gris claro bajo AR / US (visibles, nunca ocultos)
   setBlockNormLocked(
     document.getElementById("subtab-content-suelos-base-cte"),
