@@ -10059,6 +10059,9 @@ function renderLabActiveSieves() {
             if (!aridosLabData[activeLabAggregate].sieves) {
                 aridosLabData[activeLabAggregate].sieves = {};
             }
+            if (!aridosLabData[activeLabAggregate].sievesByFamily) {
+                aridosLabData[activeLabAggregate].sievesByFamily = {};
+            }
             if (rawStr === "") {
                 delete aridosLabData[activeLabAggregate].sieves[String(size)];
             } else {
@@ -10066,6 +10069,8 @@ function renderLabActiveSieves() {
                 if (newVal === null || newVal < 0) delete aridosLabData[activeLabAggregate].sieves[String(size)];
                 else aridosLabData[activeLabAggregate].sieves[String(size)] = newVal;
             }
+            const curFam = (standard === "UNE" || standard === "ISO") ? "UNE" : "ASTM";
+            aridosLabData[activeLabAggregate].sievesByFamily[curFam] = { ...aridosLabData[activeLabAggregate].sieves };
             saveAridosLotToLocalStorage();
             recalculateLocalActiveSieves();
             setAridosFormDirtyState(true);
@@ -10073,32 +10078,6 @@ function renderLabActiveSieves() {
         });
 
         tbody.appendChild(tr);
-    });
-
-    // Filas de referencia incompatibles visibles y bloqueadas en gris claro (aislamiento normativo sin ocultar)
-    const refRows = window.HormigonNormEngine?.getIncompatibleRefSieves?.(standard, isFine) || [];
-    refRows.forEach((refItem) => {
-        const refTr = aridosEl("tr", { className: "norm-locked-row", dataset: { sieveRef: refItem.size } }, [
-            aridosEl("td", { style: { textAlign: "left", padding: "6px 10px" } }, [
-                aridosEl("span", { text: refItem.label, style: { marginRight: "6px", fontWeight: "600" } }),
-                aridosEl("span", { className: "norm-locked-badge", text: `🔒 ${refItem.normTag}`, style: { marginBottom: "0" } })
-            ]),
-            aridosEl("td", { style: { padding: "4px 6px" } }, [
-                aridosEl("input", {
-                    type: "text",
-                    inputmode: "decimal",
-                    disabled: true,
-                    placeholder: "—",
-                    title: refItem.normTag,
-                    className: "table-input lab-locked-sieve-input",
-                    style: { width: "80px", textAlign: "center", padding: "2px 4px", fontSize: "0.75rem" }
-                })
-            ]),
-            aridosEl("td", { style: { padding: "6px 10px" }, text: "—" }),
-            aridosEl("td", { style: { padding: "6px 10px" }, text: "—" }),
-            aridosEl("td", { style: { padding: "6px 10px" }, text: "—" })
-        ]);
-        tbody.appendChild(refTr);
     });
 
     recalculateLocalActiveSieves();

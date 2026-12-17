@@ -12,6 +12,7 @@ import {
   getCementFamilyCatalog,
   getHormigonNormDisplayLabel,
   getProbetasTitle,
+  getProctorNormLabels,
   getSieveFamily,
   getTabMeta,
   migrateSievesBetweenNorms,
@@ -204,19 +205,27 @@ function upsertTabBanner(tabKey, stdCode) {
   }
 }
 
+export function setBlockNormHidden(containerEl, hidden, visibleDisplay = "") {
+  if (!containerEl) return;
+  setBlockNormLocked(containerEl, false);
+  if (hidden) {
+    containerEl.style.display = "none";
+    containerEl.setAttribute("data-norm-hidden", "1");
+  } else {
+    containerEl.style.display = visibleDisplay;
+    containerEl.removeAttribute("data-norm-hidden");
+  }
+}
+
 export function applyHormigonExposureLocks(apiNorma) {
   const isCode21 = apiNorma === "CODE_21_UNE";
   const wrapCirsoc = document.getElementById("wrapExposureCirsoc");
   const wrapCode21 = document.getElementById("wrapExposureCode21");
   const wrapMerma = document.getElementById("wrapCompensarMermaFresco");
 
-  if (wrapCirsoc) wrapCirsoc.style.display = "flex";
-  if (wrapCode21) wrapCode21.style.display = "flex";
-  if (wrapMerma) wrapMerma.style.display = "flex";
-
-  setBlockNormLocked(wrapCirsoc, isCode21, "🔒 Solo norma AR / US (CIRSOC 201)");
-  setBlockNormLocked(wrapCode21, !isCode21, "🔒 Solo norma ES (Código Estructural 2021)");
-  setBlockNormLocked(wrapMerma, !isCode21, "🔒 Solo norma ES (Código Estructural 2021)");
+  setBlockNormHidden(wrapCirsoc, isCode21, "flex");
+  setBlockNormHidden(wrapCode21, !isCode21, "flex");
+  setBlockNormHidden(wrapMerma, !isCode21, "flex");
 }
 
 export function updateStrengthDesignationUI(stdCode = "AR") {
@@ -240,33 +249,104 @@ function applySuelosIsolation(stdCode, prevStdCode) {
         : "Granulometría SUCS/IRAM";
   }
 
-  // Bloques específicos CTE DB-SE-C bloqueados en gris claro bajo AR / US (visibles, nunca ocultos)
-  setBlockNormLocked(
-    document.getElementById("subtab-content-suelos-base-cte"),
-    !isES,
-    "🔒 Solo norma ES (CTE DB-SE-C · T1/T2/T3)"
-  );
-  setBlockNormLocked(
-    document.getElementById("subtab-content-suelos-reconocimiento"),
-    !isES,
-    "🔒 Solo norma ES (CTE DB-SE-C · C0–C4)"
-  );
-  setSubtabButtonLockTag("btnSubtabSuelosBaseCte", !isES, "🔒 ES");
-  setSubtabButtonLockTag("btnSubtabSuelosReconocimiento", !isES, "🔒 ES");
+  const setSuelosSubtabVisible = (btnId, contentId, visible) => {
+    const btn = document.getElementById(btnId);
+    const content = document.getElementById(contentId);
+    setSubtabButtonLockTag(btnId, false);
+    setBlockNormLocked(content, false);
 
-  // Bloques heredados ASTM / IRAM bloqueados en ES
-  setBlockNormLocked(
-    document.getElementById("subtab-content-uscs"),
-    isES,
-    "🔒 Solo norma AR / US (ASTM D2487 / AASHTO)"
-  );
-  setBlockNormLocked(
-    document.getElementById("subtab-content-proctor"),
-    isES,
-    "🔒 Solo norma AR / US (Cono de Arena IRAM 10539)"
-  );
-  setSubtabButtonLockTag("btnSubtabUscs", isES, "🔒 AR/US");
-  setSubtabButtonLockTag("btnSubtabProctor", isES, "🔒 AR/US");
+    if (btn) {
+      btn.style.display = visible ? "" : "none";
+      btn.setAttribute("data-norm-hidden", visible ? "0" : "1");
+      if (!visible) btn.classList.remove("active");
+    }
+    if (content) {
+      if (!visible) {
+        content.style.display = "none";
+        content.setAttribute("data-norm-hidden", "1");
+      } else {
+        content.removeAttribute("data-norm-hidden");
+        content.style.display = btn?.classList.contains("active") ? "block" : "none";
+      }
+    }
+  };
+
+  // Ocultamiento dinámico limpio de sub-pestañas exclusivas por país (Proctor visible en AR, ES y US)
+  setSuelosSubtabVisible("btnSubtabSuelosBaseCte", "subtab-content-suelos-base-cte", isES);
+  setSuelosSubtabVisible("btnSubtabSuelosReconocimiento", "subtab-content-suelos-reconocimiento", isES);
+  setSuelosSubtabVisible("btnSubtabUscs", "subtab-content-uscs", !isES);
+  setSuelosSubtabVisible("btnSubtabProctor", "subtab-content-proctor", true);
+
+  // Etiquetas normativas dinámicas para Proctor (AR: IRAM 10511, ES: UNE 103500/103501, US: ASTM D698/D1557)
+  const procMeta = getProctorNormLabels(stdCode);
+  const lblSubtabProc = document.getElementById("lblSubtabProctor");
+  if (lblSubtabProc) lblSubtabProc.textContent = procMeta.buttonLabel;
+  const titleLegacyProc = document.getElementById("titleLegacyProctor");
+  if (titleLegacyProc) titleLegacyProc.textContent = procMeta.legacyTitle;
+  const titleLegacySand = document.getElementById("titleLegacySandCone");
+  if (titleLegacySand) titleLegacySand.textContent = procMeta.sandConeTitle;
+
+  const selProcType = document.getElementById("selectProctorType");
+  if (selProcType) {
+    const optEst = Array.from(selProcType.options).find((o) => o.value === "ESTANDAR");
+    const optMod = Array.from(selProcType.options).find((o) => o.value === "MODIFICADO");
+    if (optEst) optEst.textContent = procMeta.legacyStandardOpt;
+    if (optMod) optMod.textContent = procMeta.legacyModifiedOpt;
+  }
+
+  const titleProc6A = document.getElementById("titleSuelosProctor6A");
+  if (titleProc6A) titleProc6A.textContent = procMeta.mod6ATitle;
+
+  const selProcPreset = document.getElementById("suelosProcPreset");
+  if (selProcPreset) {
+    const allowedSet = new Set(procMeta.allowedPresets);
+    Array.from(selProcPreset.options).forEach((opt) => {
+      const allowed = allowedSet.has(opt.value);
+      opt.disabled = !allowed;
+      opt.hidden = !allowed;
+      if (procMeta.presetLabels[opt.value]) {
+        opt.textContent = procMeta.presetLabels[opt.value];
+      }
+    });
+    if (!allowedSet.has(selProcPreset.value)) {
+      const mapped =
+        selProcPreset.value === "UNE_MODIFICADO" || selProcPreset.value === "ASTM_MODIFICADO"
+          ? (isES ? "UNE_MODIFICADO" : "ASTM_MODIFICADO")
+          : (isES ? "UNE_NORMAL" : "ASTM_ESTANDAR");
+      selProcPreset.value = mapped;
+      if (!prevStdCode || getSieveFamily(prevStdCode) !== getSieveFamily(stdCode)) {
+        selProcPreset.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+  }
+
+  // Si la sub-pestaña activa quedó oculta al cambiar de norma, redirigir a la primera visible
+  const tabGeo = document.getElementById("tab-geotecnia");
+  if (tabGeo) {
+    const activeBtn = tabGeo.querySelector(".subtab-geo-btn.active");
+    const activeHidden =
+      !activeBtn ||
+      activeBtn.style.display === "none" ||
+      activeBtn.getAttribute("data-norm-hidden") === "1";
+    if (activeHidden) {
+      const visibleBtns = Array.from(tabGeo.querySelectorAll(".subtab-geo-btn")).filter(
+        (b) => b.style.display !== "none" && b.getAttribute("data-norm-hidden") !== "1"
+      );
+      if (visibleBtns.length > 0) {
+        const nextBtn = visibleBtns[0];
+        tabGeo.querySelectorAll(".subtab-geo-btn").forEach((b) => b.classList.remove("active"));
+        nextBtn.classList.add("active");
+        if (nextBtn.id === "btnSubtabSuelosFisicas") {
+          const fisContent = document.getElementById("subtab-content-suelos-fisicas");
+          if (fisContent) fisContent.style.display = "block";
+        } else if (nextBtn.id === "btnSubtabSuelosBaseCte") {
+          const cteContent = document.getElementById("subtab-content-suelos-base-cte");
+          if (cteContent) cteContent.style.display = "block";
+        }
+        nextBtn.click();
+      }
+    }
+  }
 
   if (typeof window.HormigonSuelosNormSync === "function") {
     window.HormigonSuelosNormSync(stdCode, prevStdCode);
@@ -310,25 +390,42 @@ function applyAridosIsolation(stdCode, prevStdCode) {
     selStd.setAttribute("title", "Sincronizado automáticamente con la norma activa de la barra superior");
   }
 
-  // Coeficiente de Forma (UNE 7104): exclusivo norma ES
-  setBlockNormLocked(
-    document.getElementById("cardAridoCoefForma"),
-    !isES,
-    "🔒 Solo norma ES (UNE 7104)"
-  );
+  // Coeficiente de Forma (UNE 7104): visible únicamente bajo norma ES
+  setBlockNormHidden(document.getElementById("cardAridoCoefForma"), !isES, "");
 
-  // Al cambiar entre ASTM/IRAM y UNE, heredar tamices coincidentes y marcar los nuevos faltantes en rojo
+  // Al cambiar entre ASTM/IRAM y UNE, preservar datos por familia y heredar tamices coincidentes
   const prevFam = prevStdCode ? getSieveFamily(prevStdCode) : getSieveFamily(stdCode);
   const nextFam = getSieveFamily(stdCode);
 
   if (prevStdCode && prevFam !== nextFam) {
     const activeAgg = document.getElementById("selectLabActiveAggregate")?.value || "arena";
-    const labMap = window.aridosLabData?.[activeAgg]?.sieves || {};
-    const mig = migrateSievesBetweenNorms(labMap, prevStdCode, stdCode, activeAgg);
-    if (window.aridosLabData?.[activeAgg]) {
-      window.aridosLabData[activeAgg].sieves = mig.inherited;
+    const labRoot = window.aridosLabData || {};
+    let activeMissing = [];
+
+    for (const aggKey of Object.keys(labRoot)) {
+      const aggObj = labRoot[aggKey];
+      if (!aggObj || typeof aggObj !== "object") continue;
+      if (!aggObj.sievesByFamily || typeof aggObj.sievesByFamily !== "object") {
+        aggObj.sievesByFamily = {};
+      }
+      const prevSieves = { ...(aggObj.sieves || {}) };
+      aggObj.sievesByFamily[prevFam] = prevSieves;
+
+      const mig = migrateSievesBetweenNorms(prevSieves, prevStdCode, stdCode, aggKey);
+      const savedNext = aggObj.sievesByFamily[nextFam] || {};
+      const mergedNext = { ...mig.inherited, ...savedNext };
+      aggObj.sieves = mergedNext;
+      aggObj.sievesByFamily[nextFam] = { ...mergedNext };
+
+      if (aggKey === activeAgg) {
+        activeMissing = (mig.missingApertures || []).filter((ap) => {
+          const hit = Object.keys(mergedNext).find((k) => Math.abs(Number(k) - ap) < 0.01);
+          return !hit || mergedNext[hit] === null || mergedNext[hit] === undefined || mergedNext[hit] === "";
+        });
+      }
     }
-    window.__aridosMissingSieves = new Set(mig.missingApertures);
+
+    window.__aridosMissingSieves = new Set(activeMissing);
     if (typeof window.renderLabActiveSieves === "function") {
       window.renderLabActiveSieves();
     }
@@ -475,6 +572,7 @@ if (typeof window !== "undefined") {
   window.HormigonNormUI = {
     MISSING_FIELD_TOOLTIP,
     setBlockNormLocked,
+    setBlockNormHidden,
     markMissingField,
     applyHormigonExposureLocks,
     updateStrengthDesignationUI,

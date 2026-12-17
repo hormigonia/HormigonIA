@@ -34,7 +34,7 @@ import {
   renderKpiGrid,
   renderStatusBox
 } from "./domUtils.js";
-import { getAvailableOfficialSoilSieves, getSieveFamily, isSoilSieveCompatible } from "../../lib/normativeEngine.js";
+import { getAvailableOfficialSoilSieves, getProctorNormLabels, getSieveFamily, isSoilSieveCompatible } from "../../lib/normativeEngine.js";
 import {
   fetchUnifiedGeotechRecordsAsync,
   getUnifiedGeotechRecords,
@@ -1466,7 +1466,7 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
       const valRaw = isRet ? row.retenidoG : row.pasantePct;
       const isEmpty = valRaw === null || valRaw === undefined || valRaw === "";
       const isMissingReq = Boolean(compatible && row.isMissingRequired && isEmpty);
-      const lockBadgeText = activeStd === "ES" ? "🔒 Solo AR/US (ASTM)" : "🔒 Solo ES (UNE-EN)";
+      const lockBadgeText = activeStd === "ES" ? "Solo AR/US (ASTM)" : "Solo ES (UNE-EN)";
       const isRemovable = Boolean(row.isRemovable ?? row.isCustom);
 
       const nameCellChildren = [
@@ -1475,11 +1475,6 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
           style: { fontWeight: "600" }
         })
       ];
-      if (!compatible) {
-        nameCellChildren.push(
-          el("div", { className: "norm-locked-badge", text: lockBadgeText, style: { marginTop: "4px", marginBottom: "0" } })
-        );
-      }
 
       const abCellChild = el("span", {
         text: formatApertureComma(row.aberturaMm),
@@ -1488,11 +1483,11 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
 
       const inVal = createDecimalInput({
         className: `table-input${isMissingReq ? " norm-missing-field" : ""}`,
-        value: compatible ? (isRet ? (row.retenidoG ?? "") : (row.pasantePct ?? "")) : "",
+        value: isRet ? (row.retenidoG ?? "") : (row.pasantePct ?? ""),
         step: "0.01",
         min: "0",
-        disabled: !compatible,
-        placeholder: !compatible ? "—" : (isRet ? "ej. 120,5" : "0–100%"),
+        disabled: false,
+        placeholder: isRet ? "ej. 120,5" : "0–100%",
         title: !compatible
           ? lockBadgeText
           : (isMissingReq ? "Dato requerido para la norma activa — no existe en la norma anterior" : ""),
@@ -1513,7 +1508,6 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
             type: "button",
             className: "btn btn-secondary btn-xs",
             text: "✖",
-            disabled: !compatible,
             onClick: () => {
               if (sieveRows.length <= 2) return;
               sieveRows.splice(idx, 1);
@@ -1526,7 +1520,8 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
         el(
           "tr",
           {
-            className: compatible ? "" : "norm-locked-row",
+            style: compatible ? {} : { display: "none" },
+            "data-norm-hidden": compatible ? "0" : "1",
             "data-abertura-mm": String(row.aberturaMm ?? ""),
             "data-norm-family": row.normFamily || "SHARED",
             "data-standard-row": isRemovable ? "0" : "1"
@@ -1792,7 +1787,6 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
       if (prevStdCode && getSieveFamily(prevStdCode) !== getSieveFamily(stdCode)) {
         const isTargetES = stdCode === "ES";
         const targetFam = isTargetES ? "UNE" : "ASTM";
-        const oldFam = isTargetES ? "ASTM" : "UNE";
         const requiredCuts = isTargetES
           ? [{ tamiz: "2,0 mm (UNE)", aberturaMm: 2.0, normFamily: "UNE" }, { tamiz: "0,063 mm (UNE)", aberturaMm: 0.063, normFamily: "UNE" }]
           : [{ tamiz: "4,75 mm (Nº 4)", aberturaMm: 4.75, normFamily: "ASTM" }, { tamiz: "0,075 mm (Nº 200)", aberturaMm: 0.075, normFamily: "ASTM" }];
@@ -1808,16 +1802,6 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
             sieveRows.push(row);
           } else if (row.pasantePct === null || row.pasantePct === undefined) {
             row.isMissingRequired = true;
-          }
-        }
-
-        // Asegurar referencias clave de la norma anterior visibles en gris
-        const oldRefs = isTargetES
-          ? [{ tamiz: "4,75 mm (Nº 4)", aberturaMm: 4.75, pasantePct: null, isRemovable: false, normFamily: "ASTM" }, { tamiz: "0,075 mm (Nº 200)", aberturaMm: 0.075, pasantePct: null, isRemovable: false, normFamily: "ASTM" }]
-          : [{ tamiz: "2,0 mm (UNE)", aberturaMm: 2.0, pasantePct: null, isRemovable: false, normFamily: "UNE" }, { tamiz: "0,063 mm (UNE)", aberturaMm: 0.063, pasantePct: null, isRemovable: false, normFamily: "UNE" }];
-        for (const oldRef of oldRefs) {
-          if (!sieveRows.some((r) => Math.abs((r.aberturaMm || 0) - oldRef.aberturaMm) < 0.0015 && (!r.normFamily || r.normFamily === oldFam))) {
-            sieveRows.push(oldRef);
           }
         }
       }
@@ -2723,12 +2707,17 @@ export function mountProctorPanel(container, { getEjemplos }) {
     }
   });
 
+  const activeProcStd = window.HormigonProjectConfig?.getTabStandard?.("suelos") || "AR";
+  const initialProcMeta = getProctorNormLabels(activeProcStd);
+
   const { section: panelCurva, body: bodyCurva } = createPanelShell(
     "⚖️",
-    "Módulo 6A: Ensayo de Compactación Proctor (ASTM D698-D1557 / IRAM 10511 / UNE 103500)",
+    initialProcMeta.mod6ATitle,
     "Volumen del molde y golpes editables. Ajuste parabólico exigiendo >= 3 puntos a ambos lados del pico.",
     [selUnit, btnEj]
   );
+  const procTitleEl = panelCurva.querySelector(".panel-header h2");
+  if (procTitleEl) procTitleEl.id = "titleSuelosProctor6A";
 
   renderRows();
   const table = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [

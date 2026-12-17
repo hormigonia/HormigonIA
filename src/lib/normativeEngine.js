@@ -29,7 +29,7 @@ export const NORM_TAB_META = {
     defaultSieveStandard: "UNE",
     sieveFamily: "UNE",
     tabCitations: {
-      suelos: "CTE DB-SE-C · UNE-EN ISO 14688 · UNE-EN ISO 17892-12 · SPT (UNE-EN ISO 22476-3) · Proctor (UNE 103500)",
+      suelos: "CTE DB-SE-C · UNE-EN ISO 14688 · UNE-EN ISO 17892-12 · SPT (UNE-EN ISO 22476-3) · Proctor (UNE 103500 / UNE 103501)",
       aridos: "Código Estructural · UNE-EN 12620 · Serie Tamices UNE-EN 933-2 · Los Ángeles (UNE-EN 1097-2) · Forma (UNE 7104)",
       hormigon: "Código Estructural 2021 (RD 470/2021) · UNE-EN 206 · Exposición combinable X0–XM3 · Volumen fresco 1025 dm³",
       produccion: "Recepción Código Estructural / UNE-EN 206 · Probetas UNE-EN 12390-3 · Control Estadístico Caso 3 / 100%",
@@ -339,6 +339,56 @@ export function getCementFamilyCatalog(stdCode) {
   };
 }
 
+export function getProctorNormLabels(stdCode) {
+  const std = normalizeStandard(stdCode);
+  if (std === "ES") {
+    return {
+      normRef: "UNE 103500 / UNE 103501",
+      buttonLabel: "Proctor & Cono de Arena (UNE)",
+      legacyTitle: "1. Ensayo de Compactación Proctor (UNE 103500 / UNE 103501)",
+      legacyStandardOpt: "Proctor Normal (3 capas · UNE 103500)",
+      legacyModifiedOpt: "Proctor Modificado (5 capas · UNE 103501)",
+      sandConeTitle: "2. Densidad In Situ por Cono de Arena (UNE 103503)",
+      mod6ATitle: "Módulo 6A: Ensayo de Compactación Proctor (UNE 103500 / UNE 103501)",
+      allowedPresets: ["UNE_NORMAL", "UNE_MODIFICADO"],
+      presetLabels: {
+        UNE_NORMAL: "Proctor Normal (UNE 103500)",
+        UNE_MODIFICADO: "Proctor Modificado (UNE 103501)"
+      }
+    };
+  }
+  if (std === "US") {
+    return {
+      normRef: "ASTM D698 / D1557",
+      buttonLabel: "Proctor & Cono de Arena (ASTM)",
+      legacyTitle: "1. Ensayo de Compactación Proctor (ASTM D698 / D1557)",
+      legacyStandardOpt: "Proctor Estándar (3 capas · ASTM D698)",
+      legacyModifiedOpt: "Proctor Modificado (5 capas · ASTM D1557)",
+      sandConeTitle: "2. Densidad In Situ por Cono de Arena (ASTM D1556)",
+      mod6ATitle: "Módulo 6A: Ensayo de Compactación Proctor (ASTM D698 / D1557)",
+      allowedPresets: ["ASTM_ESTANDAR", "ASTM_MODIFICADO"],
+      presetLabels: {
+        ASTM_ESTANDAR: "Proctor Estándar (ASTM D698)",
+        ASTM_MODIFICADO: "Proctor Modificado (ASTM D1557)"
+      }
+    };
+  }
+  return {
+    normRef: "IRAM 10511",
+    buttonLabel: "Proctor & Cono de Arena (IRAM)",
+    legacyTitle: "1. Ensayo de Compactación Proctor (IRAM 10511)",
+    legacyStandardOpt: "Proctor Estándar (3 capas · IRAM 10511)",
+    legacyModifiedOpt: "Proctor Modificado (5 capas · IRAM 10511)",
+    sandConeTitle: "2. Densidad In Situ por Cono de Arena (IRAM 10536 / 10539)",
+    mod6ATitle: "Módulo 6A: Ensayo de Compactación Proctor (IRAM 10511)",
+    allowedPresets: ["ASTM_ESTANDAR", "ASTM_MODIFICADO"],
+    presetLabels: {
+      ASTM_ESTANDAR: "Proctor Estándar (IRAM 10511)",
+      ASTM_MODIFICADO: "Proctor Modificado (IRAM 10511)"
+    }
+  };
+}
+
 if (typeof window !== "undefined") {
   window.HormigonNormEngine = {
     NORM_CODES,
@@ -358,6 +408,7 @@ if (typeof window !== "undefined") {
     getAridosSieveDisplayLabel,
     getHormigonNormDisplayLabel,
     getProbetasTitle,
-    getCementFamilyCatalog
+    getCementFamilyCatalog,
+    getProctorNormLabels
   };
 }

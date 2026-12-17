@@ -10,6 +10,7 @@ import {
   getHormigonNormDisplayLabel,
   getIncompatibleRefSieves,
   getProbetasTitle,
+  getProctorNormLabels,
   getSieveFamily,
   getTabMeta,
   isSoilSieveCompatible,
@@ -127,5 +128,25 @@ describe("normativeEngine multi-perfil AR / ES / US", () => {
     const availES = getAvailableOfficialSoilSieves("ES", existing);
     expect(availES.some((s) => s.aberturaMm === 16.0)).toBe(true);
     expect(availES.some((s) => s.aberturaMm === 2.0)).toBe(false);
+  });
+
+  it("expone etiquetas y presets Proctor específicos para AR, ES y US sin mezclar normas", () => {
+    const procAR = getProctorNormLabels("AR");
+    const procES = getProctorNormLabels("ES");
+    const procUS = getProctorNormLabels("US");
+
+    expect(procAR.normRef).toBe("IRAM 10511");
+    expect(procAR.legacyTitle).toContain("IRAM 10511");
+    expect(procAR.allowedPresets).toEqual(["ASTM_ESTANDAR", "ASTM_MODIFICADO"]);
+
+    expect(procES.normRef).toBe("UNE 103500 / UNE 103501");
+    expect(procES.legacyTitle).toContain("UNE 103500 / UNE 103501");
+    expect(procES.legacyStandardOpt).toContain("Proctor Normal");
+    expect(procES.mod6ATitle).toContain("UNE 103500 / UNE 103501");
+    expect(procES.allowedPresets).toEqual(["UNE_NORMAL", "UNE_MODIFICADO"]);
+
+    expect(procUS.normRef).toBe("ASTM D698 / D1557");
+    expect(procUS.mod6ATitle).toContain("ASTM D698 / D1557");
+    expect(procUS.allowedPresets).toEqual(["ASTM_ESTANDAR", "ASTM_MODIFICADO"]);
   });
 });
