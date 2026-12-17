@@ -333,10 +333,10 @@
                                     <div class="section-title-with-actions" style="margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                                         <label style="font-weight: 600; color: var(--text);">📊 Tamizado de Áridos (Peso Retenido — Solo Lectura)</label>
                                         <div style="display: flex; align-items: center; gap: 6px;">
-                                            <span id="lblMixSieveStandardBadge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(59, 130, 246, 0.14); color: var(--primary);">Norma: ASTM</span>
+                                            <span id="lblMixSieveStandardBadge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(59, 130, 246, 0.14); color: var(--primary);">Norma: IRAM / CIRSOC 201</span>
                                             <button type="button" id="btnGoEditSievesLab" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✏️ Editar tamizado en 2. Lab. Áridos</button>
                                             <select id="selectSieveSeries" style="display: none;">
-                                                <option value="ASTM" selected>ASTM (No./in)</option>
+                                                <option value="ASTM" selected>IRAM 1501 / ASTM (mm / Nº)</option>
                                                 <option value="IRAM">IRAM (Métrico)</option>
                                                 <option value="UNE">UNE (Norma Esp.)</option>
                                                 <option value="ISO">ISO (Norma Int.)</option>
@@ -401,7 +401,7 @@
                         <section class="panel panel-chart">
                             <div class="panel-header">
                                 <span class="panel-icon">📈</span>
-                                <h2 id="chartTitleText">Curva Granulométrica (Bolomey vs. Real)</h2>
+                                <h2 id="chartTitleText">Curva Granulométrica (Bolomey vs. Real) — IRAM / CIRSOC 201</h2>
                             </div>
                             <div class="panel-body chart-panel-body">
                                 <div class="chart-container" style="position: relative; height: 380px; width: 100%;">
@@ -445,7 +445,7 @@
                             <!-- Familia IRAM 50000 (Huella CO₂) + Acarreo A2–A3 -->
                             <div id="rowIramCarbonConfig" class="form-grid-2" style="gap: 8px; margin-bottom: 10px;">
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="selectIramCementCarbon">Familia IRAM 50000 (Huella CO₂)</label>
+                                    <label id="lblHormigonIramCement" for="selectIramCementCarbon">Familia IRAM 50000 (Huella CO₂)</label>
                                     <select id="selectIramCementCarbon" class="form-select" style="font-size: 0.8rem;">
                                         <option value="CPN">CPN — Portland Normal (0,83 kg CO₂/kg)</option>
                                         <option value="CPF">CPF — Con Filler Calcáreo (0,70 kg CO₂/kg)</option>
@@ -1391,7 +1391,7 @@
                                 <div class="form-group" style="min-width: 170px; flex: 0.8;">
                                     <label for="selectLabSieveStandard" style="font-weight: bold;">Norma de Tamices:</label>
                                     <select id="selectLabSieveStandard" class="form-select">
-                                        <option value="ASTM" selected>ASTM (No./in)</option>
+                                        <option value="ASTM" selected>IRAM 1501 / ASTM (mm / Nº)</option>
                                         <option value="IRAM">IRAM (Métrico)</option>
                                         <option value="UNE">UNE (Norma Esp.)</option>
                                         <option value="ISO">ISO (Norma Int.)</option>
@@ -1867,7 +1867,7 @@
                                     <h2 id="labActiveGranulometryTitle">Granulometría del Árido Activo</h2>
                                 </div>
                                 <div style="font-size: 0.75rem; color: var(--text-muted);">
-                                    Norma: <strong id="labActiveSieveStandardLabel">IRAM</strong>
+                                    Norma: <strong id="labActiveSieveStandardLabel">IRAM 1501 / ASTM</strong>
                                 </div>
                             </div>
                             <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
@@ -2111,7 +2111,7 @@
                                     </select>
                                 </div>
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optSelectIramCement">Familia IRAM 50000 (CO₂)</label>
+                                    <label id="lblOptIramCement" for="optSelectIramCement">Familia IRAM 50000 (CO₂)</label>
                                     <select id="optSelectIramCement" class="form-select" style="font-size: 0.78rem;">
                                         <option value="CPN">CPN (0,83)</option>
                                         <option value="CPF">CPF (0,70)</option>

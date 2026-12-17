@@ -263,10 +263,16 @@ function initOptimizacionPanel() {
     if (vals.perfil_transporte && getEl("optSelectTransport")) {
       getEl("optSelectTransport").value = vals.perfil_transporte;
     }
-    if (vals.norma && getEl("optSelectNorma")) {
-      getEl("optSelectNorma").value = vals.norma;
-      const firstCls = Array.isArray(vals.clases_exposicion) ? vals.clases_exposicion[0] : null;
-      populateExposuresForNorma(vals.norma, firstCls);
+    if (getEl("optSelectNorma")) {
+      const selNorma = getEl("optSelectNorma");
+      const activeNorma = selNorma.disabled ? selNorma.value : (vals.norma || selNorma.value);
+      if (!selNorma.disabled && vals.norma) {
+        selNorma.value = vals.norma;
+      }
+      const firstCls = (vals.norma === activeNorma && Array.isArray(vals.clases_exposicion))
+        ? vals.clases_exposicion[0]
+        : null;
+      populateExposuresForNorma(activeNorma, firstCls);
     }
   }
 

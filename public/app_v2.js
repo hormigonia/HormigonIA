@@ -1515,7 +1515,7 @@ function applyNormaUI(normaVal, { switchSieveSeries = true } = {}) {
             if (nextStd !== cur) {
                 selectSieveSeriesEl.value = nextStd;
             }
-            if (mixBadge) mixBadge.innerText = `Norma: ${selectSieveSeriesEl.value}`;
+            if (mixBadge) mixBadge.innerText = `Norma: ${getHormigonNormDisplayLabel()}`;
             if (typeof updateSieveSeriesAndSizes === "function") {
                 updateSieveSeriesAndSizes();
             }
@@ -1524,6 +1524,58 @@ function applyNormaUI(normaVal, { switchSieveSeries = true } = {}) {
 
     updateCode21EnvelopeSummaryUI();
 }
+
+function getHormigonNormDisplayLabel(stdOverride = null) {
+    const stdCode = stdOverride || window.HormigonProjectConfig?.getTabStandard?.("hormigon") || ((typeof getActiveNorma === "function" && getActiveNorma() === "CODE_21_UNE") ? "ES" : "AR");
+    if (window.HormigonNormEngine?.getHormigonNormDisplayLabel) {
+        return window.HormigonNormEngine.getHormigonNormDisplayLabel(stdCode);
+    }
+    if (stdCode === "ES") return "UNE-EN / CódE-21";
+    if (stdCode === "US") return "ASTM / ACI 211.1";
+    return "IRAM / CIRSOC 201";
+}
+
+function getAridosSieveDisplayLabel(stdOverride = null) {
+    const stdCode = stdOverride || window.HormigonProjectConfig?.getTabStandard?.("aridos") || "AR";
+    if (window.HormigonNormEngine?.getAridosSieveDisplayLabel) {
+        return window.HormigonNormEngine.getAridosSieveDisplayLabel(stdCode);
+    }
+    if (stdCode === "ES") return "UNE-EN 933-2";
+    if (stdCode === "US") return "ASTM C136";
+    return "IRAM 1501 / ASTM";
+}
+
+function getHormigonChartTitle(designMethod, chartMode, stdOverride = null) {
+    const normLabel = getHormigonNormDisplayLabel(stdOverride);
+    if (chartMode === "larrard") {
+        return `Compacidad de Empaquetamiento de Larrard (LPDM) — ${normLabel}`;
+    }
+    let methodLabel = "Bolomey";
+    if (designMethod === "fuller") methodLabel = "Fuller";
+    else if (designMethod === "delapena") methodLabel = "La peña";
+    else if (designMethod === "aci") methodLabel = "ACI 211.1";
+    else if (designMethod === "larrard") methodLabel = "Larrard";
+    return `Curva Granulométrica (${methodLabel} vs. Real) — ${normLabel}`;
+}
+
+function getHormigonChartXAxisTitle(stdOverride = null) {
+    return `Tamices Norma ${getHormigonNormDisplayLabel(stdOverride)} [Escala Inversa]`;
+}
+
+window.getHormigonChartXAxisTitle = getHormigonChartXAxisTitle;
+window.refreshHormigonNormChartLabels = function refreshHormigonNormChartLabels(stdOverride = null) {
+    const mixBadge = document.getElementById("lblMixSieveStandardBadge");
+    if (mixBadge) mixBadge.textContent = `Norma: ${getHormigonNormDisplayLabel(stdOverride)}`;
+    const chartTitleText = document.getElementById("chartTitleText");
+    const designMethod = document.getElementById("selectDesignMethod")?.value || "bolomey";
+    if (chartTitleText) {
+        chartTitleText.textContent = getHormigonChartTitle(designMethod, currentChartMode, stdOverride);
+    }
+    if (chartInstance && chartInstance.options?.scales?.x?.title && currentChartMode !== "larrard") {
+        chartInstance.options.scales.x.title.text = getHormigonChartXAxisTitle(stdOverride);
+        chartInstance.update("none");
+    }
+};
 
 window.getActiveNorma = getActiveNorma;
 window.getActiveExposureClasses = getActiveExposureClasses;
@@ -5312,16 +5364,7 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
     const chartTitleText = document.getElementById("chartTitleText");
     const designMethod = document.getElementById("selectDesignMethod").value;
     if (chartTitleText) {
-        if (currentChartMode === 'larrard') {
-            chartTitleText.innerText = "Compacidad de Empaquetamiento de Larrard (LPDM)";
-        } else {
-            let methodLabel = "Bolomey";
-            if (designMethod === "fuller") methodLabel = "Fuller";
-            else if (designMethod === "delapena") methodLabel = "La peña";
-            else if (designMethod === "aci") methodLabel = "ACI 211.1";
-            else if (designMethod === "larrard") methodLabel = "Larrard";
-            chartTitleText.innerText = `Curva Granulométrica (${methodLabel} vs. Real)`;
-        }
+        chartTitleText.innerText = getHormigonChartTitle(designMethod, currentChartMode);
     }
 
     // Add toggle button to header if it doesn't exist
@@ -5488,7 +5531,7 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
                         grid: { color: chartGridColor },
                         title: { 
                             display: true, 
-                            text: 'Tamices Norma ' + activeSeries.toUpperCase() + ' [Escala Inversa]', 
+                            text: getHormigonChartXAxisTitle(), 
                             color: chartMutedColor, 
                             font: { size: 11 } 
                         },
@@ -8034,7 +8077,7 @@ function syncSieveStandardUI(standard, shouldRenderLab = true) {
             labSel.value = std;
         }
     }
-    if (badge && mainSel) badge.innerText = `Norma: ${mainSel.value}`;
+    if (badge && mainSel) badge.innerText = `Norma: ${getHormigonNormDisplayLabel()}`;
     if (typeof updateSieveSeriesAndSizes === "function") updateSieveSeriesAndSizes();
     if (shouldRenderLab && typeof renderLabActiveSieves === "function") renderLabActiveSieves();
 }
@@ -9102,7 +9145,7 @@ function loadAggregateLotForEditing(code, targetIterationId = null) {
     const labelInput = document.getElementById("inputLotLabel");
     if (labelInput) labelInput.value = lot.label || "";
     const labStd = document.getElementById("selectLabSieveStandard");
-    if (labStd) labStd.value = sourceStd;
+    if (labStd && !labStd.disabled) labStd.value = sourceStd;
 
     loadAridosLabStateToUI(agg);
     renderLabActiveSieves();
@@ -9915,7 +9958,7 @@ function renderLabActiveSieves() {
     const labelMap = SIEVE_SERIES_LABELS[standard] || SIEVE_SERIES_LABELS["ASTM"];
     
     const labelStandard = document.getElementById("labActiveSieveStandardLabel");
-    if (labelStandard) labelStandard.innerText = standard;
+    if (labelStandard) labelStandard.innerText = getAridosSieveDisplayLabel();
 
     const isFine = (activeLabAggregate === "arena");
     let sieves = [];

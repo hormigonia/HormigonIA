@@ -724,7 +724,15 @@ export function initProduccionProbetasPanel() {
       [
         el("div", { style: { display: "flex", alignItems: "center", gap: "8px" } }, [
           el("span", { className: "panel-icon", text: "🧪" }),
-          el("h2", { text: "Control de Probetas y Conformidad de Lote (IRAM 1546 / CIRSOC 201 / CódE-21)" })
+          el("h2", {
+            id: "titleProduccionProbetas",
+            text: (() => {
+              const std = window.HormigonProjectConfig?.getTabStandard?.("produccion") || "AR";
+              if (std === "ES") return "Control de Probetas y Conformidad de Lote (UNE-EN 12390 / CódE-21)";
+              if (std === "US") return "Control de Probetas y Conformidad de Lote (ASTM C39 / ACI 318)";
+              return "Control de Probetas y Conformidad de Lote (IRAM 1546 / CIRSOC 201)";
+            })()
+          })
         ]),
         el("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap" } }, [
           el("button", {

@@ -142,6 +142,12 @@ export function syncTabStandardToUI(tabKey, standardCode) {
         selProbetas.value = prof.probetasNorma;
         selProbetas.dispatchEvent(new Event("change", { bubbles: true }));
       }
+    } else if (tabKey === "optimizacion") {
+      const selOptNorma = document.getElementById("optSelectNorma");
+      if (selOptNorma && selOptNorma.value !== prof.hormigonNorma) {
+        selOptNorma.value = prof.hormigonNorma;
+        selOptNorma.dispatchEvent(new Event("change", { bubbles: true }));
+      }
     }
   } finally {
     isSyncingNormUI = false;

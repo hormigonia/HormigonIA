@@ -3,7 +3,11 @@ import {
   NORM_CODES,
   NORM_TAB_META,
   formatStrengthDesignation,
+  getAridosSieveDisplayLabel,
+  getCementFamilyCatalog,
+  getHormigonNormDisplayLabel,
   getIncompatibleRefSieves,
+  getProbetasTitle,
   getSieveFamily,
   getTabMeta,
   isSoilSieveCompatible,
@@ -64,5 +68,31 @@ describe("normativeEngine multi-perfil AR / ES / US", () => {
 
     expect(getIncompatibleRefSieves("AR", true).some((r) => r.size === 0.063)).toBe(true);
     expect(getIncompatibleRefSieves("ES", true).some((r) => r.size === 0.075)).toBe(true);
+  });
+
+  it("expone etiquetas y catálogos de cemento aislados para AR, ES y US preservando códigos backend", () => {
+    expect(getAridosSieveDisplayLabel("AR")).toBe("IRAM 1501 / ASTM");
+    expect(getAridosSieveDisplayLabel("ES")).toBe("UNE-EN 933-2");
+    expect(getAridosSieveDisplayLabel("US")).toBe("ASTM C136");
+
+    expect(getHormigonNormDisplayLabel("AR")).toBe("IRAM / CIRSOC 201");
+    expect(getHormigonNormDisplayLabel("ES")).toBe("UNE-EN / CódE-21");
+    expect(getHormigonNormDisplayLabel("US")).toBe("ASTM / ACI 211.1");
+
+    expect(getProbetasTitle("AR")).not.toContain("CódE-21");
+    expect(getProbetasTitle("US")).not.toContain("CódE-21");
+    expect(getProbetasTitle("ES")).toContain("UNE-EN 12390 / CódE-21");
+    expect(getProbetasTitle("US")).toContain("ASTM C39 / ACI 318");
+
+    const catAR = getCementFamilyCatalog("AR");
+    const catES = getCementFamilyCatalog("ES");
+    const catUS = getCementFamilyCatalog("US");
+    expect(catAR.label).toContain("IRAM 50000");
+    expect(catES.label).toContain("UNE-EN 197-1");
+    expect(catUS.label).toContain("ASTM C150/C595");
+    expect(catES.options.some((o) => o.value === "CPC" && o.optText.includes("CEM II"))).toBe(true);
+    expect(catUS.options.some((o) => o.value === "CPN" && o.optText.includes("Type I/II"))).toBe(true);
+    expect(catAR.options.map((o) => o.value)).toEqual(catES.options.map((o) => o.value));
+    expect(catAR.options.map((o) => o.value)).toEqual(catUS.options.map((o) => o.value));
   });
 });

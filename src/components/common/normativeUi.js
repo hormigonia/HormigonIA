@@ -8,6 +8,10 @@
 
 import {
   formatStrengthDesignation,
+  getAridosSieveDisplayLabel,
+  getCementFamilyCatalog,
+  getHormigonNormDisplayLabel,
+  getProbetasTitle,
   getSieveFamily,
   getTabMeta,
   migrateSievesBetweenNorms,
@@ -269,17 +273,41 @@ function applySuelosIsolation(stdCode, prevStdCode) {
   }
 }
 
+function applyCementCatalogToSelect(selectEl, labelEl, stdCode, useHormigonText = false) {
+  const catalog = getCementFamilyCatalog(stdCode);
+  if (labelEl) {
+    labelEl.textContent = useHormigonText ? catalog.hormigonLabel : catalog.label;
+  }
+  if (!selectEl) return;
+  const optMap = new Map(catalog.options.map((o) => [o.value, useHormigonText ? o.hormigonText : o.optText]));
+  Array.from(selectEl.options).forEach((opt) => {
+    const text = optMap.get(opt.value);
+    if (text) opt.textContent = text;
+  });
+}
+
 function applyAridosIsolation(stdCode, prevStdCode) {
   const selStd = document.getElementById("selectLabSieveStandard");
   const isES = stdCode === "ES";
 
   if (selStd) {
-    const allowed = stdCode === "ES" ? ["UNE", "ISO"] : stdCode === "US" ? ["ASTM", "ACI"] : ["IRAM", "ASTM"];
-    syncSelectOptionLocks(selStd, allowed);
-    const meta = getTabMeta(stdCode, "aridos");
-    if (!allowed.includes(selStd.value)) {
-      selStd.value = meta.defaultSieveStandard;
+    const optAstm = Array.from(selStd.options).find((o) => o.value === "ASTM");
+    const optUne = Array.from(selStd.options).find((o) => o.value === "UNE");
+    if (optAstm) {
+      optAstm.textContent = stdCode === "US" ? "ASTM C136 (No./in)" : "IRAM 1501 / ASTM (mm / Nº)";
     }
+    if (optUne) {
+      optUne.textContent = "UNE-EN 933-2 (mm)";
+    }
+
+    const allowed = isES ? ["UNE", "ISO"] : stdCode === "US" ? ["ASTM", "ACI"] : ["ASTM", "IRAM"];
+    syncSelectOptionLocks(selStd, allowed);
+    const targetStd = isES ? "UNE" : "ASTM";
+    if (selStd.value !== targetStd) {
+      selStd.value = targetStd;
+    }
+    selStd.disabled = true;
+    selStd.setAttribute("title", "Sincronizado automáticamente con la norma activa de la barra superior");
   }
 
   // Coeficiente de Forma (UNE 7104): exclusivo norma ES
@@ -290,7 +318,6 @@ function applyAridosIsolation(stdCode, prevStdCode) {
   );
 
   // Al cambiar entre ASTM/IRAM y UNE, heredar tamices coincidentes y marcar los nuevos faltantes en rojo
-  const activeStd = selStd?.value || (isES ? "UNE" : "IRAM");
   const prevFam = prevStdCode ? getSieveFamily(prevStdCode) : getSieveFamily(stdCode);
   const nextFam = getSieveFamily(stdCode);
 
@@ -310,7 +337,7 @@ function applyAridosIsolation(stdCode, prevStdCode) {
   }
 
   const badgeEl = document.getElementById("labActiveSieveStandardLabel");
-  if (badgeEl) badgeEl.textContent = activeStd;
+  if (badgeEl) badgeEl.textContent = getAridosSieveDisplayLabel(stdCode);
 }
 
 function applyHormigonIsolation(stdCode, prevStdCode) {
@@ -321,7 +348,7 @@ function applyHormigonIsolation(stdCode, prevStdCode) {
 
   const selSieve = document.getElementById("selectSieveSeries");
   if (selSieve) {
-    const allowed = stdCode === "ES" ? ["UNE", "ISO"] : stdCode === "US" ? ["ASTM", "ACI"] : ["IRAM", "ASTM"];
+    const allowed = isES ? ["UNE", "ISO"] : stdCode === "US" ? ["ASTM", "ACI"] : ["IRAM", "ASTM"];
     syncSelectOptionLocks(selSieve, allowed);
     const target = getTabMeta(stdCode, "hormigon").defaultSieveStandard;
     if (!allowed.includes(selSieve.value)) {
@@ -329,6 +356,19 @@ function applyHormigonIsolation(stdCode, prevStdCode) {
       selSieve.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
+
+  const mixBadge = document.getElementById("lblMixSieveStandardBadge");
+  if (mixBadge) {
+    mixBadge.textContent = `Norma: ${getHormigonNormDisplayLabel(stdCode)}`;
+  }
+  window.refreshHormigonNormChartLabels?.(stdCode);
+
+  applyCementCatalogToSelect(
+    document.getElementById("selectIramCementCarbon"),
+    document.getElementById("lblHormigonIramCement"),
+    stdCode,
+    true
+  );
 
   // Herencia y marcado en rojo de exposición al cruzar AR/US <-> ES
   if (prevStdCode && getSieveFamily(prevStdCode) !== getSieveFamily(stdCode)) {
@@ -354,6 +394,7 @@ function applyHormigonIsolation(stdCode, prevStdCode) {
 function applyProduccionIsolation(stdCode) {
   const isES = stdCode === "ES";
   const verdictHeading = document.getElementById("titleFreshReceptionVerdict");
+  const probetasHeading = document.getElementById("titleProduccionProbetas");
   const inputClass = document.getElementById("inputFreshClass");
   const selProbetas = document.getElementById("selectProbetasNorma");
 
@@ -363,6 +404,9 @@ function applyProduccionIsolation(stdCode) {
       : stdCode === "US"
         ? "Dictamen de Recepción ASTM C94 / ACI 301:"
         : "Dictamen de Recepción IRAM 1666:";
+  }
+  if (probetasHeading) {
+    probetasHeading.textContent = getProbetasTitle(stdCode);
   }
   if (inputClass) {
     inputClass.setAttribute(
@@ -377,6 +421,35 @@ function applyProduccionIsolation(stdCode) {
       selProbetas.value = targetVal;
       selProbetas.dispatchEvent(new Event("change", { bubbles: true }));
     }
+  }
+}
+
+function applyOptimizacionIsolation(stdCode) {
+  applyCementCatalogToSelect(
+    document.getElementById("optSelectIramCement"),
+    document.getElementById("lblOptIramCement"),
+    stdCode,
+    false
+  );
+
+  const selOptNorma = document.getElementById("optSelectNorma");
+  if (selOptNorma) {
+    const targetApiNorma = stdCode === "ES" ? "CODE_21_UNE" : "CIRSOC_201";
+    const optCirsoc = Array.from(selOptNorma.options).find((o) => o.value === "CIRSOC_201");
+    const optCode21 = Array.from(selOptNorma.options).find((o) => o.value === "CODE_21_UNE");
+    if (optCirsoc) {
+      optCirsoc.textContent = stdCode === "US" ? "ACI 318 / ASTM (US)" : "CIRSOC 201 (IRAM / AR)";
+    }
+    if (optCode21) {
+      optCode21.textContent = "Código Estructural 2021 (UNE-EN)";
+    }
+    syncSelectOptionLocks(selOptNorma, [targetApiNorma]);
+    if (selOptNorma.value !== targetApiNorma) {
+      selOptNorma.value = targetApiNorma;
+      selOptNorma.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    selOptNorma.disabled = true;
+    selOptNorma.setAttribute("title", "Sincronizado automáticamente con la norma activa de la barra superior");
   }
 }
 
@@ -395,6 +468,7 @@ export function applyNormativeThemeAndIsolation(cfg, prevCfg = null) {
   applyAridosIsolation(tabStds.aridos || cfg.defaultStandard || "AR", prevStds.aridos || null);
   applyHormigonIsolation(tabStds.hormigon || cfg.defaultStandard || "AR", prevStds.hormigon || null);
   applyProduccionIsolation(tabStds.produccion || cfg.defaultStandard || "AR");
+  applyOptimizacionIsolation(tabStds.optimizacion || cfg.defaultStandard || "AR");
 }
 
 if (typeof window !== "undefined") {

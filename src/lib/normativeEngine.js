@@ -209,6 +209,77 @@ export function migrateSievesBetweenNorms(prevMap, fromStd, toStd, aggregateKind
   };
 }
 
+export function getAridosSieveDisplayLabel(stdCode) {
+  const std = normalizeStandard(stdCode);
+  if (std === "ES") return "UNE-EN 933-2";
+  if (std === "US") return "ASTM C136";
+  return "IRAM 1501 / ASTM";
+}
+
+export function getHormigonNormDisplayLabel(stdCode) {
+  const std = normalizeStandard(stdCode);
+  if (std === "ES") return "UNE-EN / CódE-21";
+  if (std === "US") return "ASTM / ACI 211.1";
+  return "IRAM / CIRSOC 201";
+}
+
+export function getProbetasTitle(stdCode) {
+  const std = normalizeStandard(stdCode);
+  if (std === "ES") return "Control de Probetas y Conformidad de Lote (UNE-EN 12390 / CódE-21)";
+  if (std === "US") return "Control de Probetas y Conformidad de Lote (ASTM C39 / ACI 318)";
+  return "Control de Probetas y Conformidad de Lote (IRAM 1546 / CIRSOC 201)";
+}
+
+export function getCementFamilyCatalog(stdCode) {
+  const std = normalizeStandard(stdCode);
+  if (std === "ES") {
+    return {
+      label: "Familia UNE-EN 197-1 (CO₂)",
+      hormigonLabel: "Familia UNE-EN 197-1 (Huella CO₂)",
+      options: [
+        { value: "CPN", optText: "CEM I — Portland (0,83)", hormigonText: "CEM I — Portland (0,83 kg CO₂/kg)" },
+        { value: "CPF", optText: "CEM II/A-L — Caliza (0,70)", hormigonText: "CEM II/A-L — Caliza (0,70 kg CO₂/kg)" },
+        { value: "CPC", optText: "CEM II/B-M — Compuesto (0,62)", hormigonText: "CEM II/B-M — Compuesto (0,62 kg CO₂/kg)" },
+        { value: "CPE", optText: "CEM II/B-S — Escoria (0,58)", hormigonText: "CEM II/B-S — Escoria (0,58 kg CO₂/kg)" },
+        { value: "CPP", optText: "CEM IV/A — Puzolánico (0,56)", hormigonText: "CEM IV/A — Puzolánico (0,56 kg CO₂/kg)" },
+        { value: "LC3", optText: "CEM II/C-M (LC3) — Arcilla Calc. (0,50)", hormigonText: "CEM II/C-M (LC3) — Arcilla Calc. (0,50 kg CO₂/kg)" },
+        { value: "CAH", optText: "CEM III/A — Horno Alto (0,42)", hormigonText: "CEM III/A — Horno Alto (0,42 kg CO₂/kg)" },
+        { value: "CUSTOM", optText: "CUSTOM — DAP / EPD Fabricante", hormigonText: "CUSTOM — DAP / EPD del Fabricante" }
+      ]
+    };
+  }
+  if (std === "US") {
+    return {
+      label: "Familia ASTM C150/C595 (CO₂)",
+      hormigonLabel: "Familia ASTM C150/C595 (Huella CO₂)",
+      options: [
+        { value: "CPN", optText: "Type I/II — Portland ASTM C150 (0,83)", hormigonText: "Type I/II — Portland ASTM C150 (0,83 kg CO₂/kg)" },
+        { value: "CPF", optText: "Type IL — Portland-Limestone C595 (0,70)", hormigonText: "Type IL — Portland-Limestone C595 (0,70 kg CO₂/kg)" },
+        { value: "CPC", optText: "Type IT — Ternary Blended C595 (0,62)", hormigonText: "Type IT — Ternary Blended C595 (0,62 kg CO₂/kg)" },
+        { value: "CPE", optText: "Type IS(25) — Slag Blended C595 (0,58)", hormigonText: "Type IS(25) — Slag Blended C595 (0,58 kg CO₂/kg)" },
+        { value: "CPP", optText: "Type IP — Pozzolan Blended C595 (0,56)", hormigonText: "Type IP — Pozzolan Blended C595 (0,56 kg CO₂/kg)" },
+        { value: "LC3", optText: "Type IT (LC3) — Calcined Clay (0,50)", hormigonText: "Type IT (LC3) — Calcined Clay (0,50 kg CO₂/kg)" },
+        { value: "CAH", optText: "Type IS(50) — High Slag C595 (0,42)", hormigonText: "Type IS(50) — High Slag C595 (0,42 kg CO₂/kg)" },
+        { value: "CUSTOM", optText: "CUSTOM — Manufacturer EPD", hormigonText: "CUSTOM — Manufacturer EPD" }
+      ]
+    };
+  }
+  return {
+    label: "Familia IRAM 50000 (CO₂)",
+    hormigonLabel: "Familia IRAM 50000 (Huella CO₂)",
+    options: [
+      { value: "CPN", optText: "CPN — Portland Normal (0,83)", hormigonText: "CPN — Portland Normal (0,83 kg CO₂/kg)" },
+      { value: "CPF", optText: "CPF — Con Filler Calcáreo (0,70)", hormigonText: "CPF — Con Filler Calcáreo (0,70 kg CO₂/kg)" },
+      { value: "CPC", optText: "CPC — Compuesto (0,62)", hormigonText: "CPC — Compuesto (0,62 kg CO₂/kg)" },
+      { value: "CPE", optText: "CPE — Con Escoria (0,58)", hormigonText: "CPE — Con Escoria (0,58 kg CO₂/kg)" },
+      { value: "CPP", optText: "CPP — Puzolánico (0,56)", hormigonText: "CPP — Puzolánico (0,56 kg CO₂/kg)" },
+      { value: "LC3", optText: "LC3 — Arcilla Calcinada (0,50)", hormigonText: "LC3 — Arcilla Calcinada (0,50 kg CO₂/kg)" },
+      { value: "CAH", optText: "CAH — Alto Horno (0,42)", hormigonText: "CAH — Alto Horno (0,42 kg CO₂/kg)" },
+      { value: "CUSTOM", optText: "CUSTOM — EPD Fabricante", hormigonText: "CUSTOM — EPD del Fabricante" }
+    ]
+  };
+}
+
 if (typeof window !== "undefined") {
   window.HormigonNormEngine = {
     NORM_CODES,
@@ -222,6 +293,10 @@ if (typeof window !== "undefined") {
     formatStrengthDesignation,
     getIncompatibleRefSieves,
     isSoilSieveCompatible,
-    migrateSievesBetweenNorms
+    migrateSievesBetweenNorms,
+    getAridosSieveDisplayLabel,
+    getHormigonNormDisplayLabel,
+    getProbetasTitle,
+    getCementFamilyCatalog
   };
 }
