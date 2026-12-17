@@ -572,6 +572,7 @@ function applyProduccionIsolation(stdCode) {
       selProbetas.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
+  setBlockNormHidden(document.getElementById("produccionCirsocObraMount"), stdCode !== "AR", "flex");
 }
 
 function applyOptimizacionIsolation(stdCode) {
