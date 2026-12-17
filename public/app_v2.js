@@ -10037,10 +10037,9 @@ function renderLabActiveSieves() {
                     title: isMissingReq ? "Dato requerido para la norma activa — no existe en la norma anterior" : "",
                     className: `table-input lab-active-sieve-input${isMissingReq ? " norm-missing-field" : ""}`,
                     style: {
-                        width: "80px", textAlign: "center", fontWeight: "bold",
-                        backgroundColor: "var(--bg-panel)", color: "var(--text)",
-                        border: "1px solid var(--border-color)", borderRadius: "4px",
-                        padding: "2px 4px", fontSize: "0.75rem"
+                        width: "100%", maxWidth: "105px", margin: "0 auto", display: "block",
+                        textAlign: "center", fontWeight: "bold",
+                        padding: "3px 6px", fontSize: "0.75rem"
                     }
                 })
             ]),

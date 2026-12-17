@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   NORM_CODES,
   NORM_TAB_META,
+  SUELOS_OFFICIAL_SIEVES,
   formatStrengthDesignation,
   getAridosSieveDisplayLabel,
+  getAvailableOfficialSoilSieves,
   getCementFamilyCatalog,
   getHormigonNormDisplayLabel,
   getIncompatibleRefSieves,
@@ -57,11 +59,18 @@ describe("normativeEngine multi-perfil AR / ES / US", () => {
   });
 
   it("identifica tamices de suelos y referencia incompatible según norma activa", () => {
+    // AR y US: Nº 200 (0,075 mm) y Nº 4 (4,75 mm) habilitados; 2,0 mm / 0,08 mm / 0,063 mm bloqueados
     expect(isSoilSieveCompatible(4.75, "AR")).toBe(true);
+    expect(isSoilSieveCompatible(0.075, "AR")).toBe(true);
+    expect(isSoilSieveCompatible(4.75, "US")).toBe(true);
+    expect(isSoilSieveCompatible(0.075, "US")).toBe(true);
     expect(isSoilSieveCompatible(2.0, "AR")).toBe(false);
+    expect(isSoilSieveCompatible(0.08, "AR")).toBe(false);
     expect(isSoilSieveCompatible(0.063, "AR")).toBe(false);
 
+    // ES: 2,0 mm, 0,08 mm y 0,063 mm habilitados; Nº 4 (4,75 mm) y Nº 200 (0,075 mm) bloqueados
     expect(isSoilSieveCompatible(2.0, "ES")).toBe(true);
+    expect(isSoilSieveCompatible(0.08, "ES")).toBe(true);
     expect(isSoilSieveCompatible(0.063, "ES")).toBe(true);
     expect(isSoilSieveCompatible(4.75, "ES")).toBe(false);
     expect(isSoilSieveCompatible(0.075, "ES")).toBe(false);
@@ -94,5 +103,29 @@ describe("normativeEngine multi-perfil AR / ES / US", () => {
     expect(catUS.options.some((o) => o.value === "CPN" && o.optText.includes("Type I/II"))).toBe(true);
     expect(catAR.options.map((o) => o.value)).toEqual(catES.options.map((o) => o.value));
     expect(catAR.options.map((o) => o.value)).toEqual(catUS.options.map((o) => o.value));
+  });
+
+  it("expone catálogo oficial de tamices por norma y filtra disponibles sin duplicados", () => {
+    expect(SUELOS_OFFICIAL_SIEVES.ASTM.length).toBe(17);
+    expect(SUELOS_OFFICIAL_SIEVES.UNE.length).toBe(16);
+    expect(isSoilSieveCompatible(2.0, "AR", "ASTM")).toBe(true);
+    expect(isSoilSieveCompatible(2.0, "AR", "UNE")).toBe(false);
+    expect(isSoilSieveCompatible(2.0, "ES", "UNE")).toBe(true);
+    expect(isSoilSieveCompatible(2.0, "ES", "ASTM")).toBe(false);
+
+    const existing = [
+      { aberturaMm: 19.0, normFamily: "ASTM" },
+      { aberturaMm: 4.75, normFamily: "ASTM" },
+      { aberturaMm: 2.0, normFamily: "UNE" }
+    ];
+    const availAR = getAvailableOfficialSoilSieves("AR", existing);
+    expect(availAR.some((s) => s.aberturaMm === 9.5)).toBe(true);
+    expect(availAR.some((s) => s.aberturaMm === 2.0 && s.normFamily === "ASTM")).toBe(true);
+    expect(availAR.some((s) => s.aberturaMm === 19.0)).toBe(false);
+    expect(availAR.some((s) => s.aberturaMm === 4.75)).toBe(false);
+
+    const availES = getAvailableOfficialSoilSieves("ES", existing);
+    expect(availES.some((s) => s.aberturaMm === 16.0)).toBe(true);
+    expect(availES.some((s) => s.aberturaMm === 2.0)).toBe(false);
   });
 });

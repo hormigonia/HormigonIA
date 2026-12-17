@@ -477,19 +477,22 @@ label {
 
 .table-input {
     width: 100%;
-    background-color: rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    background-color: var(--bg-input);
     border: 1px solid var(--border-color);
     color: var(--text-main);
-    padding: 4px 6px;
-    border-radius: 4px;
+    padding: 5px 8px;
+    border-radius: 5px;
     font-family: var(--font-sans);
     font-size: 0.85rem;
     outline: none;
     text-align: right;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .table-input:focus {
     border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16);
 }
 
 .text-muted {
@@ -2999,6 +3002,15 @@ button.guest-save-disabled {
     cursor: not-allowed !important;
 }
 
+.norm-locked-row button {
+    opacity: 0.45 !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    border: 1px dashed #cbd5e1 !important;
+}
+
 .norm-subtab-lock-tag {
     display: inline-flex;
     align-items: center;
@@ -3316,6 +3328,22 @@ button.guest-save-disabled {
         left: auto;
         width: min(290px, calc(100vw - 24px));
     }
+}
+
+.suelos-add-sieve-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.suelos-add-sieve-select {
+    height: 28px;
+    padding: 2px 8px;
+    font-size: 0.74rem;
+    min-width: 185px;
+    max-width: 100%;
+    width: auto;
 }
 
 
@@ -3944,6 +3972,15 @@ button.guest-save-disabled {
     cursor: not-allowed !important;
 }
 
+.norm-locked-row button {
+    opacity: 0.45 !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    border: 1px dashed #cbd5e1 !important;
+}
+
 .norm-subtab-lock-tag {
     display: inline-flex;
     align-items: center;
@@ -4261,6 +4298,22 @@ button.guest-save-disabled {
         left: auto;
         width: min(290px, calc(100vw - 24px));
     }
+}
+
+.suelos-add-sieve-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.suelos-add-sieve-select {
+    height: 28px;
+    padding: 2px 8px;
+    font-size: 0.74rem;
+    min-width: 185px;
+    max-width: 100%;
+    width: auto;
 }
 
 

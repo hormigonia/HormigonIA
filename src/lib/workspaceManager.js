@@ -1117,12 +1117,17 @@ function bindGlobalWorkspaceListeners() {
     const changedKeys = Array.isArray(ev?.detail?.changedKeys) ? ev.detail.changedKeys : [];
     const cfg = ev?.detail?.config || getProjectConfig();
     const activeTab = resolveDomTabKey();
+
+    // Ignorar cambios de estado de sesión/invitado (no son ediciones del proyecto)
+    const relevantKeys = changedKeys.filter((k) => k !== "isGuest");
+    if (relevantKeys.length === 0) return;
+
     const snap = captureWorkspaceSnapshot();
 
     // Si acaba de completar la configuración inicial de bienvenida antes de editar ensayos,
     // consolidar el estado inicial con ese nombre/norma para que Ctrl+Z no deshaga el onboarding.
     if (
-      changedKeys.includes("configured") &&
+      relevantKeys.includes("configured") &&
       cfg.configured &&
       historyStack.entries.length === 1 &&
       historyStack.getCursor() === 0
@@ -1134,10 +1139,10 @@ function bindGlobalWorkspaceListeners() {
     }
 
     let label = "Proyecto · Actualizada configuración";
-    if (changedKeys.includes("defaultStandard")) {
+    if (relevantKeys.includes("defaultStandard")) {
       label = `Norma · Perfil base → ${cfg.defaultStandard}`;
     } else {
-      const tabOverrideKey = changedKeys.find((k) => k.startsWith("tab:"));
+      const tabOverrideKey = relevantKeys.find((k) => k.startsWith("tab:"));
       if (tabOverrideKey) {
         const k = tabOverrideKey.slice(4);
         label = `Norma (${TAB_SHORT_LABELS[k] || k}) · → ${cfg.tabStandards?.[k] || cfg.defaultStandard}`;
@@ -1145,7 +1150,7 @@ function bindGlobalWorkspaceListeners() {
     }
 
     const pushed = historyStack.push({ tab: activeTab, label, snapshot: snap });
-    if (pushed || changedKeys.includes("projectName") || changedKeys.includes("location")) {
+    if (pushed || relevantKeys.includes("projectName") || relevantKeys.includes("location")) {
       markDirtyAndScheduleAutosave();
       dispatchWorkspaceEvent();
     }

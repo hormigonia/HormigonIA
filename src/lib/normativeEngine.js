@@ -92,22 +92,62 @@ export const ARIDOS_INCOMPATIBLE_REF_SIEVES = {
 
 export const SUELOS_KEY_SIEVES = {
   ASTM: [
-    { tamiz: "19.0 mm (3/4\")", aberturaMm: 19.0 },
-    { tamiz: "4.75 mm (Nº 4)", aberturaMm: 4.75 },
-    { tamiz: "2.36 mm (Nº 8)", aberturaMm: 2.36 },
-    { tamiz: "0.425 mm (Nº 40)", aberturaMm: 0.425 },
-    { tamiz: "0.075 mm (Nº 200)", aberturaMm: 0.075 }
+    { tamiz: "19,0 mm (3/4\")", aberturaMm: 19.0 },
+    { tamiz: "4,75 mm (Nº 4)", aberturaMm: 4.75 },
+    { tamiz: "2,36 mm (Nº 8)", aberturaMm: 2.36 },
+    { tamiz: "0,425 mm (Nº 40)", aberturaMm: 0.425 },
+    { tamiz: "0,075 mm (Nº 200)", aberturaMm: 0.075 }
   ],
   UNE: [
-    { tamiz: "20.0 mm", aberturaMm: 20.0 },
-    { tamiz: "2.0 mm (UNE)", aberturaMm: 2.0 },
-    { tamiz: "0.40 mm (UNE)", aberturaMm: 0.4 },
-    { tamiz: "0.063 mm (UNE)", aberturaMm: 0.063 }
+    { tamiz: "20,0 mm", aberturaMm: 20.0 },
+    { tamiz: "2,0 mm (UNE)", aberturaMm: 2.0 },
+    { tamiz: "0,40 mm (UNE)", aberturaMm: 0.4 },
+    { tamiz: "0,063 mm (UNE)", aberturaMm: 0.063 }
   ]
 };
 
-const SUELOS_UNE_EXCLUSIVE_MM = [2.0, 0.4, 0.08, 0.063, 6.3, 20.0, 40.0, 31.5, 22.4, 16.0, 8.0, 5.6];
-const SUELOS_ASTM_EXCLUSIVE_MM = [4.75, 2.36, 1.18, 0.6, 0.425, 0.3, 0.15, 0.075, 19.0, 9.5, 37.5, 75.0];
+export const SUELOS_OFFICIAL_SIEVES = {
+  ASTM: [
+    { tamiz: '75,0 mm (3")', aberturaMm: 75.0, normFamily: "ASTM" },
+    { tamiz: '50,0 mm (2")', aberturaMm: 50.0, normFamily: "ASTM" },
+    { tamiz: '37,5 mm (1 1/2")', aberturaMm: 37.5, normFamily: "ASTM" },
+    { tamiz: '25,0 mm (1")', aberturaMm: 25.0, normFamily: "ASTM" },
+    { tamiz: '19,0 mm (3/4")', aberturaMm: 19.0, normFamily: "ASTM" },
+    { tamiz: '12,5 mm (1/2")', aberturaMm: 12.5, normFamily: "ASTM" },
+    { tamiz: '9,5 mm (3/8")', aberturaMm: 9.5, normFamily: "ASTM" },
+    { tamiz: "4,75 mm (Nº 4)", aberturaMm: 4.75, normFamily: "ASTM" },
+    { tamiz: "2,36 mm (Nº 8)", aberturaMm: 2.36, normFamily: "ASTM" },
+    { tamiz: "2,00 mm (Nº 10)", aberturaMm: 2.0, normFamily: "ASTM" },
+    { tamiz: "1,18 mm (Nº 16)", aberturaMm: 1.18, normFamily: "ASTM" },
+    { tamiz: "0,85 mm (Nº 20)", aberturaMm: 0.85, normFamily: "ASTM" },
+    { tamiz: "0,60 mm (Nº 30)", aberturaMm: 0.6, normFamily: "ASTM" },
+    { tamiz: "0,425 mm (Nº 40)", aberturaMm: 0.425, normFamily: "ASTM" },
+    { tamiz: "0,30 mm (Nº 50)", aberturaMm: 0.3, normFamily: "ASTM" },
+    { tamiz: "0,15 mm (Nº 100)", aberturaMm: 0.15, normFamily: "ASTM" },
+    { tamiz: "0,075 mm (Nº 200)", aberturaMm: 0.075, normFamily: "ASTM" }
+  ],
+  UNE: [
+    { tamiz: "63,0 mm", aberturaMm: 63.0, normFamily: "UNE" },
+    { tamiz: "40,0 mm", aberturaMm: 40.0, normFamily: "UNE" },
+    { tamiz: "31,5 mm", aberturaMm: 31.5, normFamily: "UNE" },
+    { tamiz: "22,4 mm", aberturaMm: 22.4, normFamily: "UNE" },
+    { tamiz: "16,0 mm", aberturaMm: 16.0, normFamily: "UNE" },
+    { tamiz: "11,2 mm", aberturaMm: 11.2, normFamily: "UNE" },
+    { tamiz: "8,0 mm", aberturaMm: 8.0, normFamily: "UNE" },
+    { tamiz: "5,6 mm", aberturaMm: 5.6, normFamily: "UNE" },
+    { tamiz: "4,0 mm", aberturaMm: 4.0, normFamily: "UNE" },
+    { tamiz: "2,0 mm", aberturaMm: 2.0, normFamily: "UNE" },
+    { tamiz: "1,0 mm", aberturaMm: 1.0, normFamily: "UNE" },
+    { tamiz: "0,50 mm", aberturaMm: 0.5, normFamily: "UNE" },
+    { tamiz: "0,25 mm", aberturaMm: 0.25, normFamily: "UNE" },
+    { tamiz: "0,125 mm", aberturaMm: 0.125, normFamily: "UNE" },
+    { tamiz: "0,08 mm", aberturaMm: 0.08, normFamily: "UNE" },
+    { tamiz: "0,063 mm", aberturaMm: 0.063, normFamily: "UNE" }
+  ]
+};
+
+const SUELOS_UNE_EXCLUSIVE_MM = [63.0, 40.0, 31.5, 22.4, 20.0, 16.0, 11.2, 8.0, 6.3, 5.6, 4.0, 2.0, 1.0, 0.5, 0.4, 0.25, 0.125, 0.08, 0.063];
+const SUELOS_ASTM_EXCLUSIVE_MM = [75.0, 50.0, 37.5, 19.0, 9.5, 4.75, 2.36, 1.18, 0.85, 0.6, 0.425, 0.3, 0.15, 0.075];
 
 export function normalizeStandard(code) {
   const up = String(code || "AR").trim().toUpperCase();
@@ -156,14 +196,33 @@ export function getIncompatibleRefSieves(sieveStdOrNorm, isFine = true) {
   return (isFine ? group.fine : group.coarse).map((item) => ({ ...item }));
 }
 
-export function isSoilSieveCompatible(aberturaMm, standardCode) {
+export function isSoilSieveCompatible(aberturaMm, standardCode, rowNormFamily = null) {
+  const fam = getSieveFamily(standardCode);
+  if (rowNormFamily === "ASTM" || rowNormFamily === "UNE") {
+    return rowNormFamily === fam;
+  }
   const val = Number(aberturaMm);
   if (!Number.isFinite(val) || val <= 0) return true;
-  const fam = getSieveFamily(standardCode);
+  // Tolerancia 0.0015 mm evita colisión entre 0,075 mm (ASTM Nº 200) y 0,08 mm (UNE)
   if (fam === "ASTM") {
-    return !SUELOS_UNE_EXCLUSIVE_MM.some((u) => Math.abs(u - val) < 0.006);
+    return !SUELOS_UNE_EXCLUSIVE_MM.some((u) => Math.abs(u - val) < 0.0015);
   }
-  return !SUELOS_ASTM_EXCLUSIVE_MM.some((a) => Math.abs(a - val) < 0.006);
+  return !SUELOS_ASTM_EXCLUSIVE_MM.some((a) => Math.abs(a - val) < 0.0015);
+}
+
+export function getAvailableOfficialSoilSieves(standardCode, existingRows = []) {
+  const fam = getSieveFamily(standardCode);
+  const catalog = SUELOS_OFFICIAL_SIEVES[fam] || SUELOS_OFFICIAL_SIEVES.ASTM;
+  const rows = Array.isArray(existingRows) ? existingRows : [];
+  return catalog
+    .filter((item) => {
+      const alreadyPresent = rows.some((r) => {
+        if (!r || !isSoilSieveCompatible(r.aberturaMm, fam, r.normFamily)) return false;
+        return Math.abs(Number(r.aberturaMm) - item.aberturaMm) < 0.0015;
+      });
+      return !alreadyPresent;
+    })
+    .map((item) => ({ ...item }));
 }
 
 /**
@@ -287,12 +346,14 @@ if (typeof window !== "undefined") {
     ARIDOS_SIEVES,
     ARIDOS_INCOMPATIBLE_REF_SIEVES,
     SUELOS_KEY_SIEVES,
+    SUELOS_OFFICIAL_SIEVES,
     normalizeStandard,
     getTabMeta,
     getSieveFamily,
     formatStrengthDesignation,
     getIncompatibleRefSieves,
     isSoilSieveCompatible,
+    getAvailableOfficialSoilSieves,
     migrateSievesBetweenNorms,
     getAridosSieveDisplayLabel,
     getHormigonNormDisplayLabel,
