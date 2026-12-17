@@ -85,10 +85,11 @@ describe("normativeEngine multi-perfil AR / ES / US", () => {
     expect(getAridosSieveDisplayLabel("ES")).toBe("UNE-EN 933-2");
     expect(getAridosSieveDisplayLabel("US")).toBe("ASTM C136");
 
-    expect(getHormigonNormDisplayLabel("AR")).toBe("IRAM / CIRSOC 201");
+    expect(getHormigonNormDisplayLabel("AR")).toBe("IRAM / CIRSOC 200-24 / 201-25");
     expect(getHormigonNormDisplayLabel("ES")).toBe("UNE-EN / CódE-21");
     expect(getHormigonNormDisplayLabel("US")).toBe("ASTM / ACI 211.1");
 
+    expect(getProbetasTitle("AR")).toContain("CIRSOC 200-24 / 201-25");
     expect(getProbetasTitle("AR")).not.toContain("CódE-21");
     expect(getProbetasTitle("US")).not.toContain("CódE-21");
     expect(getProbetasTitle("ES")).toContain("UNE-EN 12390 / CódE-21");

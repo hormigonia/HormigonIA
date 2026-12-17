@@ -35,7 +35,8 @@ let amasadasDraft = [
     edad_dias: "28",
     probetas: [
       { molde: "100x200", diametro_mm: "", altura_mm: "", carga_kn: "235,6" },
-      { molde: "100x200", diametro_mm: "", altura_mm: "", carga_kn: "242,0" }
+      { molde: "100x200", diametro_mm: "", altura_mm: "", carga_kn: "242,0" },
+      { molde: "100x200", diametro_mm: "", altura_mm: "", carga_kn: "239,0" }
     ]
   }
 ];
@@ -113,8 +114,8 @@ function syncModeOptions(preferredMode = null) {
   const opts =
     norma === "CIRSOC_201"
       ? [
-          { value: "MODO_1", label: "Modo 1 (Media móvil 3 ≥ f'c, Ind. ≥ f'c − 3.5)" },
-          { value: "MODO_2", label: "Modo 2 (Media móvil 3 ≥ f'c + 5, Ind. ≥ f'c)" }
+          { value: "MODO_1", label: "Modo 1 (Media móvil 3 ≥ f'c · Ind. ≥ f'c−3,5 ó 0,90·f'c)" },
+          { value: "MODO_2", label: "Modo 2 (Media móvil 3 ≥ f'c + 5,0 · Ind. ≥ f'c)" }
         ]
       : [
           { value: "ESTADISTICO_CASO_3", label: "Estadístico Caso 3 (K_N × x₁ ≥ fck)" },
@@ -189,7 +190,7 @@ function renderAmasadasDraft() {
         },
         [
           el("option", { value: "150x300", text: "150 × 300 mm" }),
-          el("option", { value: "100x200", text: "100 × 200 mm" }),
+          el("option", { value: "100x200", text: "100 × 200 mm (×0,95 · mín. 3 en AR)" }),
           el("option", { value: "personalizado", text: "Personalizado (h/d)" })
         ]
       );
@@ -463,8 +464,13 @@ function renderProbetasResults(data, warnings = []) {
   (data.amasadas || []).forEach((ama) => {
     const probText = (ama.probetas || [])
       .map(
-        (p) =>
-          `${p.molde} (${Number(p.carga_kn).toFixed(1)} kN → ${Number(p.tension_corregida_mpa).toFixed(2)} MPa${p.factor_esbeltez !== 1 ? `, ×${p.factor_esbeltez}` : ""})`
+        (p) => {
+          const factors = [];
+          if (p.factor_esbeltez !== undefined && p.factor_esbeltez !== 1) factors.push(`esb×${String(p.factor_esbeltez).replace(".", ",")}`);
+          if (p.factor_tamano !== undefined && p.factor_tamano !== 1) factors.push(`tam×${String(p.factor_tamano).replace(".", ",")}`);
+          const fNote = factors.length > 0 ? `, ${factors.join(" ")}` : "";
+          return `${p.molde} (${Number(p.carga_kn).toFixed(1).replace(".", ",")} kN → ${Number(p.tension_corregida_mpa).toFixed(2).replace(".", ",")} MPa${fNote})`;
+        }
       )
       .join(" | ");
 
@@ -730,7 +736,7 @@ export function initProduccionProbetasPanel() {
               const std = window.HormigonProjectConfig?.getTabStandard?.("produccion") || "AR";
               if (std === "ES") return "Control de Probetas y Conformidad de Lote (UNE-EN 12390 / CódE-21)";
               if (std === "US") return "Control de Probetas y Conformidad de Lote (ASTM C39 / ACI 318)";
-              return "Control de Probetas y Conformidad de Lote (IRAM 1546 / CIRSOC 201)";
+              return "Control de Probetas y Conformidad de Lote (IRAM 1546 / CIRSOC 200-24 / 201-25)";
             })()
           })
         ]),
@@ -796,7 +802,7 @@ export function initProduccionProbetasPanel() {
               onChange: () => syncModeOptions()
             },
             [
-              el("option", { value: "CIRSOC_201", text: "CIRSOC 201 / IRAM 1546" }),
+              el("option", { value: "CIRSOC_201", text: "CIRSOC 200-24 / 201-25 / IRAM 1546" }),
               el("option", { value: "CODE_21_UNE", text: "Código Estructural 2021 (UNE-EN)" })
             ]
           )

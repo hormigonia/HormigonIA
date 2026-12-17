@@ -5,11 +5,13 @@
  * - Migración sin interpolación ni invención de datos entre normas
  */
 
+import "./cirsoc200_24.js";
+
 export const NORM_CODES = ["AR", "ES", "US"];
 
 export const NORM_TAB_META = {
   AR: {
-    badgeLabel: "AR · IRAM / CIRSOC 201",
+    badgeLabel: "AR · IRAM / CIRSOC 200-24 / 201-25",
     colorName: "Azul IRAM",
     hormigonApiNorma: "CIRSOC_201",
     defaultSieveStandard: "IRAM",
@@ -17,8 +19,8 @@ export const NORM_TAB_META = {
     tabCitations: {
       suelos: "SUCS (ASTM D2487) · AASHTO M 145 · CIRSOC 401 (Terzaghi / SPT) · SPT (IRAM 10517) · Proctor (IRAM 10511) · Cono de Arena (IRAM 10539)",
       aridos: "IRAM 1505 / 1512 / 1531 / 1520 / 1533 · Tamices Serie ASTM / IRAM · Desgaste Los Ángeles (IRAM 1532)",
-      hormigon: "Reglamento CIRSOC 201-2005 / CIRSOC 201-2023 · IRAM 1534 / 1666 · Cementos IRAM 50000",
-      produccion: "Recepción IRAM 1666 · Rotura cilíndrica IRAM 1546 · Conformidad CIRSOC 201 (Modos 1 y 2) · Curado Menzel",
+      hormigon: "Reglamento CIRSOC 200-24 / CIRSOC 201-25 (Res. 11/2026) · IRAM 1534 / 1666 · Cementos IRAM 50000",
+      produccion: "Recepción IRAM 1666 · Probetas IRAM 1546 (10×20 ×0,95) · Conformidad CIRSOC 200-24 / 201-25 (Modos 1 y 2) · Curado Menzel",
       optimizacion: "Cementos IRAM 50000 · Ley de Abrams / Calibración OLS · Huella A1–A3 (35.755 EPD ref.)"
     }
   },
@@ -187,7 +189,7 @@ export function formatStrengthDesignation(fcMpa, standardCode) {
     const psi = Math.round(validFc * 145.038);
     return `ACI 318 · f'c = ${fcStr} MPa (~${psi} psi)`;
   }
-  return `H-${rounded} (f'c = ${fcStr} MPa · CIRSOC 201)`;
+  return `H-${rounded} (f'c = ${fcStr} MPa · CIRSOC 200-24 / 201-25)`;
 }
 
 export function getIncompatibleRefSieves(sieveStdOrNorm, isFine = true) {
@@ -279,14 +281,14 @@ export function getHormigonNormDisplayLabel(stdCode) {
   const std = normalizeStandard(stdCode);
   if (std === "ES") return "UNE-EN / CódE-21";
   if (std === "US") return "ASTM / ACI 211.1";
-  return "IRAM / CIRSOC 201";
+  return "IRAM / CIRSOC 200-24 / 201-25";
 }
 
 export function getProbetasTitle(stdCode) {
   const std = normalizeStandard(stdCode);
   if (std === "ES") return "Control de Probetas y Conformidad de Lote (UNE-EN 12390 / CódE-21)";
   if (std === "US") return "Control de Probetas y Conformidad de Lote (ASTM C39 / ACI 318)";
-  return "Control de Probetas y Conformidad de Lote (IRAM 1546 / CIRSOC 201)";
+  return "Control de Probetas y Conformidad de Lote (IRAM 1546 / CIRSOC 200-24 / 201-25)";
 }
 
 export function getCementFamilyCatalog(stdCode) {

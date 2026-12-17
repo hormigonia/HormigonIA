@@ -17,6 +17,7 @@ from typing import Any, Optional
 
 from .normativa import (
     CEMENT_K_CIRSOC,
+    CIRSOC_LIMITS,
     CODE_21_LIMITS,
     calcular_resistencia_abrams,
     evaluar_exigencias_normativas,
@@ -552,6 +553,7 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
             clases_exposicion=clases_in,
             target_fck=target_fck,
             allow_below_min_cement=allow_below_min_cement,
+            tipo_hormigon=str(p.get("tipoHormigon") or "armado").lower(),
         )
         errors.extend(norm_errs)
 
@@ -762,7 +764,7 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
     min_cement_req = (
         norm_reqs["minCementKgM3"]
         if norm_reqs is not None
-        else (150.0 if allow_below_min_cement else (220.0 if concrete_class == "H8" else 300.0))
+        else (150.0 if allow_below_min_cement else (220.0 if concrete_class in {"H8", "H15"} else CIRSOC_LIMITS["minCementGeneralArmadoPretKgM3"]))
     )
 
     if concrete_class == "Personalizado" or use_custom_cement:
@@ -784,7 +786,22 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
 
     water_target_m3 = cement_base_m3 * effective_wc
 
-    # 10. Alertas normativas adicionales (CódE-21 y CIRSOC 201)
+    # 10. Alertas normativas adicionales (CódE-21 y CIRSOC 200-24 / 201-25)
+    additions_kg_m3 = 0.0
+    for add in additives:
+        d_pct = float(add.get("dosage") or 0.0)
+        a_type = str(add.get("type") or "").strip().lower()
+        a_name = str(add.get("name") or "").strip().lower()
+        if a_type in {"fume", "addition", "adicion"} or "silice" in a_name or "sílice" in a_name or "sikafume" in a_name:
+            additions_kg_m3 += cement_base_m3 * (d_pct / 100.0)
+    cementitious_total_m3 = cement_base_m3 + additions_kg_m3
+
+    if norma == "CIRSOC_201":
+        if cementitious_total_m3 > CIRSOC_LIMITS["maxCementicioTermicoKgM3"] + 0.1:
+            warnings.append(
+                f"Alerta por fisuración térmica (CIRSOC 200-24 art. 2.1.5): material cementicio total ({cementitious_total_m3:.1f} kg/m³) supera {CIRSOC_LIMITS['maxCementicioTermicoKgM3']:.0f} kg/m³."
+            )
+
     if norma == "CODE_21_UNE":
         if cement_base_m3 > CODE_21_LIMITS["maxCementKgM3"] + 0.1:
             warnings.append(

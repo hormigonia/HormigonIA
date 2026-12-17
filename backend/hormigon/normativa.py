@@ -1,6 +1,7 @@
 """
 Perfiles normativos independientes para dosificación y durabilidad de hormigón:
-- CIRSOC_201 (Argentina): clases A1–M2, cementos CPC30/CPC40/CPN50/LC3, Ley de Abrams, ASTM/IRAM, 1000 L/m³.
+- CIRSOC_201 (Argentina — CIRSOC 200-24 / 201-25, Res. 11/2026): clases A1–Q4 (incluye CL1, CL2, Q4),
+  cementos CPC30/CPC40/CPN50/LC3, Ley de Abrams, ASTM/IRAM, 1000 L/m³, límite térmico 465 kg/m³.
 - CODE_21_UNE (España / Código Estructural 2021): clases combinables X0–XM3, aire >= 4.5% en XF2/XF4,
   techo cemento 500 kg/m³, aditivos <= 5%, adiciones <= 20% (humo sílice <= 10%), UNE/ISO y 1025 dm³/m³.
 """
@@ -19,19 +20,120 @@ CEMENT_K_CIRSOC: dict[str, float] = {
     "LC3": 85.0,
 }
 
-# (min_fck_mpa, max_wc, min_cement_kg_m3, min_air_pct)
+CIRSOC_LIMITS: dict[str, Any] = {
+    "minCementGeneralArmadoPretKgM3": 280.0,
+    "minCementQ3Q4KgM3": 380.0,
+    "maxCementicioTermicoKgM3": 465.0,
+    "snMinimoMpa": 3.0,
+    "pulverulentoTabla44KgM3": {
+        "13.2": 480.0,
+        "19.0": 440.0,
+        "26.5": 410.0,
+        "37.5": 380.0,
+        "53.0": 350.0,
+    },
+}
+
+# CIRSOC 200-24 Cap. 2 (Tablas 2.1, 2.2 y 2.5)
 CIRSOC_EXPOSURE_TABLE: dict[str, dict[str, Any]] = {
-    "A1": {"minFck": 8.0, "maxWc": 0.85, "minCement": 220.0, "minAir": 1.0, "descripcion": "Sin exigencia (interiores secos)"},
-    "A2": {"minFck": 21.0, "maxWc": 0.60, "minCement": 300.0, "minAir": 1.0, "descripcion": "Exposición moderada (humedad/exteriores)"},
-    "A3": {"minFck": 25.0, "maxWc": 0.50, "minCement": 300.0, "minAir": 1.0, "descripcion": "Exposición severa (intemperie/lluvia)"},
-    "H1": {"minFck": 25.0, "maxWc": 0.50, "minCement": 300.0, "minAir": 1.0, "descripcion": "Humedad continua (elementos sumergidos)"},
-    "C1": {"minFck": 25.0, "maxWc": 0.50, "minCement": 300.0, "minAir": 5.0, "descripcion": "Congelación y deshielo sin sales"},
-    "C2": {"minFck": 30.0, "maxWc": 0.45, "minCement": 300.0, "minAir": 6.0, "descripcion": "Congelación y deshielo con sales descongelantes"},
-    "Q1": {"minFck": 25.0, "maxWc": 0.50, "minCement": 300.0, "minAir": 1.0, "descripcion": "Ataque químico leve"},
-    "Q2": {"minFck": 30.0, "maxWc": 0.45, "minCement": 300.0, "minAir": 1.0, "descripcion": "Ataque químico moderado (sulfatos)"},
-    "Q3": {"minFck": 35.0, "maxWc": 0.40, "minCement": 300.0, "minAir": 1.0, "descripcion": "Ataque químico fuerte"},
-    "M1": {"minFck": 30.0, "maxWc": 0.45, "minCement": 300.0, "minAir": 1.0, "descripcion": "Exposición marina aérea (< 5 km costa)"},
-    "M2": {"minFck": 35.0, "maxWc": 0.40, "minCement": 300.0, "minAir": 1.0, "descripcion": "Exposición marina directa (mareas/salpicaduras)"},
+    "A1": {
+        "minFck": 20.0, "maxWc": 0.60, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 15.0, "maxWc": 0.60, "minCement": 220.0},
+        "armado": {"minFck": 20.0, "maxWc": 0.60, "minCement": 280.0},
+        "pretensado": {"minFck": 25.0, "maxWc": 0.60, "minCement": 280.0},
+        "descripcion": "Ambiente interior seco / sin agresividad (Tabla 2.5)",
+    },
+    "A2": {
+        "minFck": 20.0, "maxWc": 0.60, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 15.0, "maxWc": 0.60, "minCement": 220.0},
+        "armado": {"minFck": 20.0, "maxWc": 0.60, "minCement": 280.0},
+        "pretensado": {"minFck": 25.0, "maxWc": 0.60, "minCement": 280.0},
+        "descripcion": "Humedad media o exteriores protegidos (Tabla 2.5)",
+    },
+    "A3": {
+        "minFck": 25.0, "maxWc": 0.50, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 20.0, "maxWc": 0.50, "minCement": 220.0},
+        "armado": {"minFck": 25.0, "maxWc": 0.50, "minCement": 280.0},
+        "pretensado": {"minFck": 30.0, "maxWc": 0.50, "minCement": 280.0},
+        "descripcion": "Exposición severa / ciclos de humedad y secado (Tabla 2.5)",
+    },
+    "CL1": {
+        "minFck": 30.0, "maxWc": 0.50, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 25.0, "maxWc": 0.50, "minCement": 250.0},
+        "armado": {"minFck": 30.0, "maxWc": 0.50, "minCement": 280.0},
+        "pretensado": {"minFck": 35.0, "maxWc": 0.50, "minCement": 280.0},
+        "descripcion": "Cloruros no marinos · exposición moderada (Tabla 2.5)",
+    },
+    "CL2": {
+        "minFck": 40.0, "maxWc": 0.40, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 35.0, "maxWc": 0.40, "minCement": 280.0},
+        "armado": {"minFck": 40.0, "maxWc": 0.40, "minCement": 280.0},
+        "pretensado": {"minFck": 45.0, "maxWc": 0.40, "minCement": 280.0},
+        "descripcion": "Cloruros severos o emanaciones de gas Cl₂ (Tabla 2.5)",
+    },
+    "M1": {
+        "minFck": 30.0, "maxWc": 0.50, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 25.0, "maxWc": 0.50, "minCement": 250.0},
+        "armado": {"minFck": 30.0, "maxWc": 0.50, "minCement": 280.0},
+        "pretensado": {"minFck": 35.0, "maxWc": 0.50, "minCement": 280.0},
+        "descripcion": "Exposición marina aérea (Tabla 2.5)",
+    },
+    "M2": {
+        "minFck": 35.0, "maxWc": 0.45, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 30.0, "maxWc": 0.45, "minCement": 280.0},
+        "armado": {"minFck": 35.0, "maxWc": 0.45, "minCement": 280.0},
+        "pretensado": {"minFck": 40.0, "maxWc": 0.45, "minCement": 280.0},
+        "descripcion": "Exposición marina sumergida (Tabla 2.5)",
+    },
+    "M3": {
+        "minFck": 40.0, "maxWc": 0.40, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 35.0, "maxWc": 0.40, "minCement": 280.0},
+        "armado": {"minFck": 40.0, "maxWc": 0.40, "minCement": 280.0},
+        "pretensado": {"minFck": 45.0, "maxWc": 0.40, "minCement": 280.0},
+        "descripcion": "Exposición marina en mareas / salpicaduras (Tabla 2.5)",
+    },
+    "C1": {
+        "minFck": 30.0, "maxWc": 0.45, "minCement": 280.0, "minAir": 5.0,
+        "simple": {"minFck": 30.0, "maxWc": 0.45, "minCement": 280.0},
+        "armado": {"minFck": 30.0, "maxWc": 0.45, "minCement": 280.0},
+        "pretensado": {"minFck": 30.0, "maxWc": 0.45, "minCement": 280.0},
+        "descripcion": "Congelación y deshielo moderado con aire incorporado (Tablas 2.5 y 4.3)",
+    },
+    "C2": {
+        "minFck": 35.0, "maxWc": 0.40, "minCement": 280.0, "minAir": 6.0,
+        "simple": {"minFck": 35.0, "maxWc": 0.40, "minCement": 280.0},
+        "armado": {"minFck": 35.0, "maxWc": 0.40, "minCement": 280.0},
+        "pretensado": {"minFck": 35.0, "maxWc": 0.40, "minCement": 280.0},
+        "descripcion": "Congelación y deshielo con sales descongelantes y aire incorporado (Tablas 2.5 y 4.3)",
+    },
+    "Q1": {
+        "minFck": 30.0, "maxWc": 0.50, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 30.0, "maxWc": 0.50, "minCement": 280.0},
+        "armado": {"minFck": 30.0, "maxWc": 0.50, "minCement": 280.0},
+        "pretensado": {"minFck": 35.0, "maxWc": 0.50, "minCement": 280.0},
+        "descripcion": "Ataque químico leve (Tabla 2.5)",
+    },
+    "Q2": {
+        "minFck": 35.0, "maxWc": 0.45, "minCement": 280.0, "minAir": 1.0,
+        "simple": {"minFck": 35.0, "maxWc": 0.45, "minCement": 280.0},
+        "armado": {"minFck": 35.0, "maxWc": 0.45, "minCement": 280.0},
+        "pretensado": {"minFck": 40.0, "maxWc": 0.45, "minCement": 280.0},
+        "descripcion": "Ataque químico moderado / sulfatos (Tabla 2.5)",
+    },
+    "Q3": {
+        "minFck": 40.0, "maxWc": 0.40, "minCement": 380.0, "minAir": 1.0,
+        "simple": {"minFck": 40.0, "maxWc": 0.40, "minCement": 380.0},
+        "armado": {"minFck": 40.0, "maxWc": 0.40, "minCement": 380.0},
+        "pretensado": {"minFck": 45.0, "maxWc": 0.40, "minCement": 380.0},
+        "descripcion": "Ataque químico muy fuerte · cementicio ≥ 380 kg/m³ (art. 2.2.9.3)",
+    },
+    "Q4": {
+        "minFck": 40.0, "maxWc": 0.40, "minCement": 380.0, "minAir": 1.0,
+        "simple": {"minFck": 40.0, "maxWc": 0.40, "minCement": 380.0},
+        "armado": {"minFck": 40.0, "maxWc": 0.40, "minCement": 380.0},
+        "pretensado": {"minFck": 45.0, "maxWc": 0.40, "minCement": 380.0},
+        "descripcion": "Ácido biogénico en conductos cloacales a pelo libre · cementicio ≥ 380 kg/m³ (art. 2.2.10.2)",
+    },
 }
 
 CODE_21_EXPOSURE_TABLE: dict[str, dict[str, Any]] = {
@@ -70,8 +172,13 @@ CODE_21_LIMITS = {
 
 def normalize_exposure_token(norma: str, token: str) -> str:
     clean = str(token or "").strip().upper()
-    if norma == "CIRSOC_201" and clean == "NINGUNA":
-        return "A1"
+    if norma == "CIRSOC_201":
+        if clean == "NINGUNA":
+            return "A1"
+        if clean == "CL":
+            return "CL1"
+        if clean == "H1":
+            return "A3"
     return clean
 
 
@@ -134,6 +241,7 @@ def evaluar_exigencias_normativas(
     clases_exposicion: Optional[list[str]],
     target_fck: Optional[float] = None,
     allow_below_min_cement: bool = False,
+    tipo_hormigon: str = "armado",
 ) -> tuple[dict[str, Any], list[str]]:
     """
     Combina todas las clases de exposición activas devolviendo la envolvente más exigente:
@@ -151,25 +259,39 @@ def evaluar_exigencias_normativas(
 
     table = CIRSOC_EXPOSURE_TABLE if norma == "CIRSOC_201" else CODE_21_EXPOSURE_TABLE
     entries = [table[c] for c in normalized]
+    kind = str(tipo_hormigon or "armado").strip().lower()
+    if kind not in {"simple", "armado", "pretensado"}:
+        kind = "armado"
 
-    max_wc = min(float(e["maxWc"]) for e in entries)
-    min_cement = max(float(e["minCement"]) for e in entries)
-    min_fck = max(float(e["minFck"]) for e in entries)
+    if norma == "CIRSOC_201":
+        max_wc = min(float(e.get(kind, e)["maxWc"]) for e in entries)
+        min_cement = max(float(e.get(kind, e)["minCement"]) for e in entries)
+        min_fck = max(float(e.get(kind, e)["minFck"]) for e in entries)
+    else:
+        max_wc = min(float(e["maxWc"]) for e in entries)
+        min_cement = max(float(e["minCement"]) for e in entries)
+        min_fck = max(float(e["minFck"]) for e in entries)
+
     air_reqs = [float(e["minAir"]) for e in entries if e["minAir"] is not None]
     min_air = max(air_reqs) if air_reqs else (1.0 if norma == "CIRSOC_201" else 0.0)
 
     if norma == "CIRSOC_201":
-        if target_fck is not None and target_fck >= 10.0 and not allow_below_min_cement:
-            min_cement = max(min_cement, 300.0)
+        if not allow_below_min_cement and kind != "simple":
+            min_cement = max(min_cement, CIRSOC_LIMITS["minCementGeneralArmadoPretKgM3"])
         if allow_below_min_cement:
             min_cement = 150.0
 
     result = {
         "norma": norma,
+        "tipoHormigon": kind if norma == "CIRSOC_201" else None,
         "clasesExposicion": normalized,
         "maxWc": float(round_safe(max_wc, 4) or max_wc),
         "minCementKgM3": float(round_safe(min_cement, 2) or min_cement),
-        "maxCementKgM3": CODE_21_LIMITS["maxCementKgM3"] if norma == "CODE_21_UNE" else None,
+        "maxCementKgM3": (
+            CODE_21_LIMITS["maxCementKgM3"]
+            if norma == "CODE_21_UNE"
+            else CIRSOC_LIMITS["maxCementicioTermicoKgM3"]
+        ),
         "minFckMpa": float(round_safe(min_fck, 2) or min_fck),
         "minAirPct": float(round_safe(min_air, 2) or 0.0),
         "maxAdditivesPct": CODE_21_LIMITS["maxAdditivesPct"] if norma == "CODE_21_UNE" else None,
@@ -183,13 +305,15 @@ def obtener_catalogo_normas() -> dict[str, Any]:
     """Expone las tablas normativas completas para GET /api/hormigon/normas."""
     return {
         "CIRSOC_201": {
-            "nombre": "CIRSOC 201 (Argentina)",
+            "nombre": "CIRSOC 200-24 / 201-25 (Argentina)",
             "serieTamicesDefault": "ASTM",
             "volumenFrescoBaseDm3": 1000.0,
             "cementosK": CEMENT_K_CIRSOC,
             "formulaAbrams": "f'cm = (K / 8.5^(a/c)) * 1.20 * max(0.40, 1 - 0.05 * max(0, Aire - 1.5))",
             "desviacionEstandarS": 4.0,
-            "cementoMinimoEstructuralKgM3": 300.0,
+            "cementoMinimoEstructuralKgM3": CIRSOC_LIMITS["minCementGeneralArmadoPretKgM3"],
+            "cementoMaximoTermicoKgM3": CIRSOC_LIMITS["maxCementicioTermicoKgM3"],
+            "pulverulentoTabla44": CIRSOC_LIMITS["pulverulentoTabla44KgM3"],
             "clasesExposicion": CIRSOC_EXPOSURE_TABLE,
         },
         "CODE_21_UNE": {

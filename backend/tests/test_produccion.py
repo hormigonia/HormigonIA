@@ -323,12 +323,31 @@ def test_probetas_conversion_recorrido_y_conformidad_lote():
     _assert_safe_json(res_conv)
     assert res_conv["ok"] is True
     a1, a2, _ = res_conv["data"]["amasadas"]
-    assert abs(a1["probetas"][0]["tension_corregida_mpa"] - 30.0) < 0.05
+    # En CIRSOC 200-24 (art. 6.1.6.1), probetas 10x20 cm aplican factor tamaño 0.95 -> 30.0 * 0.95 = 28.50 MPa
+    assert abs(a1["probetas"][0]["factor_tamano"] - 0.95) < 1e-4
+    assert abs(a1["probetas"][0]["tension_corregida_mpa"] - 28.5) < 0.05
     assert abs(a1["probetas"][1]["tension_corregida_mpa"] - 32.0) < 0.05
-    # h/d = 1.50 -> factor 0.96 -> 30 * 0.96 = 28.80 MPa
+    # h/d = 1.50 en 100x150 (molde personalizado): factor esbeltez 0.96 -> 30 * 0.96 = 28.80 MPa
     assert abs(a2["probetas"][0]["factor_esbeltez"] - 0.96) < 1e-4
     assert abs(a2["probetas"][0]["tension_corregida_mpa"] - 28.8) < 0.05
     assert res_conv["data"]["conformidad_lote"]["conforme"] is True
+
+    # CIRSOC 200-24 Modo 1 para f'c > 35 MPa (art. 6.2.3.7): ind >= f'c - 0.10*f'c (45 -> 40.5 MPa)
+    res_m1_45 = evaluar_probetas_lote(
+        {
+            "norma": "CIRSOC_201",
+            "modo_control": "MODO_1",
+            "fc_especificada_mpa": 45.0,
+            "amasadas": [
+                {"id_amasada": "H45-1", "probetas": [{"molde": "150x300", "tension_mpa": 41.0}, {"molde": "150x300", "tension_mpa": 41.2}]},
+                {"id_amasada": "H45-2", "probetas": [{"molde": "150x300", "tension_mpa": 47.0}, {"molde": "150x300", "tension_mpa": 48.0}]},
+                {"id_amasada": "H45-3", "probetas": [{"molde": "150x300", "tension_mpa": 48.0}, {"molde": "150x300", "tension_mpa": 49.0}]},
+            ],
+        }
+    )
+    assert res_m1_45["ok"] is True
+    assert abs(res_m1_45["data"]["conformidad_lote"]["requerido_individual_mpa"] - 40.5) < 1e-4
+    assert res_m1_45["data"]["conformidad_lote"]["conforme"] is True
 
     # Recorrido excesivo en CIRSOC (> 15% con 2 probetas) anula la amasada y la excluye del lote
     res_anulada = evaluar_probetas_lote(

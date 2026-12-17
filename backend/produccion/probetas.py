@@ -108,20 +108,20 @@ def _evaluate_batch_conformity(
         else:
             modo = "MODO_1"
             req_moving = fc
-            req_ind = max(0.0, fc - 3.5)
+            req_ind = max(0.0, fc - 3.5) if fc <= 35.0 else max(0.0, fc - 0.10 * fc)
 
         ok_ind = min_ind >= req_ind
         if n_valid < 3:
             ok_moving = media_global >= req_moving
             warnings.append(
-                f"Se evaluaron {n_valid} amasada(s) válida(s); CIRSOC 201 requiere al menos 3 amasadas para media móvil completa."
+                f"Se evaluaron {n_valid} amasada(s) válida(s); CIRSOC 200-24 / 201-25 requiere al menos 3 amasadas para media móvil completa."
             )
         else:
             ok_moving = all(mm >= req_moving for mm in medias_moviles)
 
         conforme = ok_moving and ok_ind
         detalle = (
-            f"CIRSOC 201 {modo}: mín. individual = {min_ind:.2f} MPa (req ≥ {req_ind:.2f} MPa); "
+            f"CIRSOC 200-24 {modo}: mín. individual = {min_ind:.2f} MPa (req ≥ {req_ind:.2f} MPa); "
             + (
                 f"mín. media móvil de 3 = {min(medias_moviles):.2f} MPa (req ≥ {req_moving:.2f} MPa)."
                 if medias_moviles
@@ -288,7 +288,8 @@ def evaluar_probetas_lote(params: dict[str, Any]) -> dict[str, Any]:
                 carga_val = (tension_bruta * area_mm2) / 1000.0
 
             factor_esb = slenderness_factor(d_mm, h_mm, warnings, errors)
-            tension_corr = tension_bruta * factor_esb
+            factor_tamano = 0.95 if (norma == "CIRSOC_201" and molde == "100x200") else 1.0
+            tension_corr = tension_bruta * factor_esb * factor_tamano
             tensiones_corr.append(tension_corr)
 
             probetas_out.append(
@@ -299,6 +300,7 @@ def evaluar_probetas_lote(params: dict[str, Any]) -> dict[str, Any]:
                     "altura_mm": round_safe(h_mm, 1),
                     "esbeltez": round_safe(h_mm / d_mm, 3),
                     "factor_esbeltez": round_safe(factor_esb, 4),
+                    "factor_tamano": round_safe(factor_tamano, 4),
                     "area_mm2": round_safe(area_mm2, 2),
                     "carga_kn": round_safe(carga_val, 2),
                     "tension_bruta_mpa": round_safe(tension_bruta, 2),
@@ -308,6 +310,11 @@ def evaluar_probetas_lote(params: dict[str, Any]) -> dict[str, Any]:
 
         if errors or not tensiones_corr:
             continue
+
+        if norma == "CIRSOC_201" and any(p.get("molde") == "100x200" for p in probetas_out) and len(probetas_out) < 3:
+            warnings.append(
+                f"Amasada '{id_ama}': CIRSOC 200-24 art. 6.1.6.3 requiere mínimo 3 probetas de 10×20 cm (factor tamaño 0,95 aplicado)."
+            )
 
         n_comp = len(tensiones_corr)
         media_ama = sum(tensiones_corr) / n_comp

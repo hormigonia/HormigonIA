@@ -118,12 +118,13 @@ def test_cirsoc_201_perfiles_y_abrams():
     assert ab_cpc40["k"] == 96.0
     assert ab_cpc40["fcmMpa"] > ab_cpc40["fcMpa"] > 20.0
 
-    # C2 requiere a/c <= 0.45, fck >= 30, aire >= 6.0%
+    # C2 (CIRSOC 200-24 Tabla 2.5): a/c <= 0.40, fck >= 35, aire >= 6.0%, cemento >= 280
     reqs, errs = evaluar_exigencias_normativas("CIRSOC_201", ["C2"], target_fck=25.0)
     assert not errs
-    assert reqs["maxWc"] == 0.45
-    assert reqs["minFckMpa"] == 30.0
+    assert reqs["maxWc"] == 0.40
+    assert reqs["minFckMpa"] == 35.0
     assert reqs["minAirPct"] == 6.0
+    assert reqs["minCementKgM3"] == 280.0
 
     payload_c2 = _base_payload(serie="ASTM", num_agg=3, method="bolomey")
     payload_c2.update(
@@ -131,7 +132,7 @@ def test_cirsoc_201_perfiles_y_abrams():
             "norma": "CIRSOC_201",
             "clasesExposicion": ["C2"],
             "concreteClass": "H25",
-            "targetWC": 0.55,  # se ajustará a 0.45
+            "targetWC": 0.55,  # se ajustará a 0.40
             "airPct": 2.0,     # menor a 6.0% -> warning
         }
     )
@@ -139,14 +140,36 @@ def test_cirsoc_201_perfiles_y_abrams():
     _assert_safe_json(res_c2)
     assert res_c2["ok"] is True
     assert res_c2["data"]["volumenFrescoBaseL"] == 1000.0
-    assert res_c2["data"]["effectiveWC"] <= 0.45
+    assert res_c2["data"]["effectiveWC"] <= 0.40
     assert any("aire" in w.lower() for w in res_c2["warnings"])
     assert any("resistencia" in w.lower() for w in res_c2["warnings"])
 
-    # Q3: a/c <= 0.40
-    reqs_q3, errs_q3 = evaluar_exigencias_normativas("CIRSOC_201", ["Q3"], target_fck=35.0)
-    assert not errs_q3
-    assert reqs_q3["maxWc"] == 0.40
+    # CL -> CL1 retrocompatibilidad, CL2 pretensado (f'c >= 45), Q4 (cementicio >= 380) y alerta térmica > 465 kg/m³
+    reqs_cl, errs_cl = evaluar_exigencias_normativas("CIRSOC_201", ["CL"], tipo_hormigon="armado")
+    assert not errs_cl
+    assert reqs_cl["clasesExposicion"] == ["CL1"]
+    assert reqs_cl["maxWc"] == 0.50 and reqs_cl["minFckMpa"] == 30.0
+
+    reqs_cl2_pret, errs_cl2 = evaluar_exigencias_normativas("CIRSOC_201", ["CL2"], tipo_hormigon="pretensado")
+    assert not errs_cl2
+    assert reqs_cl2_pret["maxWc"] == 0.40 and reqs_cl2_pret["minFckMpa"] == 45.0
+
+    reqs_q4, errs_q4 = evaluar_exigencias_normativas("CIRSOC_201", ["Q4"], target_fck=40.0)
+    assert not errs_q4
+    assert reqs_q4["maxWc"] == 0.40
+    assert reqs_q4["minCementKgM3"] == 380.0
+    assert reqs_q4["maxCementKgM3"] == 465.0
+
+    payload_termico = {
+        **_base_payload(serie="ASTM", num_agg=3, method="bolomey"),
+        "norma": "CIRSOC_201",
+        "clasesExposicion": ["A2"],
+        "useCustomCement": True,
+        "customCement": 480.0,
+    }
+    res_termico = dosificar_hormigon(payload_termico)
+    assert res_termico["ok"] is True
+    assert any("465" in w for w in res_termico["warnings"])
 
 
 def test_code_21_une_caso_exacto_ha30_xc4_xd3_xf3_y_alertas():

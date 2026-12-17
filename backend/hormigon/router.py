@@ -43,6 +43,7 @@ class AdditiveIn(StrictSchema):
 
 class HormigonDosificarRequest(StrictSchema):
     norma: Literal["CIRSOC_201", "CODE_21_UNE"] = "CIRSOC_201"
+    tipoHormigon: Optional[Literal["simple", "armado", "pretensado"]] = "armado"
     clasesExposicion: Optional[list[StrictStr]] = Field(default=None, max_length=12)
     exposureClass: Optional[StrictStr] = Field(default=None, max_length=32)
     sieveStandard: Optional[Literal["ASTM", "IRAM", "ACI", "UNE", "ISO"]] = None

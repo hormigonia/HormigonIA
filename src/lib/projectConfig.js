@@ -27,8 +27,8 @@ export const TAB_LABELS = {
 export const STANDARD_PROFILES = {
   AR: {
     code: "AR",
-    shortLabel: "AR · IRAM / CIRSOC 201",
-    label: "Argentina (IRAM / CIRSOC 201 / SUCS-AASHTO)",
+    shortLabel: "AR · IRAM / CIRSOC 200-24 / 201-25",
+    label: "Argentina (IRAM / CIRSOC 200-24 / 201-25 / SUCS-AASHTO)",
     countryDefault: "Argentina",
     hormigonNorma: "CIRSOC_201",
     aridosNorma: "ASTM",

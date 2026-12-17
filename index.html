@@ -333,7 +333,7 @@
                                     <div class="section-title-with-actions" style="margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                                         <label style="font-weight: 600; color: var(--text);">📊 Tamizado de Áridos (Peso Retenido — Solo Lectura)</label>
                                         <div style="display: flex; align-items: center; gap: 6px;">
-                                            <span id="lblMixSieveStandardBadge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(59, 130, 246, 0.14); color: var(--primary);">Norma: IRAM / CIRSOC 201</span>
+                                            <span id="lblMixSieveStandardBadge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(59, 130, 246, 0.14); color: var(--primary);">Norma: IRAM / CIRSOC 200-24 / 201-25</span>
                                             <button type="button" id="btnGoEditSievesLab" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✏️ Editar tamizado en 2. Lab. Áridos</button>
                                             <select id="selectSieveSeries" style="display: none;">
                                                 <option value="ASTM" selected>IRAM 1501 / ASTM (mm / Nº)</option>
@@ -401,7 +401,7 @@
                         <section class="panel panel-chart">
                             <div class="panel-header">
                                 <span class="panel-icon">📈</span>
-                                <h2 id="chartTitleText">Curva Granulométrica (Bolomey vs. Real) — IRAM / CIRSOC 201</h2>
+                                <h2 id="chartTitleText">Curva Granulométrica (Bolomey vs. Real) — IRAM / CIRSOC 200-24 / 201-25</h2>
                             </div>
                             <div class="panel-body chart-panel-body">
                                 <div class="chart-container" style="position: relative; height: 380px; width: 100%;">
@@ -516,7 +516,7 @@
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label for="selectNorma">Perfil Normativo de Diseño</label>
                                         <select id="selectNorma" class="form-select">
-                                            <option value="CIRSOC_201" selected>CIRSOC 201 (IRAM / ASTM)</option>
+                                            <option value="CIRSOC_201" selected>CIRSOC 200-24 / 201-25 (IRAM / ASTM)</option>
                                             <option value="CODE_21_UNE">Código Estructural 2021 (UNE-EN)</option>
                                         </select>
                                     </div>
@@ -557,12 +557,28 @@
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label for="inputTargetStrength">Resistencia de diseño (f'<sub>c</sub>) [MPa]</label>
                                         <div style="display: flex; gap: 10px; align-items: center;">
-                                            <input type="text" inputmode="decimal" id="inputTargetStrength" value="21" placeholder="ej. 21 · 8–60" class="form-input" style="font-size: 1.15rem; font-weight: bold; text-align: center; height: 36px; width: 100px;">
+                                            <input type="text" inputmode="decimal" id="inputTargetStrength" value="25" list="cirsocConcreteClassesList" placeholder="ej. 25 · 15–110" class="form-input" style="font-size: 1.15rem; font-weight: bold; text-align: center; height: 36px; width: 100px;">
+                                            <datalist id="cirsocConcreteClassesList">
+                                                <option value="15">H-15 (Simple · Tabla 2.8)</option>
+                                                <option value="20">H-20 (Tabla 2.8)</option>
+                                                <option value="25">H-25 (Tabla 2.8)</option>
+                                                <option value="30">H-30 (Tabla 2.8)</option>
+                                                <option value="35">H-35 (Tabla 2.8)</option>
+                                                <option value="40">H-40 (Tabla 2.8)</option>
+                                                <option value="45">H-45 (Tabla 2.8)</option>
+                                                <option value="50">H-50 (Tabla 2.8)</option>
+                                                <option value="60">H-60 (Tabla 2.8)</option>
+                                                <option value="70">H-70 (Tabla 2.8)</option>
+                                                <option value="80">H-80 (Tabla 2.8)</option>
+                                                <option value="90">H-90 (Tabla 2.8)</option>
+                                                <option value="100">H-100 (Tabla 2.8)</option>
+                                                <option value="110">H-110 (Tabla 2.8)</option>
+                                            </datalist>
                                             <div style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.35; flex: 1;">
                                                 Resistencia Teórica Lograda: <br>
-                                                f'<sub>c</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFc">21.0</span> MPa</strong> | f'<sub>cm</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFcm">27.6</span> MPa</strong>
+                                                f'<sub>c</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFc">25.0</span> MPa</strong> | f'<sub>cm</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFcm">31.6</span> MPa</strong>
                                                 <div id="valStrengthGoverningNote" style="font-size: 0.72rem; color: #f59e0b; font-weight: 600; margin-top: 2px; display: none;"></div>
-                                                <div id="lblNormStrengthDesignation" class="norm-strength-designation">H-21 (f'c = 21 MPa · CIRSOC 201)</div>
+                                                <div id="lblNormStrengthDesignation" class="norm-strength-designation">H-25 (f'c = 25 MPa · CIRSOC 200-24 / 201-25)</div>
                                             </div>
                                         </div>
                                     </div>
@@ -580,22 +596,33 @@
                                         </select>
                                     </div>
 
-                                    <!-- Exposición CIRSOC 201 -->
+                                    <!-- Exposición CIRSOC 200-24 / 201-25 -->
                                     <div id="wrapExposureCirsoc" class="form-group" style="margin-bottom: 0;">
-                                        <label for="selectExposureClass">Exposición Ambiental (CIRSOC 201)</label>
+                                        <label id="lblExposureCirsoc" for="selectExposureClass">Exposición Ambiental (CIRSOC 200-24 / 201-25)</label>
                                         <select id="selectExposureClass" class="form-select">
-                                            <option value="ninguna" selected>A1 - Sin Exigencia (Interiores Secos)</option>
-                                            <option value="a2">A2 - Exposición Moderada (Humedad/Exteriores)</option>
-                                            <option value="a3">A3 - Exposición Severa (Intemperie/Lluvia)</option>
-                                            <option value="h1">H1 - Humedad Continua (Elementos Sumergidos)</option>
-                                            <option value="c1">C1 - Hielo/Deshielo (Ciclos de congelación sin sales)</option>
-                                            <option value="c2">C2 - Hielo/Deshielo con sales (Ciclos con descongelantes)</option>
-                                            <option value="q1">Q1 - Ataque Químico Leve (Suelos/Agua débilmente agresiva)</option>
-                                            <option value="q2">Q2 - Ataque Químico Moderado (Contacto con sulfatos)</option>
-                                            <option value="q3">Q3 - Ataque Químico Fuerte (Ácidos/Ambientes industriales)</option>
-                                            <option value="m1">M1 - Exposición Marina Aérea (Cercanía a la costa &lt;5km)</option>
-                                            <option value="m2">M2 - Exposición Marina Directa (Mareas y salpicaduras)</option>
+                                            <option value="ninguna" selected>A1 - Sin Exigencia / Interior Seco (Tabla 2.5)</option>
+                                            <option value="a2">A2 - Humedad Media / Exteriores Protegidos</option>
+                                            <option value="a3">A3 - Exposición Severa / Ciclos Húmedo-Seco</option>
+                                            <option value="cl1">CL1 - Cloruros No Marinos · Moderada</option>
+                                            <option value="cl2">CL2 - Cloruros Severos / Emanaciones de Gas Cl₂</option>
+                                            <option value="m1">M1 - Marina Aérea (Brisa Marina)</option>
+                                            <option value="m2">M2 - Marina Sumergida Permanente</option>
+                                            <option value="m3">M3 - Marina en Carrera de Mareas / Salpicaduras</option>
+                                            <option value="c1">C1 - Congelación y Deshielo (Aire Inc. Tabla 4.3)</option>
+                                            <option value="c2">C2 - Congelación con Sales Descongelantes (Tabla 4.3)</option>
+                                            <option value="q1">Q1 - Ataque Químico Leve (Sulfatos Moderados)</option>
+                                            <option value="q2">Q2 - Ataque Químico Moderado (Sulfatos Fuertes)</option>
+                                            <option value="q3">Q3 - Ataque Químico Muy Fuerte (Cem. ≥ 380 kg/m³)</option>
+                                            <option value="q4">Q4 - Ácido Biogénico Cloacal a Pelo Libre (Cem. ≥ 380 kg/m³)</option>
                                         </select>
+                                        <div id="wrapCirsocConcreteType" style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+                                            <label for="selectCirsocConcreteType" style="font-size: 0.72rem; margin: 0; white-space: nowrap; color: var(--text-muted);">Tipo de Hormigón (Tabla 2.5):</label>
+                                            <select id="selectCirsocConcreteType" class="form-select" style="height: 28px; font-size: 0.74rem; padding: 2px 6px;">
+                                                <option value="armado" selected>Armado (cem. ≥ 280 kg/m³)</option>
+                                                <option value="pretensado">Pretensado (cem. ≥ 280 kg/m³)</option>
+                                                <option value="simple">Simple (H-15+)</option>
+                                            </select>
+                                        </div>
                                     </div>
 
                                     <!-- Exposición Combinable CódE-21 / UNE -->
@@ -1205,7 +1232,7 @@
                         </div>
                         <div class="panel-body">
                             <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 15px;">
-                                Permite recepcionar el motohormigonero a pie de obra, registrar el remito, verificar el asentamiento con Cono de Abrams según tolerancias IRAM 1666, controlar temperatura según CIRSOC 201, programar las fechas de rotura de probetas y llevar historial permanente por remito.
+                                Permite recepcionar el motohormigonero a pie de obra, registrar el remito, verificar el asentamiento con Cono de Abrams según tolerancias IRAM 1666, controlar temperatura según CIRSOC 200-24 / 201-25, programar las fechas de rotura de probetas y llevar historial permanente por remito.
                             </p>
 
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 15px;">
@@ -2194,7 +2221,7 @@
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="optSelectNorma">Perfil Normativo</label>
                                     <select id="optSelectNorma" class="form-select" style="font-size: 0.78rem;">
-                                        <option value="CIRSOC_201" selected>CIRSOC 201</option>
+                                        <option value="CIRSOC_201" selected>CIRSOC 200-24 / 201-25</option>
                                         <option value="CODE_21_UNE">Código Estructural 2021</option>
                                     </select>
                                 </div>
@@ -2204,11 +2231,15 @@
                                         <option value="A1" selected>A1 - Sin exigencia</option>
                                         <option value="A2">A2 - Moderada</option>
                                         <option value="A3">A3 - Severa</option>
+                                        <option value="CL1">CL1 - Cloruros moderada</option>
+                                        <option value="CL2">CL2 - Cloruros severa / Cl₂</option>
+                                        <option value="M1">M1 - Marina aérea</option>
+                                        <option value="M2">M2 - Marina sumergida</option>
+                                        <option value="M3">M3 - Marina mareas/salp.</option>
                                         <option value="Q1">Q1 - Química leve</option>
                                         <option value="Q2">Q2 - Sulfatos moderado</option>
-                                        <option value="Q3">Q3 - Química fuerte</option>
-                                        <option value="M1">M1 - Marina aérea</option>
-                                        <option value="M2">M2 - Marina directa</option>
+                                        <option value="Q3">Q3 - Química muy fuerte</option>
+                                        <option value="Q4">Q4 - Ácido biogénico</option>
                                     </select>
                                 </div>
                             </div>

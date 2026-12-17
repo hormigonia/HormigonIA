@@ -1339,7 +1339,7 @@ const fallbackSpec = {
 };
 
 const CLASS_STRENGTHS = { 
-    "H8": 8, 
+    "H8": 8,
     "H15": 15, 
     "H20": 20, 
     "H21": 21, 
@@ -1348,29 +1348,41 @@ const CLASS_STRENGTHS = {
     "H35": 35, 
     "H38": 38, 
     "H40": 40, 
-    "H45": 45, 
+    "H45": 45,
+    "H50": 50,
+    "H60": 60,
+    "H70": 70,
+    "H80": 80,
+    "H90": 90,
+    "H100": 100,
+    "H110": 110,
     "Personalizado": 0 
 };
 
-const CLASS_SEQUENCE = ["H8", "H15", "H20", "H21", "H25", "H30", "H35", "H38", "H40", "H45", "Personalizado"];
-let currentClassIndex = 3; // H21 default
+const CLASS_SEQUENCE = ["H15", "H20", "H25", "H30", "H35", "H40", "H45", "H50", "H60", "H70", "H80", "H90", "H100", "H110", "Personalizado"];
+let currentClassIndex = 2; // H25 default
 let currentCustomName = "M-Personalizada";
 let savedMixes = [];
 let currentMixIteration = 0;
 let mixIterationHistory = [];
 
+// Tabla 2.5 CIRSOC 200-24 / 201-25 (valores base armado; getActiveNormativeEnvelope resuelve simple/armado/pretensado)
 const EXPOSURE_CONSTRAINTS = {
-    "ninguna": { minClass: "H8", minFck: 8, minCement: 220, maxWC: 0.85, minAir: 1.0, additives: [] },
-    "a2": { minClass: "H21", minFck: 21, minCement: 300, maxWC: 0.60, minAir: 1.0, additives: [{ typeKey: "sikacrete_plus", dosage: 0.65 }] },
-    "a3": { minClass: "H25", minFck: 25, minCement: 300, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
-    "h1": { minClass: "H25", minFck: 25, minCement: 300, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_hidro", dosage: 2.00 }] },
-    "c1": { minClass: "H25", minFck: 25, minCement: 300, maxWC: 0.50, minAir: 5.0, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
-    "c2": { minClass: "H30", minFck: 30, minCement: 300, maxWC: 0.45, minAir: 6.0, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
-    "q1": { minClass: "H25", minFck: 25, minCement: 300, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
-    "q2": { minClass: "H30", minFck: 30, minCement: 300, maxWC: 0.45, minAir: 1.0, additives: [{ typeKey: "protex_2011", dosage: 0.60 }] },
-    "q3": { minClass: "H35", minFck: 35, minCement: 300, maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.70 }] },
-    "m1": { minClass: "H30", minFck: 30, minCement: 300, maxWC: 0.45, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.60 }] },
-    "m2": { minClass: "H35", minFck: 35, minCement: 300, maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 10.00 }, { typeKey: "protex_2011", dosage: 0.70 }] }
+    "ninguna": { minClass: "H20", minFck: 20, minCement: 280, maxWC: 0.60, minAir: 1.0, additives: [] },
+    "a2": { minClass: "H20", minFck: 20, minCement: 280, maxWC: 0.60, minAir: 1.0, additives: [{ typeKey: "sikacrete_plus", dosage: 0.65 }] },
+    "a3": { minClass: "H25", minFck: 25, minCement: 280, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
+    "h1": { minClass: "H25", minFck: 25, minCement: 280, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_hidro", dosage: 2.00 }] },
+    "cl1": { minClass: "H30", minFck: 30, minCement: 280, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.45 }] },
+    "cl2": { minClass: "H40", minFck: 40, minCement: 280, maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.70 }] },
+    "m1": { minClass: "H30", minFck: 30, minCement: 280, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_2011", dosage: 0.55 }] },
+    "m2": { minClass: "H35", minFck: 35, minCement: 280, maxWC: 0.45, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.60 }] },
+    "m3": { minClass: "H40", minFck: 40, minCement: 280, maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 10.00 }, { typeKey: "protex_2011", dosage: 0.70 }] },
+    "c1": { minClass: "H30", minFck: 30, minCement: 280, maxWC: 0.45, minAir: 5.0, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
+    "c2": { minClass: "H35", minFck: 35, minCement: 280, maxWC: 0.40, minAir: 6.0, additives: [{ typeKey: "protex_3", dosage: 0.10 }] },
+    "q1": { minClass: "H30", minFck: 30, minCement: 280, maxWC: 0.50, minAir: 1.0, additives: [{ typeKey: "protex_plast_plus", dosage: 0.40 }] },
+    "q2": { minClass: "H35", minFck: 35, minCement: 280, maxWC: 0.45, minAir: 1.0, additives: [{ typeKey: "protex_2011", dosage: 0.60 }] },
+    "q3": { minClass: "H40", minFck: 40, minCement: 380, maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 8.00 }, { typeKey: "protex_2011", dosage: 0.70 }] },
+    "q4": { minClass: "H40", minFck: 40, minCement: 380, maxWC: 0.40, minAir: 1.0, additives: [{ typeKey: "sikafume_silice", dosage: 10.00 }, { typeKey: "protex_2011", dosage: 0.75 }] }
 };
 
 const CODE_21_EXPOSURE_CONSTRAINTS = {
@@ -1402,6 +1414,17 @@ function getActiveNorma() {
     return val === "CODE_21_UNE" ? "CODE_21_UNE" : "CIRSOC_201";
 }
 
+function normalizeLegacyCirsocExposureSelectVal(rawVal) {
+    if (window.HormigonCirsoc200_24?.mapLegacyExposureSelectValue) {
+        return window.HormigonCirsoc200_24.mapLegacyExposureSelectValue(rawVal);
+    }
+    const clean = String(rawVal || "").trim().toLowerCase();
+    if (!clean || clean === "a1") return "ninguna";
+    if (clean === "cl") return "cl1";
+    if (clean === "h1") return "a3";
+    return EXPOSURE_CONSTRAINTS[clean] ? clean : "ninguna";
+}
+
 function getActiveExposureClasses() {
     const norma = getActiveNorma();
     if (norma === "CODE_21_UNE") {
@@ -1410,7 +1433,7 @@ function getActiveExposureClasses() {
             .filter(tok => Boolean(CODE_21_EXPOSURE_CONSTRAINTS[tok]));
         return checked.length > 0 ? checked : ["X0"];
     }
-    const rawVal = document.getElementById("selectExposureClass")?.value || "ninguna";
+    const rawVal = normalizeLegacyCirsocExposureSelectVal(document.getElementById("selectExposureClass")?.value || "ninguna");
     const upper = rawVal === "ninguna" ? "A1" : String(rawVal).trim().toUpperCase();
     return [upper || "A1"];
 }
@@ -1442,16 +1465,22 @@ function getActiveNormativeEnvelope() {
         };
     }
 
-    const rawVal = document.getElementById("selectExposureClass")?.value || "ninguna";
+    const rawVal = normalizeLegacyCirsocExposureSelectVal(document.getElementById("selectExposureClass")?.value || "ninguna");
     const expCfg = EXPOSURE_CONSTRAINTS[rawVal] || EXPOSURE_CONSTRAINTS["ninguna"];
+    const tipoHormigon = document.getElementById("selectCirsocConcreteType")?.value || "armado";
+    const cirsocReq = window.HormigonCirsoc200_24?.getCirsocExposureRequirements
+        ? window.HormigonCirsoc200_24.getCirsocExposureRequirements(clases[0], tipoHormigon)
+        : null;
+
     return {
         norma,
+        tipoHormigon,
         clases,
-        maxWC: expCfg.maxWC,
-        minCement: expCfg.minCement,
-        maxCement: null,
-        minFck: expCfg.minFck,
-        minAir: expCfg.minAir,
+        maxWC: cirsocReq ? cirsocReq.maxWc : expCfg.maxWC,
+        minCement: cirsocReq ? cirsocReq.minCementKgM3 : expCfg.minCement,
+        maxCement: cirsocReq ? cirsocReq.maxCementicioTermicoKgM3 : 465,
+        minFck: cirsocReq ? cirsocReq.minFc : expCfg.minFck,
+        minAir: cirsocReq ? cirsocReq.minAirPct : expCfg.minAir,
         additives: expCfg.additives || []
     };
 }
@@ -1532,7 +1561,7 @@ function getHormigonNormDisplayLabel(stdOverride = null) {
     }
     if (stdCode === "ES") return "UNE-EN / CódE-21";
     if (stdCode === "US") return "ASTM / ACI 211.1";
-    return "IRAM / CIRSOC 201";
+    return "IRAM / CIRSOC 200-24 / 201-25";
 }
 
 function getAridosSieveDisplayLabel(stdOverride = null) {
@@ -1866,7 +1895,10 @@ function loadActiveDraft() {
             document.getElementById("selectStructuralElement").value = draft.structuralElement;
         }
         if (draft.exposureClass && document.getElementById("selectExposureClass")) {
-            document.getElementById("selectExposureClass").value = draft.exposureClass;
+            document.getElementById("selectExposureClass").value = normalizeLegacyCirsocExposureSelectVal(draft.exposureClass);
+        }
+        if (draft.tipoHormigon && document.getElementById("selectCirsocConcreteType")) {
+            document.getElementById("selectCirsocConcreteType").value = draft.tipoHormigon;
         }
         if (draft.batchVolume) {
             syncVolumeFields(parseFloat(draft.batchVolume));
@@ -3173,6 +3205,9 @@ function setupEventListeners() {
         }
         applyProjectConstraints();
     });
+    document.getElementById("selectCirsocConcreteType")?.addEventListener("change", () => {
+        applyProjectConstraints();
+    });
     document.getElementById("selectNorma")?.addEventListener("change", (e) => {
         applyNormaUI(e.target.value, { switchSieveSeries: true });
         applyProjectConstraints();
@@ -4273,7 +4308,7 @@ function autoAdjustCustomParamsFromStrength() {
     let clampedToMinCement = false;
     const minCement = (normEnv.norma === "CODE_21_UNE")
         ? Math.max(250, normEnv.minCement || 250)
-        : ((fce < 10) ? 220 : Math.max(300, normEnv.minCement || 300));
+        : ((normEnv.tipoHormigon === "simple" || fce <= 15) ? Math.max(220, normEnv.minCement || 220) : Math.max(280, normEnv.minCement || 280));
     if (!isPersonalizado) {
         if (cementBaseM3 < minCement) {
             cementBaseM3 = minCement;
@@ -4287,7 +4322,7 @@ function autoAdjustCustomParamsFromStrength() {
     if (wc_abrams > maxAllowedWC + 0.005) {
         lastStrengthGoverningReason = `Gobierna Exposición ${normEnv.clases.join("+")} (a/c máx. ${maxAllowedWC.toFixed(2)})`;
     } else if (!isPersonalizado && clampedToMinCement) {
-        const normTag = normEnv.norma === "CODE_21_UNE" ? "CódE-21" : "CIRSOC 201";
+        const normTag = normEnv.norma === "CODE_21_UNE" ? "CódE-21" : "CIRSOC 200-24 / 201-25";
         lastStrengthGoverningReason = `Gobierna cemento mín. ${normTag} (${minCement} kg/m³)`;
     } else if (wc_raw < 0.30) {
         lastStrengthGoverningReason = `Límite físico a/c mín. 0.30`;
@@ -4863,6 +4898,7 @@ async function calculateAndUpdate() {
 
     const payload = {
         norma: activeNorma,
+        tipoHormigon: activeNorma === "CIRSOC_201" ? (document.getElementById("selectCirsocConcreteType")?.value || "armado") : "armado",
         clasesExposicion: activeClases,
         sieveStandard: validSieveStd,
         compensar_merma_fresco: compensarMermaFresco,
@@ -5224,11 +5260,11 @@ async function calculateAndUpdate() {
             }
 
             const normEnvAlert = getActiveNormativeEnvelope();
-            const normLabelAlert = normEnvAlert.norma === "CODE_21_UNE" ? "CódE-21 / UNE" : "CIRSOC 201";
+            const normLabelAlert = normEnvAlert.norma === "CODE_21_UNE" ? "CódE-21 / UNE" : "CIRSOC 200-24 / 201-25";
             const minReqCement = normEnvAlert.norma === "CODE_21_UNE"
                 ? Math.max(250, normEnvAlert.minCement || 250)
-                : Math.max(300, normEnvAlert.minCement || 300);
-            const targetFcForAlert = parseNumInput(document.getElementById("inputTargetStrength")?.value, 21);
+                : Math.max(normEnvAlert.tipoHormigon === "simple" ? 220 : 280, normEnvAlert.minCement || 280);
+            const targetFcForAlert = parseNumInput(document.getElementById("inputTargetStrength")?.value, 25);
             const isPersMode = (document.getElementById("selectStructuralElement")?.value === "personalizado");
             if (cementBaseM3 < minReqCement && (normEnvAlert.norma === "CODE_21_UNE" || targetFcForAlert >= 10)) {
                 alerts.push({
@@ -5237,6 +5273,22 @@ async function calculateAndUpdate() {
                         document.createTextNode("⚠️ "),
                         aridosEl("strong", { text: `Contenido de Cemento < ${minReqCement} kg/m³ (${normLabelAlert}):` }),
                         document.createTextNode(` ${Math.round(cementBaseM3)} kg/m³ es menor al mínimo reglamentario para ${normEnvAlert.clases.join("+")} (${minReqCement} kg/m³). ${isPersMode ? "Permitido en modo Personalizado, pero evaluar durabilidad y cohesión." : "Riesgo de baja durabilidad y segregación."}`)
+                    ]
+                });
+            }
+            const additionsKgAlert = (additives || []).reduce((acc, add) => {
+                const spec = PREDEFINED_ADDITIVES[add.typeKey];
+                const isAdd = spec?.type === "fume" || spec?.type === "addition";
+                return acc + (isAdd ? cementBaseM3 * ((Number(add.dosage) || 0) / 100) : 0);
+            }, 0);
+            const totalCementitiousAlert = cementBaseM3 + additionsKgAlert;
+            if (normEnvAlert.norma === "CIRSOC_201" && totalCementitiousAlert > 465) {
+                alerts.push({
+                    type: "warning",
+                    parts: [
+                        document.createTextNode("🌡️ "),
+                        aridosEl("strong", { text: "Riesgo de Fisuración Térmica > 465 kg/m³ (CIRSOC 200-24 art. 2.1.5):" }),
+                        document.createTextNode(` El material cementicio total (${Math.round(totalCementitiousAlert)} kg/m³) supera el límite de 465 kg/m³; evaluar refrigeración, adiciones o reducción de calor de hidratación.`)
                     ]
                 });
             }
@@ -6940,7 +6992,10 @@ function restoreFullState(state) {
         document.getElementById("selectStructuralElement").value = state.structuralElement;
     }
     if (state.exposureClass && document.getElementById("selectExposureClass")) {
-        document.getElementById("selectExposureClass").value = state.exposureClass;
+        document.getElementById("selectExposureClass").value = normalizeLegacyCirsocExposureSelectVal(state.exposureClass);
+    }
+    if (state.tipoHormigon && document.getElementById("selectCirsocConcreteType")) {
+        document.getElementById("selectCirsocConcreteType").value = state.tipoHormigon;
     }
     
     const targetStrengthInput = document.getElementById("inputTargetStrength");
@@ -7397,7 +7452,7 @@ function updatePrintCalcMemory(customName = null) {
     const activeTabStdMem = window.HormigonProjectConfig?.getTabStandard?.("hormigon") || (normEnvMem.norma === "CODE_21_UNE" ? "ES" : "AR");
     const normProfileLabel = activeTabStdMem === "ES"
         ? "Código Estructural 2021 (UNE-EN)"
-        : (activeTabStdMem === "US" ? "ACI 211.1 / ACI 318 (ASTM)" : "CIRSOC 201 (IRAM / ASTM)");
+        : (activeTabStdMem === "US" ? "ACI 211.1 / ACI 318 (ASTM)" : "CIRSOC 200-24 / 201-25 (IRAM / ASTM)");
     const exposureLabelMem = `${normEnvMem.clases.join("+")} (${normProfileLabel})`;
     
     const classLabel = concreteClass === "Personalizado" ? currentCustomName : concreteClass;
@@ -7551,7 +7606,7 @@ function updatePrintCalcMemory(customName = null) {
         aridosEl("h2", { className: "calc-mem-subtitle", text: "2. Análisis Estadístico y Resistencia Objetivo" }),
         aridosEl("p", {
             className: "calc-mem-text",
-            text: "Para garantizar que la resistencia característica especificada ($f'_{c}$) sea superada por el 95% de los ensayos, se calcula la resistencia media objetivo ($f'_{cm}$) según la recomendación del reglamento CIRSOC 201 y ACI 318 adoptando una desviación estándar esperada $S = 4.0\\text{ MPa}$ para un control riguroso:"
+            text: "Para garantizar que la resistencia característica especificada ($f'_{c}$) sea superada por el 95% de los ensayos, se calcula la resistencia media objetivo ($f'_{cm}$) según la recomendación del reglamento CIRSOC 200-24 / 201-25 y ACI 318 adoptando una desviación estándar esperada $S = 4.0\\text{ MPa}$ para un control riguroso:"
         }),
         aridosEl("div", { className: "calc-mem-equation", text: "$$f'_{cm} = f'_{c} + 1.65 \\cdot S$$" }),
         buildMemoryParagraphWithLines([

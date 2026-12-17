@@ -492,6 +492,23 @@ function applyHormigonIsolation(stdCode, prevStdCode) {
   }
   window.refreshHormigonNormChartLabels?.(stdCode);
 
+  const selNormaEl = document.getElementById("selectNorma");
+  if (selNormaEl) {
+    const optCirsoc = Array.from(selNormaEl.options).find((o) => o.value === "CIRSOC_201");
+    if (optCirsoc) {
+      optCirsoc.textContent = stdCode === "US"
+        ? "ACI 318 / ASTM (US)"
+        : "CIRSOC 200-24 / 201-25 (IRAM / ASTM)";
+    }
+  }
+  const lblExpCirsoc = document.getElementById("lblExposureCirsoc");
+  if (lblExpCirsoc) {
+    lblExpCirsoc.textContent = stdCode === "US"
+      ? "Exposición Ambiental (ACI 318)"
+      : "Exposición Ambiental (CIRSOC 200-24 / 201-25)";
+  }
+  setBlockNormHidden(document.getElementById("wrapCirsocConcreteType"), stdCode !== "AR", "flex");
+
   applyCementCatalogToSelect(
     document.getElementById("selectIramCementCarbon"),
     document.getElementById("lblHormigonIramCement"),
@@ -567,7 +584,7 @@ function applyOptimizacionIsolation(stdCode) {
     const optCirsoc = Array.from(selOptNorma.options).find((o) => o.value === "CIRSOC_201");
     const optCode21 = Array.from(selOptNorma.options).find((o) => o.value === "CODE_21_UNE");
     if (optCirsoc) {
-      optCirsoc.textContent = stdCode === "US" ? "ACI 318 / ASTM (US)" : "CIRSOC 201 (IRAM / AR)";
+      optCirsoc.textContent = stdCode === "US" ? "ACI 318 / ASTM (US)" : "CIRSOC 200-24 / 201-25 (IRAM / AR)";
     }
     if (optCode21) {
       optCode21.textContent = "Código Estructural 2021 (UNE-EN)";

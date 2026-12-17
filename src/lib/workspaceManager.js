@@ -451,7 +451,12 @@ function applyControlValue(ctrl, state, doc, shouldDispatch = true) {
       changed = true;
     }
   } else {
-    const nextVal = String(state.value ?? "");
+    let nextVal = String(state.value ?? "");
+    if (ctrl.id === "selectExposureClass") {
+      const low = nextVal.trim().toLowerCase();
+      if (low === "cl") nextVal = "cl1";
+      else if (low === "h1") nextVal = "a3";
+    }
     if (tag === "SELECT") {
       const hasOption = Array.from(ctrl.options || []).some((o) => o.value === nextVal);
       if (hasOption && String(ctrl.value ?? "") !== nextVal) {
