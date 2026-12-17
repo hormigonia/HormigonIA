@@ -467,6 +467,9 @@ function applyAridosIsolation(stdCode, prevStdCode) {
 
   const badgeEl = document.getElementById("labActiveSieveStandardLabel");
   if (badgeEl) badgeEl.textContent = getAridosSieveDisplayLabel(stdCode);
+
+  setBlockNormHidden(document.getElementById("aridosCirsocFisicaMount"), stdCode !== "AR", "");
+  setBlockNormHidden(document.getElementById("aridosCirsocRasMount"), stdCode !== "AR", "");
 }
 
 function applyHormigonIsolation(stdCode, prevStdCode) {
