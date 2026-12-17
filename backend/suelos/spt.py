@@ -10,13 +10,32 @@ from typing import Any, Optional
 from .validators import is_non_negative_finite, make_result, round_safe, to_finite_float
 
 SPT_ESPECIFICACION: dict[str, Any] = {
-    "norma": "UNE-EN ISO 22476-3",
+    "norma": "ASTM D1586 / UNE-EN ISO 22476-3",
     "masaKg": 63.5,
     "caidaCm": 76.2,
     "tramosCm": 15,
     "umbralRechazoPorTramo": 50,
+    "umbralRechazoAcumulado": 100,
     "valorGraficoRechazo": 100,
 }
+
+
+def _parse_spt_tramo(raw_val: Any) -> tuple[Any, bool, bool]:
+    """Parsea un tramo SPT aceptando 0–200 golpes o 'R' (Rechazo).
+
+    Retorna (valor_normalizado, es_r_explicito, es_valido).
+    """
+    if isinstance(raw_val, bool):
+        return None, False, False
+    if isinstance(raw_val, str):
+        clean = raw_val.strip().upper()
+        if clean == "R":
+            return "R", True, True
+        return None, False, False
+    num = to_finite_float(raw_val, None)
+    if is_non_negative_finite(num) and num is not None and num <= 200.0:
+        return int(round(num)), False, True
+    return None, False, False
 
 
 def _clasificar_compacidad_spt(n_spt: Optional[int]) -> str:
@@ -39,43 +58,62 @@ def evaluar_punto_spt(payload: Optional[dict[str, Any]] = None) -> dict[str, Any
 
     z_raw = safe.get("profundidadM") if safe.get("profundidadM") is not None else safe.get("z")
     profundidad_m = to_finite_float(z_raw, None)
-    n0_15 = to_finite_float(safe.get("n0_15"), None)
-    n15_30 = to_finite_float(safe.get("n15_30"), None)
-    n30_45 = to_finite_float(safe.get("n30_45"), None)
+    v0, r0, ok0 = _parse_spt_tramo(safe.get("n0_15"))
+    v1, r1, ok1 = _parse_spt_tramo(safe.get("n15_30"))
+    v2, r2, ok2 = _parse_spt_tramo(safe.get("n30_45"))
 
     if not is_non_negative_finite(profundidad_m) or (profundidad_m is not None and profundidad_m > 300.0):
         errors.append("La profundidad z (m) debe estar entre 0 y 300 m.")
-    if (
-        not is_non_negative_finite(n0_15)
-        or not is_non_negative_finite(n15_30)
-        or not is_non_negative_finite(n30_45)
-        or (n0_15 is not None and n0_15 > 200.0)
-        or (n15_30 is not None and n15_30 > 200.0)
-        or (n30_45 is not None and n30_45 > 200.0)
-    ):
-        errors.append("Los tres tramos de golpeo (N0-15, N15-30, N30-45) deben estar entre 0 y 200 golpes.")
+    if not (ok0 and ok1 and ok2):
+        errors.append('Los tres tramos de golpeo (N0-15, N15-30, N30-45) aceptan valores entre 0 y 200 golpes o "R".')
 
     if errors:
         return make_result(False, None, errors)
 
-    assert profundidad_m is not None and n0_15 is not None and n15_30 is not None and n30_45 is not None
+    assert profundidad_m is not None
 
-    umbral = SPT_ESPECIFICACION["umbralRechazoPorTramo"]
-    es_rechazo = (n0_15 >= umbral) or (n15_30 >= umbral) or (n30_45 >= umbral)
-    n_spt = None if es_rechazo else int(round(n15_30 + n30_45))
+    umbral_tramo = SPT_ESPECIFICACION["umbralRechazoPorTramo"]
+    umbral_acum = SPT_ESPECIFICACION["umbralRechazoAcumulado"]
+    rechazo_manual = bool(safe.get("rechazo"))
+
+    nums = [v for v in (v0, v1, v2) if isinstance(v, int)]
+    tramo_con_r = r0 or r1 or r2
+    tramo_mayor_50 = any(v >= umbral_tramo for v in nums)
+    acumulado_mayor_100 = (sum(nums) >= umbral_acum) or (
+        isinstance(v1, int) and isinstance(v2, int) and (v1 + v2) >= umbral_acum
+    )
+
+    es_rechazo = rechazo_manual or tramo_con_r or tramo_mayor_50 or acumulado_mayor_100
+
+    motivo_rechazo: Optional[str] = None
+    if es_rechazo:
+        if tramo_con_r:
+            motivo_rechazo = "Tramo registrado como R (Rechazo)"
+        elif rechazo_manual:
+            motivo_rechazo = "Marcado como R (Rechazo)"
+        elif tramo_mayor_50:
+            motivo_rechazo = ">= 50 golpes en un tramo de 15 cm"
+        else:
+            motivo_rechazo = ">= 100 golpes acumulados"
+
+    n_spt = None if es_rechazo else int(v1 + v2)  # type: ignore[operator]
     resultado: Any = "R" if es_rechazo else n_spt
+    resultado_etiqueta = "R (Rechazo)" if es_rechazo else str(n_spt)
     valor_grafico = SPT_ESPECIFICACION["valorGraficoRechazo"] if es_rechazo else n_spt
 
     return make_result(
         True,
         {
             "profundidadM": round_safe(profundidad_m, 3),
-            "n0_15": int(round(n0_15)),
-            "n15_30": int(round(n15_30)),
-            "n30_45": int(round(n30_45)),
+            "n0_15": v0,
+            "n15_30": v1,
+            "n30_45": v2,
+            "rechazoManual": rechazo_manual,
             "esRechazo": es_rechazo,
+            "motivoRechazo": motivo_rechazo,
             "nSpt": n_spt,
             "resultado": resultado,
+            "resultadoEtiqueta": resultado_etiqueta,
             "valorGrafico": valor_grafico,
             "compacidadOrientativa": _clasificar_compacidad_spt(n_spt),
         },
@@ -107,7 +145,9 @@ def procesar_perfil_spt(lecturas: Optional[list[dict[str, Any]]] = None) -> dict
     n_promedio = round_safe(sum(p["nSpt"] for p in validos) / len(validos), 1) if validos else None
 
     if cantidad_rechazos > 0:
-        warnings.append(f'Se registró rechazo ("R") en {cantidad_rechazos} cota(s); graficado con valor 100.')
+        warnings.append(
+            f'Se registró R (Rechazo) en {cantidad_rechazos} cota(s) (tramo >= 50, >= 100 acumulados o marca R); graficado en N = 100.'
+        )
 
     return make_result(
         True,
@@ -118,7 +158,7 @@ def procesar_perfil_spt(lecturas: Optional[list[dict[str, Any]]] = None) -> dict
                 {
                     "x": p["valorGrafico"],
                     "y": p["profundidadM"],
-                    "etiqueta": "R (100)" if p["esRechazo"] else str(p["nSpt"]),
+                    "etiqueta": "R (Rechazo)" if p["esRechazo"] else str(p["nSpt"]),
                 }
                 for p in puntos
             ],

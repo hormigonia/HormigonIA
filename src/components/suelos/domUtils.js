@@ -60,15 +60,82 @@ export function el(tag, attrs = {}, children = []) {
 }
 
 /**
- * Convierte el valor de un input a número finito o undefined si está vacío.
- * Devuelve NaN solo si el texto ingresado no es numérico (para detección explícita).
+ * Convierte el valor de un input a número finito o undefined si está vacío o inválido.
+ * Acepta indistintamente coma (,) o punto (.) como separador decimal.
  */
 export function parseOptionalNumber(rawValue) {
-  if (rawValue === null || rawValue === undefined) return undefined;
-  const trimmed = String(rawValue).trim().replace(",", ".");
-  if (trimmed === "") return undefined;
-  const num = Number(trimmed);
+  if (rawValue === null || rawValue === undefined || typeof rawValue === "boolean") return undefined;
+  if (typeof rawValue === "number") {
+    return Number.isFinite(rawValue) ? rawValue : undefined;
+  }
+  const normalized = String(rawValue).trim().replace(/\s+/g, "").replace(",", ".");
+  if (normalized === "") return undefined;
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(normalized)) return undefined;
+  const num = Number(normalized);
   return Number.isFinite(num) ? num : undefined;
+}
+
+/**
+ * Parsea un tramo de golpeo SPT aceptando enteros/decimales con coma o punto,
+ * o la marca "R"/"r" (Rechazo). Si es texto inválido no vacío, lo conserva
+ * trimmeado para que el validador del backend reporte un error claro.
+ */
+export function parseSptBlowsInput(rawValue) {
+  if (rawValue === null || rawValue === undefined || typeof rawValue === "boolean") return undefined;
+  const trimmed = String(rawValue).trim();
+  if (trimmed === "") return undefined;
+  if (trimmed.toUpperCase() === "R") return "R";
+  const num = parseOptionalNumber(trimmed);
+  return num !== undefined ? num : trimmed;
+}
+
+/**
+ * Crea un input numérico decimal tolerante a coma (,) y punto (.) usando type="text"
+ * e inputmode="decimal" (evita rechazos nativos de <input type="number"> según locale).
+ */
+export function createDecimalInput({
+  allowR = false,
+  min,
+  max,
+  step,
+  onInput,
+  className = "form-input",
+  value,
+  ...rest
+} = {}) {
+  const dataset = { ...(rest.dataset || {}) };
+  if (min !== undefined) dataset.min = min;
+  if (max !== undefined) dataset.max = max;
+  if (step !== undefined) dataset.step = step;
+
+  let inputNode = null;
+  const validateVisual = (raw) => {
+    if (!inputNode) return;
+    const trimmed = String(raw ?? "").trim();
+    if (trimmed === "") {
+      inputNode.classList.remove("suelos-input-invalid");
+      return;
+    }
+    const isValidR = allowR && trimmed.toUpperCase() === "R";
+    const isValidNum = parseOptionalNumber(trimmed) !== undefined;
+    inputNode.classList.toggle("suelos-input-invalid", !isValidR && !isValidNum);
+  };
+
+  inputNode = el("input", {
+    ...rest,
+    type: "text",
+    inputmode: allowR ? "text" : "decimal",
+    autocomplete: "off",
+    className,
+    value: value !== undefined && value !== null ? String(value) : "",
+    dataset,
+    onInput: (e) => {
+      validateVisual(e.target.value);
+      if (typeof onInput === "function") onInput(e);
+    }
+  });
+
+  return inputNode;
 }
 
 export function formatNum(val, decimals = 2, fallback = "—") {

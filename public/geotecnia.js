@@ -49,6 +49,19 @@ function geoToast(msg, type = "info") {
     }
 }
 
+function parseGeoFloat(val, fallback = NaN) {
+    if (val === null || val === undefined || typeof val === "boolean") return fallback;
+    const normalized = String(val).trim().replace(/\s+/g, "").replace(",", ".");
+    if (!normalized) return fallback;
+    const num = Number(normalized);
+    return Number.isFinite(num) ? num : fallback;
+}
+
+function parseGeoInt(val, fallback = NaN) {
+    const num = parseGeoFloat(val, NaN);
+    return Number.isFinite(num) ? Math.round(num) : fallback;
+}
+
 function getGeoThemeColors() {
     const isLight = document.documentElement.classList.contains("light-mode");
     return {
@@ -167,8 +180,8 @@ function setupDcpHandlers() {
     });
 
     document.getElementById("btnAddDcpReading")?.addEventListener("click", () => {
-        const blows = parseInt(document.getElementById("inputDcpBlows")?.value, 10);
-        const pen = parseFloat(document.getElementById("inputDcpPenMm")?.value);
+        const blows = parseGeoInt(document.getElementById("inputDcpBlows")?.value);
+        const pen = parseGeoFloat(document.getElementById("inputDcpPenMm")?.value);
 
         if (isNaN(blows) || isNaN(pen)) {
             geoToast("Ingresá tanto los golpes acumulados como la penetración en mm.", "warning");
@@ -243,8 +256,8 @@ function renderDcpTable() {
         const tr = document.createElement("tr");
         tr.innerHTML = `
             <td><strong>#${i + 1}</strong></td>
-            <td><input type="number" class="table-input dcp-row-blows" data-idx="${i}" value="${curr.blows}" style="width: 70px; text-align: center;"></td>
-            <td><input type="number" class="table-input dcp-row-pen" data-idx="${i}" value="${curr.penetration_mm}" step="0.1" style="width: 80px; text-align: center; color: var(--accent); font-weight: bold;"></td>
+            <td><input type="text" inputmode="decimal" class="table-input dcp-row-blows" data-idx="${i}" value="${curr.blows}" style="width: 70px; text-align: center;"></td>
+            <td><input type="text" inputmode="decimal" class="table-input dcp-row-pen" data-idx="${i}" value="${curr.penetration_mm}" style="width: 80px; text-align: center; color: var(--accent); font-weight: bold;"></td>
             <td>${deltaBlows}</td>
             <td>${deltaPen}</td>
             <td style="color: var(--primary); font-weight: bold;">${dpi}</td>
@@ -258,14 +271,14 @@ function renderDcpTable() {
     tbody.querySelectorAll(".dcp-row-blows").forEach(input => {
         input.addEventListener("change", (e) => {
             const idx = parseInt(e.target.getAttribute("data-idx"), 10);
-            dcpReadingsState[idx].blows = parseInt(e.target.value, 10) || 0;
+            dcpReadingsState[idx].blows = parseGeoInt(e.target.value, 0);
             renderDcpTable();
         });
     });
     tbody.querySelectorAll(".dcp-row-pen").forEach(input => {
         input.addEventListener("change", (e) => {
             const idx = parseInt(e.target.getAttribute("data-idx"), 10);
-            dcpReadingsState[idx].penetration_mm = parseFloat(e.target.value) || 0.0;
+            dcpReadingsState[idx].penetration_mm = parseGeoFloat(e.target.value, 0.0);
             renderDcpTable();
         });
     });
@@ -593,20 +606,20 @@ function setupSoilHandlers() {
 }
 
 function updateQuickIp() {
-    const ll = parseFloat(document.getElementById("inputQuickLL")?.value) || 0.0;
-    const lp = parseFloat(document.getElementById("inputQuickLP")?.value) || 0.0;
+    const ll = parseGeoFloat(document.getElementById("inputQuickLL")?.value, 0.0);
+    const lp = parseGeoFloat(document.getElementById("inputQuickLP")?.value, 0.0);
     const ip = Math.max(0.0, ll - lp);
     const el = document.getElementById("displayQuickIP");
     if (el) el.innerText = ip.toFixed(1) + "%";
 }
 
 function updateSoilSieveCalculations() {
-    const totalMass = Math.max(0.1, parseFloat(document.getElementById("inputSoilDryMass")?.value) || 500.0);
+    const totalMass = Math.max(0.1, parseGeoFloat(document.getElementById("inputSoilDryMass")?.value, 500.0));
     const rows = document.querySelectorAll("#bodySoilSieves tr");
     let retAcum = 0.0;
 
     rows.forEach(tr => {
-        const retG = parseFloat(tr.querySelector(".soil-sieve-ret")?.value) || 0.0;
+        const retG = parseGeoFloat(tr.querySelector(".soil-sieve-ret")?.value, 0.0);
         retAcum += retG;
         const retAcumPct = (retAcum / totalMass) * 100.0;
         const passPct = Math.max(0.0, Math.min(100.0, 100.0 - retAcumPct));
@@ -621,8 +634,8 @@ function getSoilSievesPayload() {
     const sieves = [];
     document.querySelectorAll("#bodySoilSieves tr").forEach(tr => {
         const name = tr.cells[0].innerText.trim();
-        const opening = parseFloat(tr.getAttribute("data-opening")) || 0.0;
-        const ret = parseFloat(tr.querySelector(".soil-sieve-ret")?.value) || 0.0;
+        const opening = parseGeoFloat(tr.getAttribute("data-opening"), 0.0);
+        const ret = parseGeoFloat(tr.querySelector(".soil-sieve-ret")?.value, 0.0);
         sieves.push({ sieve_name: name, opening_mm: opening, retained_g: ret });
     });
     return sieves;
@@ -718,10 +731,10 @@ function classifySoilLocally(payload) {
 }
 
 async function classifySoilSample() {
-    const totalDryMass = parseFloat(document.getElementById("inputSoilDryMass")?.value) || 500.0;
+    const totalDryMass = parseGeoFloat(document.getElementById("inputSoilDryMass")?.value, 500.0);
     const sieves = getSoilSievesPayload();
-    const ll = parseFloat(document.getElementById("inputQuickLL")?.value) || 0.0;
-    const lp = parseFloat(document.getElementById("inputQuickLP")?.value) || 0.0;
+    const ll = parseGeoFloat(document.getElementById("inputQuickLL")?.value, 0.0);
+    const lp = parseGeoFloat(document.getElementById("inputQuickLP")?.value, 0.0);
     const payload = {
         tamices: sieves,
         total_dry_mass_g: totalDryMass,
@@ -858,9 +871,9 @@ async function saveSoilSample() {
 
     const code = formatGeoCode("SUELO", geotecniaStore.nextSoilId++);
     const sampleCode = document.getElementById("inputSoilSampleCode")?.value.trim() || "M-01";
-    const natMoist = parseFloat(document.getElementById("inputSoilMoistureNat")?.value) || 0.0;
+    const natMoist = parseGeoFloat(document.getElementById("inputSoilMoistureNat")?.value, 0.0);
     const projectName = document.getElementById("inputDcpProject")?.value.trim() || "Estudio Geotécnico";
-    const totalDryMass = parseFloat(document.getElementById("inputSoilDryMass")?.value) || 500.0;
+    const totalDryMass = parseGeoFloat(document.getElementById("inputSoilDryMass")?.value, 500.0);
 
     const record = {
         code,
@@ -893,8 +906,8 @@ function setupProctorHandlers() {
         const count = tbody.querySelectorAll("tr").length + 1;
         tr.innerHTML = `
             <td>${count}</td>
-            <td><input type="number" class="table-input proc-w" value="" step="0.1" style="width:70px; text-align:center;"></td>
-            <td><input type="number" class="table-input proc-d" value="" step="0.01" style="width:70px; text-align:center;"></td>
+            <td><input type="text" inputmode="decimal" class="table-input proc-w" value="" style="width:70px; text-align:center;"></td>
+            <td><input type="text" inputmode="decimal" class="table-input proc-d" value="" style="width:70px; text-align:center;"></td>
             <td><button type="button" class="btn btn-secondary btn-xs btn-remove-row">✖</button></td>
         `;
         tbody.appendChild(tr);
@@ -920,8 +933,8 @@ function setupProctorHandlers() {
             const tr = document.createElement("tr");
             tr.innerHTML = `
                 <td>${idx + 1}</td>
-                <td><input type="number" class="table-input proc-w" value="${p.w}" step="0.1" style="width:70px; text-align:center;"></td>
-                <td><input type="number" class="table-input proc-d" value="${p.d}" step="0.01" style="width:70px; text-align:center;"></td>
+                <td><input type="text" inputmode="decimal" class="table-input proc-w" value="${p.w}" style="width:70px; text-align:center;"></td>
+                <td><input type="text" inputmode="decimal" class="table-input proc-d" value="${p.d}" style="width:70px; text-align:center;"></td>
                 <td><button type="button" class="btn btn-secondary btn-xs btn-remove-row">✖</button></td>
             `;
             tbody.appendChild(tr);
@@ -984,8 +997,8 @@ function fitProctorLocally(puntos, tipo) {
 async function fitProctorCurve() {
     const points = [];
     document.querySelectorAll("#bodyProctorPoints tr").forEach(tr => {
-        const w = parseFloat(tr.querySelector(".proc-w")?.value);
-        const d = parseFloat(tr.querySelector(".proc-d")?.value);
+        const w = parseGeoFloat(tr.querySelector(".proc-w")?.value);
+        const d = parseGeoFloat(tr.querySelector(".proc-d")?.value);
         if (!isNaN(w) && !isNaN(d)) {
             points.push({ moisture_pct: w, dry_density_g_cm3: d });
         }
@@ -1076,14 +1089,14 @@ function calculateSandConeLocally(p) {
 async function calculateSandCone() {
     const refDms = lastProctorResult ? lastProctorResult.densidad_maxima_seca_dms : 1.940;
     const payload = {
-        arena_patron_densidad_g_cm3: parseFloat(document.getElementById("inputSandDensity")?.value) || 1.42,
-        constante_cono_g: parseFloat(document.getElementById("inputSandConeConst")?.value) || 1520.0,
-        arena_inicial_g: parseFloat(document.getElementById("inputSandInitial")?.value) || 6000.0,
-        arena_sobrante_g: parseFloat(document.getElementById("inputSandRemaining")?.value) || 2100.0,
-        suelo_humedo_extraido_g: parseFloat(document.getElementById("inputSoilExtracted")?.value) || 3450.0,
-        humedad_sitio_pct: parseFloat(document.getElementById("inputSoilSiteMoisture")?.value) || 11.5,
+        arena_patron_densidad_g_cm3: parseGeoFloat(document.getElementById("inputSandDensity")?.value, 1.42),
+        constante_cono_g: parseGeoFloat(document.getElementById("inputSandConeConst")?.value, 1520.0),
+        arena_inicial_g: parseGeoFloat(document.getElementById("inputSandInitial")?.value, 6000.0),
+        arena_sobrante_g: parseGeoFloat(document.getElementById("inputSandRemaining")?.value, 2100.0),
+        suelo_humedo_extraido_g: parseGeoFloat(document.getElementById("inputSoilExtracted")?.value, 3450.0),
+        humedad_sitio_pct: parseGeoFloat(document.getElementById("inputSoilSiteMoisture")?.value, 11.5),
         dms_proctor_referencia: refDms,
-        exigencia_compactacion_pct: parseFloat(document.getElementById("inputReqCompaction")?.value) || 95.0
+        exigencia_compactacion_pct: parseGeoFloat(document.getElementById("inputReqCompaction")?.value, 95.0)
     };
 
     try {

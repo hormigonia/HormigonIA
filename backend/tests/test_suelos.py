@@ -103,6 +103,22 @@ def test_base_cte_t1_t2_t3_y_presiones():
     assert t1["data"]["grupoTerreno"] == "T1"
     assert t1["data"]["aplicaCuadroEstandarCte"] is True
     assert t1["data"]["suelo_salino_o_agresivo"] is False
+    assert t1["data"]["cimentacionHabitual"] == "directa"
+    assert "zapata aislada" in t1["data"]["cimentacionLabel"].lower()
+    assert len(t1["data"]["cimentacionRecomendaciones"]) >= 2
+
+    t1_corrida = clasificar_terreno_cte({"variabilidad": "baja", "cimentacionHabitual": "zapata_corrida"})
+    assert t1_corrida["ok"] is True
+    assert t1_corrida["data"]["grupoTerreno"] == "T1"
+    assert "Zapata corrida" in t1_corrida["data"]["cimentacionLabel"]
+
+    for cim_t2 in ("losa_platea", "pilotes_micropilotes", "pozos_cimentacion", "variada"):
+        r_cim = clasificar_terreno_cte({"variabilidad": "baja", "cimentacionHabitual": cim_t2})
+        assert r_cim["ok"] is True
+        assert r_cim["data"]["grupoTerreno"] == "T2"
+        assert r_cim["data"]["cimentacionHabitual"] == cim_t2
+        assert r_cim["data"]["cimentacionNotaCte"]
+        assert len(r_cim["data"]["cimentacionRecomendaciones"]) >= 2
 
     t2 = clasificar_terreno_cte({"variabilidad": "media", "rellenoAntropicoEspesorM": 2.5})
     assert t2["ok"] is True
@@ -288,7 +304,25 @@ def test_spt_leccion_9():
     assert p2["ok"] is True
     assert p2["data"]["esRechazo"] is True
     assert p2["data"]["resultado"] == "R"
+    assert p2["data"]["resultadoEtiqueta"] == "R (Rechazo)"
     assert p2["data"]["valorGrafico"] == 100
+
+    p_r_token = evaluar_punto_spt({"profundidadM": 14.0, "n0_15": 18, "n15_30": "R", "n30_45": "r"})
+    assert p_r_token["ok"] is True
+    assert p_r_token["data"]["esRechazo"] is True
+    assert p_r_token["data"]["n15_30"] == "R"
+    assert p_r_token["data"]["n30_45"] == "R"
+    assert p_r_token["data"]["resultadoEtiqueta"] == "R (Rechazo)"
+
+    p_acum = evaluar_punto_spt({"profundidadM": 16.0, "n0_15": 35, "n15_30": 35, "n30_45": 35})
+    assert p_acum["ok"] is True
+    assert p_acum["data"]["esRechazo"] is True
+    assert "100" in p_acum["data"]["motivoRechazo"]
+
+    p_toggle = evaluar_punto_spt({"profundidadM": 18.0, "n0_15": 12, "n15_30": 20, "n30_45": 22, "rechazo": True})
+    assert p_toggle["ok"] is True
+    assert p_toggle["data"]["esRechazo"] is True
+    assert p_toggle["data"]["rechazoManual"] is True
 
     perfil = procesar_perfil_spt(list(reversed(EJEMPLO_SPT_L9)))
     assert perfil["ok"] is True
@@ -296,6 +330,7 @@ def test_spt_leccion_9():
     assert perfil["data"]["puntos"][1]["nSpt"] == 29
     assert perfil["data"]["puntos"][3]["resultado"] == "R"
     assert perfil["data"]["serieGrafico"][3]["x"] == 100
+    assert perfil["data"]["serieGrafico"][3]["etiqueta"] == "R (Rechazo)"
 
 
 # ---------------------------------------------------------------------------
@@ -490,4 +525,39 @@ def test_ola2_suelos_http_422_y_granulometria_invertida():
     assert client.post(
         "/api/suelos/atterberg",
         json={"puntosLL": [{"golpes": 25, "humedadPct": 0.0}, {"golpes": 15, "humedadPct": 30.0}], "lpPct": 15.0},
+    ).status_code == 422
+
+    # SPT HTTP con "R", toggle rechazo, acumulado >= 100 y rechazo 422 ante strings/bool inválidos
+    r_spt_r = client.post(
+        "/api/suelos/spt",
+        json={
+            "lecturas": [
+                {"profundidadM": 3.0, "n0_15": 10, "n15_30": "R", "n30_45": "R"},
+                {"profundidadM": 4.0, "n0_15": 35, "n15_30": 35, "n30_45": 35},
+                {"profundidadM": 5.0, "n0_15": 8, "n15_30": 14, "n30_45": 18, "rechazo": True},
+            ]
+        },
+    )
+    assert r_spt_r.status_code == 200
+    assert all(p["resultadoEtiqueta"] == "R (Rechazo)" for p in r_spt_r.json()["data"]["puntos"])
+    assert client.post(
+        "/api/suelos/spt",
+        json={"lecturas": [{"profundidadM": 3.0, "n0_15": "XYZ", "n15_30": 10, "n30_45": 10}]},
+    ).status_code == 422
+    assert client.post(
+        "/api/suelos/spt",
+        json={"lecturas": [{"profundidadM": 3.0, "n0_15": True, "n15_30": 10, "n30_45": 10}]},
+    ).status_code == 422
+
+    # Base CTE HTTP con opciones ampliadas de cimentación y rechazo ante valor desconocido
+    r_pilotes = client.post(
+        "/api/suelos/base-cte",
+        json={"variabilidad": "baja", "cimentacionHabitual": "pilotes_micropilotes"},
+    )
+    assert r_pilotes.status_code == 200
+    assert r_pilotes.json()["data"]["grupoTerreno"] == "T2"
+    assert "Pilotes" in r_pilotes.json()["data"]["cimentacionLabel"]
+    assert client.post(
+        "/api/suelos/base-cte",
+        json={"variabilidad": "baja", "cimentacionHabitual": "inexistente"},
     ).status_code == 422

@@ -32,6 +32,7 @@ function flattenSummaryPairs(record) {
     pairs.push(["Grupo CTE", r.grupoTerreno || "—"]);
     pairs.push(["Cuadro Estándar CTE", r.aplicaCuadroEstandarCte ? "Aplica" : "No aplica (T3)"]);
     pairs.push(["Salino / Agresivo", r.suelo_salino_o_agresivo ? "SÍ" : "No"]);
+    if (r.cimentacionLabel) pairs.push(["Práctica Cimentación", r.cimentacionLabel]);
   } else if (record.tipo_ensayo === "fisicas") {
     pairs.push(["Vt / Vs / Vp (cm³)", `${formatNum(r.vtCm3, 2)} / ${formatNum(r.vsCm3, 2)} / ${formatNum(r.vpCm3, 2)}`]);
     pairs.push(["Porosidad n / e", `${formatNum(r.nPct, 2)}% / ${formatNum(r.eDecimal, 4)}`]);

@@ -83,7 +83,7 @@ function buildAssaySection(record) {
       tbody.appendChild(el("tr", {}, [
         el("td", { text: `${formatNum(p.profundidadM, 2)} m` }),
         el("td", { text: `${p.n0_15} / ${p.n15_30} / ${p.n30_45}` }),
-        el("td", { text: p.esRechazo ? "R (Rechazo -> 100)" : String(p.nSpt), style: { fontWeight: "700" } }),
+        el("td", { text: p.esRechazo ? "R (Rechazo)" : String(p.nSpt), style: { fontWeight: "700" } }),
         el("td", { text: p.compacidadOrientativa || "—" })
       ]));
     }
@@ -162,12 +162,22 @@ export function buildConsolidatedReportNode(records = []) {
 
     for (const rec of baseCteRecords) {
       const d = rec.resultados || {};
-      cteSection.appendChild(makeKvTable([
+      const rows = [
         ["Registro / Muestra", `${rec.id} (${rec.muestra})`],
         ["Grupo de Terreno CTE DB-SE-C", `${d.grupoTerreno || "—"} — ${d.descripcionGrupo || ""}`],
         ["Aplica Cuadro Estándar CTE", d.aplicaCuadroEstandarCte ? "Sí" : "No (Campaña específica hasta estrato firme)"],
         ["Suelo Salino / Agresivo", d.suelo_salino_o_agresivo ? "SÍ (Requiere cemento resistente)" : "No detectado"]
-      ]));
+      ];
+      if (d.cimentacionLabel) {
+        rows.push(["Práctica de cimentación en la zona", d.cimentacionLabel]);
+      }
+      if (d.cimentacionNotaCte) {
+        const recs = Array.isArray(d.cimentacionRecomendaciones) && d.cimentacionRecomendaciones.length > 0
+          ? ` Recomendaciones: ${d.cimentacionRecomendaciones.join(" | ")}`
+          : "";
+        rows.push(["Criterio CTE DB-SE-C", `${d.cimentacionNotaCte}${recs}`]);
+      }
+      cteSection.appendChild(makeKvTable(rows));
 
       if (d.presionesAdmisibles) {
         const aviso = d.presionesAdmisibles.avisoObligatorio || "Valores orientativos para anteproyecto; no reemplazan ensayos in situ ni de laboratorio.";

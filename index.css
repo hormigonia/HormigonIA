@@ -2351,6 +2351,44 @@ body.printing-active .print-only {
     margin-top: 14px;
     padding: 14px;
 }
+.suelos-saved-loader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: rgba(56, 189, 248, 0.06);
+}
+.suelos-saved-loader-field {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+.suelos-spt-r-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: rgba(148, 163, 184, 0.1);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+}
+.suelos-spt-r-toggle.active {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.16);
+    color: #ef4444;
+}
+.suelos-input-invalid {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
+}
 
 @media print {
     .soil-report-root {

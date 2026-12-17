@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr
@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/suelos", tags=["suelos"])
 
 FiniteNumber = StrictFloat | StrictInt
+SptGolpesValue = Annotated[FiniteNumber, Field(ge=0.0, le=200.0)] | Literal["R", "r"]
 
 
 class StrictSchema(BaseModel):
@@ -42,7 +43,16 @@ class StrictSchema(BaseModel):
 
 class BaseCteRequest(StrictSchema):
     variabilidad: Optional[Literal["baja", "media", "alta"]] = None
-    cimentacionHabitual: Optional[Literal["directa", "variada"]] = None
+    cimentacionHabitual: Optional[
+        Literal[
+            "directa",
+            "zapata_corrida",
+            "losa_platea",
+            "pilotes_micropilotes",
+            "pozos_cimentacion",
+            "variada",
+        ]
+    ] = None
     heterogeneidad: Optional[StrictBool] = None
     solucionesVariadas: Optional[StrictBool] = None
     rellenoMenorIgual3m: Optional[StrictBool] = None
@@ -141,9 +151,10 @@ class ReconocimientoRequest(StrictSchema):
 class SptLecturaIn(StrictSchema):
     profundidadM: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
     z: Optional[FiniteNumber] = Field(default=None, ge=0.0, le=300.0)
-    n0_15: FiniteNumber = Field(ge=0.0, le=200.0)
-    n15_30: FiniteNumber = Field(ge=0.0, le=200.0)
-    n30_45: FiniteNumber = Field(ge=0.0, le=200.0)
+    n0_15: SptGolpesValue
+    n15_30: SptGolpesValue
+    n30_45: SptGolpesValue
+    rechazo: Optional[StrictBool] = None
 
 
 class SptRequest(StrictSchema):

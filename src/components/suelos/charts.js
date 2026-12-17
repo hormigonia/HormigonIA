@@ -370,6 +370,27 @@ function buildSptConfig(data, printMode = false) {
   const rechazos = puntos.filter((p) => p.esRechazo).map((p) => ({ x: 100, y: p.profundidadM }));
   const validos = puntos.filter((p) => !p.esRechazo).map((p) => ({ x: p.valorGrafico, y: p.profundidadM }));
 
+  const sptRefusalTextPlugin = {
+    id: "sptRefusalTextPlugin",
+    afterDatasetsDraw(chart) {
+      const idxRechazo = chart.data.datasets.findIndex((ds) => ds && ds.isRefusalDataset);
+      if (idxRechazo < 0) return;
+      const meta = chart.getDatasetMeta(idxRechazo);
+      if (!meta || !Array.isArray(meta.data) || meta.data.length === 0) return;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.fillStyle = theme.danger;
+      ctx.font = "bold 10px Outfit, Arial, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (const pt of meta.data) {
+        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+        ctx.fillText("R (Rechazo)", pt.x - 10, pt.y);
+      }
+      ctx.restore();
+    }
+  };
+
   return applyChartMode(
     {
       type: "scatter",
@@ -393,7 +414,8 @@ function buildSptConfig(data, printMode = false) {
             showLine: false
           },
           {
-            label: 'Rechazo "R" (graficado como 100)',
+            label: "R (Rechazo) — graficado en N = 100",
+            isRefusalDataset: true,
             data: rechazos,
             backgroundColor: theme.danger,
             borderColor: "#ffffff",
@@ -425,9 +447,23 @@ function buildSptConfig(data, printMode = false) {
           }
         },
         plugins: {
-          legend: { labels: { color: theme.text, font: { size: 11 } } }
+          legend: { labels: { color: theme.text, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label(ctx) {
+                const dsLabel = ctx.dataset?.label || "";
+                const yVal = ctx.parsed?.y;
+                const xVal = ctx.parsed?.x;
+                if (ctx.dataset?.isRefusalDataset || dsLabel.includes("Rechazo")) {
+                  return `z = ${yVal} m · R (Rechazo)`;
+                }
+                return `z = ${yVal} m · N_SPT = ${xVal}`;
+              }
+            }
+          }
         }
-      }
+      },
+      plugins: [sptRefusalTextPlugin]
     },
     printMode
   );

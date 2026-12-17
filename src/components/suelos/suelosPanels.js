@@ -26,13 +26,21 @@ import {
 } from "./charts.js";
 import {
   clearNode,
+  createDecimalInput,
   el,
   formatNum,
   parseOptionalNumber,
+  parseSptBlowsInput,
   renderKpiGrid,
   renderStatusBox
 } from "./domUtils.js";
-import { saveSueloRecordAsync } from "./suelosHistoryStore.js";
+import {
+  fetchUnifiedGeotechRecordsAsync,
+  getUnifiedGeotechRecords,
+  saveSueloRecordAsync,
+  subscribeSuelosAuthChanges,
+  SUELOS_HISTORY_EVENT
+} from "./suelosHistoryStore.js";
 
 const CONDICIONES_T3_DEF = [
   { key: "suelosExpansivos", label: "Suelos expansivos (hinchamiento/retracción)" },
@@ -225,6 +233,18 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
   const pressAvisoBox = el("div", { className: "suelos-status-card suelos-status-warning" });
 
   let lastSnapshot = null;
+  let savedBaseCteMap = new Map();
+
+  const selSavedBaseCte = el("select", { id: "selectSuelosBaseCteSaved", className: "form-select" }, [
+    el("option", { value: "", text: "— Seleccionar ensayo guardado del historial —" })
+  ]);
+  const btnLoadSavedBaseCte = el("button", {
+    type: "button",
+    id: "btnLoadSavedBaseCte",
+    className: "btn btn-secondary btn-xs",
+    text: "📂 Cargar",
+    disabled: true
+  });
 
   const selVar = el("select", { id: "suelosCteVariabilidad", className: "form-select" }, [
     el("option", { value: "baja", text: "Baja (homogéneo)" }),
@@ -232,29 +252,30 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     el("option", { value: "alta", text: "Alta (muy variable -> T3)" })
   ]);
   const selCim = el("select", { id: "suelosCteCimentacion", className: "form-select" }, [
-    el("option", { value: "directa", text: "Directa habitual (zapatas aisladas)" }),
-    el("option", { value: "variada", text: "Variada en la zona (posible T2)" })
+    el("option", { value: "directa", text: "Directa habitual (zapata aislada)" }),
+    el("option", { value: "zapata_corrida", text: "Zapata corrida" }),
+    el("option", { value: "losa_platea", text: "Losa / platea de cimentación" }),
+    el("option", { value: "pilotes_micropilotes", text: "Pilotes / micropilotes (cimentación profunda)" }),
+    el("option", { value: "pozos_cimentacion", text: "Pozos de cimentación" }),
+    el("option", { value: "variada", text: "Variada / mixta en la zona (posible T2)" })
   ]);
-  const inRelleno = el("input", {
+  const inRelleno = createDecimalInput({
     id: "suelosCteRellenoM",
-    type: "number",
     className: "form-input",
     step: "0.1",
     min: "0",
     placeholder: "Ej: 0.0"
   });
-  const inPendiente = el("input", {
+  const inPendiente = createDecimalInput({
     id: "suelosCtePendiente",
-    type: "number",
     className: "form-input",
     step: "0.5",
     min: "0",
     max: "90",
     placeholder: "Ej: 3.0"
   });
-  const inPh = el("input", {
+  const inPh = createDecimalInput({
     id: "suelosCtePh",
-    type: "number",
     className: "form-input",
     step: "0.1",
     min: "0",
@@ -356,7 +377,8 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
   function applyBaseCteForm(ex) {
     if (!ex) return;
     selVar.value = ex.variabilidad || "baja";
-    selCim.value = ex.cimentacionHabitual || "directa";
+    const validCim = Array.from(selCim.options).some((opt) => opt.value === ex.cimentacionHabitual);
+    selCim.value = validCim ? ex.cimentacionHabitual : "directa";
     inRelleno.value = ex.rellenoAntropicoEspesorM !== undefined ? String(ex.rellenoAntropicoEspesorM) : "";
     inPendiente.value = ex.pendienteGrados !== undefined ? String(ex.pendienteGrados) : "";
     inPh.value = ex.phSolucionSaturada !== undefined ? String(ex.phSolucionSaturada) : "";
@@ -396,6 +418,30 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
 
     clearNode(extraBox);
     extraBox.appendChild(el("p", { text: d.descripcionGrupo, style: { fontSize: "0.82rem", margin: "8px 0" } }));
+
+    if (d.cimentacionNotaCte || d.cimentacionLabel) {
+      const cimNodes = [
+        el("strong", { text: `Práctica de cimentación (${d.cimentacionLabel || d.cimentacionHabitual || "Directa"}):` }),
+        d.cimentacionNotaCte
+          ? el("p", { text: d.cimentacionNotaCte, style: { margin: "6px 0", fontSize: "0.78rem", lineHeight: "1.4" } })
+          : null
+      ];
+      if (Array.isArray(d.cimentacionRecomendaciones) && d.cimentacionRecomendaciones.length > 0) {
+        const ul = el("ul", { className: "suelos-bullets" });
+        d.cimentacionRecomendaciones.forEach((rec) => ul.appendChild(el("li", { text: rec })));
+        cimNodes.push(ul);
+      }
+      extraBox.appendChild(el("div", { className: "geo-card-surface suelos-subcard", style: { marginBottom: "8px" } }, cimNodes));
+    }
+
+    if (d.grupoTerreno === "T2" && Array.isArray(d.motivosT2) && d.motivosT2.length > 0) {
+      const ul = el("ul", { className: "suelos-bullets" });
+      d.motivosT2.forEach((m) => ul.appendChild(el("li", { text: m })));
+      extraBox.appendChild(el("div", { className: "geo-card-surface suelos-subcard", style: { marginBottom: "8px" } }, [
+        el("strong", { text: "Motivos de clasificación Grupo T2 (CTE):" }),
+        ul
+      ]));
+    }
 
     if (Array.isArray(d.motivosT3) && d.motivosT3.length > 0) {
       const ul = el("ul", { className: "suelos-bullets" });
@@ -530,7 +576,97 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
     onClick: () => runBaseCte(true, true)
   });
 
+  function loadSavedBaseCteRecord(record) {
+    if (!record) return;
+    saveBar.setMetadata(record);
+    applyBaseCteForm(record.inputs || {});
+    if (record.resultados) {
+      lastSnapshot = { inputs: record.inputs || {}, resultados: record.resultados, warnings: record.warnings || [] };
+      saveBar.enable();
+      displayBaseCteResult(record.resultados, record.warnings || [], true);
+      renderStatusBox(statusBox, {
+        warnings: record.warnings || [],
+        successMsg: `Ensayo guardado ${record.id} (${record.proyecto} / ${record.muestra}) cargado desde el historial.`
+      });
+    }
+  }
+
+  function populateSavedBaseCteOptions(records = []) {
+    const prevValue = selSavedBaseCte.value;
+    savedBaseCteMap = new Map();
+    clearNode(selSavedBaseCte);
+    selSavedBaseCte.appendChild(
+      el("option", {
+        value: "",
+        text: records.length > 0
+          ? `— Seleccionar ensayo guardado (${records.length} disponibles) —`
+          : "— Sin ensayos CTE guardados en historial —"
+      })
+    );
+    for (const rec of records) {
+      const key = String(rec.cloud_id || rec.id);
+      savedBaseCteMap.set(key, rec);
+      const grupo = rec.resultados?.grupoTerreno || "CTE";
+      const fecha = String(rec.fecha || "").slice(0, 10);
+      selSavedBaseCte.appendChild(
+        el("option", {
+          value: key,
+          text: `${rec.id} · ${rec.proyecto} / ${rec.muestra} (${grupo}${fecha ? ` · ${fecha}` : ""})`
+        })
+      );
+    }
+    if (prevValue && savedBaseCteMap.has(prevValue)) {
+      selSavedBaseCte.value = prevValue;
+    }
+    btnLoadSavedBaseCte.disabled = !selSavedBaseCte.value || !savedBaseCteMap.has(selSavedBaseCte.value);
+  }
+
+  async function refreshSavedBaseCteOptions() {
+    populateSavedBaseCteOptions(getUnifiedGeotechRecords({ tipo: "base_cte" }));
+    try {
+      const res = await fetchUnifiedGeotechRecordsAsync({ tipo: "base_cte" });
+      if (Array.isArray(res?.records)) {
+        populateSavedBaseCteOptions(res.records);
+      }
+    } catch {
+      // mantener lista local ya poblada
+    }
+  }
+
+  selSavedBaseCte.addEventListener("change", () => {
+    const rec = savedBaseCteMap.get(selSavedBaseCte.value);
+    btnLoadSavedBaseCte.disabled = !rec;
+    if (rec) loadSavedBaseCteRecord(rec);
+  });
+
+  btnLoadSavedBaseCte.addEventListener("click", () => {
+    const rec = savedBaseCteMap.get(selSavedBaseCte.value);
+    if (rec) loadSavedBaseCteRecord(rec);
+  });
+
+  if (typeof window !== "undefined") {
+    window.addEventListener(SUELOS_HISTORY_EVENT, () => {
+      refreshSavedBaseCteOptions();
+    });
+  }
+  subscribeSuelosAuthChanges(() => {
+    refreshSavedBaseCteOptions();
+  });
+
+  const savedLoaderBar = el("div", { className: "suelos-saved-loader" }, [
+    el("div", { className: "form-group suelos-saved-loader-field", style: { marginBottom: 0 } }, [
+      el("label", {
+        for: "selectSuelosBaseCteSaved",
+        text: "Cargar ensayo guardado (Historial):",
+        style: { fontSize: "0.75rem", fontWeight: "700" }
+      }),
+      selSavedBaseCte
+    ]),
+    btnLoadSavedBaseCte
+  ]);
+
   bodyCte.append(
+    savedLoaderBar,
     formGrid,
     aggrGroup,
     t3Group,
@@ -553,6 +689,7 @@ export function mountBaseCtePanel(container, { getEjemplos, onTerrainGroupUpdate
   grid.append(panelCte, panelPres);
   container.appendChild(grid);
 
+  refreshSavedBaseCteOptions();
   runBaseCte(false, false);
 
   return {
@@ -594,13 +731,13 @@ export function mountFisicasPanel(container, { getEjemplos }) {
     el("option", { value: "kn_m3", text: "Mostrar peso esp. en kN/m³" })
   ]);
 
-  const inD = el("input", { id: "suelosFisD", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 5" });
-  const inH = el("input", { id: "suelosFisH", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
-  const inVt = el("input", { id: "suelosFisVt", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 196.35", disabled: true });
-  const inPs = el("input", { id: "suelosFisPs", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 365.75" });
-  const inGammaS = el("input", { id: "suelosFisGammaS", type: "number", className: "form-input", step: "0.01", min: "0", value: "2.70", placeholder: "Ej: 2.70" });
-  const inPt = el("input", { id: "suelosFisPt", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Opcional (peso natural)" });
-  const inW = el("input", { id: "suelosFisW", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional (%)" });
+  const inD = createDecimalInput({ id: "suelosFisD", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 5" });
+  const inH = createDecimalInput({ id: "suelosFisH", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
+  const inVt = createDecimalInput({ id: "suelosFisVt", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 196.35", disabled: true });
+  const inPs = createDecimalInput({ id: "suelosFisPs", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 365.75" });
+  const inGammaS = createDecimalInput({ id: "suelosFisGammaS", className: "form-input", step: "0.01", min: "0", value: "2.70", placeholder: "Ej: 2.70" });
+  const inPt = createDecimalInput({ id: "suelosFisPt", className: "form-input", step: "0.01", min: "0", placeholder: "Opcional (peso natural)" });
+  const inW = createDecimalInput({ id: "suelosFisW", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional (%)" });
 
   const saveBar = createSaveHistoryBar({
     tipoEnsayo: "fisicas",
@@ -833,8 +970,8 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
     el("option", { value: "directo", text: "Ingresar LP (%) directo" }),
     el("option", { value: "recipientes", text: "Calcular LP desde pesadas de recipientes" })
   ]);
-  const inLpDirecto = el("input", { id: "suelosAttLpDirecto", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 5.42" });
-  const inWNat = el("input", { id: "suelosAttWNat", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional para IC (%)" });
+  const inLpDirecto = createDecimalInput({ id: "suelosAttLpDirecto", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 5.42" });
+  const inWNat = createDecimalInput({ id: "suelosAttWNat", className: "form-input", step: "0.1", min: "0", placeholder: "Opcional para IC (%)" });
 
   const saveBar = createSaveHistoryBar({
     tipoEnsayo: "atterberg",
@@ -849,8 +986,7 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
   function renderLlTable() {
     clearNode(llTbody);
     llRows.forEach((row, idx) => {
-      const inG = el("input", {
-        type: "number",
+      const inG = createDecimalInput({
         className: "table-input",
         value: row.golpes ?? "",
         min: "1",
@@ -858,8 +994,7 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
         style: { width: "80px", textAlign: "center" },
         onInput: (e) => { row.golpes = parseOptionalNumber(e.target.value); }
       });
-      const inH = el("input", {
-        type: "number",
+      const inH = createDecimalInput({
         className: "table-input",
         value: row.humedadPct ?? "",
         min: "0",
@@ -889,8 +1024,7 @@ export function mountAtterbergPanel(container, { getEjemplos }) {
   function renderLpTable() {
     clearNode(lpTbody);
     lpRows.forEach((row, idx) => {
-      const mkNum = (field) => el("input", {
-        type: "number",
+      const mkNum = (field) => createDecimalInput({
         className: "table-input",
         value: row[field] ?? "",
         step: "0.01",
@@ -1173,15 +1307,15 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
     el("option", { value: "parametros", text: "Parámetros directos (D10/D30/D60 y % fracciones)" })
   ]);
 
-  const inMasaTotal = el("input", { id: "suelosGranMasa", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Auto (suma + fondo)" });
-  const inFondo = el("input", { id: "suelosGranFondo", type: "number", className: "form-input", step: "0.1", min: "0", value: "0" });
+  const inMasaTotal = createDecimalInput({ id: "suelosGranMasa", className: "form-input", step: "0.1", min: "0", placeholder: "Auto (suma + fondo)" });
+  const inFondo = createDecimalInput({ id: "suelosGranFondo", className: "form-input", step: "0.1", min: "0", value: "0" });
 
-  const inD10 = el("input", { id: "suelosGranD10", type: "number", className: "form-input", step: "0.001", min: "0", placeholder: "Ej: 0.16" });
-  const inD30 = el("input", { id: "suelosGranD30", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.25" });
-  const inD60 = el("input", { id: "suelosGranD60", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 6.30" });
-  const inGrava = el("input", { id: "suelosGranGravaPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 54" });
-  const inArena = el("input", { id: "suelosGranArenaPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 44" });
-  const inFinos = el("input", { id: "suelosGranFinosPct", type: "number", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 2" });
+  const inD10 = createDecimalInput({ id: "suelosGranD10", className: "form-input", step: "0.001", min: "0", placeholder: "Ej: 0.16" });
+  const inD30 = createDecimalInput({ id: "suelosGranD30", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.25" });
+  const inD60 = createDecimalInput({ id: "suelosGranD60", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 6.30" });
+  const inGrava = createDecimalInput({ id: "suelosGranGravaPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 54" });
+  const inArena = createDecimalInput({ id: "suelosGranArenaPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 44" });
+  const inFinos = createDecimalInput({ id: "suelosGranFinosPct", className: "form-input", step: "0.1", min: "0", max: "100", placeholder: "Ej: 2" });
 
   const saveBar = createSaveHistoryBar({
     tipoEnsayo: "granulometria",
@@ -1211,8 +1345,7 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
         style: { width: "110px" },
         onInput: (e) => { row.tamiz = e.target.value; }
       });
-      const inAb = el("input", {
-        type: "number",
+      const inAb = createDecimalInput({
         className: "table-input",
         value: row.aberturaMm ?? "",
         step: "0.001",
@@ -1220,8 +1353,7 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
         style: { width: "85px", textAlign: "center" },
         onInput: (e) => { row.aberturaMm = parseOptionalNumber(e.target.value); }
       });
-      const inVal = el("input", {
-        type: "number",
+      const inVal = createDecimalInput({
         className: "table-input",
         value: isRet ? (row.retenidoG ?? 0) : (row.pasantePct ?? ""),
         step: "0.01",
@@ -1513,9 +1645,9 @@ export function mountReconocimientoPanel(container, { getEjemplos }) {
     el("option", { value: "C3", text: "C3 (11 a 20 plantas)" }),
     el("option", { value: "C4", text: "C4 (> 20 plantas o singular)" })
   ]);
-  const inPlantas = el("input", { id: "suelosRecPlantas", type: "number", className: "form-input", min: "1", step: "1", placeholder: "Ej: 6" });
-  const inSup = el("input", { id: "suelosRecSup", type: "number", className: "form-input", min: "1", step: "10", placeholder: "Ej: 450" });
-  const inProfPrev = el("input", { id: "suelosRecProfPrev", type: "number", className: "form-input", min: "0.5", step: "0.5", placeholder: "Vacío = usar P tabla CTE" });
+  const inPlantas = createDecimalInput({ id: "suelosRecPlantas", className: "form-input", min: "1", step: "1", placeholder: "Ej: 6" });
+  const inSup = createDecimalInput({ id: "suelosRecSup", className: "form-input", min: "1", step: "10", placeholder: "Ej: 450" });
+  const inProfPrev = createDecimalInput({ id: "suelosRecProfPrev", className: "form-input", min: "0.5", step: "0.5", placeholder: "Vacío = usar P tabla CTE" });
 
   const chkFreatico = el("input", { type: "checkbox", id: "suelosRecFreatico" });
   const chkExcavable = el("input", { type: "checkbox", id: "suelosRecExcavable", checked: true });
@@ -1694,8 +1826,8 @@ export function mountSptPanel(container, { getEjemplos }) {
   let lastSnapshot = null;
 
   let sptRows = [
-    { profundidadM: 2.0, n0_15: 3, n15_30: 5, n30_45: 6 },
-    { profundidadM: 5.0, n0_15: 10, n15_30: 13, n30_45: 16 }
+    { profundidadM: 2.0, n0_15: 3, n15_30: 5, n30_45: 6, rechazo: false },
+    { profundidadM: 5.0, n0_15: 10, n15_30: 13, n30_45: 16, rechazo: false }
   ];
 
   const saveBar = createSaveHistoryBar({
@@ -1706,18 +1838,82 @@ export function mountSptPanel(container, { getEjemplos }) {
 
   const inputTbody = el("tbody");
 
+  function rowHasRefusalToken(row) {
+    return (
+      String(row.n0_15 ?? "").trim().toUpperCase() === "R" ||
+      String(row.n15_30 ?? "").trim().toUpperCase() === "R" ||
+      String(row.n30_45 ?? "").trim().toUpperCase() === "R"
+    );
+  }
+
   function renderInputTable() {
     clearNode(inputTbody);
     sptRows.forEach((row, idx) => {
-      const mkNum = (field, step = "1") => el("input", {
-        type: "number",
-        className: "table-input",
-        value: row[field] ?? "",
+      const inProf = createDecimalInput({
+        className: "table-input spt-input-z",
+        value: row.profundidadM ?? "",
         min: "0",
-        step,
+        step: "0.5",
         style: { width: "75px", textAlign: "center" },
-        onInput: (e) => { row[field] = parseOptionalNumber(e.target.value); }
+        onInput: (e) => { row.profundidadM = parseOptionalNumber(e.target.value); }
       });
+
+      const blowInputs = {};
+      const chkRechazo = el("input", {
+        type: "checkbox",
+        className: "spt-row-rechazo-toggle",
+        checked: Boolean(row.rechazo) || rowHasRefusalToken(row)
+      });
+      const toggleLabel = el("label", {
+        className: `suelos-spt-r-toggle${chkRechazo.checked ? " active" : ""}`,
+        title: "Marcar cota como R (Rechazo)"
+      }, [chkRechazo, el("span", { text: "R" })]);
+
+      const syncToggleUi = () => {
+        const active = Boolean(row.rechazo) || rowHasRefusalToken(row);
+        chkRechazo.checked = active;
+        toggleLabel.classList.toggle("active", active);
+      };
+
+      const mkBlowInput = (field) => {
+        const inp = createDecimalInput({
+          allowR: true,
+          className: `table-input spt-input-${field}`,
+          value: row[field] ?? "",
+          placeholder: "0-50 o R",
+          style: { width: "78px", textAlign: "center" },
+          onInput: (e) => {
+            row[field] = parseSptBlowsInput(e.target.value);
+            if (row[field] === "R") {
+              row.rechazo = true;
+            }
+            syncToggleUi();
+          }
+        });
+        blowInputs[field] = inp;
+        return inp;
+      };
+
+      chkRechazo.addEventListener("change", () => {
+        row.rechazo = chkRechazo.checked;
+        if (chkRechazo.checked) {
+          for (const f of ["n0_15", "n15_30", "n30_45"]) {
+            if (row[f] === undefined || row[f] === null || String(row[f]).trim() === "") {
+              row[f] = "R";
+              if (blowInputs[f]) blowInputs[f].value = "R";
+            }
+          }
+        } else {
+          for (const f of ["n0_15", "n15_30", "n30_45"]) {
+            if (String(row[f] ?? "").trim().toUpperCase() === "R") {
+              row[f] = undefined;
+              if (blowInputs[f]) blowInputs[f].value = "";
+            }
+          }
+        }
+        syncToggleUi();
+      });
+
       const btnDel = el("button", {
         type: "button",
         className: "btn btn-secondary btn-xs",
@@ -1729,10 +1925,11 @@ export function mountSptPanel(container, { getEjemplos }) {
         }
       });
       inputTbody.appendChild(el("tr", {}, [
-        el("td", {}, [mkNum("profundidadM", "0.5")]),
-        el("td", {}, [mkNum("n0_15")]),
-        el("td", {}, [mkNum("n15_30")]),
-        el("td", {}, [mkNum("n30_45")]),
+        el("td", {}, [inProf]),
+        el("td", {}, [mkBlowInput("n0_15")]),
+        el("td", {}, [mkBlowInput("n15_30")]),
+        el("td", {}, [mkBlowInput("n30_45")]),
+        el("td", {}, [toggleLabel]),
         el("td", {}, [btnDel])
       ]));
     });
@@ -1752,7 +1949,7 @@ export function mountSptPanel(container, { getEjemplos }) {
       {
         label: 'Rechazos ("R")',
         value: String(d.resumen.cantidadRechazos),
-        subtext: 'Graficados como N = 100',
+        subtext: 'Etiquetados R (Rechazo) · N = 100',
         tone: d.resumen.cantidadRechazos > 0 ? "danger" : "ok"
       }
     ]);
@@ -1762,13 +1959,16 @@ export function mountSptPanel(container, { getEjemplos }) {
         className: `suelos-spt-badge ${p.esRechazo ? "rechazo" : "valido"}`,
         text: p.esRechazo ? "R (Rechazo)" : String(p.nSpt)
       });
+      const compText = p.esRechazo && p.motivoRechazo
+        ? `${p.compacidadOrientativa} — ${p.motivoRechazo}`
+        : p.compacidadOrientativa;
       resTbody.appendChild(
         el("tr", {}, [
           el("td", { text: `${formatNum(p.profundidadM, 2)} m` }),
           el("td", { text: `${p.n0_15} / ${p.n15_30} / ${p.n30_45}` }),
           el("td", {}, [badge]),
-          el("td", { text: String(p.valorGrafico) }),
-          el("td", { text: p.compacidadOrientativa, style: { textAlign: "left" } })
+          el("td", { text: p.esRechazo ? "R (Rechazo) · 100" : String(p.valorGrafico) }),
+          el("td", { text: compText, style: { textAlign: "left" } })
         ])
       );
     }
@@ -1778,13 +1978,36 @@ export function mountSptPanel(container, { getEjemplos }) {
 
   async function runSpt() {
     const lecturas = sptRows
-      .filter((r) => r.profundidadM !== undefined && r.n0_15 !== undefined && r.n15_30 !== undefined && r.n30_45 !== undefined)
-      .map((r) => ({
-        profundidadM: r.profundidadM,
-        n0_15: r.n0_15,
-        n15_30: r.n15_30,
-        n30_45: r.n30_45
-      }));
+      .filter((r) => r.profundidadM !== undefined)
+      .map((r) => {
+        const isRechazo = Boolean(r.rechazo);
+        const normTramo = (val) => {
+          if (val !== undefined && val !== null && String(val).trim() !== "") return val;
+          return isRechazo ? "R" : undefined;
+        };
+        const n0 = normTramo(r.n0_15);
+        const n1 = normTramo(r.n15_30);
+        const n2 = normTramo(r.n30_45);
+        if (n0 === undefined || n1 === undefined || n2 === undefined) return null;
+        const item = {
+          profundidadM: r.profundidadM,
+          n0_15: n0,
+          n15_30: n1,
+          n30_45: n2
+        };
+        if (isRechazo) item.rechazo = true;
+        return item;
+      })
+      .filter(Boolean);
+
+    if (lecturas.length === 0) {
+      lastSnapshot = null;
+      saveBar.disable();
+      clearNode(kpiBox);
+      clearNode(resTbody);
+      renderStatusBox(statusBox, { errors: ["Completá al menos una cota SPT con profundidad y los tres tramos (o marcá R)."] });
+      return;
+    }
 
     renderStatusBox(statusBox, { loading: true });
     const res = await calcularSpt({ lecturas });
@@ -1810,25 +2033,28 @@ export function mountSptPanel(container, { getEjemplos }) {
     onClick: async () => {
       const bundle = await getEjemplos();
       if (!bundle.ok) return renderStatusBox(statusBox, { errors: bundle.errors });
-      sptRows = (bundle.data.ejemplos.spt.lecturas || []).map((l) => ({ ...l }));
+      sptRows = (bundle.data.ejemplos.spt.lecturas || []).map((l) => ({
+        ...l,
+        rechazo: Boolean(l.rechazo)
+      }));
       renderInputTable();
       lastSnapshot = null;
       saveBar.disable();
-      renderStatusBox(statusBox, { successMsg: 'Ejemplo Lección 9 cargado (z=5.0 m -> 29, z=12.5 m -> "R").' });
+      renderStatusBox(statusBox, { successMsg: 'Ejemplo Lección 9 cargado (z=5.0 m -> 29, z=12.5 m -> "R (Rechazo)").' });
     }
   });
 
   const { section, body } = createPanelShell(
     "🔨",
-    "Módulo 5: Ensayo de Penetración Estándar — SPT (UNE-EN ISO 22476-3 — Lección 9)",
-    "Maza 63.5 kg, caída 76.2 cm. N0-15 de asiento nunca se suma. Tramo >= 50 implica rechazo R (100 en gráfico).",
+    "Módulo 5: Ensayo de Penetración Estándar — SPT (ASTM D1586 / UNE-EN ISO 22476-3 — Lección 9)",
+    'Maza 63.5 kg, caída 76.2 cm. N0-15 de asiento no se suma. Tramo >= 50, >= 100 acumulados o "R" implica R (Rechazo).',
     [btnEj]
   );
 
   renderInputTable();
 
   const inputTable = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
-    el("thead", {}, [el("tr", {}, [el("th", { text: "Prof. z (m)" }), el("th", { text: "N0–15 (Asiento)" }), el("th", { text: "N15–30" }), el("th", { text: "N30–45" }), el("th", { text: "Acción" })])]),
+    el("thead", {}, [el("tr", {}, [el("th", { text: "Prof. z (m)" }), el("th", { text: "N0–15 (Asiento)" }), el("th", { text: "N15–30" }), el("th", { text: "N30–45" }), el("th", { text: "Rechazo (R)" }), el("th", { text: "Acción" })])]),
     inputTbody
   ]);
   const resTable = el("table", { className: "data-table", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
@@ -1839,14 +2065,26 @@ export function mountSptPanel(container, { getEjemplos }) {
   body.append(
     el("div", { className: "geo-card-surface", style: { padding: "12px", marginBottom: "12px" } }, [
       el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } }, [
-        el("strong", { text: "Lecturas de Golpeo por Profundidad", style: { fontSize: "0.82rem" } }),
+        el("strong", { text: "Lecturas de Golpeo por Profundidad (acepta números o 'R')", style: { fontSize: "0.82rem" } }),
         el("button", {
           type: "button",
+          id: "btnAddSptRow",
           className: "btn btn-secondary btn-xs",
           text: "➕ Agregar cota",
           onClick: () => {
-            const lastZ = sptRows.length ? Number(sptRows[sptRows.length - 1].profundidadM || 0) : 0;
-            sptRows.push({ profundidadM: lastZ + 2.0, n0_15: 8, n15_30: 12, n30_45: 15 });
+            const lastRowVal = sptRows.length ? Number(sptRows[sptRows.length - 1].profundidadM) : NaN;
+            const finiteDepths = sptRows
+              .map((r) => Number(r.profundidadM))
+              .filter((v) => Number.isFinite(v) && v >= 0);
+            const baseZ = Number.isFinite(lastRowVal) && lastRowVal >= 0
+              ? lastRowVal
+              : (finiteDepths.length ? Math.max(...finiteDepths) : 0);
+            let nextZ = Math.round((baseZ + 1.0) * 1000) / 1000;
+            const used = new Set(finiteDepths.map((d) => Math.round(d * 1000) / 1000));
+            while (nextZ <= 0 || used.has(nextZ)) {
+              nextZ = Math.round((nextZ + 1.0) * 1000) / 1000;
+            }
+            sptRows.push({ profundidadM: nextZ, n0_15: 8, n15_30: 12, n30_45: 15, rechazo: false });
             renderInputTable();
           }
         })
@@ -1935,10 +2173,10 @@ export function mountProctorPanel(container, { getEjemplos }) {
     el("option", { value: "kg_m3", text: "Unidades UI: kg/m³" }),
     el("option", { value: "kn_m3", text: "Unidades UI: kN/m³" })
   ]);
-  const inVolMolde = el("input", { id: "suelosProcVolMolde", type: "number", className: "form-input", value: "1000", min: "1", step: "1" });
-  const inGolpes = el("input", { id: "suelosProcGolpes", type: "number", className: "form-input", value: "26", min: "1", step: "1" });
-  const inCapas = el("input", { id: "suelosProcCapas", type: "number", className: "form-input", value: "3", min: "1", step: "1" });
-  const inGammaS = el("input", { id: "suelosProcGammaS", type: "number", className: "form-input", value: "2.65", min: "1", step: "0.01" });
+  const inVolMolde = createDecimalInput({ id: "suelosProcVolMolde", className: "form-input", value: "1000", min: "1", step: "1" });
+  const inGolpes = createDecimalInput({ id: "suelosProcGolpes", className: "form-input", value: "26", min: "1", step: "1" });
+  const inCapas = createDecimalInput({ id: "suelosProcCapas", className: "form-input", value: "3", min: "1", step: "1" });
+  const inGammaS = createDecimalInput({ id: "suelosProcGammaS", className: "form-input", value: "2.65", min: "1", step: "0.01" });
 
   selPreset.addEventListener("change", () => {
     const p = PROCTOR_PRESETS_DEF[selPreset.value];
@@ -1972,8 +2210,7 @@ export function mountProctorPanel(container, { getEjemplos }) {
   function renderRows() {
     clearNode(tbody);
     proctorRows.forEach((row, idx) => {
-      const mkNum = (field, step = "0.01") => el("input", {
-        type: "number",
+      const mkNum = (field, step = "0.01") => createDecimalInput({
         className: "table-input",
         value: row[field] ?? "",
         step,
@@ -2000,12 +2237,12 @@ export function mountProctorPanel(container, { getEjemplos }) {
     });
   }
 
-  const inObraRefMax = el("input", { id: "suelosObraRefMax", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.75" });
-  const inObraD = el("input", { id: "suelosObraD", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 6" });
-  const inObraH = el("input", { id: "suelosObraH", type: "number", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
-  const inObraPNat = el("input", { id: "suelosObraPNat", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 534.94" });
-  const inObraPerdida = el("input", { id: "suelosObraPerdida", type: "number", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 63" });
-  const inObraExig = el("input", { id: "suelosObraExig", type: "number", className: "form-input", value: "95", step: "0.5", min: "50", max: "105" });
+  const inObraRefMax = createDecimalInput({ id: "suelosObraRefMax", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 1.75" });
+  const inObraD = createDecimalInput({ id: "suelosObraD", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 6" });
+  const inObraH = createDecimalInput({ id: "suelosObraH", className: "form-input", step: "0.1", min: "0", placeholder: "Ej: 10" });
+  const inObraPNat = createDecimalInput({ id: "suelosObraPNat", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 534.94" });
+  const inObraPerdida = createDecimalInput({ id: "suelosObraPerdida", className: "form-input", step: "0.01", min: "0", placeholder: "Ej: 63" });
+  const inObraExig = createDecimalInput({ id: "suelosObraExig", className: "form-input", value: "95", step: "0.5", min: "50", max: "105" });
 
   function renderProctorKPIs() {
     if (!lastCurva) {
