@@ -72,10 +72,10 @@ Cargando el caso oficial **`desfavorableT3ExpansivoSalino`** (`Cargar ejemplo de
   - **Agresividad química (`suelo_salino_o_agresivo`):** **`true`** (por $\text{pH} = 6.1 \le 8.5$ y sales solubles). Dispara la alerta de vinculación hacia `3. Laboratorio de Hormigón` para cementos resistentes a sulfatos/ácidos y baja relación $a/c$.
 - **Presión orientativa de anteproyecto (`roca_sedimentaria_sana`):** **`1.0 – 4.0 MPa`** equivalentes a **`10.0 – 40.0 kg/cm²`** (`1000.0 – 4000.0 kN/m²`) para roca sedimentaria no meteorizada.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Usar la tabla de presiones admisibles para dimensionar zapatas definitivas:** esa tabla es exclusivamente orientativa de anteproyecto; la tensión admisible final debe surgir de ensayos de campo (`SPT`, `DCP`) y laboratorio (*edómetro, corte directo, triaxial*).
-- **Ignorar un pH levemente ácido o sales moderadas:** en excavaciones donde hay yeso o napa salina, no activar la alerta en `1. Suelos y Geotecnia` deja al calculista estructural especificando cemento común y relaciones $a/c = 0.55$, comprometiendo la vida útil de las fundaciones.
+- **Complementar la tabla orientativa con ensayos de campo y laboratorio:** utilizar la tabla de presiones admisibles como referencia ágil de anteproyecto y respaldar el dimensionamiento definitivo de zapatas con ensayos de campo (`SPT`, `DCP`) y laboratorio (*edómetro, corte directo, triaxial*).
+- **Activar la alerta química ante pH levemente ácido o presencia de sales:** en excavaciones con yeso o napa salina, habilitar la señal en `1. Suelos y Geotecnia` le brinda al equipo estructural la información necesaria para especificar cementos resistentes a sulfatos, relaciones $a/c$ acordes y mayor vida útil en las fundaciones.
 
 ---
 
@@ -151,10 +151,10 @@ La sub-pestaña incluye además la verificación orientativa por `SPT` $N_{60}$ 
   - Suelo **cohesivo** ($N_{60} = 12$, $FS = 3{,}0$): $q_u = 150{,}0\text{ kPa}$, $c_u = 75{,}0\text{ kPa} \implies q_{\text{adm}} = \mathbf{128{,}50\text{ kPa}}$ (**`1,31 kg/cm²`** / `2.683,8 psf`).
 - **Caso 3 (`US`, `IBC Table 1806.2`):** clase **`Sandy gravel and/or gravel (GW, GP)`** $\implies$ presión presuntiva **`3.000 psf`** (**`3,0 ksf`** / **`143,6 kPa`**).
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Aplicar Terzaghi de corte general en arenas muy sueltas o arcillas blandas sin revisar asentamientos:** las presiones de falla por corte pueden resultar altas en arenas limpias mientras la zapata ya supera los $25\text{ mm}$ de descenso; contrastá siempre con `SPT` $N_{60}$ o cálculo de asentamientos elásticos/edómetricos.
-- **Usar valores presuntivos de `IBC 1806.2` donde existen arcillas expansivas, rellenos no controlados o napa alta:** la propia sección 1806 exige estudio geotécnico específico ante suelos problemáticos o cargas estructurales importantes.
+- **Contrastar Terzaghi con verificación de asentamientos en arenas sueltas o arcillas blandas:** dado que la falla por corte puede arrojar valores holgados mientras la deformación admisible gobierna el comportamiento en servicio, acompañar el cálculo analítico con `SPT` $N_{60}$ o estimación de asentamientos elásticos/edómetricos aporta un diseño más equilibrado.
+- **Complementar `IBC 1806.2` con estudio geotécnico específico ante suelos singulares:** frente a arcillas expansivas, rellenos heterogéneos o napa freática alta, la propia sección 1806 recomienda profundizar la caracterización mediante ensayos dedicados acorde a la envergadura estructural.
 
 ---
 
@@ -210,10 +210,10 @@ Partimos de la probeta cilíndrica oficial **`EJEMPLO_FISICAS_L3`** ($D = 5.0\te
   - **Humedad natural ($w$):** $\frac{44.25}{365.75} \times 100 =$ **`12.1%`** (redondeado a 2 decimales).
   - **Grado de saturación ($S_r$):** $\frac{44.25}{60.8866} \times 100 =$ **`72.68%`**.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Confundir $V_s$ con $V_t$:** $V_t$ es el volumen externo de la probeta (incluye huecos); $V_s$ es solo el volumen mineral compacto medido con picnómetro. Si cargás mal las dimensiones del anillo tallador de manera que $V_t$ da menor que $P_s/\gamma_s$, el sistema te bloqueará con error físico (`Vs > Vt`).
-- **Ingresar $P_t < P_s$ por mezcla de balanzas o taras mal restadas:** la masa húmeda nunca puede ser inferior a la masa seca de la misma muestra; siempre pesá el recipiente vacío en la misma balanza antes y después del horno.
+- **Diferenciar con claridad $V_s$ y $V_t$:** $V_t$ representa el volumen externo total de la probeta (incluyendo vacíos) y $V_s$ únicamente el volumen mineral compacto medido con picnómetro; verificar las dimensiones del anillo tallador asegura el cumplimiento físico $V_s \le V_t$ desde el primer cálculo.
+- **Mantener consistencia de balanza y taras en $P_t$ y $P_s$:** pesar el recipiente vacío en la misma balanza antes y después del secado garantiza lecturas coherentes ($P_t \ge P_s$) y agiliza el registro en el sistema.
 
 ---
 
@@ -280,10 +280,10 @@ Ensayo oficial **`EJEMPLO_ATTERBERG_L4`** con método `astm`, $LP = 5.42\%$ y $w
 
 ![Curva de fluidez ASTM y Carta de Plasticidad de Casagrande del caso L4](assets/cap01_atterberg_casagrande.png)
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Todos los puntos de cuchara del mismo lado de los 25 golpes (p. ej., entre 30 y 45 golpes):** obliga a extrapolar fuera del intervalo medido y amplifica el error de ajuste. El motor emite una advertencia no bloqueante recomendando puntos por encima y por debajo de 25 golpes.
-- **No respetar la altura de caída de $10\text{ mm}$ en la cuchara o usar suelo sin tamizar en malla Nº 40:** introducir arena gruesa rompe el surco y arroja $LL$ artificialmente bajos, llegando incluso al rechazo lógico $LP > LL$.
+- **Distribuir las determinaciones de cuchara a ambos lados de los 25 golpes:** tomar puntos por encima y por debajo de 25 golpes permite interpolar dentro del rango ensayado y mejorar la precisión de la regresión logarítmica de $LL$.
+- **Verificar la altura de caída de $10\text{ mm}$ y el tamizado previo por malla Nº 40:** preparar la pasta fina con la graduación normalizada favorece un cierre uniforme del surco y asegura consistencia física entre $LL$ y $LP$ ($LL \ge LP$).
 
 ---
 
@@ -341,10 +341,10 @@ Ensayo oficial **`EJEMPLO_GRANULOMETRIA_L7_UNE`** (serie `UNE`, 8 tamices cargad
 
 ![Curva granulométrica semilogarítmica y diámetros característicos UNE L7](assets/cap01_granulometria_suelo.png)
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Mezclar serie `ASTM` con corte `UNE` al leer un pliego:** si una especificación argentina pide *pasante tamiz Nº 200* (`0.075 mm`) y evaluás en modo `UNE` (`0.08 mm`), la frontera grava/arena también salta de `4.75 mm` a `2.0 mm`, alterando drásticamente el porcentaje reportado de grava vs. arena.
-- **No lavar la muestra antes de tamizar en seco cuando hay arcilla adherida:** los grumos secos de arcilla quedan retenidos en la malla `2.0 mm` o `4.75 mm` falsificando el contenido real de grava y arena. Lavá siempre sobre tamiz de finos antes del tamizado en estufa.
+- **Alinear la serie de tamices con el pliego del proyecto:** elegir `ASTM/IRAM` (`Nº 200 = 0.075 mm`, corte grava/arena en `4.75 mm`) o `UNE` (`0.08 mm`, corte en `2.0 mm`) según la especificación de referencia asegura porcentajes comparables entre el laboratorio y la memoria técnica.
+- **Lavar la muestra sobre el tamiz de finos antes de secar y tamizar:** este paso sencillo desprende los grumos arcillosos adheridos y permite medir con exactitud la fracción real de grava, arena y finos.
 
 ---
 
@@ -409,10 +409,10 @@ Ejemplo oficial **`EJEMPLO_RECONOCIMIENTO_C2_T1`**: edificio residencial de 4–
 - **Puntos por área:** $\lceil 450 / 30^2 \rceil = \lceil 0.5 \rceil = 1 \implies \max(3, 1) =$ **`3 puntos`** recomendados (perímetro + centro).
 - **Selector de técnica (`metodoReconocimiento`):** **`Sondeo Mecánico`** (`esCalicata = false`), debido a tres motivos simultáneos: profundidad de $12.0\text{ m} \ge 4.0\text{ m}$, requerimiento de ensayos `SPT` y extracción de muestras inalteradas profundas.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Ubicar uno de los 3 puntos en el jardín o retiro libre:** no representa las tensiones del edificio. Los puntos deben cubrir siempre la huella cargada (perímetro y centro).
-- **Bajar personal dentro de una calicata sin entibar:** incluso cuando el módulo habilita `Calicata / Pozo` ($< 4\text{ m}$), el motor emite una alerta obligatoria de seguridad apenas la profundidad supera **$1.5\text{ m}$** exigiendo entibación de paredes.
+- **Distribuir los puntos de reconocimiento cubriendo la huella cargada:** ubicar las exploraciones en perímetro y centro del área proyectada representa fielmente el bulbo de presiones bajo la estructura.
+- **Planificar la seguridad en excavaciones a cielo abierto:** cuando el módulo habilita `Calicata / Pozo` ($< 4\text{ m}$), incorporar la entibación de paredes a partir de **$1.5\text{ m}$** de profundidad protege al equipo de campo, en línea con la alerta automática del sistema.
 
 ---
 
@@ -424,7 +424,7 @@ Dentro de un sondeo mecánico, el **Ensayo de Penetración Estándar (`SPT`)** e
 
 El operario registra cuántos golpes hacen falta para hacer avanzar el tomamuestras en **tres tramos consecutivos de $15\text{ cm}$** ($45\text{ cm}$ en total). El primer tramo ($0\text{–}15\text{ cm}$) atraviesa material perturbado por la propia perforación, por lo que sirve solo para **"asentar"** la cuchara y **nunca se suma al resultado resistente**. La resistencia real del estrato virgen ($N_{\text{SPT}}$) surge de los últimos $30\text{ cm}$.
 
-![Viñeta: El error clásico de sumar los primeros 15 cm de asiento en el ensayo SPT](assets/vineta_01_spt_asiento.png)
+![Viñeta: Criterio de cómputo en SPT — tramo de asiento (0–15 cm) frente a tramos resistentes (15–45 cm)](assets/vineta_01_spt_asiento.png)
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -461,10 +461,10 @@ Sondeo oficial **`EJEMPLO_SPT_L9`** con 4 cotas ensayadas desde $2.0\text{ m}$ h
 
 ![Perfil estratigráfico SPT con golpes por cota y umbral de rechazo](assets/cap01_spt_perfil.png)
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Sumar los 3 tramos ($N_{0\text{-}15} + N_{15\text{-}30} + N_{30\text{-}45}$):** sobreestima artificialmente la capacidad portante del estrato.
-- **No detener la hinca al llegar a 50 golpes en un tramo:** seguir golpeando contra un bolo de roca o tosca muy cementada daña la zapata del tomamuestras y falsea el rechazo.
+- **Computar exclusivamente los últimos 30 cm ($N_{15\text{-}30} + N_{30\text{-}45}$):** reservar el primer tramo ($0\text{–}15\text{ cm}$) como asiento del tomamuestras entrega una estimación confiable de la resistencia del estrato virgen.
+- **Registrar rechazo (`R`) al alcanzar 50 golpes en un tramo:** detener la hinca en ese límite cuida la integridad de la zapata del tomamuestras y documenta con precisión el techo del estrato resistente o la presencia de un obstáculo.
 
 ---
 
@@ -476,7 +476,7 @@ Cuando se construye un terraplén vial, un relleno bajo platea o una base estabi
 
 El ensayo **Proctor** compacta de 4 a 6 moldes del mismo suelo aumentando el agua paso a paso para encontrar ese pico y traza la frontera física inviolable llamada **Curva de Cero Vacíos de Aire (`ZAV`, saturación 100 %)**. Luego, el módulo verifica testigos sacados de la obra para dictaminar si alcanzaron el porcentaje de compactación exigido por el pliego (típicamente $\ge 95\%$ o $98\%$).
 
-![Viñeta: Olvidar descontar el collarín o tara del molde Proctor y cruzar la curva física ZAV](assets/vineta_01_proctor_zav.png)
+![Viñeta: Verificación de tara y collarín en el ensayo Proctor frente a la curva límite ZAV](assets/vineta_01_proctor_zav.png)
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -535,10 +535,10 @@ Dataset oficial **`EJEMPLO_PROCTOR_L10`** (`UNE_NORMAL`, $V_{\text{molde}} = 100
 
 ![Curva Proctor Normal ajustada, barrera ZAV de saturación 100% y testigo de obra](assets/cap01_proctor_zav.png)
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Pesar el molde con el collarín de extensión puesto o equivocar la tara del molde:** genera densidades artificiales mayores a `2.1–2.2 g/cm³` que cruzan la curva `ZAV` hacia la zona físicamente imposible ($S_r > 100\%$). Si la app te bloquea con error de curva `ZAV`, verificá primero el descuento del collarín y la calibración del volumen real del molde.
-- **Ensayar solamente puntos en rama seca (humedades bajas):** la parábola no logra cerrar su vértice o invierte su concavidad ($a \ge 0$), activando el rechazo `HTTP 422` por ausencia de rama húmeda.
+- **Descontar siempre el collarín y verificar la tara y el volumen calibrado del molde:** estas comprobaciones mantienen los puntos experimentales dentro de la zona físicamente válida ($S_r \le 100\%$) respecto de la curva `ZAV` y aseguran una determinación exacta de $\gamma_{d,\max}$.
+- **Incluir determinaciones tanto en rama seca como en rama húmeda:** abarcar ambos lados del contenido óptimo de humedad permite ajustar una parábola cóncava bien definida y obtener un vértice estable en el ensayo.
 
 ---
 
@@ -585,10 +585,10 @@ Las últimas tres sub-pestañas operativas de `1. Suelos y Geotecnia` cubren el 
   - $\gamma_{h} = \frac{3600}{1922.5} =$ **`1.873 g/cm³`** $\implies \gamma_{d,\text{sitio}} = \frac{1.873}{1.115} =$ **`1.679 g/cm³`**.
   - $GC = \frac{1.679}{1.723} \times 100 =$ **`97.5%`** ($\ge 95\% \implies$ **`APROBADO`**).
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Recalibrar la constante del cono y la densidad de la arena patrón periódicamente:** la humedad ambiente o la suciedad del tamizado cambian la densidad de caída libre de la arena patrón; si usás una constante vencida, todo el volumen del hoyo queda sesgado.
-- **No verificar el apoyo de la placa metálica base del Cono de Arena:** si el terreno está rugoso y quedan rendijas bajo la placa, parte de la arena calibrada se escapa por los bordes aumentando artificialmente el volumen calculado del hoyo y subestimando la densidad real compactada.
+- **Recalibrar periódicamente la constante del cono y la densidad de la arena patrón:** actualizar estos parámetros frente a cambios de humedad ambiente o tamizado garantiza la exactitud del volumen medido en cada hoyo de control.
+- **Asegurar un apoyo plano y continuo de la placa metálica base:** nivelar brevemente la superficie antes de excavar evita filtraciones de arena por el borde y mejora la repetibilidad de la densidad seca en sitio.
 
 ---
 

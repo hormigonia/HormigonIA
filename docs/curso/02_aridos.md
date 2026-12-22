@@ -114,10 +114,10 @@ Al consultar `POST /api/aridos/iteraciones`, el servidor devuelve exactamente el
 
 Observá el criterio físico del modo **`conservative`**: mientras $H$ y $Ab$ suben al cuantil superior ($\bar{x} + 1.28 s$, pasando $H$ de `5.40%` a `6.23%` y $H_{\text{eq}}$ de `89.10` a `102.79 kg/m³`), el Equivalente de Arena $EA$ **baja** al cuantil inferior ($\bar{x} - 1.28 s = 74.23\%$), advirtiendo que una fracción del acopio entra en la zona límite `70–75%`.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Olvidar guardar el lote después de editar un ensayo:** si modificás un tamiz o una densidad en `2. Laboratorio de Áridos` y pasás enseguida a `3. Laboratorio de Hormigón`, la mezcla seguirá usando el último valor guardado; fijate en el indicador que avisa *"Cambios pendientes: guardá el lote para sincronizar con Dosificación"*.
-- **Mezclar ensayos de dos canteras distintas bajo el mismo código `#0001`:** cada proveedor o granulometría diferente debe ser un lote nuevo (`➕ Nuevo lote en blanco`), reservando las iteraciones exclusivamente para re-muestreos del **mismo material**.
+- **Guardar cada lote al finalizar la edición para sincronizar Dosificación:** confirmar el guardado tras actualizar tamices o densidades asegura que `3. Laboratorio de Hormigón` consuma inmediatamente los parámetros más recientes (apoyándote en el indicador de cambios pendientes).
+- **Asignar un código independiente a cada cantera o granulometría:** abrir un lote nuevo (`➕ Nuevo lote en blanco`) por proveedor mantiene la trazabilidad limpia y reserva las iteraciones estadísticas para re-muestreos del **mismo material**.
 
 ---
 
@@ -183,11 +183,11 @@ El servidor exige y rechaza con `HTTP 422`:
   - **Oquedad ($O$):** **`37.3 %`** | **Coeficiente de aporte ($C_a$):** **`0.627`**
   - **Volumen mínimo de pasta ($V_{\text{pasta}}$ en `600 L`):** **`223.8 L`**
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Cargar `V_fin` menor o igual a `V_ini`:** ocurre cuando el técnico lee primero el volumen final y los invierte en el formulario. El backend responde **`HTTP 422`** (*"El volumen final de agua debe ser mayor al volumen inicial"*).
-- **Introducir árido húmedo sin secar en la densidad de conjunto:** en arenas húmedas, el esponjamiento artificial baja $\rho_{\text{conj}}$ hasta un 30 %, inflando falsamente la oquedad calculada; el ensayo de referencia de un lote siempre debe hacerse sobre muestra seca.
-- **No eliminar burbujas en la probeta:** aire adherido a los granos aumenta $V_{\text{fin}}$, subestima $\rho_{\text{rel}}$ y puede distorsionar la dosificación por volúmenes absolutos.
+- **Verificar el orden de lectura inicial y final en el picnómetro (`V_fin > V_ini`):** cargar primero el volumen inicial y luego el desplazado agiliza la validación del motor y asegura un cálculo inmediato del volumen sólido.
+- **Utilizar muestra seca para la densidad de conjunto de referencia:** secar el material antes de determinar $\rho_{\text{conj}}$ evita el efecto del esponjamiento superficial y permite comparar lotes sobre una misma base reproducible.
+- **Desairear suavemente la probeta antes de leer `V_fin`:** liberar las burbujas adheridas a los granos afina la medición de $\rho_{\text{rel}}$ y mejora la precisión del balance por volúmenes absolutos.
 
 ---
 
@@ -197,7 +197,7 @@ El servidor exige y rechaza con `HTTP 422`:
 
 De todas las propiedades del hormigón, la humedad del acopio es la única que **cambia todos los días**: basta un chaparrón nocturno o una tarde de viento seco para alterar la cantidad de agua que arrastran 10 toneladas de arena. Y esa humedad provoca en la **arena** un fenómeno físico engañoso llamado **esponjamiento** (o entumecimiento): cuando los granos están apenas húmedos (entre un 4 % y un 8 % de agua), se forman pequeños puentes o meniscos líquidos por tensión superficial que **separan los granos entre sí** y aumentan el volumen aparente del montón hasta en un **40 %** respecto de la arena seca.
 
-![Viñeta: medición de arena húmeda por volumen sin corregir esponjamiento](assets/vineta_02_esponjamiento_arena.png)
+![Viñeta: Corrección volumétrica por esponjamiento en arena húmeda durante la medición en acopio](assets/vineta_02_esponjamiento_arena.png)
 
 Si una obra dosifica por volumen (cargando carretillas o baldes al ras) sin corregir el esponjamiento, ocurre un doble desastre: mete mucha menos masa sólida de arena de la diseñada (dejando el hormigón pedregoso y con falta de mortero) y, al mismo tiempo, ignora los litros de agua libre que trae esa arena, disparando la relación agua/cemento real.
 
@@ -253,10 +253,10 @@ Tomamos la arena del ejemplo oficial `evaluacionArena` (`MF = 3.04`, $\rho_{\tex
   - **Volumen en obra corregido ($V_{\text{obra}}$):** $400.0 \times 1.29835 =$ **`519.34 L`** (casi `+120 litros` más de volumen aparente respecto de la arena seca)
   - **Humedad equivalente en masa ($H_{\text{eq}}$):** $1.65 \times 1000 \times 0.055556 =$ **`91.67 kg/m³`**
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Confundir `H (%)` con `H_eq (kg/m³)` en la Memoria de Cálculo:** `H = 5.56 %` mide agua sobre peso seco en ensayo de laboratorio, mientras que `H_eq = 91.67 kg/m³` mide cuántos kilos de agua contiene $1\text{ m}^3$ aparente de arena. Dosificación recibe **`kg/m³`** en la columna `Hum. (kg/m³)`.
-- **Olvidar descontar la tara:** si pesaste el plato metálico junto con la arena húmeda y seca, dejá `M_tara = 0` únicamente si taraste el plato antes; si no, omitir `M_tara` agranda el denominador y subestima la humedad real.
+- **Distinguir `H (%)` y `H_eq (kg/m³)` al trasladar datos a la Memoria:** `H = 5.56 %` expresa humedad sobre masa seca de laboratorio, mientras que `H_eq = 91.67 kg/m³` indica los kilos de agua aportados por metro cúbico aparente; Dosificación recibe **`kg/m³`** en `Hum. (kg/m³)`.
+- **Registrar `M_tara` siempre que se pese con recipiente:** mantener `M_tara = 0` únicamente cuando la balanza ya fue tarada previamente permite determinar con exactitud la masa seca y la humedad real del acopio.
 
 ---
 
@@ -306,10 +306,10 @@ Comparemos el mismo ensayo de arena natural frente a una grava reciclada por tri
    - **Inputs:** `origenAbsorcion = "reciclado"`, $M_{\text{SSS}} = 1082\text{ g}$, $M_{\text{seco,estufa}} = 1000\text{ g}$.
    - **Resultado:** $Ab = \frac{1082 - 1000}{1000} \times 100 =$ **`8.2 %`** $\to$ dictamen **`rechazo`** por superar el techo de `7.0 %`. Además, el *Asesor Técnico de Materiales* recomienda limitar la sustitución de árido reciclado a $\le 20\%$ y pre-humedecer antes del amasado si se utiliza en obras no críticas.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Pesar `M_SSS` con película brillante de agua libre:** sobreestima $Ab$ e induce a la dosificadora a descontar menos agua de amasado de la necesaria; secá la superficie de las piedras con paño absorbente hasta brillo mate antes de pesar.
-- **No pre-humedecer áridos reciclados de alta absorción ($3\text{–}6\%$):** si entran secos a la hormigonera, absorben agua en los primeros 15 minutos y provocan una pérdida violenta de asentamiento en el camión mixer.
+- **Secar superficialmente las piedras hasta brillo mate para determinar `M_SSS`:** utilizar paño absorbente antes de pesar asegura una medición precisa de $Ab$ y un descuento fiel del agua de amasado en planta.
+- **Pre-humectar áridos reciclados de alta absorción ($3\text{–}6\%$):** acondicionarlos antes de ingresar a la hormigonera estabiliza la demanda de agua inicial y ayuda a sostener la trabajabilidad durante el transporte.
 
 ---
 
@@ -378,10 +378,10 @@ $$L_{i,\text{cm}} = \frac{L_{i,\text{mm}}}{10}, \qquad V_{\text{granos},20} = V_
 - **Coeficiente de Forma vía Asistente Pie de Rey ($N = 5$ granos):** longitudes medidas $[24.0, 26.0, 25.0, 28.0, 27.0]\text{ mm}$ y $V_{\text{muestra}} = 8.75\text{ cm}^3$. El motor escala $\times 4$: `caliperAvgLMm` = **`26.0 mm`**, `vGranos20Cm3` = **`35.0 cm³`**, `sumL3Cm3` = **`354.64 cm³`**, $C_f =$ **`0.1885`** $\to$ **`advertencia`** (*aceptable*).
 - **Arena (`evaluacionArena`):** pérdida `IRAM 1525` = **`4.5 %`** (`apto`) y resistencia `IRAM 1622` = **`98.0 %`** (`apto`).
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Mezclar centímetros y milímetros en Pie de Rey:** los campos individuales del asistente digital esperan **milímetros** (ej. `26 mm`), mientras que la sumatoria $\sum L_i^3$ se expresa en **$\text{cm}^3$**; ingresar `2.6` en los casilleros en `mm` multiplicaría $C_f$ por $1000$ y dispararía un valor absurdo.
-- **Confundir `M_fin` de Los Ángeles con el material desgastado:** `M_fin` es la masa **retenida** en el tamiz `1.6 mm` tras lavar y secar la piedra al terminar las 500 o 1000 revoluciones, no el polvo que pasó al fondo.
+- **Confirmar las unidades en Pie de Rey (`mm` vs. `cm³`):** ingresar cada dimensión individual en **milímetros** (ej. `26 mm`) mientras la sumatoria $\sum L_i^3$ se expresa en **$\text{cm}^3$** mantiene $C_f$ dentro de su rango geométrico correcto.
+- **Identificar `M_fin` como la fracción retenida en `1.6 mm` tras el lavado:** registrar la piedra sana retenida y seca luego de las 500 o 1000 revoluciones entrega el porcentaje exacto de desgaste Los Ángeles.
 
 ---
 
@@ -394,7 +394,7 @@ Un árido puede pasar la granulometría y los ensayos mecánicos y aún así arr
 - **Finos vs. Arcilla vs. Efecto Camisa:** no todo material menor a `0.063 / 0.075 mm` actúa igual. En una **arena de trituración caliza limpia**, un `6–16 %` de polvo mineral inerte actúa como *microfiller* que mejora cohesión y bombeabilidad. En cambio, en una **piedra partida sucia**, el polvo pegado forma una cáscara aislante llamada **"efecto camisa"** que impide que la pasta toque la roca madre y parte el hormigón por adherencia. Y si los finos de una arena son **arcillas activas**, hinchan con el agua y demandan mucha más agua que un polvo silíceo: para distinguirlos existe el **Equivalente de Arena (`EA`)**.
 - **Cloruros, Sulfatos, `RAS` y Piritas:** atacan lentamente desde adentro años después del desencofrado —los cloruros destruyen la película pasiva del acero y corroen las armaduras; los sulfatos y las piritas oxidadas generan etringita expansiva y manchas férricas; y la sílice reactiva (`RAS`) forma geles expansivos con los álcalis del cemento.
 
-![Viñeta: efecto camisa por polvo adherido en piedra partida frente al lavado sobre tamiz](assets/vineta_02_efecto_camisa.png)
+![Viñeta: Lavado sobre tamiz para evaluar el polvo adherido (efecto camisa) en piedra partida](assets/vineta_02_efecto_camisa.png)
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -453,10 +453,10 @@ Con los ensayos químicos y de limpieza de **`evaluacionArena`** (arena rodada n
 
 En `evaluacionGrava` (`triturado_granitico`, $S_{\text{total}} = 0.08\%$, $\text{SO}_3 = 0.04\%$, $\text{Finos} = 1.0\%$), el servidor devuelve $\Delta S =$ **`0.064 %`** (`apto`), oculta `EA`, y el asesor enciende la advertencia **`Fricción de Triturados y Efecto Camisa`** recordando verificar limpieza superficial y `+5–10 %` de demanda de agua frente a canto rodado.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Cargar $h_{\text{arena}} > h_{\text{arcilla}}$ en Equivalente de Arena:** físicamente la columna de arena sedimentada jamás puede ser más alta que el techo de arcilla en suspensión; el backend rechaza ese error de lectura con **`HTTP 422`**.
-- **Confiar en un `Finos = 3%` sin medir `EA` en arena de río con limo plástico:** un 3 % de polvo de roca caliza puede ser inocuo, pero un 3 % de montmorillonita coloidal derrumba el `EA` por debajo de `60 %` y arruina el hormigón.
+- **Confirmar el orden físico de alturas en Equivalente de Arena ($h_{\text{arena}} \le h_{\text{arcilla}}$):** dado que la suspensión arcillosa siempre se ubica por encima de la arena sedimentada, verificar ambas lecturas en la probeta facilita una validación instantánea (`HTTP 200`).
+- **Complementar el ensayo de `Finos` con `EA` en arenas naturales:** medir simultáneamente la proporción y la calidad del fino distingue con claridad el polvo de roca inerte de las arcillas plásticas activas, optimizando el diseño de la mezcla.
 
 ---
 
@@ -554,11 +554,11 @@ Con muestra total de `1000.0 g` (`4.75`: `25 g`, `2.36`: `115 g`, `1.18`: `240 g
   - $MG_{\text{mezcla}} =$ **`6.72`** frente a $MG_{\text{Fuller}} = 6.69$, logrando bajar el desvío hasta **`rmsePct = 1.263 %`** (ajuste casi perfecto punto a punto sobre la parábola).  
   *(Nota técnica: en el ejemplo sintético `fuller4Aridos` generado solo a partir de 4 escalares $MG = [3.4, 5.2, 7.7, 9.3]$, el solver KKT detecta que dos fracciones bastan sobre curvas sigmoides sintéticas —`20.39%` Arena Fina + `79.61%` Gravilla 6-16, `RMSE = 4.231%`— y asigna `0.00%` limpio a las redundantes sin generar jamás pesos negativos).*
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Cargar porcentajes pasantes en lugar de gramos retenidos en la tabla de laboratorio:** la tabla de `2. Laboratorio de Áridos` pide **peso retenido parcial en gramos** sobre cada malla; cargar porcentajes acumulados deforma el $MF$ y produce un $D_{\max}$ falso en Dosificación.
-- **Comparar un $MF$ medido en serie `UNE` contra especificaciones redactadas en `ASTM`:** cambian levemente las mallas (`4.0/2.0/1.0/0.5` vs. `4.75/2.36/1.18/0.60`), por lo que la familia seleccionada en **Norma de Tamices** debe coincidir con la batería de mallas física del tamizador usado en el mesón.
-- **Usar únicamente 2 fracciones para $D_{\max} = 32\text{ mm}$ en hormigón bombeado:** como muestra el Caso 2 (`RMSE = 10.34%`) frente al Caso 4 (`RMSE = 1.26%`), incorporar al menos un árido intermedio (`gravilla`) elimina el bache granulométrico entre `4` y `16 mm`, reduce la segregación y baja la demanda de pasta.
+- **Ingresar el peso retenido parcial en gramos en cada tamiz:** cargar las pesadas directas de balanza permite que el motor calcule con precisión tanto los acumulados como el $MF$ y el $D_{\max}$ efectivo para Dosificación.
+- **Alinear la norma del tamizador con la especificación del proyecto:** utilizar la misma familia (`ASTM/IRAM` o `UNE/ISO`) en el ensayo y en el selector **Norma de Tamices** mantiene homogéneos los valores de $MF$ y las curvas de referencia.
+- **Incorporar una fracción intermedia (`gravilla`) para $D_{\max} = 32\text{ mm}$ en bombeo:** como refleja el contraste entre el Caso 2 (`RMSE = 10.34%`) y el Caso 4 (`RMSE = 1.26%`), combinar 3 o 4 fracciones mejora la continuidad granular, la cohesión y la eficiencia de pasta.
 
 ---
 
@@ -687,7 +687,7 @@ Cuando el cemento tiene bajos álcalis (`< 0,70%`), las dosis mínimas de ceniza
   - Reactividad: **`R3`** ($\ge 0{,}45\%$) $\to$ Riesgo: **`5`** $\to$ Nivel máximo **`ZZ`**.
   - Prescripción: **doble barrera obligatoria** ($\le 1{,}8\text{ kg/m}^3$ de álcalis + **`30 %`** de ceniza volante / **`60 %`** de escoria / **`12 %`** de humo de sílice) o reemplazo del agregado.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Aplicar la compensación `LFAG` con $CFAF$ mayor al tope de arena:** cuando la arena ya excede `5,0%` (o `3,0%` con desgaste), la fórmula arrojaría un valor menor al base o negativo; el reglamento prohíbe compensar en ese caso y obliga a lavar la arena o volver al límite estricto de Tabla 3.6.
-- **Elegir `S2` o `V` cuando no existen ensayos de cantera:** ante falta de antecedentes petrográficos y de expansión (`sin_datos`), el Anexo A2-2 exige asumir **`R3`** por defecto para no subestimar un agregado potencialmente deletéreo.
+- **Verificar el cumplimiento previo de arena ($CFAF \le LFAF$) antes de compensar `LFAG`:** cuando la arena se mantiene por debajo del límite de Tabla 3.4, la compensación amplía de forma segura el margen del agregado grueso; si supera ese umbral, conviene lavar el fino o aplicar el tope base de Tabla 3.6.
+- **Adoptar la clasificación preventiva `R3` cuando no existen antecedentes de cantera:** el criterio cauteloso del Anexo A2-2 protege la durabilidad de la obra mientras se completan los ensayos petrográficos y de expansión correspondientes.

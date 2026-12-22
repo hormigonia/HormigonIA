@@ -13,9 +13,9 @@
 | :-: | :--- | :--- | :--- |
 | [**Cap. 0**](00_indice_y_arquitectura.md) | Transversal (Todas) | Prólogo, guía dual de lectura, arquitectura tri-norma (AR / ES / US) con ocultamiento dinámico limpio, flujo físico entre módulos, roles y reportes B&N | Cómo se encadenan las 5 pestañas y cómo cambia la normativa sin mezclar criterios |
 | [**Cap. 1**](01_suelos_y_geotecnia.md) | 1. Suelos y Geotecnia | CTE T1/T2/T3 (ES), CIRSOC 401 Terzaghi/SPT (AR), IBC 1806.2 (US), modelo trifásico, Atterberg, granulometría, campañas, SPT, Proctor tri-norma (IRAM / UNE / ASTM), DCP, AASHTO y Cono de Arena | Diagnosticar un terreno, calcular capacidad portante, detectar agresividad química y controlar compactación |
-| [**Cap. 2**](02_aridos.md) | 2. Laboratorio de Áridos | Lotes individuales, iteraciones estadísticas, $\rho_{\text{conj}}, \rho_{\text{rel}}$, oquedad, esponjamiento, absorción, Los Ángeles, Lajas / $C_f$, finos, EA, química, mezcla Fuller (2–4 áridos) y verificador CIRSOC 200-24 Cap. 3 + RAS Anexo A2-2 (AR) | Auditar y combinar arenas y piedras sin sesgar la mezcla ni pasar por alto finos o reactividad RAS |
+| [**Cap. 2**](02_aridos.md) | 2. Laboratorio de Áridos | Lotes individuales, iteraciones estadísticas, $\rho_{\text{conj}}, \rho_{\text{rel}}$, oquedad, esponjamiento, absorción, Los Ángeles, Lajas / $C_f$, finos, EA, química, mezcla Fuller (2–4 áridos) y verificador CIRSOC 200-24 Cap. 3 + RAS Anexo A2-2 (AR) | Auditar y combinar arenas y piedras con precisión y trazabilidad, verificando finos y reactividad RAS |
 | [**Cap. 3**](03_laboratorio_hormigon.md) | 3. Laboratorio de Hormigón | Perfiles CIRSOC 200-24 / 201-25, CódE-21 y ACI 318, Abrams + aire, $D_{\max}$, 6 métodos (Bolomey, Fuller, De la Peña, ACI, De Larrard MPT/MFP, Manual), balance $1.000\text{ L/m}^3$, clima/durabilidad/HAC (AR) y tarjeta viva GWP | Diseñar una fórmula en kg/m³ por volumen absoluto y durabilidad |
-| [**Cap. 4**](04_produccion_reologia_curado.md) | 4. Producción y Curado | Escalado de pastón/bolsas, reología y pastón piloto, densidad real y rendimiento $R_y$, mapa + Menzel, recepción, probetas y control de planta, lotes, testigos, madurez, curado y recubrimientos CIRSOC 200-24 (AR) | Corregir un pastón en obra sin destruir la $a/c$ y validar lotes, curado y vida útil |
+| [**Cap. 4**](04_produccion_reologia_curado.md) | 4. Producción y Curado | Escalado de pastón/bolsas, reología y pastón piloto, densidad real y rendimiento $R_y$, mapa + Menzel, recepción, probetas y control de planta, lotes, testigos, madurez, curado y recubrimientos CIRSOC 200-24 (AR) | Ajustar un pastón en obra preservando la relación $a/c$ y validar lotes, curado y vida útil |
 | [**Cap. 5**](05_optimizacion_carbono_ml.md) | 5. Optimización y Carbono (BETA) | Sección 5.0 (fuentes y límites), huella GWP A1–A3, benchmark 35.755 EPD (P20/P50/P80), Predictor Dual (Abrams vs. Gradient Boosting Yeh 1.005 mezclas), frente de Pareto + TOPSIS y calibración real OLS/Ridge con LOO-CV | Reducir costo y $\text{CO}_2$ con rigor estadístico y calibrar tu planta |
 | [**Cap. 6**](06_apendices_y_glosario.md) | Referencia Rápida | Glosario A–Z, tabla maestra de cotas HTTP 422, diagnóstico rápido de alertas/errores, equivalencias, caso transversal y referencias APA 7 | Consulta inmediata en el mesón del laboratorio o en el obrador |
 
@@ -23,14 +23,14 @@
 
 ## 0.1 Prólogo — De la Calicata al Hormigón Endurecido: Cinco Laboratorios en un Mismo Flujo Físico
 
-En la práctica habitual de la construcción, las decisiones técnicas suelen quedar fragmentadas en planillas aisladas. El estudio de suelos entrega un informe en PDF que muchas veces queda archivado en oficina técnica; la planta o el obrador acopian arena y piedra sin actualizar su humedad diaria; el dosificador calcula una mezcla estándar sin verificar si la napa del terreno tiene sulfatos; y, semanas después, cuando llega un remito con bajo asentamiento o cae la resistencia de las probetas a los 28 días, nadie logra reconstruir qué variable física rompió la cadena.
+En la ingeniería y la construcción, geotecnia, laboratorio, planta elaboradora y oficina técnica generan todos los días información valiosa y especializada. Cuando cada disciplina trabaja en su propia planilla o documento, conectar el estudio de suelos con la humedad diaria de los acopios, los criterios de durabilidad frente a sulfatos y los resultados de rotura a 28 días suele demandar más tiempo y revisiones manuales. Integrar ese conocimiento compartido dentro de un mismo flujo trazable abre una gran oportunidad para ganar precisión, agilizar decisiones en obra y respaldar cada etapa con datos verificables.
 
-El propósito de este libro-curso es revertir esa desconexión. **HormigónIA** no fue concebida como una calculadora aislada de cemento y piedra, sino como un **sistema continuo de ingeniería civil** que sigue exactamente la cronología física de una obra real:
+El propósito de este libro-curso es potenciar esa integración. **HormigónIA** fue concebida como un **sistema continuo de ingeniería civil** que acompaña exactamente la cronología física de una obra real:
 
-1. **Reconocer y caracterizar el terreno** que soportará la estructura y detectará si el suelo o el agua freática atacarán químicamente a las fundaciones.
-2. **Auditar cada fracción de árido por separado** antes de mezclarla, midiendo sus huecos, humedad superficial, absorción, desgaste mecánico, limpieza y compatibilidad química.
-3. **Diseñar la dosificación del hormigón por volúmenes absolutos ($1.000\text{ L/m}^3$)**, garantizando simultáneamente resistencia mecánica, durabilidad frente al ambiente de exposición y trabajabilidad geométrica según armaduras y encofrados.
-4. **Controlar la producción y la puesta en obra**, ajustando el pastón piloto sin adulterar la relación agua/cemento, planificando el curado según el clima real de la ubicación, auditando remitos al pie del camión mixer y validando estadísticamente la conformidad de las probetas cilíndricas.
+1. **Reconocer y caracterizar el terreno** que soportará la estructura y detectar tempranamente si el suelo o el agua freática requieren criterios especiales frente a ataques químicos.
+2. **Caracterizar cada fracción de árido por separado** antes de mezclarla, midiendo sus huecos, humedad superficial, absorción, desempeño mecánico, limpieza y compatibilidad química.
+3. **Diseñar la dosificación del hormigón por volúmenes absolutos ($1.000\text{ L/m}^3$)**, armonizando resistencia mecánica, durabilidad frente al ambiente de exposición y trabajabilidad geométrica según armaduras y encofrados.
+4. **Acompañar la producción y la puesta en obra**, ajustando el pastón piloto preservando íntegra la relación agua/cemento, planificando el curado según el clima real de la ubicación, documentando remitos en recepción y validando estadísticamente la conformidad de las probetas cilíndricas.
 5. **Medir y optimizar el desempeño técnico, económico y ambiental**, evaluando la huella de carbono (`GWP A1–A3`) frente a **`35.755` Declaraciones Ambientales de Producto (`EPD`)**, contrastando la ley física de Abrams con un modelo predictivo entrenado sobre **`1.005` mezclas experimentales reales**, buscando soluciones eficientes en el **Frente de Pareto** y calibrando los parámetros propios de la planta mediante regresión sobre roturas reales.
 
 ### Arquitectura tri-norma (`AR / ES / US`) y ocultamiento dinámico limpio
@@ -60,16 +60,16 @@ HormigónIA nace como una plataforma abierta de ingeniería civil y docencia apl
 
 ## 0.2 Cómo Leer Este Libro Según tu Perfil (Público Dual)
 
-HormigónIA convive en dos ámbitos que rara vez hablan el mismo idioma: el **laboratorio / obrador** y la **oficina técnica / ingeniería**. Este libro está escrito para ambos públicos en simultáneo sin sacrificar ni la claridad intuitiva ni el rigor matemático.
+HormigónIA articula dos saberes que se complementan en cada etapa de la obra: la **experiencia práctica del laboratorio y el obrador** y el **análisis estructural y normativo de la oficina técnica**. Este libro está escrito para ambos perfiles en simultáneo, uniendo claridad operativa y rigor matemático en un lenguaje común.
 
 ### Ruta A — Técnicos de Laboratorio, Sobrestantes y Jefes de Obra
 
 Si tu tarea principal es ejecutar ensayos físicos, preparar pastones de prueba, controlar camiones en obra o registrar probetas, seguí este recorrido dentro de cada capítulo:
 
-1. Leé siempre el apartado **1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)** para comprender qué fenómeno físico está midiendo el ensayo y qué pasa en la estructura si el dato está mal tomado.
+1. Leé siempre el apartado **1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)** para comprender qué fenómeno físico mide el ensayo y cómo aporta precisión a la estructura y al trabajo del equipo.
 2. Saltá luego al apartado **3. Paso a paso en la app** y al **4. Caso práctico resuelto** para ver en qué casillero va cada pesada o medición y qué valores son esperables.
-3. Estudiá con atención el apartado **5. Errores frecuentes y buenas prácticas**, porque resume las fallas reales de balanza, secado, enrase o carga de unidades que provocan rechazos en pantalla o diagnósticos equivocados.
-4. Consultá el apartado **2. El motor matemático y normativo** cada vez que quieras entender *por qué* la aplicación bloqueó un dato en rojo o emitió una advertencia en ámbar.
+3. Revisá el apartado **5. Claves operativas y buenas prácticas de mejora**, que reúne criterios prácticos de balanza, secado, enrase y consistencia de unidades para obtener resultados confiables desde la primera lectura.
+4. Consultá el apartado **2. El motor matemático y normativo** cada vez que quieras profundizar en el criterio físico detrás de una alerta o una validación en pantalla.
 
 ### Ruta B — Ingenieros Civiles, Estructurales, Geotécnicos y de Materiales
 
@@ -91,7 +91,7 @@ Todos los módulos técnicos de los capítulos `01` a `05` siguen invariablement
 | **2** | **El motor matemático y normativo (Nivel Ingeniería)** | Ecuaciones exactas en LaTeX tal como las ejecuta el servidor, límites normativos (`CIRSOC`/`IRAM`/`CódE-21`/`CTE`/`EPD`) y cotas de rechazo (`HTTP 422`). |
 | **3** | **Paso a paso en la app** | Campos exactos de entrada, unidades, selectores, gráficos interactivos (`Chart.js` / `Leaflet`), semáforos y reportes imprimibles. |
 | **4** | **Caso práctico resuelto** | Ejercicio numérico completo verificado contra el código real del servidor, desde los datos crudos hasta el veredicto técnico. |
-| **5** | **Errores frecuentes y buenas prácticas** | Fallas típicas de medición, confusiones de unidades (`%` vs. `kg/m³`, `L` vs. `m³`, coma decimal) y protocolos de verificación rápida. |
+| **5** | **Claves operativas y buenas prácticas de mejora** | Protocolos de verificación rápida, consistencia de unidades (`%` vs. `kg/m³`, `L` vs. `m³`, coma decimal) y recomendaciones prácticas de mejora continua. |
 
 ---
 

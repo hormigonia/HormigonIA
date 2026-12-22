@@ -22,7 +22,7 @@ Todos los *endpoints* de cálculo de HormigónIA heredan un esquema estricto de 
 
 ## 6.1 Tabla Maestra de Cotas Físicas, Validaciones `HTTP 422` y Guardas de Dominio
 
-Las cinco tablas siguientes constituyen la lista completa de cotas numéricas y bloqueos físicos implementados en el servidor para evitar resultados absurdos o silenciosos.
+Las cinco tablas siguientes constituyen la lista completa de cotas numéricas y bloqueos físicos implementados en el servidor para resguardar la consistencia física de cada cálculo y ofrecer alertas claras en pantalla.
 
 ### 6.1.1 Módulo `1. Suelos y Geotecnia` (`backend/suelos/`)
 
@@ -42,7 +42,7 @@ Las cinco tablas siguientes constituyen la lista completa de cotas numéricas y 
 | `reconocimiento` | Categorías CTE y superficie | `grupoTerreno` $\notin \{T1, T2, T3\}$; `tipoConstruccion` $\notin \{C0..C4\}$; área $\notin (0,\, 10^6]\text{ m}^2$; prof. $\notin (0,\, 200]\text{ m}$ | Garantiza correspondencia exacta con el Cuadro 3.1–3.4 del `CTE DB-SE-C`. |
 | `spt` | Profundidad y tramos | $z \notin [0,\, 300]\text{ m}$; $N_{0\text{-}15}, N_{15\text{-}30}, N_{30\text{-}45} \notin [0,\, 200]$ golpes (`1..200` lecturas) | Evita lecturas negativas o desmedidas de hinca en campo. |
 | `proctor` | Molde, puntos y ramas | Molde $\notin [100,\, 20.000]\text{ cm}^3$; $\gamma_s \notin [1{,}2;\, 5{,}5]$; $w \notin [0,\, 150]\%$; `< 3` puntos o falta de concavidad ($a \ge 0$ sin rama seca/húmeda) | Una parábola convexa o con `< 3` puntos no define un máximo $\gamma_{d,\max}$ físico. |
-| `proctor` | **Barrera termodinámica `ZAV`** | **$\gamma_d > \frac{\gamma_s}{1 + (w/100)\,\gamma_s}$** (tanto en puntos como en $\gamma_{d,\max}$) | Ningún suelo compactado supera la curva de saturación $100\%$ (`S_r > 100%` revela error de tara o collarín). |
+| `proctor` | **Barrera termodinámica `ZAV`** | **$\gamma_d > \frac{\gamma_s}{1 + (w/100)\,\gamma_s}$** (tanto en puntos como en $\gamma_{d,\max}$) | Ningún suelo compactado supera la curva de saturación $100\%$ (`S_r > 100%` indica revisar la tara, el descuento del collarín o la calibración del molde). |
 
 ### 6.1.2 Módulo `2. Laboratorio de Áridos` (`backend/aridos/`)
 

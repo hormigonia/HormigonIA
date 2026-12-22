@@ -27,7 +27,7 @@
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Dosificar un hormigón mirando únicamente la resistencia a los 28 días ("quiero un H-30") es uno de los errores más costosos de la construcción. Dos elementos con idéntica resistencia mecánica pueden envejecer de forma opuesta según dónde trabajen: una viga interior seca dura décadas con un cemento moderado y relación $a/c = 0{,}60$, mientras que una zapata en contacto con suelo sulfatado o un muelle expuesto a sales marinas se fisura en pocos años si no restringe su permeabilidad capilar ($a/c \le 0{,}45$), su contenido mínimo de ligante y el tipo de cemento.
+Dosificar un hormigón mirando únicamente la resistencia a los 28 días ("quiero un H-30") ofrece una visión incompleta del desempeño real en servicio. Dos elementos con idéntica resistencia mecánica pueden envejecer de forma opuesta según dónde trabajen: una viga interior seca dura décadas con un cemento moderado y relación $a/c = 0{,}60$, mientras que una zapata en contacto con suelo sulfatado o un muelle expuesto a sales marinas requiere restringir su permeabilidad capilar ($a/c \le 0{,}45$), su contenido mínimo de ligante y el tipo de cemento para conservar su durabilidad.
 
 En `3. Laboratorio de Hormigón`, la normativa se alinea automáticamente con el perfil activo en la barra superior (ocultando dinámicamente los bloques exclusivos de otros países):
 
@@ -120,10 +120,10 @@ Comparamos las exigencias devueltas por `evaluar_exigencias_normativas` frente a
      **`maxWc = 0.50`**, **`minCementKgM3 = 325.0`**, **`maxCementKgM3 = 500.0`**, **`minFckMpa = 30.0`**, **`minAirPct = 4.5 %`**.
    - Si el usuario deja el aire en `1,5 %`, el motor emite la alerta explícita: *"Contenido de aire (1.5%) inferior al mínimo normativo (4.5%) para XC4, XD3, XF2"*.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Subir $f'_c$ sin revisar $(a/c)_{\max}$ por durabilidad:** aunque un cemento de alta resistencia inicial (`CPN50`) alcance `30 MPa` con `a/c = 0,60`, en un ambiente `Q2` o `M1` ese hormigón sigue siendo poroso frente a sulfatos o cloruros; el tope $(a/c)_{\max} = 0{,}45$ **manda siempre por durabilidad**.
-- **Mezclar tamices `ASTM` con el perfil `CODE_21_UNE`:** al cambiar al perfil europeo conviene utilizar lotes ensayados bajo la serie `UNE/ISO` en `2. Laboratorio de Áridos` para que el Módulo de Finura y las curvas ideales utilicen aberturas coherentes.
+- **Priorizar siempre $(a/c)_{\max}$ por durabilidad junto con $f'_c$:** aun cuando un cemento de alta resistencia inicial (`CPN50`) alcance `30 MPa` con `a/c = 0,60`, en un ambiente `Q2` o `M1` conviene sostener el tope $(a/c)_{\max} = 0{,}45$ para reducir la porosidad frente a sulfatos o cloruros.
+- **Usar lotes con la misma serie de tamices que el perfil activo:** al trabajar bajo `CODE_21_UNE` conviene vincular lotes ensayados en la serie `UNE/ISO` dentro de `2. Laboratorio de Áridos` para que el Módulo de Finura y las curvas de referencia compartan aberturas consistentes.
 
 ---
 
@@ -191,10 +191,10 @@ Evaluando `calcular_resistencia_abrams` a una relación fija de diseño **$a/c =
 | `CPC40` con aire `C1` | `CPC40` (`96`) | `5,0 %` | `0,825` | `36,28` | `29,68` | **No** (`-0,32 MPa`) |
 | `CPC40` con aire `C2` | `CPC40` (`96`) | `6,0 %` | `0,775` | `34,08` | `27,48` | **No** (exige bajar $a/c$ o pasar a `CPN50`) |
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Incorporar aire sin compensar la relación $a/c$:** como muestra el Panel B del gráfico, llevar `CPC40` a `6,0 %` de aire manteniendo $a/c = 0{,}45$ hace caer $f'_c$ de `37,38 MPa` a `27,48 MPa`. Siempre que un ambiente `C1`, `C2`, `XF2` o `XF4` exija aire incorporado, reducí $a/c$ (apoyándote en un superplastificante) o subí la categoría de cemento.
-- **Usar $a/c < 0{,}30$ sin verificar trabajabilidad real:** debajo de $a/c = 0{,}30$ la pasta no hidrata todo el grano de cemento de manera uniforme si no hay dispersión química de alto rango; la ley matemática sigue subiendo, pero en obra el pastón puede quedar seco e incompactable.
+- **Compensar la relación $a/c$ al incorporar aire:** como ilustra el Panel B del gráfico, llevar `CPC40` a `6,0 %` de aire manteniendo $a/c = 0{,}45$ reduce $f'_c$ de `37,38 MPa` a `27,48 MPa`. Cuando un ambiente `C1`, `C2`, `XF2` o `XF4` requiera aire incorporado, ajustar $a/c$ (apoyándose en un superplastificante) o elevar la categoría de cemento permite sostener la resistencia objetivo.
+- **Asegurar dispersión química y trabajabilidad bajo $a/c = 0{,}30$:** en mezclas muy densas, verificar el aporte de un superplastificante de alto rango en pastón piloto garantiza una hidratación uniforme y una compactación adecuada en obra.
 
 ---
 
@@ -237,7 +237,7 @@ En obra, el tamaño máximo nominal $D_{\max}$ debe cumplir simultáneamente tre
 $$D_{\max,\text{real}} > \text{maxSieve}_{\text{elemento}} + 0{,}1\text{ mm}$$
 la interfaz mantiene visible el valor real en `#inputMaxSieveSize` y dispara una alerta de incompatibilidad física advirtiéndote sobre **atoramiento entre armaduras y nidos de abeja**, sin maquillar nunca el diámetro real hacia abajo.
 
-![Viñeta: Bloqueo de árido grueso excesivo entre armaduras vs. tamaño máximo adecuado](assets/vineta_03_dmax_armaduras.png)
+![Viñeta: Selección del tamaño máximo nominal del árido grueso según el espaciamiento entre armaduras](assets/vineta_03_dmax_armaduras.png)
 
 ### 3. Paso a paso en la app
 
@@ -251,10 +251,10 @@ Supongamos que cargás desde `2. Laboratorio de Áridos` un juego de 3 fraccione
 - Al elegir **`columnas_alta`** (`maxSieve = 19,0 mm`, clase mín. `H30`): $19{,}0 \le 19{,}0 + 0{,}1\text{ mm}$ $\implies$ **Compatible** (`0` alertas de $D_{\max}$).
 - Si luego activás **4 áridos** sumando un canto rodado `grava2` con `D_max = 37,5 mm` manteniendo `columnas_alta`: el sistema detecta `37,5 > 19,1 mm` y enciende inmediatamente la alerta de incompatibilidad geométrica. Si cambiás a **`fund_directas`** o **`pavimentos`** (`maxSieve = 37,5 mm`), la alerta desaparece porque la geometría de la pieza admite ese tamaño.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Forzar un hormigón proyectado (`shotcrete`) con grava de `19 mm`:** las boquillas y cañerías de proyección sufren rebote severo y obstrucción por encima de `9,5 mm`; por eso `proyectado` fija el umbral más estricto (`9,5 mm`).
-- **Confundir clase mínima del elemento con clase por durabilidad:** si una zapata (`fund_directas`, mín. `H25`) está apoyada sobre un suelo con sulfatos `Q2` o `XA2`, siempre manda el **mayor requisito** (`H30` por exposición).
+- **Ajustar el `TMN` al equipo de proyección en hormigón proyectado (`shotcrete`):** trabajar con árido grueso hasta `9,5 mm` reduce el rebote y favorece una colocación fluida por boquillas y cañerías.
+- **Adoptar siempre el mayor requisito entre elemento y exposición:** cuando una zapata (`fund_directas`, mín. `H25`) se apoya sobre un suelo con sulfatos `Q2` o `XA2`, aplicar la envolvente de exposición (`H30` / `H35`) garantiza simultáneamente desempeño estructural y durabilidad.
 
 ---
 
@@ -344,10 +344,10 @@ Comparación exacta sobre el mismo Caso Base (`CIRSOC 201`, `Q2`, `H-30`, `CPC40
 - Proporciones óptimas: **Arena `74,00 %`** (`1.282,76 kg`) · **Gravilla `9,75 %`** (`172,70 kg`) · **Grava `9,75 %`** (`170,82 kg`) · **Grava 2 `6,50 %`** (`115,35 kg`).
 - Compacidad máxima hallada: **$\gamma_{\max} = 0{,}8389$**, $MF_{\text{comb}} = 4{,}04$, Agua = `186,89 L/m³`, Cemento = `415,32 kg/m³`, **`MPT = 3,21 mm`**, **`MFP = 16,84 %`**, $\rho_{\text{teór}} = 2.343{,}85\text{ kg/m}^3$.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Comparar cemento entre métodos sin mirar la consistencia:** `Fuller` y `ACI` bajan el consumo de cemento (`~378 kg/m³`) porque llevan la arena cerca de `50 %` ($MF \approx 4{,}8$), pero en hormigones bombeados o con baja energía de vibrado esa mezcla puede resultar pedregosa y exudante; `Bolomey` ($A=12$) o `Larrard` aportan mayor cohesión de mortero a cambio de unos `28–47 kg/m³` adicionales de cemento si no se optimiza el tamaño intermedio.
-- **Usar `gravaRatio = 0` y `grava2Ratio = 0` con 4 áridos activos en Larrard:** las fracciones gruesas conservan entre sí la relación inicial de pesos antes de buscar la fracción óptima de arena; asegurate de asignar proporciones gruesas iniciales coherentes al activar un cuarto árido.
+- **Evaluar cohesión y bombeabilidad junto con el consumo de cemento:** `Fuller` y `ACI` optimizan el ligante (`~378 kg/m³`) acercando la arena a `50 %` ($MF \approx 4{,}8$), mientras que `Bolomey` ($A=12$) o `Larrard` aportan mayor cohesión de mortero con `28–47 kg/m³` adicionales; elegir el método según el sistema de colocación equilibra economía y terminación.
+- **Definir proporciones gruesas iniciales coherentes con 4 áridos en Larrard:** dado que el algoritmo conserva la razón relativa entre fracciones gruesas al buscar el óptimo de arena, asignar valores positivos a `gravaRatio` y `grava2Ratio` permite converger en el primer cálculo.
 
 ---
 
@@ -424,10 +424,10 @@ $$\rho_{\text{teór}} = \frac{M_{\text{cto}} + \sum_{i} M_{\text{seco},i} + M_{\
 - Con las mismas densidades y el aumento de aire a `4,5 %` (`XF2`): el aire reduce el agua de diseño a **`168,96 L/m³`** (`cementBaseM3 = 375,46 kg/m³`, `slumpPred = 14,04 cm`).
 - El volumen fresco objetivo sube a **`1.025,0 dm³`** (`+25 L` de áridos totales respecto a `1.000 L`): Arena seca = **`1.223,46 kg`**, Gravilla seca = **`176,39 kg`**, Grava seca = **`412,12 kg`**, $\rho_{\text{teór}} = \mathbf{2.356{,}38\text{ kg/m}^3}$, $f'_c = \mathbf{30{,}78\text{ MPa}}$.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Olvidar convertir la unidad al cambiar entre probetas (`80 L`) y mixer (`6 m³`):** en HormigónIA la unidad (`L` o `m3`) viaja explícita en cada request (`batch_volume_unit`), eliminando el viejo riesgo de dosificar `12 L` en lugar de `12 m³`.
-- **Sumar aditivos sin revisar su `dosageBasis`:** un error habitual es ingresar una dosis pensada sobre peso de cemento (`0,8 %`) con la base seleccionada en `agua` (`water`); verificá siempre los gramos/kilogramos calculados en la tarjeta de salida del aditivo.
+- **Confirmar la unidad de volumen al pasar de pastón piloto (`80 L`) a mixer (`6 m³`):** HormigónIA envía `batch_volume_unit` (`L` o `m3`) de forma explícita en cada solicitud para mantener la escala clara y verificable en todos los reportes.
+- **Verificar la base de dosificación (`dosageBasis`) de cada aditivo:** confirmar si la dosis se refiere a masa de cemento (p. ej. `0,8 %`) o de agua antes de aplicar el cálculo asegura que los kilogramos totales coincidan con la ficha técnica del fabricante.
 
 ---
 
@@ -458,7 +458,7 @@ $$M_{\text{húm},i} = M_{\text{seco},i} + W_{\text{total},i}, \qquad W_{\text{ne
 
 Si los áridos están tan empapados que $\sum W_{\text{libre},i} > M_{\text{agua,diseño}}$, el motor limita $W_{\text{neta}} = 0$ y dispara una alerta crítica advirtiendo que el agua libre supera el agua de diseño (lo que impediría cumplir el tope $a/c$).
 
-![Viñeta: El error de no descontar el agua libre superficial de la arena húmeda](assets/vineta_03_agua_libre_aridos.png)
+![Viñeta: Balance del agua libre superficial de la arena húmeda en la dosificación](assets/vineta_03_agua_libre_aridos.png)
 
 ### 3. Paso a paso en la app
 
@@ -478,10 +478,10 @@ En el Caso Base `H-30 / Q2` (`Bolomey`, `1,00 m³`):
   $$W_{\text{neta}} = 182{,}85 - (45{,}17 + 1{,}20 + 1{,}20) = 182{,}85 - 47{,}57 = \mathbf{135{,}28\text{ L/m}^3} \quad (\mathbf{10{,}82\text{ L}}\text{ en pastón de } 80\text{ L})$$
 - **Consecuencia verificada de olvidar el descuento:** si el operador carga los `182,85 L` enteros, el agua real sube a `182,85 + 47,57 = 230,41 L`, disparando $a/c$ de `0,45` a **`0,5671`** y derrumbando la resistencia según `calcular_resistencia_abrams` de **`37,38 MPa`** a **`27,63 MPa`** ($f'_{cm} = 34{,}23\text{ MPa}$): un `H-30` rechazado por defecto de obra.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Descontar la humedad total sin restar la absorción $Ab$:** solo el agua **por encima de `SSS`** ($H - Ab$) queda libre para fluir en la pasta; restar también el agua atrapada dentro de los poros dejaría la mezcla artificialmente seca.
-- **Usar áridos secos al sol con absorción alta ($Ab \ge 3\text{–}6\%$, como áridos reciclados `RCD`) sin humectar:** un árido seco y absorbente chupa agua de amasado durante el transporte (*pérdida rápida de asentamiento*) y exige aumentar el agua neta exactamente en $+W_{\text{abs}}$.
+- **Descontar únicamente el agua libre superficial ($H - Ab$):** separar la humedad por encima de `SSS` del agua retenida en los poros internos mantiene intacta la consistencia proyectada en planta.
+- **Pre-humectar áridos de alta absorción ($Ab \ge 3\text{–}6\%$, como `RCD`):** acondicionarlos antes de la mezcla o compensar el aporte $+W_{\text{abs}}$ estabiliza la pérdida de asentamiento durante el transporte.
 
 ---
 
@@ -549,10 +549,10 @@ Manteniendo constante la receta `H-30 / Q2` del Caso Base `Bolomey` (`cemento = 
 
 Pasar de un `CPN` tradicional (`387,8 kg CO₂/m³`) a un `LC3` (`253,7 kg CO₂/m³`) con la misma dosis de cemento recorta **`134,1 kg de CO₂-eq por cada m³`** (`-34,6 %`), llevando el mismo hormigón `H-30` desde el cuarto superior hasta la franja de **bajo carbono (`<= P20`)**.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Asumir que todos los cementos `CPC40` del mercado tienen el mismo GWP:** si el fabricante cuenta con su propia Declaración Ambiental de Producto verificada, elegí **`CUSTOM`** e ingresá el factor exacto de su ficha EPD para que tanto la tarjeta viva como la Sección 6 de la Memoria queden documentadas con el valor real de planta.
-- **No validar la mezcla en laboratorio tras optimizar carbono:** reducir clínker (`CAH` o alto porcentaje de adiciones) modifica la velocidad de ganancia inicial de resistencia a 3 y 7 días y la sensibilidad al curado; verificá siempre los ensayos de control en `4. Producción y Curado` antes de liberar un cronograma de desencofrado temprano.
+- **Cargar el factor `CUSTOM` cuando el proveedor dispone de EPD propia:** ingresar la ficha verificada del fabricante permite que tanto la tarjeta viva como la Sección 6 de la Memoria documenten el valor exacto de planta.
+- **Validar resistencias iniciales y curado al reducir clínker:** cementos como `CAH` o con alto porcentaje de adiciones presentan distinta evolución a 3 y 7 días; acompañar la optimización ambiental con ensayos en `4. Producción y Curado` respalda con seguridad los plazos de desencofrado.
 
 ---
 
@@ -628,7 +628,7 @@ $$E = 5\left[(T_h + 18)^{2{,}5} - \frac{HR}{100}\,(T_a + 18)^{2{,}5}\right](V + 
 - **Caso 3.8B — Verificador `HAC` (`art. 9.2`) en tabique visto:**
   - Elemento `vertical_comun`, hormigón visto, extendido $= 640\text{ mm}$ (`[580–680]`), `IEV = 0`, $T_{50} = 3{,}2\text{ s}$, Anillo J $= 615\text{ mm}$ ($\Delta = \mathbf{25\text{ mm}} \le 50\text{ mm}$), segregación estática $= 6{,}5\% < 10\%$, `TMN = 19 mm` $\implies$ **`CONFORME`**. Si la muestra hubiera presentado halo severo (`IEV = 2`) o diferencia de Anillo J superior a `50 mm`, el verificador emite **`RECHAZADO`**.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Descontar mal el agua del hielo en escamas:** el hielo aporta masa de agua al volumen total y al cálculo de $a/c$; cada kilogramo de hielo agregado debe restarse exactamente de $P_a$ (como en el Caso 3.8A: `165 = 120 agua + 45 hielo`).
-- **Usar piedra de `TMN > 19 mm` o ignorar `IEV = 2` en `HAC`:** aun con un extendido de `650 mm`, si la columna presenta halo de pasta o `Δ Anillo J > 50 mm`, el hormigón bloqueará entre armaduras generando nidos de abeja ocultos.
+- **Balancear el reemplazo de agua por hielo en escamas ($P_a + P_h$):** descontar de `P_a` cada kilogramo de hielo incorporado conserva intacta la relación $a/c$ y el volumen absoluto de la mezcla (como en el Caso 3.8A: `165 = 120 agua + 45 hielo`).
+- **Validar integralmente los ensayos de autocompactabilidad en `HAC`:** comprobar simultáneamente `TMN <= 19 mm`, `IEV <= 1` y `Δ Anillo J <= 50 mm` junto al extendido libre garantiza un paso homogéneo entre armaduras sin segregación.

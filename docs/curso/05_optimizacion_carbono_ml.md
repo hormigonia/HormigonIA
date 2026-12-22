@@ -163,11 +163,11 @@ Además, el catálogo cuantifica el impacto real de las adiciones minerales sobr
 
 ![Huella de Carbono (GWP A1–A3) frente a Benchmarks Reales de 35.755 EPD](assets/cap05_benchmark_epd_carbono.png)
 
-### 5. Errores típicos de obra y bloqueos del sistema
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Seleccionar `CUSTOM` sin cargar el factor de fabricante:** si dejás `factor_custom` vacío o $\le 0$, tanto Pydantic como [`evaluar_huella_carbono`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/optimizacion/carbono.py#L80-L83) rechazan la solicitud con error explícito (`HTTP 422`), evitando asumir un factor `0,0` ficticio.
-- **Confundir `CPN` con `CPC` en mezclas de pliego verde:** como el cemento representa más del `80–85 %` del `GWP` de toda la fórmula, cargar mal el tipo de cemento en el cálculo desplaza la mezcla desde `Bajo carbono / Mejor que la mediana` hacia `Por encima de la mediana` sin cambiar un solo kilo de piedra ni arena.
-- **Subestimar resistencias inferiores a `13,5 MPa`:** si evaluás un hormigón pobre de limpieza ($< 13{,}5\text{ MPa}$), `assign_epd_class` lo compara contra `H-17` y adjunta una advertencia indicando que está por debajo del rango estructural mínimo de las `EPD`.
+- **Cargar el factor declarado del fabricante al seleccionar `CUSTOM`:** completar un `factor_custom > 0` respalda la huella con datos reales y permite que [`evaluar_huella_carbono`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/optimizacion/carbono.py#L80-L83) valide el cálculo sin asumir valores nulos (`HTTP 422`).
+- **Confirmar el código exacto de cemento (`CPN`, `CPC`, `CAH`, etc.) en pliegos ambientales:** dado que el cemento concentra más del `80–85 %` del `GWP` de la mezcla, elegir la familia correcta refleja con fidelidad el beneficio real de los cementos con adiciones.
+- **Interpretar con contexto las resistencias menores a `13,5 MPa`:** en hormigones de limpieza ($< 13{,}5\text{ MPa}$), `assign_epd_class` emplea `H-17` como referencia acompañada de un aviso para ubicar el resultado respecto del rango estructural de las `EPD`.
 
 ---
 
@@ -248,11 +248,11 @@ Siempre que `cement_category == "LC3"`, `tipo_cemento == "LC3"` o `humo_silice_k
 1. **Al seleccionar cemento `LC3`** (`350 kg LC3`, `154 kg agua`, `3,5 kg SP`, `1.020 kg grueso`, `770 kg fino`, `A2`): la rama física (`k_aplicado = 85,0`) proyecta **`f'cm,28 = 39,78 MPa`** (`f'c = 33,18 MPa`, `GWP = 227,4 kg CO₂/m³`), y aunque todas las masas caen dentro de las cotas numéricas (`en_dominio = True`), el sistema activa **`ml_es_referencial = True`** (`modelo_recomendado = "fisico_abrams"`) y emite la advertencia explícita de que el dataset Yeh no contiene arcilla calcinada.
 2. **Al evaluar una mezcla arenosa fuera de dominio** (`350 kg CPC`, `165 kg agua`, `2 kg SP`, **`571,62 kg` grueso**, **`1.188,60 kg` fino** como en el ajuste Bolomey del Capítulo 3): `evaluar_dominio_yeh` reporta **`en_dominio = False`**, lista **`Agregado_Grueso (571.6 < 801.0), Agregado_Fino (1188.6 > 992.6)`** y desploma `confiabilidad_dominio` a **`0,05`**, advirtiendo al instante que la cifra ML (`30,37 MPa`) es una extrapolación arriesgada.
 
-### 5. Errores típicos de obra y bloqueos del sistema
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Tomar la salida del modelo ML como verdad absoluta al usar `LC3` o microsílice:** la app pega la insignia de advertencia junto a la tarjeta ML y pasa el indicador principal al modelo físico/calibrado para evitar sobrestimar resistencias tempranas o tardías sin ensayos.
-- **Ingresar relaciones agua/ligante imposibles ($\lt 0{,}15$ o $\gt 1{,}50$) o masas exageradas:** `predecir_resistencia_dual` bloquea con `HTTP 422` cualquier combinación fuera de `[0,15; 1,50]` o si la resistencia proyectada excede `180 MPa`.
-- **Omitir el efecto del aire atrapado:** cada `+1,5 %` de aire no previsto recorta `3,45 MPa` en la mezcla del Caso A; verificar la sensibilidad te alerta antes de dosificar sin densímetro.
+- **Apoyarse en la curva física o calibrada al trabajar con `LC3` o microsílice:** cuando el dominio excede los datos históricos del modelo ML, la aplicación señala la estimación ML como referencial y prioriza el cálculo físico/calibrado hasta contar con ensayos propios.
+- **Mantener las variables de entrada dentro del dominio físico `[0,15; 1,50]`:** `predecir_resistencia_dual` verifica relaciones agua/ligante realistas y un techo estructural de `180 MPa` (`HTTP 422`) para resguardar la validez numérica.
+- **Incorporar el control de aire en la sensibilidad de la mezcla:** revisar cómo varía la resistencia ante `+1,5 %` de aire (`-3,45 MPa` en el Caso A) ayuda a planificar controles con densímetro o aerómetro en pastones piloto.
 
 ---
 
@@ -329,11 +329,11 @@ Observá la lógica física transparente detrás del gráfico: para bajar la hue
 
 ![Frente Multiobjetivo de Pareto y Selección TOPSIS (H-30, Exposición Q2, CIRSOC 201)](assets/cap05_frente_pareto_topsis.png)
 
-### 5. Errores típicos de obra y bloqueos del sistema
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Poner todos los pesos `TOPSIS` en cero (`0 / 0 / 0`):** el validador `ParetoRequest` en `router.py` rechaza la petición con **`HTTP 422`** exigiendo que la suma de pesos supere `1e-6`.
-- **Fijar techos irreales de `max_cost` o `max_gwp` combinados con alta exposición (`Q3`/`M2`):** el servidor devuelve `factible: false` con una advertencia clara indicando que ninguna mezcla cumple simultáneamente los límites normativos y los techos ingresados, sugiriendo ampliar límites o habilitar adiciones.
-- **Llevar la mezcla Pareto directo al mixer sin corregir humedad de acopios:** recordá que la receta Pareto asume áridos en condición **SSS**. Al enviarla a `3. Laboratorio de Hormigón`, verificá tus lotes reales de `2. Laboratorio de Áridos` para descontar la humedad superficial.
+- **Asignar al menos un peso positivo en el perfil personalizado `TOPSIS`:** mantener la suma de pesos por encima de `1e-6` permite que `ParetoRequest` ordene claramente las soluciones no dominadas según las prioridades del proyecto.
+- **Ajustar gradualmente los techos `max_cost` y `max_gwp` ante exposiciones severas (`Q3`/`M2`):** cuando la combinación de restricciones resulta muy estrecha, el servidor devuelve `factible: false` e indica qué margen ampliar o qué adiciones habilitar para encontrar soluciones óptimas.
+- **Corregir la humedad de acopios al llevar la mezcla Pareto al laboratorio:** como el optimizador trabaja en base **SSS**, revisar los lotes activos de `2. Laboratorio de Áridos` al transferir la receta a `3. Laboratorio de Hormigón` completa el ajuste real para planta.
 
 ---
 
@@ -394,11 +394,11 @@ El servidor **se niega a calibrar** y emite un aviso explicativo si ocurre cualq
 
 ![Calibración Estadística de Planta (OLS vs. Ridge) y Validación Cruzada LOO-CV](assets/cap05_calibracion_ols_planta.png)
 
-### 5. Errores típicos de obra y bloqueos del sistema
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Intentar calibrar `K` y `b` con 3 o 4 probetas de la misma mezcla (`a/c = 0,45`):** las guardas anti-sobreajuste devuelven `calibrado = False` al exigir $n \ge 5$ y al menos `2` relaciones $a/c$ distintas con $\Delta(a/c) \ge 0{,}01$.
-- **Mezclar probetas de cementos distintos (`CPN50` con `CPC30`) o edades distintas (`7 d` con `28 d`) en una sola tabla:** la regresión atribuye erróneamente a $a/c$ diferencias debidas a edad o tipo de cemento; separá siempre las campañas por tipo de cemento y región.
-- **Atribuir a la constante $K$ un problema de áridos sucios o mal curado:** como indica la teoría de calibración, solo se recalibra la curva cuando los ensayos provienen de pastones con áridos caracterizados y curado normativo controlado (`IRAM 1534`).
+- **Reunir al menos `5` roturas con `2` o más relaciones $a/c$ distintas ($\Delta(a/c) \ge 0{,}01$):** cumplir este piso estadístico habilita el ajuste calibrado (`calibrado = True`) y ofrece una validación cruzada `LOO-CV` representativa de la planta.
+- **Agrupar cada campaña por tipo de cemento, edad y región:** separar series homogéneas (por ejemplo, `CPC40` a `28 d`) permite que la regresión estime con precisión el aporte real de los materiales y la relación $a/c$.
+- **Calibrar sobre ensayos con áridos caracterizados y curado normalizado (`IRAM 1534`):** partir de datos consistentes convierte a los parámetros `K_obra` y `b_obra` en una herramienta confiable para optimizar futuras dosificaciones.
 
 ---
 
@@ -433,7 +433,7 @@ Todo informe impreso en Pestaña 5 (y el bloque integrado en la Memoria de `3. L
 3. **Tabla de calibración `OLS/Ridge` + `LOO-CV`** (si hay calibración activa) y ranking top de Pareto con estrategia y puntaje `TOPSIS`.
 4. **Pie de validación técnica obligatoria (`#globalValidationDisclaimer`):** recuerda formalmente que todos los valores son orientativos y requieren validación experimental mediante pastones piloto, ensayos físicos y firma de un profesional responsable antes de su aplicación en obra.
 
-### 5. Errores típicos y protecciones de seguridad
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Importar un respaldo `.json` de otra pestaña (Suelos o Áridos) en Optimización:** el validador `parseImportedOptimizacionJson` filtra estrictamente los `tipo_ensayo` válidos (`evaluacion_carbono_epd`, `optimizacion_pareto`, `calibracion_planta`) y rechaza archivos ajenos o sin `schemaVersion === 1`.
-- **Imprimir un informe sin esperar el render de gráficos:** gracias a la cola `await waitForImagesReady(printArea)` antes de `window.print()`, los gráficos de dispersión Pareto y curva de calibración aparecen nítidos en la primera vista previa sin hojas en blanco.
+- **Respetar el módulo de origen al importar respaldos `.json`:** `parseImportedOptimizacionJson` valida `schemaVersion === 1` y los `tipo_ensayo` propios (`evaluacion_carbono_epd`, `optimizacion_pareto`, `calibracion_planta`) para mantener la integridad de cada historial.
+- **Aguardar la confirmación de render previo a la impresión:** la espera `await waitForImagesReady(printArea)` antes de `window.print()` asegura gráficos de dispersión Pareto y curvas de calibración nítidos desde la primera vista previa.

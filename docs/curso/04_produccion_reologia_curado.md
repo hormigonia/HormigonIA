@@ -4,7 +4,7 @@
 **Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138` (`US`) · `IRAM 1534 / 1536 / 1546 / 1551 / 1562 / 1602 / 1604 / 1666` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
 
 > [!NOTE]
-> Un diseño perfecto en `3. Laboratorio de Hormigón` puede fracasar por completo en los 90 minutos que separan la planta dosificadora del encofrado o durante los primeros siete días de curado. La pestaña `4. Producción y Curado` cierra el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, audita el rendimiento volumétrico real (`IRAM 1562`), simula y corrige la reología del hormigón fresco sin destruir la relación $a/c$, estima la evaporación de Menzel hora a hora desde `Open-Meteo`, controla la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo ejecutado íntegramente en FastAPI (`backend/produccion/`) con validación `Pydantic` (`extra="forbid"`, `allow_inf_nan=False`).
+> Un diseño sólido en `3. Laboratorio de Hormigón` requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros siete días de curado. La pestaña `4. Producción y Curado` consolida el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, verifica el rendimiento volumétrico real (`IRAM 1562`), simula y ajusta la reología del hormigón fresco preservando íntegra la relación $a/c$, estima la evaporación de Menzel hora a hora desde `Open-Meteo`, acompaña la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo ejecutado íntegramente en FastAPI (`backend/produccion/`) con validación `Pydantic` (`extra="forbid"`, `allow_inf_nan=False`).
 
 ---
 
@@ -29,7 +29,7 @@
 
 En `4. Producción y Curado` el primer bloque (**Piso 6 — Receta de Dosificación**) recibe la fórmula viva de `3. Laboratorio de Hormigón` y la convierte en una orden directa para la mezcladora de obra o el camión mixer mediante botones rápidos (`80 L`, `110 L`, `200 L` para laboratorio o `6 m³`, `8 m³`, `12 m³` para planta).
 
-Pero al pesar un balde calibrado lleno de hormigón fresco recién salido de la hormigonera (**Densidad Real medida $\rho_{\text{real}}$**), rara vez coincide al gramo con la densidad teórica calculada en escritorio ($\rho_{\text{teór}}$). Si entraron más microburbujas de aire de las previstas, o si la balanza de arena cargó menos de lo nominal, el camión trae un volumen distinto al facturado:
+Al pesar un recipiente calibrado lleno de hormigón fresco recién elaborado (**Densidad Real medida $\rho_{\text{real}}$**), las variaciones normales de aire incorporado, humedad o pesaje explican pequeñas diferencias respecto de la densidad teórica de diseño ($\rho_{\text{teór}}$). Comparar ambos valores permite verificar de forma inmediata el rendimiento volumétrico real producido:
 
 - Si el **Rendimiento Relativo ($R_y$)** es mayor que `1,00`, estás produciendo más litros por bachada de los diseñados (típicamente por exceso de aire atrapado o agua extra): cae la resistencia.
 - Si $R_y < 1{,}00$, estás entregando menos volumen de hormigón que el cobrado, con sobrecosto de cemento por $\text{m}^3$.
@@ -77,10 +77,10 @@ Retomamos exactamente la receta base `H-30 / Q2` del Capítulo 3 (`CPC40`, `Bolo
   - **$R_y = \frac{2.349{,}39}{2.320{,}0} = \mathbf{1{,}0127}$** (exceso de `+1,27 %`, dentro de la banda `±2 %`, sin alarma).
   - **$A_{\text{grav}} = \frac{2.385{,}17 - 2.320{,}0}{2.385{,}17} \times 100 = \mathbf{2{,}73\;\%}$** (casi `1,23 %` más de aire atrapado que el `1,5 %` teórico).
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Medir la densidad real con el recipiente mal compactado:** dejar aire atrapado por falta de varillado o vibrado hace caer $\rho_{\text{real}}$ artificialmente y dispara un falso aire gravimétrico alto.
-- **Ignorar un $R_y > 1{,}03$ porque "alcanzó para más losa":** rendir un `3 %` o `4 %` de más en un hormigón sin incorporador de aire significa menor contenido real de cemento por $\text{m}^3$ o exceso de agua no declarada en planta.
+- **Compactar de forma normalizada el recipiente de densidad real:** aplicar el varillado o vibrado reglamentario evita oquedades atrapadas y garantiza una lectura confiable de $\rho_{\text{real}}$ y del aire gravimétrico.
+- **Revisar todo $R_y > 1{,}03$ como oportunidad de ajuste en planta:** contrastar el rendimiento real frente al nominal permite detectar aire adicional o variaciones de dosificación y sostener el contenido efectivo de cemento por $\text{m}^3$.
 
 ---
 
@@ -139,10 +139,10 @@ Evaluando `simular_reologia` sobre nuestra mezcla `H-30 / Q2` ($\rho_{\text{teó
 | **`90`** *(Tope normativo)* | `130,07` | `26,12` | **`45,01`** (`4,5 cm`) | Ya cayó `5,5 cm`: fuera de tolerancia `IRAM 1666` |
 | **`120`** | `173,42` | `28,46` | **`22,16`** (`2,2 cm`) | Mezcla prácticamente seca / inbombeable |
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Enfriar solo el hormigón en invierno pero usar agua a `28 °C` sin enfriar en verano:** aunque el agua pesa ~180 kg frente a ~1.760 kg de áridos, su calor específico (`1,00` vs. `0,22`) le da casi el **`30 %`** del peso térmico de la ecuación de $T_c$; sombrear acopios y enfriar el agua de amasado es la palanca más eficaz en verano.
-- **Esperar 90 minutos bajo sol con un hormigón de `10 cm` sin retardador ni plastificante:** como prueba la tabla anterior, la pérdida térmica no es lineal; en clima cálido conviene ajustar el asentamiento inicial de planta o usar retardador de fraguado.
+- **Gestionar la temperatura del agua y el sombreado de acopios en verano:** dado su alto calor específico (`1,00` vs. `0,22`), el agua aporta cerca del **`30 %`** del peso térmico de la mezcla; enfriarla y proteger los acopios constituye una medida muy eficaz para sostener la trabajabilidad.
+- **Planificar aditivos y asentamiento inicial acorde al tiempo de traslado:** frente a recorridos extensos en clima cálido, coordinar previamente con planta el uso de plastificante o retardador mantiene estable la consistencia en destino.
 
 ---
 
@@ -150,7 +150,7 @@ Evaluando `simular_reologia` sobre nuestra mezcla `H-30 / Q2` ($\rho_{\text{teó
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Cuando hacés el pastón piloto de `80 L` en obra o laboratorio y medís el Cono de Abrams a los $t_1$ minutos, si el asentamiento quedó por debajo o por encima del objetivo ($|s_{\text{fresco}} - s_{\text{obj}}| > 10\text{ mm}$), tenés que corregir la receta **sin cometer el pecado capital de echar agua sola**.
+Cuando hacés el pastón piloto de `80 L` en obra o laboratorio y medís el Cono de Abrams a los $t_1$ minutos, si el asentamiento quedó por debajo o por encima del objetivo ($|s_{\text{fresco}} - s_{\text{obj}}| > 10\text{ mm}$), podés ajustar la receta **preservando la relación agua/cemento sin recurrir al agregado libre de agua**.
 
 La pestaña `4. Producción y Curado` distingue automáticamente dos situaciones opuestas y te permite luego pulsar **`Validar y Re-escalar`** para recalcular las cantidades exactas por metro cúbico y enviar la nueva fórmula a `3. Laboratorio de Hormigón`:
 - **Pastón Seco ($s_{\text{fresco}} < s_{\text{obj}}$):** ofrece dos caminos seguros: **Opción 1 (Recomendada)** adicionando únicamente aditivo superplastificante (`g`) sin tocar $a/c$, u **Opción 2** agregando agua + cemento compensatorio en proporción exacta $1 / (a/c)_{\max}$ para mantener intacta la resistencia.
@@ -217,10 +217,10 @@ Partiendo de la mezcla `H-30 / Q2` (`C = 406,32`, `W = 182,85`, $(a/c)_{\max} = 
 - `corregir_reologia`: $\tau_1 = 15{,}81\text{ Pa} \to \tau_{\text{fresco}} = 15{,}64\text{ Pa}$ ($s_{\text{fresco}} = \mathbf{146{,}74\text{ mm}}$).
 - Sugerencia acotada (`type = "wet"`): incorporar **`6,523 kg` de sólidos** compuestos por **`1,662 kg` de cemento** + **`4,861 kg` de arena** seca para bajar los `~4,7 cm` de exceso de cono manteniendo $a/c = 0{,}45$.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Rebajar un hormigón seco en el camión agregando agua sola sin aditivo ni cemento:** es la causa número uno de rechazos a 28 días. Si ya no estás en planta para compensar cemento, la única corrección admisible es redosificar superplastificante en obra respetando la ficha técnica.
-- **Repetir la adición de sólidos más allá de la capacidad de mezcla de la hormigonera:** cuando un pastón llega con un exceso de asentamiento $> 5\text{ cm}$ (el backend emite advertencia explícita), suele ser más seguro rechazar el mixer o rediseñar la tanda siguiente antes que sobrellenar el trompo.
+- **Recuperar trabajabilidad con superplastificante o compensación coordinada en planta:** cuando un pastón resulta más seco de lo previsto, dosificar aditivo conforme a ficha técnica (o compensar agua y cemento juntos en planta) sostiene la resistencia proyectada a 28 días.
+- **Evaluar el rediseño de la tanda siguiente ante desvíos altos de fluidez ($> 5\text{ cm}$):** respetar la capacidad útil del tambor y coordinar una nueva formulación con planta prioriza la homogeneidad del material antes que sobrellenar la hormigonera.
 
 ---
 
@@ -261,7 +261,7 @@ donde $T_c$ es la temperatura del hormigón ($^\circ\text{C}$), $T_a$ la tempera
 
 ![Curvas de evaporación de Menzel y días mínimos de curado por cemento y clima](assets/cap04_evaporacion_menzel_curado.png)
 
-![Viñeta: Fisuración por retracción plástica bajo sol y viento sin manta de curado](assets/vineta_04_evaporacion_menzel.png)
+![Viñeta: Protección contra la evaporación superficial y prevención de fisuración plástica](assets/vineta_04_evaporacion_menzel.png)
 
 ### 3. Paso a paso en la app
 
@@ -278,10 +278,10 @@ donde $T_c$ es la temperatura del hormigón ($^\circ\text{C}$), $T_a$ la tempera
    - `evapRate` = **`0,2693 kg/m²/h`** (evaporación moderada, riego cada **`8 h`**).
    - Al sumar clima frío ($T_a < 10\;^\circ\text{C}$) con cemento `LC3` y exposición `XF2`, el curado mínimo sube a **`14 días`** y se dispara alerta de **helada temprana (`< 3 °C`: prever mantas térmicas)**.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Creer que en días nublados o de media estación no hay retracción plástica:** una brisa de `30 km/h` combinada con hormigón tibio recién salido de planta (`33 °C`) y aire seco (`HR = 28 %`) duplica el umbral crítico aunque el cielo no queme.
-- **Usar el mismo plazo de curado (`7 días`) para un cemento `LC3` o `CPP` que para un `CPC40`:** las reacciones puzolánicas y de arcilla calcinada consumen el hidróxido de calcio más lentamente; cortar el curado antes de `10–14 días` deja la capa superficial porosa frente a carbonatación y sulfatos.
+- **Monitorear la evaporación de Menzel incluso en días nublados o templados:** una brisa sostenida (`30 km/h`) con hormigón tibio (`33 °C`) y aire seco (`HR = 28 %`) puede superar el umbral crítico aun sin sol directo; consultar el pronóstico horario permite anticipar mantas o neblina.
+- **Extender el curado a `10–14 días` en cementos con adiciones (`LC3`, `CPP`):** acompañar la cinética puzolánica y de arcilla calcinada con mayor hidratación superficial desarrolla una piel más compacta frente a carbonatación y sulfatos.
 
 ---
 
@@ -310,7 +310,7 @@ En [`backend/produccion/recepcion.py`](file:///c:/Users/54113/.gemini/antigravit
 
 **Cotas duras `HTTP 422` (`RecepcionRequest`):** `asentamiento_medido_cm` y `asentamiento_nominal_cm` $\in [0,\, 30]\text{ cm}$, `temp_ambiente_c` $\in [-40,\, 65]\;^\circ\text{C}$, `temp_hormigon_c` $\in [-20,\, 70]\;^\circ\text{C}$, `tiempo_descarga_min` $\in [0,\, 600]\text{ min}$, `agua_agregada_litros` $\in [0,\, 2.000]\text{ L}$, `probetas_moldeadas` entero $\in [0,\, 50]$.
 
-![Viñeta: Detener el agregado de agua a ojo en el mixer y controlar con Cono de Abrams](assets/vineta_04_agua_mixer.png)
+![Viñeta: Control de consistencia con Cono de Abrams y criterio técnico en recepción de obra](assets/vineta_04_agua_mixer.png)
 
 ### 3. Paso a paso en la app
 
@@ -330,10 +330,10 @@ Para una fecha de moldeo **`2026-12-16`**, todos los remitos programan automáti
 | **`REM-00414`** | `CIRSOC_201` / `H-30` | **`14,0`** vs. `10,0 ± 2,0 cm` | **`34,0`** | **`105`** | **`40,0`** | **`NO CONFORME`** *(4 alertas simultáneas)* |
 | **`ALB-8820`** | `CODE_21_UNE` / `HA-30` | `135 mm` (`Fluida: 90–160 mm`) | `26,0` | `50` | `0,0` | **`CONFORME`** (`0` alertas) |
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Permitir "un golpe de manguera" al chofer para facilitar la descarga en canaleta:** aunque el cono mida `11,8 cm` dentro de la tolerancia (`REM-00413`), esos `25 L` agregados en un mixer de `8 m³` suben $+3{,}1\text{ L/m}^3$ de agua efectiva sin cemento; por eso el sistema lo registra como `CONFORME CON OBSERVACIONES` para auditar luego si afectó la resistencia a 28 días.
-- **Medir el Cono de Abrams sobre suelo absorbente o sin humedecer el molde:** el molde y la chapa base deben estar limpios y húmedos (sin agua empozada) y compactados en 3 capas iguales de 25 golpes; de lo contrario, el ensayo subestima el asentamiento real y induce correcciones falsas.
+- **Registrar de forma coordinada cualquier ajuste de trabajabilidad en recepción:** acordar entre obra, transporte y planta el uso de aditivo antes que agua adicional mantiene la relación $a/c$ estable; si excepcionalmente se adiciona agua (p. ej. `25 L` en `8 m³`, `+3,1 L/m³`), documentarla en el remito (`CONFORME CON OBSERVACIONES`) fortalece la trazabilidad hacia los resultados a 28 días.
+- **Estandarizar la preparación del Cono de Abrams:** humedecer el molde y la placa base no absorbente y compactar en 3 capas iguales de 25 golpes asegura mediciones comparables entre planta y obra.
 
 ---
 
@@ -406,10 +406,10 @@ Sobre las **`4` amasadas válidas** (`AM-01`, `AM-02`, `AM-04`, `AM-05`): `media
 - **`CIRSOC_201` — `MODO_2`:** **`NO CONFORME`** (la mínima individual cumple `30,05 >= 30,00`, pero la media móvil `31,56 < 35,00 MPa`).
 - **`CODE_21_UNE` — `ESTADISTICO_CASO_3`:** **`NO CONFORME`** ($K_4 \cdot x_1 = 0{,}91 \times 30{,}05 = \mathbf{27{,}34\text{ MPa}} < 30{,}00\text{ MPa}$).
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Incluir una amasada con `21 %` de recorrido dentro del promedio del lote:** cuando dos compañeras difieren tanto (`AM-03`), casi siempre una estuvo mal refrentada, fisurada al desmoldar o mal centrada en los platos de la prensa; el reglamento obliga a anular la amasada para no ensuciar la estadística real del hormigón.
-- **Olvidar corregir la esbeltez de testigos cortos ($h/d = 1{,}50$ o $1{,}00$):** un testigo corto confina el cono de rotura contra los platos de acero y marca una tensión bruta artificialmente alta (`33,74 / 35,01 MPa` en `AM-05`); sin multiplicar por `0,96` se sobreestima falsamente la resistencia real de la estructura.
+- **Aplicar el criterio de exclusión ante recorridos elevados entre probetas compañeras:** cuando una amasada supera la dispersión normativa (como `AM-03` con `21 %`), revisarla y apartarla conforme al reglamento preserva la representatividad estadística del lote e invita a verificar refrentado y centrado en prensa.
+- **Aplicar el factor de corrección por esbeltez en testigos cortos ($h/d < 1{,}80$):** multiplicar la tensión bruta por el factor normativo (ej. `0,96` para $h/d = 1{,}50$ en `AM-05`) permite comparar testigos con cilindros estándar sobre una base rigurosa.
 
 ---
 
@@ -455,10 +455,10 @@ Cuando un laboratorio registra en la misma jornada el remito `REM-00412` (`HF-00
 - La exportación `.json` empaqueta los `4` tipos bajo `schemaVersion: 1` con trazabilidad por `code`, `pour_date`, `inputs`, `resultados` y `warnings`.
 - Al pulsar **`🖨️ Imprimir Reporte de Control de Obra`**, `buildProduccionReportNode` arma un único documento consolidado con las 4 secciones y dictámenes oficiales sin alterar `localStorage` ni exigir autenticación previa.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Guardar únicamente el remito fresco (`HF`) y olvidar archivar los ajustes reológicos (`REO`) y probetas (`PR`):** sin la cadena completa entre mezcla real despachada (`cementBaseM3`, `wcFinal`) y resistencia de rotura medida (`media_mpa`), la calibración estadística de planta por regresión OLS en **`5. Optimización y Carbono`** no puede distinguir si una baja de resistencia vino de fábrica o de agua añadida en obra.
-- **Editar archivos `.json` de respaldo manualmente:** alterar manualmente claves o insertar texto no numérico puede provocar errores estructurales durante la validación estricta del importador; exportá e importá siempre desde los botones nativos de la aplicación.
+- **Archivar de manera integrada remitos (`HF`), ajustes reológicos (`REO`) y probetas (`PR`):** vincular la fórmula real despachada (`cementBaseM3`, `wcFinal`) con las roturas obtenidas (`media_mpa`) enriquece la calibración `OLS` en **`5. Optimización y Carbono`** y facilita la mejora continua de planta.
+- **Gestionar respaldos `.json` exclusivamente desde los botones nativos:** exportar e importar mediante la interfaz mantiene intactos el esquema y la verificación de integridad del archivo.
 
 ---
 
@@ -572,7 +572,7 @@ donde $\Delta r = \mathbf{0\text{ mm}}$ (*prefabricado con control*), **`5 mm`**
     $$R_{ef,\text{carb}} = 1{,}00 \times 2{,}80 \times \sqrt{100} = \mathbf{28{,}0\text{ mm}}, \qquad R_{nom,\text{carb}} = 28{,}0 + 5 = \mathbf{33{,}0\text{ mm}}$$
     Gobierna la exigencia tabular ($50\text{ mm} > 28\text{ mm}$), definiendo un **recubrimiento nominal de plano $= 50 + 5 = \mathbf{55{,}0\text{ mm}}$**.
 
-### 5. Errores frecuentes y buenas prácticas
+### 5. Claves operativas y buenas prácticas de mejora
 
-- **Omitir los `± 1 %` de balanza en cemento o agua sobre mezclas de alta resistencia:** un exceso de `+3 %` de agua sin ajustar cemento equivale a subir $a/c$ en $+0{,}015$, suficiente para hacer caer $2\text{ MPa}$ la resistencia media del lote.
-- **Indicar en planos únicamente el recubrimiento efectivo $R_{ef}$ sin sumar $\Delta r$:** en obra los separadores y el atado tienen tolerancias geométricas inevitables; olvidar los $+5\text{ mm}$ o $+10\text{ mm}$ de $\Delta r$ reduce el recubrimiento real por debajo de la vida útil proyectada.
+- **Auditar periódicamente las tolerancias `± 1 %` en balanzas de cemento y agua:** especialmente en hormigones de alta resistencia, un control fino de pesaje sostiene la estabilidad de $a/c$ y la uniformidad entre lotes.
+- **Documentar en planos el recubrimiento nominal ($R_{nom} = R_{ef} + \Delta r$):** sumar explícitamente la tolerancia de ejecución (`+5` o `+10 mm`) al recubrimiento efectivo facilita la colocación de separadores en obra y resguarda la vida útil proyectada.
