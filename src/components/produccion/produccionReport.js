@@ -79,7 +79,7 @@ export function buildProduccionReportNode(recordsInput = null) {
     normMetaProd?.badgeLabel ||
     (document.getElementById("selectProbetasNorma")?.value === "CODE_21_UNE"
       ? "Código Estructural 2021 (UNE-EN)"
-      : "CIRSOC 201 / IRAM");
+      : "CIRSOC 200-24 / 201-25 · IRAM");
   const targetStr = document.getElementById("inputTargetStrength")?.value?.trim() || "21";
   const batchVal = document.getElementById("inputBatchVolumeValue")?.value || "80";
   const batchUnit = document.getElementById("selectBatchVolumeUnit")?.value === "m3" ? "m³" : "L";

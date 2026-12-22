@@ -215,9 +215,9 @@ export function buildConsolidatedReportNode(records = []) {
     if (hasSaline) {
       cteSection.appendChild(
         el("div", { className: "soil-report-alert danger" }, [
-          el("strong", { text: "Recomendación de Hormigón Resistente a Sulfatos (CIRSOC 201): " }),
+          el("strong", { text: "Recomendación de Hormigón Resistente a Sulfatos (CIRSOC 200-24 / 201-25): " }),
           el("span", {
-            text: "Al haberse detectado suelo salino o químicamente agresivo, las fundaciones y elementos en contacto con el terreno deben especificarse en 3. Laboratorio de Hormigón con cemento resistente a sulfatos (ARS / MRS), relación agua/cemento <= 0.45–0.50, resistencia mínima H-30 y recubrimientos de protección conforme a CIRSOC 201."
+            text: "Al haberse detectado suelo salino o químicamente agresivo, las fundaciones y elementos en contacto con el terreno deben especificarse en 3. Laboratorio de Hormigón con cemento resistente a sulfatos (ARS / MRS), relación agua/cemento <= 0.45, resistencia mínima H-35 y recubrimientos de protección conforme a CIRSOC 200-24 / 201-25."
           })
         ])
       );

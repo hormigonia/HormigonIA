@@ -30,17 +30,20 @@ import {
 } from "./optimizacionHistoryStore.js";
 
 const CIRSOC_EXPOSURES = [
-  ["A1", "A1 - Sin exigencia"],
-  ["A2", "A2 - Moderada"],
-  ["A3", "A3 - Severa"],
-  ["H1", "H1 - Sumergido"],
-  ["C1", "C1 - Hielo sin sales"],
-  ["C2", "C2 - Hielo con sales"],
-  ["Q1", "Q1 - Química leve"],
-  ["Q2", "Q2 - Sulfatos moderado"],
-  ["Q3", "Q3 - Química fuerte"],
+  ["A1", "A1 - Interior seco / sin agresividad"],
+  ["A2", "A2 - Humedad media / protegido"],
+  ["A3", "A3 - Severa / ciclos humedad-secado"],
+  ["CL1", "CL1 - Cloruros no marinos moderado"],
+  ["CL2", "CL2 - Cloruros severos / gas Cl₂"],
   ["M1", "M1 - Marina aérea"],
-  ["M2", "M2 - Marina directa"]
+  ["M2", "M2 - Marina sumergida"],
+  ["M3", "M3 - Marina mareas / salpicaduras"],
+  ["C1", "C1 - Congelación y deshielo moderado"],
+  ["C2", "C2 - Congelación severa con sales"],
+  ["Q1", "Q1 - Ataque químico leve"],
+  ["Q2", "Q2 - Sulfatos / químico moderado"],
+  ["Q3", "Q3 - Químico muy fuerte (≥ 380 kg/m³)"],
+  ["Q4", "Q4 - Ácido biogénico cloacal (≥ 380 kg/m³)"]
 ];
 
 const CODE21_EXPOSURES = [

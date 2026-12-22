@@ -179,7 +179,7 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
           el("h1", { text: "Informe Técnico de Huella de Carbono (EPD), Predicción y Optimización" }),
           el("p", {
             className: "soil-report-sub",
-            text: `Obra / Referencia: ${proyecto} · ${normMetaOpt?.badgeLabel || "CIRSOC 201"} · HormigónIA`
+            text: `Obra / Referencia: ${proyecto} · ${normMetaOpt?.badgeLabel || "CIRSOC 200-24 / 201-25 · IRAM"} · HormigónIA`
           }),
           el("p", {
             className: "soil-report-sub",

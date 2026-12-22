@@ -2,7 +2,7 @@
  * Conexión desacoplada entre 1. Suelos y Geotecnia (Módulo 0) y 3. Laboratorio de Hormigón:
  * - Persiste { agresivo, grupoTerreno, motivo } en localStorage ("hormigonia_contexto_suelo")
  * - Emite window.dispatchEvent(new CustomEvent("suelo:agresividad-cambio", { detail }))
- * - Renderiza banner de advertencia CIRSOC 201 únicamente cuando agresivo === true
+ * - Renderiza banner de advertencia CIRSOC 200-24 / 201-25 únicamente cuando agresivo === true
  */
 
 import { clearNode, el } from "./domUtils.js";
@@ -61,10 +61,10 @@ function applyDurabilityCriteriaToConcreteUI(feedbackNode) {
   const selectExposure = document.getElementById("selectExposureClass");
   if (selectExposure) {
     const current = selectExposure.value;
-    if (current !== "q2" && current !== "q3") {
+    if (current !== "q2" && current !== "q3" && current !== "q4") {
       selectExposure.value = "q2";
       selectExposure.dispatchEvent(new Event("change", { bubbles: true }));
-      applied.push("Exposición CIRSOC 201 ajustada a Q2 (Ataque químico moderado / sulfatos)");
+      applied.push("Exposición CIRSOC 200-24 / 201-25 ajustada a Q2 (Ataque químico moderado / sulfatos)");
     } else {
       applied.push(`Exposición ya en nivel químico ${current.toUpperCase()}`);
     }
@@ -73,11 +73,11 @@ function applyDurabilityCriteriaToConcreteUI(feedbackNode) {
   const inputStrength = document.getElementById("inputTargetStrength");
   if (inputStrength) {
     const currFc = Number(String(inputStrength.value).replace(",", "."));
-    if (!Number.isFinite(currFc) || currFc < 30) {
-      inputStrength.value = "30";
+    if (!Number.isFinite(currFc) || currFc < 35) {
+      inputStrength.value = "35";
       inputStrength.dispatchEvent(new Event("input", { bubbles: true }));
       inputStrength.dispatchEvent(new Event("change", { bubbles: true }));
-      applied.push("Resistencia de diseño elevada a H-30 (f'c = 30 MPa)");
+      applied.push("Resistencia de diseño elevada a H-35 (f'c = 35 MPa)");
     }
   }
 
@@ -96,7 +96,7 @@ function applyDurabilityCriteriaToConcreteUI(feedbackNode) {
     feedbackNode.style.display = "block";
     feedbackNode.appendChild(
       el("span", {
-        text: `Criterios aplicados: ${applied.join(" · ")}. Recordá seleccionar cemento ARS/MRS y asegurar recubrimiento mínimo según CIRSOC 201.`
+        text: `Criterios aplicados: ${applied.join(" · ")}. Recordá seleccionar cemento ARS/MRS y asegurar recubrimiento mínimo según CIRSOC 200-24 / 201-25.`
       })
     );
   }
@@ -135,7 +135,7 @@ export function renderAggressiveSoilBanner(context = readSoilContext()) {
     ]),
     el("p", {
       className: "soil-aggressive-desc",
-      text: "Criterio CIRSOC 201 recomendado para contacto con suelo agresivo: utilizar cemento resistente a sulfatos (ARS / MRS), relación agua/cemento a/c <= 0.45–0.50, resistencia mínima H-30 y recubrimiento adecuado de armaduras."
+      text: "Criterio CIRSOC 200-24 / 201-25 (Tabla 2.5) recomendado para contacto con suelo agresivo: utilizar cemento resistente a sulfatos (ARS / MRS), relación agua/cemento a/c <= 0.45, resistencia mínima H-35 y recubrimiento adecuado de armaduras."
     }),
     el("div", { className: "soil-aggressive-actions" }, [
       el("button", {
