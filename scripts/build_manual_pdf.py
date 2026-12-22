@@ -881,13 +881,13 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
       <div class="cover-modules">
         <h3>Estructura de la Obra y Flujo de Ingeniería</h3>
         <ol>
-          <li><strong>Capítulo 0:</strong> Arquitectura de la plataforma, flujo físico y trazabilidad entre módulos.</li>
-          <li><strong>Capítulo 1 — 1. Suelos y Geotecnia:</strong> Clasificación CTE, modelo trifásico, Atterberg, granulometría, SPT y Proctor/ZAV.</li>
+          <li><strong>Capítulo 0:</strong> Recorrido general, flujo físico y trazabilidad entre módulos.</li>
+          <li><strong>Capítulo 1 — 1. Suelos y Geotecnia:</strong> Clasificación CTE, CIRSOC 401, IBC 1806.2, modelo trifásico, Atterberg, granulometría, SPT y Proctor/ZAV.</li>
           <li><strong>Capítulo 2 — 2. Laboratorio de Áridos:</strong> Lotes individuales, oquedad, esponjamiento, absorción, durabilidad y Fuller (2–4 áridos).</li>
           <li><strong>Capítulo 3 — 3. Laboratorio de Hormigón:</strong> Volúmenes absolutos, Abrams, D<sub>máx</sub>, 6 métodos granulares, corrección higrométrica y GWP vivo.</li>
           <li><strong>Capítulo 4 — 4. Producción y Curado:</strong> Pastón piloto, gravimetría IRAM 1562, reología, clima/Menzel, recepción y probetas.</li>
           <li><strong>Capítulo 5 — 5. Optimización y Carbono (BETA):</strong> Benchmark 35.755 EPD, Predictor Dual (Abrams vs. Yeh), Pareto + TOPSIS y calibración OLS/Ridge.</li>
-          <li><strong>Capítulo 6:</strong> Cotas físicas HTTP 422, comparativa normativa, trazabilidad H-30/Q2, glosario A–Z y referencias.</li>
+          <li><strong>Capítulo 6:</strong> Validación física automática, comparativa tri-norma, trazabilidad H-30/Q2, glosario A–Z y referencias.</li>
         </ol>
       </div>
     </div>
@@ -915,7 +915,7 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
     <p>
       Este volumen corresponde a la <strong>Edición 1.0 — Diciembre 2026</strong> del
       <em>Libro-Curso Técnico Integral de HormigónIA</em> (<strong>hormigonia.com</strong>), compilado
-      directamente desde la documentación técnica verificada contra los motores de cálculo en servidor.
+      directamente desde la documentación técnica verificada contra los procedimientos de cálculo vigentes de la plataforma.
       Todas las fórmulas, tablas normativas y casos resueltos reflejan el comportamiento vigente de
       la plataforma en producción.
     </p>
@@ -1619,7 +1619,7 @@ def build_web_html_document(
       <section class="colophon-box">
         <h2>Colofón Técnico — HormigónIA (Edición 1.0)</h2>
         <p>
-          Edición web sincronizada directamente desde los capítulos técnicos verificados contra los motores de cálculo en servidor (<strong>hormigonia.com</strong>). También disponible en versión PDF paginada de 124 páginas mediante el botón superior <strong>Descargar / Ver PDF</strong>.
+          Edición web sincronizada con los capítulos técnicos del curso (<strong>hormigonia.com</strong>). También disponible en versión PDF paginada mediante el botón superior <strong>Descargar PDF</strong>.
         </p>
       </section>
     </main>
@@ -1809,7 +1809,7 @@ def compile_pdf() -> int:
             "/Title": "HormigonIA - Curso Tecnico Integral",
             "/Author": "HormigonIA (hormigonia.com)",
             "/Subject": "Geotecnia, Aridos, Dosificacion, Produccion, Curado y Optimizacion de Carbono",
-            "/Creator": "scripts/build_manual_pdf.py (Playwright Chromium + KaTeX + Mermaid)",
+            "/Creator": "HormigonIA (hormigonia.com)",
         }
     )
 

@@ -4,22 +4,22 @@
 **Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138` (`US`) · `IRAM 1534 / 1536 / 1546 / 1551 / 1562 / 1602 / 1604 / 1666` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
 
 > [!NOTE]
-> Un diseño sólido en `3. Laboratorio de Hormigón` requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros siete días de curado. La pestaña `4. Producción y Curado` consolida el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, verifica el rendimiento volumétrico real (`IRAM 1562`), simula y ajusta la reología del hormigón fresco preservando íntegra la relación $a/c$, estima la evaporación de Menzel hora a hora desde `Open-Meteo`, acompaña la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo ejecutado íntegramente en FastAPI (`backend/produccion/`) con validación `Pydantic` (`extra="forbid"`, `allow_inf_nan=False`).
+> Un diseño sólido en `3. Laboratorio de Hormigón` requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros siete días de curado. La pestaña `4. Producción y Curado` consolida el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, verifica el rendimiento volumétrico real (`IRAM 1562`), simula y ajusta la reología del hormigón fresco preservando íntegra la relación $a/c$, estima la evaporación de Menzel hora a hora según pronóstico meteorológico local, acompaña la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo con cálculo centralizado y validación física automática.
 
 ---
 
 ## Mapa Operativo de `4. Producción y Curado`
 
-| Sección | Bloque en la Interfaz | Motor en Servidor | Qué Resuelve | Salida / Trazabilidad |
+| Sección | Bloque en la Interfaz | Normativa / Método Aplicado | Qué Resuelve | Salida / Trazabilidad |
 | :-: | :--- | :--- | :--- | :--- |
-| **4.1** | **Receta de Pastón (`Piso 6`) y Gravimetría (`Piso 7`)** | `corregir_reologia` · `recalcular_reologia` | Escalado de `80 L–12 m³`, densidad libre de aire $T$, rendimiento relativo $R_y$ y aire gravimétrico (`IRAM 1562`) | Cargas corregidas de balanza y alerta si $R_y \notin [0{,}98,\, 1{,}02]$ |
-| **4.2** | **Simulación Reológica (`Slump Loss` 120 min)** | `POST /api/produccion/reologia/simular` | Temperatura calorimétrica $T_c$, ecuación Bingham–Roussel ($\tau_0 \leftrightarrow s$), Arrhenius $t_e$ y evaporación de Menzel | Curva de asentamiento $s(t)$ y fluencia $\tau_0(t)$ cada `10 min` |
-| **4.3** | **Corrección del Pastón Piloto y Reformulación 7/28 d** | `POST /api/produccion/reologia/{corregir,recalcular}` | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero) y re-escalado a $1\text{ m}^3$ | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
-| **4.4** | **Ubicación GPS, Clima 72 h y Plan de Curado** | `POST /api/produccion/clima` | Mapa `#curingMap` (`OSM` + `Esri Satélite`), `Open-Meteo`, tasa de Menzel $E$, frecuencia de riego y días de curado | Cronómetro activo, alertas de lluvia/helada y riego (`3–12 h`) |
-| **4.5** | **Recepción de Hormigón Fresco (`Piso 8`)** | `POST /api/produccion/recepcion` | Tolerancias `IRAM 1666` (`±1/±2/±3 cm`) vs. clases `CódE-21`, ventana térmica, límite `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
-| **4.6** | **Control de Probetas y Conformidad (`Piso 9`)** | `POST /api/produccion/probetas` · `cirsoc200_24.js` | Tensión `kN -> MPa` (`100×200` factor `0,95` mín. 3 probetas, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1` ($\le 35$ / $> 35\text{ MPa}$) / `Modo 2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
-| **4.7** | **Persistencia, Respaldo `.json` y Reporte Imprimible** | `produccionHistoryStore.js` · `produccionReport.js` | Guardado híbrido (`lab_records` / `localStorage`), migración desde `geotecnia`, `.json <= 5 MB` e informe integral sin login | Legajo de obra e insumo directo de roturas para `5. Optimización y Carbono` |
-| **4.8** | **Control de Planta, Obra y Vida Útil (`CIRSOC 200-24`, solo `AR`)** | `cirsoc200_24_produccion_obra.js` | Tolerancias pesaje Tabla 4.7, lotes, ajuste $s_n$, testigos ($0{,}75/0{,}85\,f'_c$), madurez Nurse-Saul, curado/desencofrado (Tablas 4.9, 7.1, 7.2) y recubrimientos 50–100 años + carbonatación (Tablas 8.3–8.5 y 2.7) | Dictámenes de planta, plazos de obra y $R_{nom}$ gobernante de proyecto |
+| **4.1** | **Receta de Pastón (`Piso 6`) y Gravimetría (`Piso 7`)** | `IRAM 1562` · `ASTM C138` | Escalado de `80 L–12 m³`, densidad libre de aire $T$, rendimiento relativo $R_y$ y aire gravimétrico | Cargas corregidas de balanza y alerta si $R_y \notin [0{,}98,\, 1{,}02]$ |
+| **4.2** | **Simulación Reológica (`Slump Loss` 120 min)** | Bingham–Roussel · Arrhenius · Menzel | Temperatura calorimétrica $T_c$, relación $\tau_0 \leftrightarrow s$, edad equivalente $t_e$ y evaporación superficial | Curva de asentamiento $s(t)$ y fluencia $\tau_0(t)$ cada `10 min` |
+| **4.3** | **Corrección del Pastón Piloto y Reformulación 7/28 d** | Compensación sin alterar $a/c$ | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero) y re-escalado a $1\text{ m}^3$ | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
+| **4.4** | **Ubicación GPS, Clima 72 h y Plan de Curado** | `ACI 305R / 306R` · Fórmula de Menzel | Mapa satelital y de calles, pronóstico a 72 h, tasa de evaporación $E$, frecuencia de riego y días de curado | Cronómetro activo, alertas de lluvia/helada y riego (`3–12 h`) |
+| **4.5** | **Recepción de Hormigón Fresco (`Piso 8`)** | `IRAM 1666` · `CódE-21` / `UNE-EN 206` | Tolerancias (`±1/±2/±3 cm`) vs. clases `CódE-21`, ventana térmica, límite `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
+| **4.6** | **Control de Probetas y Conformidad (`Piso 9`)** | `CIRSOC 200-24 / 201-25` · `CódE-21` | Tensión `kN -> MPa` (`100×200` factor `0,95` mín. 3 probetas, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1` ($\le 35$ / $> 35\text{ MPa}$) / `Modo 2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
+| **4.7** | **Historial de Obra, Respaldo `.json` y Reporte Imprimible** | Trazabilidad por código | Guardado en la nube / local, respaldo `.json <= 5 MB` e informe integral sin exigir registro | Legajo de obra e insumo directo de roturas para `5. Optimización y Carbono` |
+| **4.8** | **Control de Planta, Obra y Vida Útil (`CIRSOC 200-24`, solo `AR`)** | Cap. 4, 6, 7 y 8 | Tolerancias pesaje Tabla 4.7, lotes, ajuste $s_n$, testigos ($0{,}75/0{,}85\,f'_c$), madurez Nurse-Saul, curado/desencofrado (Tablas 4.9, 7.1, 7.2) y recubrimientos 50–100 años + carbonatación (Tablas 8.3–8.5 y 2.7) | Dictámenes de planta, plazos de obra y $R_{nom}$ gobernante de proyecto |
 
 ---
 
@@ -38,42 +38,42 @@ La misma pesada en recipiente calibrado permite estimar en obra el **Aire Gravim
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-En [`backend/produccion/reologia.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/produccion/reologia.py), a partir de la receta por metro cúbico ($C$, $A_{\text{arena}}$, $A_{\text{gravilla}}$, $A_{\text{grava}}$, $A_{\text{grava2}}$, $W$) y del contenido de aire de diseño $A_{\text{dis}}\;(\%)$, el motor define:
+A partir de la receta por metro cúbico ($C$, $A_{\text{arena}}$, $A_{\text{gravilla}}$, $A_{\text{grava}}$, $A_{\text{grava2}}$, $W$) y del contenido de aire de diseño $A_{\text{dis}}\;(\%)$, se define:
 
 1. **Densidad teórica del diseño con aire incluido ($\rho_{\text{teór}}$):**
    $$\rho_{\text{teór}} = C + A_{\text{arena}} + A_{\text{gravilla}} + A_{\text{grava}} + A_{\text{grava2}} + W\;\left[\text{kg/m}^3\right]$$
 
-2. **Densidad teórica libre de aire ($T$, `t_air_free`):** como $\rho_{\text{teór}}$ corresponde a $1\text{ m}^3$ que ya contiene una fracción $f_{\text{aire}} = A_{\text{dis}} / 100$ de vacíos:
+2. **Densidad teórica libre de aire ($T$):** como $\rho_{\text{teór}}$ corresponde a $1\text{ m}^3$ que ya contiene una fracción $f_{\text{aire}} = A_{\text{dis}} / 100$ de vacíos:
    $$T = \frac{\rho_{\text{teór}}}{1 - f_{\text{aire}}}$$
 
 3. **Rendimiento Relativo ($R_y$):** cociente entre volumen real producido y volumen nominal teórico (equivalente a $\rho_{\text{teór}} / \rho_{\text{real}}$ sobre la masa nominal):
    $$R_y = \frac{\rho_{\text{teór}}}{\rho_{\text{real}}} = \frac{V_{\text{real}}}{V_{\text{piloto}}}$$
-   Cuando **$R_y < 0{,}98$ o $R_y > 1{,}02$**, el servidor emite una advertencia normativa de rendimiento fuera del `±2 %`.
+   Cuando **$R_y < 0{,}98$ o $R_y > 1{,}02$**, se emite una advertencia técnica de rendimiento fuera del `±2 %`.
 
-4. **Aire Gravimétrico (`IRAM 1562 / ASTM C138`, `_compute_air_gravimetric_pct`):**
+4. **Aire Gravimétrico (`IRAM 1562 / ASTM C138`):**
    $$A_{\text{grav}} = \max\!\left(0,\; \frac{T - \rho_{\text{real}}}{T} \times 100\right)\;[\%]$$
-   Si la densidad real medida supera $T$ ($\rho_{\text{real}} > T$), la función no devuelve valores negativos: fija $A_{\text{grav}} = 0{,}0\;\%$ y avisa al operador que revise la tara o las densidades de entrada.
+   Si la densidad real medida supera $T$ ($\rho_{\text{real}} > T$), la expresión no devuelve valores negativos: fija $A_{\text{grav}} = 0{,}0\;\%$ y avisa al operador que revise la tara o las densidades de entrada.
 
-**Cotas duras `HTTP 422` (`ReologiaSimularRequest` / `ReologiaCorregirRequest` en `router.py`):**
-- `densityReal` $\in [500{,}0,\, 4.500{,}0]\;\text{kg/m}^3$; `airPct` $\in [0{,}0,\, 25{,}0)\;\%$; `pilotVolumeL` $\in [1{,}0,\, 50.000{,}0]\;\text{L}$.
-- `cementBaseM3` $\in [50,\, 1.000]\;\text{kg/m}^3$, `waterTargetM3` $\in [60,\, 380]\;\text{L/m}^3$ y $a/c_{\text{base}} = W / C \in [0{,}15,\, 1{,}50]$.
+**Validación física automática (bloqueo por inconsistencia física):**
+- Densidad real medida $\in [500{,}0,\, 4.500{,}0]\;\text{kg/m}^3$; aire de diseño $\in [0{,}0,\, 25{,}0)\;\%$; pastón piloto $\in [1{,}0,\, 50.000{,}0]\;\text{L}$.
+- Cemento base $\in [50,\, 1.000]\;\text{kg/m}^3$, agua objetivo $\in [60,\, 380]\;\text{L/m}^3$ y $a/c_{\text{base}} = W / C \in [0{,}15,\, 1{,}50]$.
 
 ![Circuito cerrado de control en obra de 4. Producción y Curado](assets/cap04_flujo_control_obra_produccion.svg)
 
 ### 3. Paso a paso en la app
 
 1. Abrí **`4. Producción y Curado`**, verificá en el **Piso 6** el nombre del diseño activo y elegí el volumen del pastón con los botones rápidos (`80 L`, `110 L`, `200 L`, `6 m³`, `8 m³`, `12 m³`) o ingresá un volumen personalizado con su unidad explícita (`L` o `m³`).
-2. Al preparar el pastón piloto de prueba (`#inputPilotBatchVolumeL`), pesá un recipiente de volumen conocido de hormigón fresco compactado para cargar **`Densidad Real (kg/m³)`** (`#inputDensityReal`).
-3. Al ejecutar **`Calcular Ajuste Reológico`**, leé al pie de la tarjeta el **Rendimiento relativo ($R_y$)** y el **Aire gravimétrico (`IRAM 1562`)** calculados en el servidor.
+2. Al preparar el pastón piloto de prueba, pesá un recipiente de volumen conocido de hormigón fresco compactado para cargar **`Densidad Real (kg/m³)`**.
+3. Al ejecutar **`Calcular Ajuste Reológico`**, leé al pie de la tarjeta el **Rendimiento relativo ($R_y$)** y el **Aire gravimétrico (`IRAM 1562`)**.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado con el motor de cálculo)
 
 Retomamos exactamente la receta base `H-30 / Q2` del Capítulo 3 (`CPC40`, `Bolomey A=12`, $a/c = 0{,}45$, aire de diseño $A_{\text{dis}} = 1{,}5\;\%$):
 - **Datos de entrada:** $C = 406{,}32\text{ kg/m}^3$, áridos secos $= 1.188{,}60 + 171{,}27 + 400{,}35 = 1.760{,}22\text{ kg/m}^3$, agua $= 182{,}85\text{ L/m}^3$.
 - **Densidad teórica:** $\rho_{\text{teór}} = 406{,}32 + 1.760{,}22 + 182{,}85 = \mathbf{2.349{,}39\text{ kg/m}^3}$.
 - **Densidad libre de aire:** $T = \frac{2.349{,}39}{1 - 0{,}015} = \mathbf{2.385{,}17\text{ kg/m}^3}$.
 - **Medición de obra (`80 L` piloto):** $\rho_{\text{real}} = 2.320{,}0\text{ kg/m}^3$.
-- **Salida exacta de `corregir_reologia`:**
+- **Resultado del ajuste:**
   - **$R_y = \frac{2.349{,}39}{2.320{,}0} = \mathbf{1{,}0127}$** (exceso de `+1,27 %`, dentro de la banda `±2 %`, sin alarma).
   - **$A_{\text{grav}} = \frac{2.385{,}17 - 2.320{,}0}{2.385{,}17} \times 100 = \mathbf{2{,}73\;\%}$** (casi `1,23 %` más de aire atrapado que el `1,5 %` teórico).
 
@@ -94,15 +94,15 @@ Entre que el camión sale de planta y llega a tu obra bajo sol y temperatura alt
 1. **Estructuración química temprana (hidratación):** se acelera exponencialmente con la temperatura interna de la mezcla ($T_c$).
 2. **Pérdida de agua por evaporación superficial:** la pasta pierde fracción líquida libre, disparando drásticamente la rigidez del mortero.
 
-El simulador `simular_reologia` proyecta esa curva completa de **0 a 120 minutos** para anticipar si la mezcla llegará todavía colocable antes del límite normativo de `90 min`.
+El simulador reológico proyecta esa curva completa de **0 a 120 minutos** para anticipar si la mezcla llegará todavía colocable antes del límite normativo de `90 min`.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-En [`backend/produccion/reologia.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/produccion/reologia.py) (`simular_reologia`), el cálculo sigue cinco pasos físicos encadenados:
+La simulación encadena cinco pasos físicos:
 
 1. **Temperatura inicial de la mezcla ($T_c$, balance calorimétrico ponderado por capacidad calorífica específica `0,22` para sólidos y `1,00` para agua):**
    $$T_c = \frac{0{,}22\bigl(C \cdot T_{\text{cem}} + M_{\text{agg}} \cdot T_a\bigr) + W \cdot T_w}{0{,}22\bigl(C + M_{\text{agg}}\bigr) + W}$$
-   *(Admite anulación manual directa `tc` medida con termómetro en el pastón $\in [-40,\, 80]\;^\circ\text{C}$. Emite alerta si $T_c > 32\;^\circ\text{C}$ o $T_c < 10\;^\circ\text{C}$ según `CIRSOC 201`.)*
+   *(Admite anulación manual directa medida con termómetro en el pastón $\in [-40,\, 80]\;^\circ\text{C}$. Emite alerta si $T_c > 32\;^\circ\text{C}$ o $T_c < 10\;^\circ\text{C}$ según `CIRSOC 200-24 / 201-25`.)*
 
 2. **Relación física de Roussel entre tensión umbral $\tau_0$ ($\text{Pa}$) y asentamiento $s$ ($\text{m}$, con altura del Cono de Abrams $H = 0{,}30\text{ m}$ y $g = 9{,}81\text{ m/s}^2$):**
    $$\tau_0 = \frac{\rho \cdot g \cdot \max(0,\; 0{,}30 - s)}{225}, \qquad s = \text{clip}_{[0,\; 0{,}30]}\!\left(0{,}30 - \frac{225 \cdot \tau_0}{\rho \cdot g}\right)$$
@@ -115,17 +115,17 @@ En [`backend/produccion/reologia.py`](file:///c:/Users/54113/.gemini/antigravity
    $$\tau(t) = \frac{\tau_{\text{obj}} + k_{20} \cdot t_e(t)^{1{,}2}}{f_w(t)^3}$$
    El exponente cúbico $f_w^3$ refleja la alta sensibilidad reológica de las suspensiones concentradas cuando disminuye la película de agua libre entre partículas.
 
-**Cotas duras `HTTP 422` (`ReologiaSimularRequest`):** `sTarget` $\in [0,\, 300]\text{ mm}$, `tempAmbient` $\in [-60,\, 70]\;^\circ\text{C}$, `tempWater` $\in [0,\, 90]\;^\circ\text{C}$, `rh` $\in [0,\, 100]\%$, `wind` $\in [0,\, 200]\text{ km/h}$, `k20` $\in [0,\, 100]$.
+**Validación física automática (bloqueo por inconsistencia física):** asentamiento objetivo $\in [0,\, 300]\text{ mm}$, temperatura ambiente $\in [-60,\, 70]\;^\circ\text{C}$, temperatura del agua $\in [0,\, 90]\;^\circ\text{C}$, humedad relativa $\in [0,\, 100]\%$, viento $\in [0,\, 200]\text{ km/h}$ y parámetro cinético $k_{20} \in [0,\, 100]$.
 
 ### 3. Paso a paso en la app
 
-1. En **`4. Producción y Curado` → `Piso 7` (`Ensayos del Pastón`)**, verificá el asentamiento objetivo heredado desde Pestaña 3 (`displaySlumpTargetCm`).
-2. Cargá la temperatura de mezcla medida con termómetro (`#inputTempConcrete`) o consultá primero el clima en la sección superior para alimentar `tempAmbient`.
+1. En **`4. Producción y Curado` → `Piso 7` (`Ensayos del Pastón`)**, verificá el asentamiento objetivo heredado desde Pestaña 3.
+2. Cargá la temperatura de mezcla medida con termómetro o consultá primero el clima en la sección superior para alimentar la temperatura ambiente.
 3. Pulsá **`Calcular Ajuste Reológico`** y desplegá la tabla **Proyección de Pérdida de Asentamiento (Slump Loss)** para revisar `Tiempo`, `Edad Eq. 20°C`, `Fluencia (Pa)` y `Asentamiento (mm)` hasta `120 min`.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado con el motor de cálculo)
 
-Evaluando `simular_reologia` sobre nuestra mezcla `H-30 / Q2` ($\rho_{\text{teór}} = 2.349{,}39\text{ kg/m}^3$, $W = 182{,}85\text{ L/m}^3$, $s_{\text{obj}} = 100\text{ mm}$) en un **día caluroso y ventoso** ($T_a = 32{,}0\;^\circ\text{C}$, $T_w = 20{,}0\;^\circ\text{C}$, $T_{\text{cem}} = 28{,}0\;^\circ\text{C}$, $HR = 30\;\%$, $V = 28{,}0\text{ km/h}$, $k_{20} = 0{,}015$):
+Evaluando la simulación reológica sobre nuestra mezcla `H-30 / Q2` ($\rho_{\text{teór}} = 2.349{,}39\text{ kg/m}^3$, $W = 182{,}85\text{ L/m}^3$, $s_{\text{obj}} = 100\text{ mm}$) en un **día caluroso y ventoso** ($T_a = 32{,}0\;^\circ\text{C}$, $T_w = 20{,}0\;^\circ\text{C}$, $T_{\text{cem}} = 28{,}0\;^\circ\text{C}$, $HR = 30\;\%$, $V = 28{,}0\text{ km/h}$, $k_{20} = 0{,}015$):
 
 - **Temperatura inicial de mezcla:** $T_c = \mathbf{28{,}13\;^\circ\text{C}}$ (cerca de `1,45×` más rápida la hidratación que a `20 °C`).
 - **Tasa de evaporación:** $E = \mathbf{1{,}4640\text{ kg/m}^2/\text{h}}$ (dispara alerta crítica `> 1,0`).
@@ -160,7 +160,7 @@ Además, la segunda sub-pestaña (**`Reformulación de Resistencia`**) permite a
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-#### A. Retroproyección al tiempo cero (`t = 0`) y criterio de validación (`corregir_reologia`)
+#### A. Retroproyección al tiempo cero (`t = 0`) y criterio de validación
 
 A partir del asentamiento $s_1$ medido a los $t_1$ minutos y temperatura $T_c$:
 
@@ -168,28 +168,28 @@ $$\tau_1 = \frac{\rho_{\text{real}}\, g \cdot \max(0,\; 0{,}30 - s_1)}{225}, \qq
 
 $$s_{\text{fresco}} = \text{clip}_{[0,\, 0{,}30]}\!\left(0{,}30 - \frac{225\,\tau_{\text{fresco}}}{\rho_{\text{real}}\,g}\right), \qquad \text{validado} \iff |s_{\text{fresco}} - s_{\text{obj}}| \le 0{,}010\text{ m}\;(10\text{ mm})$$
 
-#### B. Rama Seca (`type = "dry"`, $s_{\text{fresco}} < s_{\text{obj}}$)
+#### B. Rama Seca ($s_{\text{fresco}} < s_{\text{obj}}$)
 
 1. **Opción 1 — Aditivo Superplastificante (no altera $a/c$):**
    $$\Delta \text{SP}\;[\text{g}] = \max\!\left(0,\; \frac{\tau_{\text{fresco}} - \tau_{\text{obj}}}{k_{\text{sp}}} \cdot \bigl(C_{1\text{m}^3} \cdot V_{\text{pastón}}\bigr)\right)$$
 2. **Opción 2 — Agua + Cemento compensatorio (protege $a/c_{\max}$):**
    $$\Delta W_{\text{piloto}} = \min\!\left(0{,}20\, W_{1\text{m}^3}\, V_{\text{pastón}},\; \left|V_{\text{pastón}}\, W_{1\text{m}^3}\left[\left(\max\!\left(0{,}05,\frac{s_1}{s_{\text{obj}}}\right)\right)^{0{,}10} - 1\right]\right|\right), \qquad \Delta C_{\text{piloto}} = \frac{\Delta W_{\text{piloto}}}{(a/c)_{\max}}$$
 
-#### C. Rama Fluida (`type = "wet"`, $s_{\text{fresco}} \ge s_{\text{obj}}$)
+#### C. Rama Fluida ($s_{\text{fresco}} \ge s_{\text{obj}}$)
 
 Cada centímetro de exceso de asentamiento ($\Delta s_{\text{exc}}$) equivale a `2,0 L/m³` de agua excedente en la mezcla. Para absorberla sin superar $(a/c)_{\max}$:
 
 $$W_{\text{exc}} = 2{,}0 \cdot \Delta s_{\text{exc}}\,[\text{cm}] \cdot V_{\text{pastón}}, \qquad \Delta C_{\text{raw}} = \frac{W_{\text{exc}}}{(a/c)_{\max}}, \qquad r_{S/C} = \text{clip}_{[1{,}4]}\!\left(\frac{A_{\text{arena},1\text{m}^3}}{C_{1\text{m}^3}}\right), \qquad \Delta A_{\text{raw}} = \Delta C_{\text{raw}} \cdot r_{S/C}$$
 
-**Guarda física de mortero:** si $\Delta C_{\text{raw}} + \Delta A_{\text{raw}} > 0{,}15 \cdot (C_{1\text{m}^3} + A_{\text{arena},1\text{m}^3})\, V_{\text{pastón}}$, el algoritmo recorta proporcionalmente ambas adiciones al **`15 %` del mortero del pastón** para no desbalancear el esqueleto granular ni emitir valores desproporcionados.
+**Guarda física de mortero:** si $\Delta C_{\text{raw}} + \Delta A_{\text{raw}} > 0{,}15 \cdot (C_{1\text{m}^3} + A_{\text{arena},1\text{m}^3})\, V_{\text{pastón}}$, el cálculo recorta proporcionalmente ambas adiciones al **`15 %` del mortero del pastón** para no desbalancear el esqueleto granular ni emitir valores desproporcionados.
 
-#### D. Re-escalado exacto a $1\text{ m}^3$ (`recalcular_reologia`, `/api/produccion/reologia/recalcular`)
+#### D. Re-escalado exacto a $1\text{ m}^3$
 
-Sumando las adiciones físicas ($\Delta W, \Delta C, \Delta\text{Arena}$) al pastón piloto de masa total $M_{\text{total}}$, divide por la densidad real para hallar el nuevo volumen efectivo producido $V_{\text{real}} = M_{\text{total}} / \rho_{\text{real}}$ y re-escala todos los componentes por `scale_factor = 1.0 / V_real`.
+Sumando las adiciones físicas ($\Delta W, \Delta C, \Delta\text{Arena}$) al pastón piloto de masa total $M_{\text{total}}$, divide por la densidad real para hallar el nuevo volumen efectivo producido $V_{\text{real}} = M_{\text{total}} / \rho_{\text{real}}$ y re-escala todos los componentes por el factor $1{,}0 / V_{\text{real}}$.
 
-**Cotas duras `HTTP 422` (`ReologiaRecalcularRequest`):** rechaza inmediatamente adiciones físicamente absurdas: $\Delta W > 0{,}50\,V_{\text{pastón}}$ (`> 50 %` del volumen del pastón), $\Delta C > 1{,}50\,V_{\text{pastón}}$, $\Delta\text{Arena} > 2{,}50\,V_{\text{pastón}}$, o si $(a/c)_{\text{final}} \notin [0{,}15,\, 1{,}50]$.
+**Validación física automática (bloqueo por inconsistencia física):** rechaza inmediatamente adiciones físicamente absurdas: $\Delta W > 0{,}50\,V_{\text{pastón}}$ (`> 50 %` del volumen del pastón), $\Delta C > 1{,}50\,V_{\text{pastón}}$, $\Delta\text{Arena} > 2{,}50\,V_{\text{pastón}}$, o si $(a/c)_{\text{final}} \notin [0{,}15,\, 1{,}50]$.
 
-#### E. Reformulación iterativa por resistencia (`reformulateMixForIdealPaston`)
+#### E. Reformulación iterativa por resistencia
 
 Cuando se carga la resistencia a `7 d` sin tener la de `28 d`, estima $f'_{c,28} = f'_{c,7} / 0{,}70$; corrige el agua con $\Delta W = \text{clip}_{[-25, 25]}(2{,}0 \cdot (s_{\text{obj}} - s_{\text{med}}))$ y la relación $a/c$ con $\Delta(a/c) = \text{clip}_{[-0{,}10, 0{,}10]}(-0{,}05 \cdot (f'_{cm,\text{obj}} - f'_{28}) / 10)$, acotado siempre por $(a/c)_{\max}$ y cemento mínimo de la norma activa.
 
@@ -198,24 +198,24 @@ Cuando se carga la resistencia a `7 d` sin tener la de `28 d`, estima $f'_{c,28}
 ### 3. Paso a paso en la app
 
 1. Ingresá el `Asentamiento Medido (cm)`, `Tiempo t1 (min)` y `Pastón Piloto (L)` en el **Piso 7** y pulsá **`Calcular Ajuste Reológico`**.
-2. Si aparece `⚠️ SE REQUIERE CORRECCIÓN`, revisá la opción recomendada (en mezcla seca: `SP` o `Agua + Cemento`) y hacé clic en **`Validar y Re-escalar`** para que el servidor recalcule la fórmula a $1\text{ m}^3$, la aplique en la receta activa y guarde el registro `REO-0001`.
+2. Si aparece `⚠️ SE REQUIERE CORRECCIÓN`, revisá la opción recomendada (en mezcla seca: `SP` o `Agua + Cemento`) y hacé clic en **`Validar y Re-escalar`** para recalcular la fórmula a $1\text{ m}^3$, aplicarla en la receta activa y guardar el registro `REO-0001`.
 3. Cuando recibas las roturas de probetas a 7 o 28 días, pasá a la sub-pestaña **`📈 Reformulación de Resistencia`**, ingresá `Resistencia 7d` / `28d` y ejecutá **`🧪 Reformular por Resistencia`**.
 
-### 4. Casos prácticos resueltos (Verificados en el backend)
+### 4. Casos prácticos resueltos (Verificados con el motor de cálculo)
 
 Partiendo de la mezcla `H-30 / Q2` (`C = 406,32`, `W = 182,85`, $(a/c)_{\max} = 0{,}45$) en un pastón piloto de **`80 L`**:
 
 #### Caso 4.3A — Pastón piloto seco ($s_1 = 65\text{ mm}$ a `15 min`, $T_c = 26\;^\circ\text{C}$, $\rho_{\text{real}} = 2.320\text{ kg/m}^3$, $k_{20} = 0{,}015$)
-- `corregir_reologia`: $\tau_1 = 23{,}77\text{ Pa} \to \tau_{\text{fresco}} = 23{,}23\text{ Pa}$ ($s_{\text{fresco}} = \mathbf{70{,}31\text{ mm}}$, desvío $> 10\text{ mm}$, `validated = false`).
+- **Retroproyección:** $\tau_1 = 23{,}77\text{ Pa} \to \tau_{\text{fresco}} = 23{,}23\text{ Pa}$ ($s_{\text{fresco}} = \mathbf{70{,}31\text{ mm}}$, desvío $> 10\text{ mm}$, requiere ajuste).
   - **Opción 1 (`SP`):** añadir **`0,18 g`** de superplastificante ($a/c = 0{,}4500$ intacta).
   - **Opción 2 (`Agua + Cemento`):** añadir **`0,617 L` de agua** y **`1,371 kg` de cemento compensatorio**. *(Nota: agregar esos `0,617 L` de agua sola sin cemento subiría $a/c$ de `0,4500` a **`0,4690`**, violando `Q2`.)*
-- Re-escalado exacto con `recalcular_reologia` aplicando la Opción 2:
+- **Re-escalado exacto** aplicando la Opción 2:
   - Volumen real producido: **`81,87 L`** ($R_y = \mathbf{1{,}0234}$).
-  - Nueva fórmula normalizada a $1\text{ m}^3$: **`413,784 kg/m³`** cemento · **`186,209 L/m³`** agua · **`1.161,446 kg/m³`** arena · **`167,357 kg/m³`** gravilla · **`391,204 kg/m³`** grava · **`wcFinal = 0,4500`** exacto.
+  - Nueva fórmula normalizada a $1\text{ m}^3$: **`413,784 kg/m³`** cemento · **`186,209 L/m³`** agua · **`1.161,446 kg/m³`** arena · **`167,357 kg/m³`** gravilla · **`391,204 kg/m³`** grava · **$a/c$ final $= 0{,}4500$** exacto.
 
 #### Caso 4.3B — Pastón piloto demasiado fluido ($s_1 = 145\text{ mm}$ a `10 min`, $T_c = 22\;^\circ\text{C}$, $\rho_{\text{real}} = 2.340\text{ kg/m}^3$)
-- `corregir_reologia`: $\tau_1 = 15{,}81\text{ Pa} \to \tau_{\text{fresco}} = 15{,}64\text{ Pa}$ ($s_{\text{fresco}} = \mathbf{146{,}74\text{ mm}}$).
-- Sugerencia acotada (`type = "wet"`): incorporar **`6,523 kg` de sólidos** compuestos por **`1,662 kg` de cemento** + **`4,861 kg` de arena** seca para bajar los `~4,7 cm` de exceso de cono manteniendo $a/c = 0{,}45$.
+- **Retroproyección:** $\tau_1 = 15{,}81\text{ Pa} \to \tau_{\text{fresco}} = 15{,}64\text{ Pa}$ ($s_{\text{fresco}} = \mathbf{146{,}74\text{ mm}}$).
+- **Sugerencia acotada (mezcla fluida):** incorporar **`6,523 kg` de sólidos** compuestos por **`1,662 kg` de cemento** + **`4,861 kg` de arena** seca para bajar los `~4,7 cm` de exceso de cono manteniendo $a/c = 0{,}45$.
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
@@ -230,17 +230,19 @@ Partiendo de la mezcla `H-30 / Q2` (`C = 406,32`, `W = 182,85`, $(a/c)_{\max} = 
 
 Cuando termina el llenado y el fratachado de una losa o pavimento, el hormigón queda expuesto al sol, al viento y a la sequedad del aire. Si la superficie pierde agua por evaporación más rápido de lo que sube el agua de exudación desde el interior, la capa superficial se contrae estando todavía plástica y se abre en **fisuras por retracción plástica** en cuestión de horas.
 
-El bloque superior del **Piso 7** integra un mapa interactivo (`#curingMap` con capas `OpenStreetMap` y `Esri Satélite`) conectado al backend (`/api/produccion/clima`), el cual consulta el pronóstico horario de **`Open-Meteo` a 72 horas** (o acepta lecturas directas de obra), calcula la **tasa de evaporación de Menzel**, fija la **frecuencia de riego o barrera de vapor**, determina los **días mínimos de curado** según norma y tipo de cemento, y enciende un **cronómetro de producción** con recordatorios. Consultar la ubicación en el mapa está estrictamente desacoplado de la Pestaña 3: nunca modifica por detrás tu método de diseño.
+El bloque superior del **Piso 7** integra un mapa interactivo con vistas de calles y satélite que consulta el **pronóstico horario a 72 horas** (o acepta lecturas directas de obra), calcula la **tasa de evaporación de Menzel**, fija la **frecuencia de riego o barrera de vapor**, determina los **días mínimos de curado** según norma y tipo de cemento, y enciende un **cronómetro de producción** con recordatorios. Consultar la ubicación en el mapa está estrictamente desacoplado de la Pestaña 3: nunca modifica por detrás tu método de diseño.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-#### 1. Ecuación de Menzel (`menzel_evaporation_rate` en `validators.py`)
+#### 1. Ecuación de Menzel
 
 $$E = 5 \cdot \left[\max(0,\; T_c + 18)^{2{,}5} - \left(\frac{HR}{100}\right)\max(0,\; T_a + 18)^{2{,}5}\right] \cdot (V + 4) \cdot 10^{-6}\;\left[\text{kg/m}^2/\text{h}\right]$$
 
-donde $T_c$ es la temperatura del hormigón ($^\circ\text{C}$), $T_a$ la temperatura ambiente ($^\circ\text{C}$), $HR \in [0, 100]\;\%$ la humedad relativa y $V \ge 0\;\text{km/h}$ la velocidad del viento. La función acota $\max(0, T + 18)$ para evitar potencias fraccionarias complejas bajo $-18\;^\circ\text{C}$ y garantiza $E \ge 0$.
+donde $T_c$ es la temperatura del hormigón ($^\circ\text{C}$), $T_a$ la temperatura ambiente ($^\circ\text{C}$), $HR \in [0, 100]\;\%$ la humedad relativa y $V \ge 0\;\text{km/h}$ la velocidad del viento. La fórmula acota $\max(0, T + 18)$ bajo $-18\;^\circ\text{C}$ y garantiza siempre $E \ge 0$.
 
-#### 2. Escala de riesgo evaporativo y frecuencia de riego (`governing_evap = max(evap_now, max_evap_72h)`)
+#### 2. Escala de riesgo evaporativo y frecuencia de riego
+
+El nivel de riesgo se define a partir del máximo entre la evaporación actual y la máxima prevista en las próximas `72 h`:
 
 | Tasa de Evaporación $E_{\text{gob}}$ ($\text{kg/m}^2/\text{h}$) | Nivel de Riesgo | Frecuencia Sugerida | Acción Obligatoria en Obra |
 | :---: | :--- | :---: | :--- |
@@ -249,10 +251,10 @@ donde $T_c$ es la temperatura del hormigón ($^\circ\text{C}$), $T_a$ la tempera
 | **`0,50 – 1,00`** | **Precaución / Moderado-alto** | Cada **`6 h`** (`4` veces/día) | Proteger del viento y aplicar neblina húmeda continua |
 | **`> 1,00`** | **Crítico (Fisuración plástica)** | Cada **`3 h`** | **Barrera de viento + membrana de curado o manta saturada inmediata** |
 
-#### 3. Duración mínima de curado (`_compute_curing_days` en `clima.py`)
+#### 3. Duración mínima de curado
 
-- **Cementos de hidratación lenta / adicionados (`SLOW_CEMENTS`):** `CPP`, `CPF`, `CPE`, `LC3`, puzolánicos y `CEM II-P / III / IV` parten de **`10 días`** base (frente a **`7 días`** para `CPC` / `CPN` en clima templado).
-- **Exposición exigente en `CODE_21_UNE` (`XS`, `XD`, `XF`, `XA`):** eleva la base a **`10 días`**.
+- **Cementos de hidratación lenta / adicionados:** `CPP`, `CPF`, `CPE`, `LC3`, puzolánicos y `CEM II-P / III / IV` parten de **`10 días`** base (frente a **`7 días`** para `CPC` / `CPN` en clima templado).
+- **Exposición exigente en `CódE-21` (`XS`, `XD`, `XF`, `XA`):** eleva la base a **`10 días`**.
 - **Ajustes térmicos e higrométricos acumulados sobre las 72 h pronosticadas:**
   - $T_{\text{prom}} < 10\;^\circ\text{C}$ (clima frío): $\max(\text{base} + 4,\; 14\text{ días})$.
   - $10 \le T_{\text{prom}} < 15\;^\circ\text{C}$, o $T_{\text{prom}} > 25\;^\circ\text{C}$, o $E_{\max} > 0{,}8\text{ kg/m}^2/\text{h}$: $\max(\text{base},\; 10\text{ días})$.
@@ -265,17 +267,17 @@ donde $T_c$ es la temperatura del hormigón ($^\circ\text{C}$), $T_a$ la tempera
 
 ### 3. Paso a paso en la app
 
-1. Arrastrá el marcador del mapa **`#curingMap`** sobre la ubicación exacta de tu obra (o ingresá `Lat, Lon`, `Fecha` y `Hora` de colado) y pulsá **`🔍 Consultar Coordenadas`**.
+1. Arrastrá el marcador del **mapa de ubicación** sobre el sitio exacto de tu obra (o ingresá `Lat, Lon`, `Fecha` y `Hora` de colado) y pulsá **`🔍 Consultar Coordenadas`**.
 2. Leé en **Planificación de Curado** los **`Días sugeridos`**, la **`Frecuencia de riego`**, la **`Tasa de evaporación`** y cualquier alerta horaria de helada o lluvia para las próximas `72 h`.
 3. Al iniciar el llenado, hacé clic en **`🚀 Iniciar Producción`** para activar la cuenta regresiva del curado y opcionalmente en **`🔔 Alertas Riego`**.
 
-### 4. Casos prácticos resueltos (Verificados en el backend)
+### 4. Casos prácticos resueltos (Verificados con el motor de cálculo)
 
-1. **Caso 4.4A — Losa en tarde de verano ventosa (`CIRSOC_201`, `Q2`, $T_a = 32\;^\circ\text{C}, T_c = 33\;^\circ\text{C}, HR = 28\;\%, V = 30\text{ km/h}$):**
-   - `evapRate` = **`2,3163 kg/m²/h`** (`> 1,0`, alerta crítica de fisuración plástica).
+1. **Caso 4.4A — Losa en tarde de verano ventosa (`CIRSOC 200-24 / 201-25`, `Q2`, $T_a = 32\;^\circ\text{C}, T_c = 33\;^\circ\text{C}, HR = 28\;\%, V = 30\text{ km/h}$):**
+   - Tasa de evaporación $= \mathbf{2{,}3163\text{ kg/m}^2/\text{h}}$ (`> 1,0`, alerta crítica de fisuración plástica).
    - Tanto con **`CPC40`** como con **`LC3`**: la combinación de calor/evaporación elevada (`>= 10 d`) y baja humedad (`HR < 40 %`, `+2 d`) extiende el plan a **`12 días`** con **`Riego crítico continuo (cada 3 horas) o barrera de vapor / membrana de curado`**. *(En clima templado $20\;^\circ\text{C}$, $HR=60\%$, $V=8\text{ km/h}$, `CPC40` pide `7 días` y `LC3` pide `10 días`.)*
-2. **Caso 4.4B — Losa invernal en clima patagónico (`CODE_21_UNE`, cemento `LC3`, exposición `XF2`, $T_a = 2{,}0\;^\circ\text{C}, T_c = 11{,}0\;^\circ\text{C}, HR = 65\;\%, V = 12\text{ km/h}$):**
-   - `evapRate` = **`0,2693 kg/m²/h`** (evaporación moderada, riego cada **`8 h`**).
+2. **Caso 4.4B — Losa invernal en clima patagónico (`CódE-21`, cemento `LC3`, exposición `XF2`, $T_a = 2{,}0\;^\circ\text{C}, T_c = 11{,}0\;^\circ\text{C}, HR = 65\;\%, V = 12\text{ km/h}$):**
+   - Tasa de evaporación $= \mathbf{0{,}2693\text{ kg/m}^2/\text{h}}$ (evaporación moderada, riego cada **`8 h`**).
    - Al sumar clima frío ($T_a < 10\;^\circ\text{C}$) con cemento `LC3` y exposición `XF2`, el curado mínimo sube a **`14 días`** y se dispara alerta de **helada temprana (`< 3 °C`: prever mantas térmicas)**.
 
 ### 5. Claves operativas y buenas prácticas de mejora
@@ -289,7 +291,7 @@ donde $T_c$ es la temperatura del hormigón ($^\circ\text{C}$), $T_a$ la tempera
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Cuando llega el motohormigonero a la puerta de la obra, el jefe de obra debe tomar una decisión en minutos antes de autorizar la descarga en bomba o balde: aceptar o rechazar el remito. El **Piso 8 (`Control de Recepción de Hormigón Fresco en Obra`)**, ahora desacoplado en [`produccionRecepcionPanel.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/components/produccion/produccionRecepcionPanel.js) sobre `/api/produccion/recepcion`, evalúa objetivamente los cuatro parámetros de aceptación del hormigón fresco:
+Cuando llega el motohormigonero a la puerta de la obra, el jefe de obra debe tomar una decisión en minutos antes de autorizar la descarga en bomba o balde: aceptar o rechazar el remito. El **Piso 8 (`Control de Recepción de Hormigón Fresco en Obra`)** evalúa objetivamente los cuatro parámetros de aceptación del hormigón fresco:
 
 1. **Asentamiento (Cono de Abrams)** respecto al valor especificado y la norma activa.
 2. **Temperatura del hormigón y ambiente.**
@@ -298,17 +300,17 @@ Cuando llega el motohormigonero a la puerta de la obra, el jefe de obra debe tom
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-En [`backend/produccion/recepcion.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/produccion/recepcion.py) (`evaluar_recepcion_hormigon`), los criterios se bifurcan según el perfil normativo activo:
+Los criterios de recepción se bifurcan según el perfil normativo activo:
 
-| Criterio de Recepción | Perfil `CIRSOC_201` (`IRAM 1666`) | Perfil `CODE_21_UNE` (`UNE-EN 206`) |
+| Criterio de Recepción | Perfil `CIRSOC 200-24 / 201-25` (`IRAM 1666`) | Perfil `CódE-21` (`UNE-EN 206`) |
 | :--- | :--- | :--- |
-| **Asentamiento admisible** | Por tolerancia simétrica respecto a $s_{\text{nom}}$ (`get_iram1666_tolerance_cm`):<br>• $s_{\text{nom}} \le 5\text{ cm} \implies \mathbf{\pm 1{,}0\text{ cm}}$<br>• $5 < s_{\text{nom}} \le 10\text{ cm} \implies \mathbf{\pm 2{,}0\text{ cm}}$<br>• $s_{\text{nom}} > 10\text{ cm} \implies \mathbf{\pm 3{,}0\text{ cm}}$ | Por banda cerrada en milímetros según consistencia:<br>• **Seca:** `0–20 mm`<br>• **Plástica:** `20–60 mm`<br>• **Blanda:** `50–100 mm`<br>• **Fluida:** `90–160 mm`<br>• **Líquida:** `150–220 mm` |
+| **Asentamiento admisible** | Por tolerancia simétrica respecto a $s_{\text{nom}}$:<br>• $s_{\text{nom}} \le 5\text{ cm} \implies \mathbf{\pm 1{,}0\text{ cm}}$<br>• $5 < s_{\text{nom}} \le 10\text{ cm} \implies \mathbf{\pm 2{,}0\text{ cm}}$<br>• $s_{\text{nom}} > 10\text{ cm} \implies \mathbf{\pm 3{,}0\text{ cm}}$ | Por banda cerrada en milímetros según consistencia:<br>• **Seca:** `0–20 mm`<br>• **Plástica:** `20–60 mm`<br>• **Blanda:** `50–100 mm`<br>• **Fluida:** `90–160 mm`<br>• **Líquida:** `150–220 mm` |
 | **Temperatura del hormigón ($T_h$)** | **`10,0 °C` a `32,0 °C`** (`T_amb < 5 °C` dispara alerta térmica) | **`5,0 °C` a `35,0 °C`** (`T_amb < 5 °C` dispara alerta térmica) |
 | **Tiempo de descarga** | **`<= 90,0 min`** | **`<= 90,0 min`** |
 | **Agua agregada en obra (`> 0 L`)** | Emite alerta de alteración de $a/c$; dicta **`CONFORME CON OBSERVACIONES`** si todo lo demás cumple | Ídem: alerta y **`CONFORME CON OBSERVACIONES`** |
 | **Regla de Dictamen** | **`NO CONFORME`** si falla asentamiento, temperatura o tiempo; **`CONFORME CON OBSERVACIONES`** si hay agua agregada; **`CONFORME`** si todo cumple | Ídem |
 
-**Cotas duras `HTTP 422` (`RecepcionRequest`):** `asentamiento_medido_cm` y `asentamiento_nominal_cm` $\in [0,\, 30]\text{ cm}$, `temp_ambiente_c` $\in [-40,\, 65]\;^\circ\text{C}$, `temp_hormigon_c` $\in [-20,\, 70]\;^\circ\text{C}$, `tiempo_descarga_min` $\in [0,\, 600]\text{ min}$, `agua_agregada_litros` $\in [0,\, 2.000]\text{ L}$, `probetas_moldeadas` entero $\in [0,\, 50]$.
+**Validación física automática (bloqueo por inconsistencia física):** asentamiento medido y nominal $\in [0,\, 30]\text{ cm}$, temperatura ambiente $\in [-40,\, 65]\;^\circ\text{C}$, temperatura del hormigón $\in [-20,\, 70]\;^\circ\text{C}$, tiempo de descarga $\in [0,\, 600]\text{ min}$, agua agregada $\in [0,\, 2.000]\text{ L}$ y probetas moldeadas entero $\in [0,\, 50]$.
 
 ![Viñeta: Control de consistencia con Cono de Abrams y criterio técnico en recepción de obra](assets/vineta_04_agua_mixer.png)
 
@@ -319,16 +321,16 @@ En [`backend/produccion/recepcion.py`](file:///c:/Users/54113/.gemini/antigravit
 3. Pulsá **`📋 Evaluar Conformidad de Recepción`** para obtener el dictamen y las fechas exactas a `7`, `14` y `28 días`.
 4. Si el asentamiento llegó desviado y necesitás calcular una corrección segura en el **Piso 7**, hacé clic en **`➡️ Enviar a Ajuste Reológico`**; para guardar trazabilidad del remito, pulsá **`💾 Registrar Remito en Historial`**.
 
-### 4. Casos prácticos resueltos (Verificados en el backend)
+### 4. Casos prácticos resueltos (Verificados con el motor de cálculo)
 
-Para una fecha de moldeo **`2026-12-16`**, todos los remitos programan automáticamente: **`7 días: 23/12/2026`**, **`14 días: 30/12/2026`** y **`28 días: 13/01/2027`**. Evaluando cuatro remitos reales sobre `evaluar_recepcion_hormigon`:
+Para una fecha de moldeo **`2026-12-16`**, todos los remitos programan automáticamente: **`7 días: 23/12/2026`**, **`14 días: 30/12/2026`** y **`28 días: 13/01/2027`**. Evaluando cuatro remitos reales:
 
 | Remito | Perfil / Clase | Asent. Medido vs. Esp. | $T_h$ (°C) | Tiempo (min) | Agua Obra (L) | **Dictamen Exacto** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`REM-00412`** | `CIRSOC_201` / `H-30` | `11,5` vs. `10,0 ± 2,0 cm` | `28,5` | `55` | `0,0` | **`CONFORME`** (`0` alertas) |
-| **`REM-00413`** | `CIRSOC_201` / `H-30` | `11,8` vs. `10,0 ± 2,0 cm` | `30,5` | `72` | **`25,0`** | **`CONFORME CON OBSERVACIONES`** *(alerta por alterar $a/c$)* |
-| **`REM-00414`** | `CIRSOC_201` / `H-30` | **`14,0`** vs. `10,0 ± 2,0 cm` | **`34,0`** | **`105`** | **`40,0`** | **`NO CONFORME`** *(4 alertas simultáneas)* |
-| **`ALB-8820`** | `CODE_21_UNE` / `HA-30` | `135 mm` (`Fluida: 90–160 mm`) | `26,0` | `50` | `0,0` | **`CONFORME`** (`0` alertas) |
+| **`REM-00412`** | `CIRSOC` / `H-30` | `11,5` vs. `10,0 ± 2,0 cm` | `28,5` | `55` | `0,0` | **`CONFORME`** (`0` alertas) |
+| **`REM-00413`** | `CIRSOC` / `H-30` | `11,8` vs. `10,0 ± 2,0 cm` | `30,5` | `72` | **`25,0`** | **`CONFORME CON OBSERVACIONES`** *(alerta por alterar $a/c$)* |
+| **`REM-00414`** | `CIRSOC` / `H-30` | **`14,0`** vs. `10,0 ± 2,0 cm` | **`34,0`** | **`105`** | **`40,0`** | **`NO CONFORME`** *(4 alertas simultáneas)* |
+| **`ALB-8820`** | `CódE-21` / `HA-30` | `135 mm` (`Fluida: 90–160 mm`) | `26,0` | `50` | `0,0` | **`CONFORME`** (`0` alertas) |
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
@@ -343,7 +345,7 @@ Para una fecha de moldeo **`2026-12-16`**, todos los remitos programan automáti
 
 Los ensayos de compresión sobre probetas moldeadas durante el colado son la prueba legal de aceptación de la estructura. Pero recibir los certificados de rotura de la prensa hidráulica en kiloNewtons (`kN`) no alcanza: primero tenés que convertir la carga a MPa según la sección real del molde (`100×200 mm`, `150×300 mm` o un testigo calado con distinta relación altura/diámetro $h/d$), luego **descartar cualquier amasada cuyas probetas compañeras difieran demasiado entre sí** (señal de falla de moldeo, refrentado o prensa, no del hormigón), y finalmente aplicar el criterio estadístico del reglamento para decidir si el lote es **`CONFORME`** o **`NO CONFORME`**.
 
-El **Piso 9 (`Control de Probetas y Conformidad de Lote`)** ([`produccionProbetasPanel.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/components/produccion/produccionProbetasPanel.js)) automatiza toda esa auditoría en [`backend/produccion/probetas.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/produccion/probetas.py).
+El **Piso 9 (`Control de Probetas y Conformidad de Lote`)** automatiza toda esa auditoría conforme a la normativa activa.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -353,10 +355,10 @@ Dada una probeta cilíndrica de diámetro $d$ ($\text{mm}$), altura $h$ ($\text{
 
 $$A_{\text{cil}} = \frac{\pi\, d^2}{4}\;[\text{mm}^2], \qquad \sigma_{\text{bruta}} = \frac{P \cdot 1000}{A_{\text{cil}}}\;[\text{MPa}], \qquad \sigma_{\text{corr}} = \sigma_{\text{bruta}} \cdot f_{\text{esb}}(h/d)$$
 
-La función `slenderness_factor` implementa la interpolación reglamentaria por esbeltez (`IRAM 1551 / ASTM C39 / UNE`):
+La interpolación reglamentaria por esbeltez (`IRAM 1551 / ASTM C39 / UNE`) aplica:
 - Para probetas estándar con $1{,}80 \le h/d \le 2{,}20$ (`100×200` y `150×300`): **$f_{\text{esb}} = 1{,}00$**.
 - Para testigos cortos con $1{,}00 \le h/d < 1{,}80$: interpola linealmente sobre la tabla $(1{,}00 \to 0{,}87),\; (1{,}25 \to 0{,}93),\; (1{,}50 \to 0{,}96),\; (1{,}75 \to 0{,}98),\; (2{,}00 \to 1{,}00)$.
-- Si $h/d < 1{,}00$: rechaza con error explícito (`HTTP 422`). Si $h/d > 2{,}20$: adopta `1,00` con advertencia.
+- Si $h/d < 1{,}00$: bloqueo por inconsistencia física. Si $h/d > 2{,}20$: adopta `1,00` con advertencia técnica.
 
 #### 2. Control de recorrido entre probetas compañeras de una misma amasada
 
@@ -366,20 +368,20 @@ $$\text{Recorrido}\;(\%) = \frac{\sigma_{\max} - \sigma_{\min}}{\bar{\sigma}_{\t
 
 | Reglamento | Límite con `2` probetas | Límite con `>= 3` probetas | Efecto si supera el umbral |
 | :--- | :---: | :---: | :--- |
-| **`CIRSOC_201` (`IRAM 1546`)** | **`<= 15,0 %`** | **`<= 17,0 %`** | Amasada marcada `ANULADA_POR_RECORRIDO` (excluida del lote) |
-| **`CODE_21_UNE` (`UNE-EN 12390-3`)** | **`<= 13,0 %`** | **`<= 20,0 %`** | Amasada marcada `ANULADA_POR_RECORRIDO` (excluida del lote) |
+| **`CIRSOC 200-24 / 201-25` (`IRAM 1546`)** | **`<= 15,0 %`** | **`<= 17,0 %`** | Amasada anulada por recorrido (excluida del lote) |
+| **`CódE-21` (`UNE-EN 12390-3`)** | **`<= 13,0 %`** | **`<= 20,0 %`** | Amasada anulada por recorrido (excluida del lote) |
 
 #### 3. Criterios de conformidad del lote (sobre las $n_{\text{válidas}}$ amasadas no anuladas)
 
 - **Perfil `CIRSOC 200-24 / 201-25` (`AR`):**
-  - **Probetas cilíndricas `10 × 20 cm` (`arts. 6.1.6.1 y 6.1.6.3`):** el módulo `cirsoc200_24.js` (`corregirProbeta10x20Cirsoc`) aplica el factor por **efecto tamaño `0,95`** ($f'_{c,15\times 30} = 0{,}95 \cdot f'_{c,10\times 20}$) y exige un **mínimo de `3` probetas compañeras** por amasada/ensayo (emitiendo alerta normativa si se ensayan menos de 3).
-  - **`MODO_1` (`art. 6.2.3.7.c`, control con producción continua):** cada **media móvil de 3 amasadas consecutivas** $\ge f'_c$; y cada **amasada individual** $\ge f'_c - 3{,}5\text{ MPa}$ cuando **$f'_c \le 35\text{ MPa}$**, o bien **$f'_{ci} \ge 0{,}90\,f'_c$** cuando **$f'_c > 35\text{ MPa}$**. *(Por ejemplo, para un `H-50` el mínimo individual pasa a `0,90 × 50 = 45,0 MPa` en lugar de `46,5 MPa`.)*
-  - **`MODO_2` (`art. 6.2.4`, control sin historial estadístico continuo):** cada **media móvil de 3** $\ge f'_c + 5{,}0\text{ MPa}$ y cada **amasada individual** $\ge f'_c$.
-- **Perfil `CODE_21_UNE` (`ES`):**
-  - **`ESTADISTICO_CASO_3`:** exige $n_{\text{válidas}} \ge 2$ y $f_{\text{est}} = K_N \cdot x_1 \ge f_{ck}$, donde $x_1 = \min(\bar{\sigma}_{\text{amasadas}})$ y la tabla `CODE_21_KN_TABLE` asigna: $N=2 \to 0{,}85$, $3 \to 0{,}88$, $4 \to 0{,}91$, $5 \to 0{,}93$, $6 \to 0{,}94$, $7 \to 0{,}95$, $8 \to 0{,}96$ (`> 8` $\to 0{,}97$, ajustable con `k_n_override` $\in [0{,}50,\, 1{,}20]$).
-  - **`CONTROL_100`:** para $n_{\text{válidas}} \le 20$ exige $f_{\text{est}} = x_1 \ge f_{ck}$; para $n_{\text{válidas}} > 20$ toma el estadístico de orden $k = \lfloor 0{,}05\, n \rfloor$.
+  - **Probetas cilíndricas `10 × 20 cm` (`arts. 6.1.6.1 y 6.1.6.3`):** aplica el factor por **efecto tamaño `0,95`** ($f'_{c,15\times 30} = 0{,}95 \cdot f'_{c,10\times 20}$) y exige un **mínimo de `3` probetas compañeras** por amasada/ensayo (emitiendo advertencia técnica si se ensayan menos de 3).
+  - **`Modo 1` (`art. 6.2.3.7.c`, control con producción continua):** cada **media móvil de 3 amasadas consecutivas** $\ge f'_c$; y cada **amasada individual** $\ge f'_c - 3{,}5\text{ MPa}$ cuando **$f'_c \le 35\text{ MPa}$**, o bien **$f'_{ci} \ge 0{,}90\,f'_c$** cuando **$f'_c > 35\text{ MPa}$**. *(Por ejemplo, para un `H-50` el mínimo individual pasa a `0,90 × 50 = 45,0 MPa` en lugar de `46,5 MPa`.)*
+  - **`Modo 2` (`art. 6.2.4`, control sin historial estadístico continuo):** cada **media móvil de 3** $\ge f'_c + 5{,}0\text{ MPa}$ y cada **amasada individual** $\ge f'_c$.
+- **Perfil `CódE-21` (`ES`):**
+  - **Estadístico Caso 3:** exige $n_{\text{válidas}} \ge 2$ y $f_{\text{est}} = K_N \cdot x_1 \ge f_{ck}$, donde $x_1 = \min(\bar{\sigma}_{\text{amasadas}})$ y la tabla normativa de $K_N$ asigna: $N=2 \to 0{,}85$, $3 \to 0{,}88$, $4 \to 0{,}91$, $5 \to 0{,}93$, $6 \to 0{,}94$, $7 \to 0{,}95$, $8 \to 0{,}96$ (`> 8` $\to 0{,}97$, con ajuste manual opcional $\in [0{,}50,\, 1{,}20]$).
+  - **Control al 100 %:** para $n_{\text{válidas}} \le 20$ exige $f_{\text{est}} = x_1 \ge f_{ck}$; para $n_{\text{válidas}} > 20$ toma el estadístico de orden $k = \lfloor 0{,}05\, n \rfloor$.
 
-**Cotas duras `HTTP 422` (`ProbetasLoteRequest`):** `fc_especificada_mpa` $\in [5,\, 120]\text{ MPa}$, `amasadas` `1..100` (`probetas` `1..12`), `carga_kn` $\in (0,\, 10.000]\text{ kN}$, `tension_mpa` $\in (0,\, 250]\text{ MPa}$, y rechazo si `modo_control` no pertenece a la norma elegida.
+**Validación física automática (bloqueo por inconsistencia física):** resistencia especificada $\in [5,\, 120]\text{ MPa}$, `1..100` amasadas (`1..12` probetas por amasada), carga última $\in (0,\, 10.000]\text{ kN}$, tensión $\in (0,\, 250]\text{ MPa}$ y coherencia entre modo de control y normativa activa.
 
 ![Control de probetas cilíndricas, recorrido entre compañeras y conformidad de lote](assets/cap04_control_probetas_conformidad.png)
 
@@ -389,7 +391,7 @@ $$\text{Recorrido}\;(\%) = \frac{\sigma_{\max} - \sigma_{\min}}{\bar{\sigma}_{\t
 2. Cargá las amasadas (`AM-01`, `AM-02`, etc.) seleccionando para cada probeta su molde (`150x300`, `100x200` o `personalizado` con $d$ y $h$) e ingresando la carga de rotura en **`kN`** (admite coma decimal).
 3. Pulsá **`Evaluar Conformidad del Lote`** para ver qué amasadas quedan `VÁLIDAS`, cuáles se anulan por dispersión excesiva y el dictamen final del lote; luego podés guardar el registro **`PR-0001`** en el historial.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado con el motor de cálculo)
 
 Evaluamos un lote real **`H-30` ($f'_c = 30{,}0\text{ MPa}$)** con 5 amasadas de control a 28 días:
 
@@ -401,10 +403,10 @@ Evaluamos un lote real **`H-30` ($f'_c = 30{,}0\text{ MPa}$)** con 5 amasadas de
 | **`AM-04`** | 2× `150×300`: `520,0` y `542,0 kN` | `29,43` y `30,67` | **`30,05`** | `4,14 %` | `<= 15,0 %` | **VÁLIDA** |
 | **`AM-05`** | 2× testigo `100×150` ($h/d=1{,}50 \to f=0{,}96$): `265,0` y `275,0 kN` | `32,39` y `33,61` | **`33,00`** | `3,70 %` | `<= 15,0 %` | **VÁLIDA** |
 
-Sobre las **`4` amasadas válidas** (`AM-01`, `AM-02`, `AM-04`, `AM-05`): `media_global = 31,92 MPa`, `minimo_individual = 30,05 MPa`, `medias_moviles_3 = [31,56, 31,71] MPa`. El contraste normativo es revelador:
-- **`CIRSOC_201` — `MODO_1`:** **`CONFORME`** (`30,05 >= 26,50 MPa` y `31,56 >= 30,00 MPa`).
-- **`CIRSOC_201` — `MODO_2`:** **`NO CONFORME`** (la mínima individual cumple `30,05 >= 30,00`, pero la media móvil `31,56 < 35,00 MPa`).
-- **`CODE_21_UNE` — `ESTADISTICO_CASO_3`:** **`NO CONFORME`** ($K_4 \cdot x_1 = 0{,}91 \times 30{,}05 = \mathbf{27{,}34\text{ MPa}} < 30{,}00\text{ MPa}$).
+Sobre las **`4` amasadas válidas** (`AM-01`, `AM-02`, `AM-04`, `AM-05`): media global $= 31{,}92\text{ MPa}$, mínimo individual $= 30{,}05\text{ MPa}$, medias móviles de 3 $= [31{,}56;\; 31{,}71]\text{ MPa}$. El contraste normativo es revelador:
+- **`CIRSOC 200-24 / 201-25` — `Modo 1`:** **`CONFORME`** (`30,05 >= 26,50 MPa` y `31,56 >= 30,00 MPa`).
+- **`CIRSOC 200-24 / 201-25` — `Modo 2`:** **`NO CONFORME`** (la mínima individual cumple `30,05 >= 30,00`, pero la media móvil `31,56 < 35,00 MPa`).
+- **`CódE-21` — `Estadístico Caso 3`:** **`NO CONFORME`** ($K_4 \cdot x_1 = 0{,}91 \times 30{,}05 = \mathbf{27{,}34\text{ MPa}} < 30{,}00\text{ MPa}$).
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
@@ -413,30 +415,28 @@ Sobre las **`4` amasadas válidas** (`AM-01`, `AM-02`, `AM-04`, `AM-05`): `media
 
 ---
 
-## 4.7 Persistencia Híbrida (`lab_records`), Respaldo `.json` y Reporte Imprimible de Control de Obra
+## 4.7 Historial de Obra, Respaldo `.json` y Reporte Imprimible de Control de Obra
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
 Los remitos de hormigón fresco, los ajustes reológicos, los planes de curado y los resultados de probetas no pueden quedar atrapados en una captura efímera de pantalla: son la documentación legal de calidad de la obra y, al mismo tiempo, la materia prima real que alimenta la calibración estadística en **`5. Optimización y Carbono`**.
 
-Por eso [`produccionHistoryStore.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/components/produccion/produccionHistoryStore.js) y [`produccionReport.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/components/produccion/produccionReport.js) unifican los cuatro submódulos de producción bajo el mismo esquema auditado en nube, con respaldo portátil en JSON y salida imprimible sin barreras de inicio de sesión.
+Todos los registros de producción se unifican dentro del mismo proyecto colaborativo, con respaldo portátil en formato `.json` y salida imprimible sin exigir registro previo.
 
-### 2. El motor matemático y normativo (Nivel Ingeniería)
+### 2. Organización del historial y respaldo portátil
 
-1. **Esquema en nube y prefijos trazables (`produccionHistoryStore.js`):**
-   - Persiste en Supabase (`projects` + `lab_records` con `disciplina = 'hormigon'`) usando cuatro valores dedicados de `tipo_ensayo`:
-     - **`recepcion_hormigon_fresco`** $\to$ código `HF-0001`
-     - **`control_probetas`** $\to$ código `PR-0001`
-     - **`ajuste_reologico`** $\to$ código `REO-0001`
-     - **`plan_curado`** $\to$ código `CUR-0001`
-   - Si no hay sesión o falla la red, guarda localmente en `localStorage["hormigonmix_produccion_store_v1"]` y muestra `#produccionCloudSyncBar` para subir registros pendientes al iniciar sesión.
-   - Migra automáticamente sin pérdidas los remitos históricos guardados anteriormente en `hormigonmix_geotecnia_store_v1.freshLogs`.
+1. **Códigos trazables por tipo de ensayo:** cada registro recibe un prefijo identificador único dentro del proyecto:
+   - **Recepción de hormigón fresco** $\to$ código `HF-0001`
+   - **Control de probetas** $\to$ código `PR-0001`
+   - **Ajuste reológico** $\to$ código `REO-0001`
+   - **Plan de curado** $\to$ código `CUR-0001`
+   - Funciona **sin conexión en tu equipo**, **sincroniza en la nube al iniciar sesión** y admite trabajo en equipo por roles (propietario, editor o lector). Los remitos de versiones anteriores se migran automáticamente sin pérdidas.
 
-2. **Blindaje de respaldo `.json`:**
-   - Acepta únicamente extensión `.json` y tamaño `<= 5 MB` (`5.242.880 bytes`), exige `schemaVersion === 1`, sanitiza recursivamente toda clave peligrosa (`__proto__`, `constructor`, `prototype`), reemplaza `NaN`/`Infinity` por `null` y fusiona registros **sin sobrescribir duplicados** existentes.
+2. **Respaldo `.json` seguro:**
+   - Acepta únicamente extensión `.json` y tamaño **`<= 5 MB`**, verifica la integridad del archivo y fusiona los registros importados **sin sobrescribir duplicados** existentes.
 
-3. **Reporte Imprimible de Control de Obra (`produccionReport.js`):**
-   - Construcción `100 %` DOM segura (`createElement` / `textContent`, cero `innerHTML`), disponible sin exigir inicio de sesión desde `#btnPrintProduccionReport`, consolidando:
+3. **Reporte Imprimible de Control de Obra:**
+   - Disponible sin exigir registro desde el botón **`🖨️ Imprimir Reporte de Control de Obra`**, consolidando:
      - Encabezado de obra, norma activa, clase resistente y volumen del pastón.
      - Tabla completa de **Recepción de Hormigón Fresco**.
      - Resumen y tabla de **Control de Probetas y Conformidad**.
@@ -446,19 +446,19 @@ Por eso [`produccionHistoryStore.js`](file:///c:/Users/54113/.gemini/antigravity
 
 1. Guardá cada ensayo relevante desde sus respectivos paneles (`Registrar Remito en Historial`, `Validar y Re-escalar` o `Guardar Lote de Probetas`).
 2. Para compartir o archivar copias locales, usá **`⬇️ Exportar Respaldo (.json)`** y **`⬆️ Importar Respaldo (.json)`** en el historial del Piso 8.
-3. Si trabajaste sin conexión y luego iniciaste sesión, pulsá **`Sincronizar registros de producción con mi cuenta`** en `#produccionCloudSyncBar`.
+3. Si trabajaste sin conexión y luego iniciaste sesión, pulsá **`Sincronizar registros de producción con mi cuenta`** en la barra superior de sincronización.
 4. Para emitir el informe integral del frente de obra en PDF o papel, hacé clic en **`🖨️ Imprimir Reporte de Control de Obra`** arriba del todo en el **Piso 6**.
 
-### 4. Caso práctico resuelto (Verificado sobre el store y el reporte)
+### 4. Caso práctico resuelto (Trazabilidad completa de obra)
 
-Cuando un laboratorio registra en la misma jornada el remito `REM-00412` (`HF-0001`, `CONFORME`), el ajuste piloto re-escalado a `413,78 kg/m³` (`REO-0001`), el plan de curado de verano a `12 días` (`CUR-0001`) y las 5 amasadas a 28 días (`PR-0001`, `CONFORME MODO_1`):
-- La exportación `.json` empaqueta los `4` tipos bajo `schemaVersion: 1` con trazabilidad por `code`, `pour_date`, `inputs`, `resultados` y `warnings`.
-- Al pulsar **`🖨️ Imprimir Reporte de Control de Obra`**, `buildProduccionReportNode` arma un único documento consolidado con las 4 secciones y dictámenes oficiales sin alterar `localStorage` ni exigir autenticación previa.
+Cuando un laboratorio registra en la misma jornada el remito `REM-00412` (`HF-0001`, `CONFORME`), el ajuste piloto re-escalado a `413,78 kg/m³` (`REO-0001`), el plan de curado de verano a `12 días` (`CUR-0001`) y las 5 amasadas a 28 días (`PR-0001`, `CONFORME Modo 1`):
+- La exportación `.json` empaqueta los `4` tipos de registro conservando sus códigos, fechas de colado, datos de entrada, resultados y advertencias técnicas.
+- Al pulsar **`🖨️ Imprimir Reporte de Control de Obra`**, se arma un único documento consolidado con las 4 secciones y dictámenes oficiales sin alterar tus registros guardados ni exigir inicio de sesión.
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
-- **Archivar de manera integrada remitos (`HF`), ajustes reológicos (`REO`) y probetas (`PR`):** vincular la fórmula real despachada (`cementBaseM3`, `wcFinal`) con las roturas obtenidas (`media_mpa`) enriquece la calibración `OLS` en **`5. Optimización y Carbono`** y facilita la mejora continua de planta.
-- **Gestionar respaldos `.json` exclusivamente desde los botones nativos:** exportar e importar mediante la interfaz mantiene intactos el esquema y la verificación de integridad del archivo.
+- **Archivar de manera integrada remitos (`HF`), ajustes reológicos (`REO`) y probetas (`PR`):** vincular la fórmula real despachada (cemento y relación $a/c$ final) con las roturas obtenidas enriquece la calibración `OLS` en **`5. Optimización y Carbono`** y facilita la mejora continua de planta.
+- **Gestionar respaldos `.json` exclusivamente desde los botones nativos:** exportar e importar mediante la interfaz mantiene intactos el formato y la verificación de integridad del archivo.
 
 ---
 
@@ -471,9 +471,9 @@ Bajo perfil **`AR`** (`CIRSOC 200-24 / 201-25`), al final de `4. Producción y C
 1. **Control de Planta, Lotes, Testigos y Madurez (`Cap. 4 y 6`):** audita la precisión de las balanzas de planta por pastón, verifica las dimensiones máximas del lote de aceptación, corrige el desvío estándar cuando tenés entre `15` y `29` ensayos previos, evalúa **testigos calados** si un lote dio no conforme y acumula la **madurez térmica** para habilitar desencofrados o tesados tempranos.
 2. **Curado, Desencofrado y Recubrimientos / Vida Útil 50–100 años (`Cap. 4, 7 y 8`):** determina los días mínimos de curado húmedo continuo según cemento y categoría, las horas/días mínimos de remoción de encofrados laterales y puntales, los recubrimientos efectivos tabulares para `50` o `100 años` y el cálculo prestacional por **carbonatación** ($R_{nom} = R_{ef} + \Delta r$).
 
-### 2. El motor matemático y normativo (Nivel Ingeniería)
+### 2. El modelo matemático y normativo (Nivel Ingeniería)
 
-Implementado en el motor puro [`src/lib/cirsoc200_24_produccion_obra.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/lib/cirsoc200_24_produccion_obra.js):
+De acuerdo con los capítulos 4, 6, 7 y 8 del **`CIRSOC 200-24`**:
 
 #### A. Tolerancias de pesaje por pastón (`Tabla 4.7`)
 
@@ -560,7 +560,7 @@ donde $\Delta r = \mathbf{0\text{ mm}}$ (*prefabricado con control*), **`5 mm`**
 2. Cargá nominal vs. medido de balanza para auditar **Tabla 4.7**, elegí modo/elemento y $n$ ensayos para interpolar $s_n$, o ingresá testigos e intervalos $(T_i, \Delta t_i)$ para obtener $M$.
 3. Abrí la segunda tarjeta colapsable para consultar los plazos mínimos de curado y desencofrado, y verificá el $R_{nom}$ gobernante a `50` o `100 años` combinando **Tablas 8.3–8.5** y carbonatación prestacional.
 
-### 4. Casos prácticos resueltos (Verificados en `cirsoc200_24_produccion_obra.js`)
+### 4. Casos prácticos resueltos (Verificados según `CIRSOC 200-24`)
 
 - **Caso 4.8A — Ajuste de $s_n$, Testigos y Madurez (`Cap. 4 y 6`):**
   - **Desvío estándar con `n = 18` ensayos y $s_n = 3{,}50\text{ MPa}$:** interpolación entre `(15 → 1,16)` y `(20 → 1,08)` resulta $k = \mathbf{1{,}112} \implies s_{n,\text{ajustado}} = 1{,}112 \times 3{,}50 = \mathbf{3{,}892\text{ MPa}}$.

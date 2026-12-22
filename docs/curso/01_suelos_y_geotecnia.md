@@ -10,21 +10,21 @@
 
 ## Mapa Operativo de `1. Suelos y Geotecnia`
 
-| Orden | Sub-pestaña en la Interfaz | Prefijo de Historial | Motor | Qué Resuelve |
+| Orden | Sub-pestaña en la Interfaz | Prefijo de Historial | Normativa / Alcance | Qué Resuelve |
 | :-: | :--- | :---: | :--- | :--- |
-| **1.1** | **Clasificación CTE & Presiones** *(solo `ES`)* | `CTE` | `/api/suelos/base-cte` | Grupo `T1/T2/T3`, tabla orientativa de presiones `CTE` y detección de suelo agresivo hacia Hormigón |
-| **1.1b** | **Capacidad Portante (`CIRSOC 401`)** *(solo `AR`)* | — | `bearingCapacityEngine` | Falla por corte general de Terzaghi (`c, φ, γ, Df, B, FS`) y correlación orientativa `SPT (N60)` |
-| **1.1c** | **Load-Bearing Values (`IBC 1806.2`)** *(solo `US`)* | — | `bearingCapacityEngine` | Valores presuntivos en `psf / ksf / kPa` (5 clases de suelo/roca) y verificación orientativa `SPT` |
-| **1.2** | **Propiedades Físicas** | `FIS` | `/api/suelos/fisicas` | Modelo trifásico completo ($\gamma_d, \gamma, \gamma_{\text{sat}}, \gamma', n, e, w, S_r$) |
-| **1.3** | **Atterberg & Casagrande** | `ATT` | `/api/suelos/atterberg` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
-| **1.4** | **Granulometría (`SUCS/IRAM` · `UNE` · `ASTM`)** | `GRA` | `/api/suelos/granulometria` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM/IRAM` vs. `UNE`) y detección de finos $> 50\%$ |
-| **1.5** | **Reconocimiento CTE** *(solo `ES`)* | `REC` | `/api/suelos/reconocimiento` | Tipología `C0–C4`, puntos mínimos, distancia $d_{\max}$, profundidad y selector Calicata vs. Sondeo |
-| **1.6** | **Ensayo SPT** | `SPT` | `/api/suelos/spt` | Cómputo de $N_{\text{SPT}}$, descarte del tramo de asiento, regla de rechazo `"R"` y perfil geotécnico |
-| **1.7** | **Proctor & Control de Obra** *(`AR/ES/US`)* | `PRO` | `/api/suelos/proctor` | Parábola Proctor (`IRAM 10511` / `UNE 103500–103501` / `ASTM D698–D1557`), $\gamma_{d,\max}$, $w_{\text{opt}}$, `ZAV` y $GC\%$ |
-| **1.8a** | **Sondeo Dinámico (DCP)** | `DCP` | `/api/geotecnia/dcp` | Penetrómetro dinámico (`ASTM D6951`), $\text{DPI}$, $\text{CBR}\%$, $k_{30}$, $\sigma_{\text{adm}}$ y estratos |
-| **1.8b** | **USCS / AASHTO (Vial)** *(`AR/US`)* | `SUELO` | `/api/geotecnia/suelos` | Clasificación conjunta `USCS` + `AASHTO` con Índice de Grupo (`GI`) para subrasantes viales |
-| **1.8c** | **Cono de Arena (IRAM)** | `CONO` | `/api/geotecnia/cono-arena` | Densidad seca en terraplén y verificación frente a exigencia `IRAM 10536` |
-| **1.9** | **Historial & Reportes** | Todos | Almacén local / nube | Trazabilidad unificada, importación `.json` blindada y memoria geotécnica imprimible |
+| **1.1** | **Clasificación CTE & Presiones** *(solo `ES`)* | `CTE` | `CTE DB-SE-C` | Grupo `T1/T2/T3`, tabla orientativa de presiones `CTE` y detección de suelo agresivo hacia Hormigón |
+| **1.1b** | **Capacidad Portante (`CIRSOC 401`)** *(solo `AR`)* | — | `CIRSOC 401` | Falla por corte general de Terzaghi (`c, φ, γ, Df, B, FS`) y correlación orientativa `SPT (N60)` |
+| **1.1c** | **Load-Bearing Values (`IBC 1806.2`)** *(solo `US`)* | — | `IBC Table 1806.2` | Valores presuntivos en `psf / ksf / kPa` (5 clases de suelo/roca) y verificación orientativa `SPT` |
+| **1.2** | **Propiedades Físicas** | `FIS` | Mecánica de Suelos | Modelo trifásico completo ($\gamma_d, \gamma, \gamma_{\text{sat}}, \gamma', n, e, w, S_r$) |
+| **1.3** | **Atterberg & Casagrande** | `ATT` | `ASTM D4318 / UNE` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
+| **1.4** | **Granulometría (`SUCS/IRAM` · `UNE` · `ASTM`)** | `GRA` | `IRAM / UNE / ASTM` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM/IRAM` vs. `UNE`) y detección de finos $> 50\%$ |
+| **1.5** | **Reconocimiento CTE** *(solo `ES`)* | `REC` | `CTE DB-SE-C` | Tipología `C0–C4`, puntos mínimos, distancia $d_{\max}$, profundidad y selector Calicata vs. Sondeo |
+| **1.6** | **Ensayo SPT** | `SPT` | `ASTM D1586 / ISO 22476-3` | Cómputo de $N_{\text{SPT}}$, descarte del tramo de asiento, regla de rechazo `"R"` y perfil geotécnico |
+| **1.7** | **Proctor & Control de Obra** *(`AR/ES/US`)* | `PRO` | `IRAM / UNE / ASTM` | Parábola Proctor (`IRAM 10511` / `UNE 103500–103501` / `ASTM D698–D1557`), $\gamma_{d,\max}$, $w_{\text{opt}}$, `ZAV` y $GC\%$ |
+| **1.8a** | **Sondeo Dinámico (DCP)** | `DCP` | `ASTM D6951` | Penetrómetro dinámico (`ASTM D6951`), $\text{DPI}$, $\text{CBR}\%$, $k_{30}$, $\sigma_{\text{adm}}$ y estratos |
+| **1.8b** | **USCS / AASHTO (Vial)** *(`AR/US`)* | `SUELO` | `ASTM D2487 / AASHTO M 145` | Clasificación conjunta `USCS` + `AASHTO` con Índice de Grupo (`GI`) para subrasantes viales |
+| **1.8c** | **Cono de Arena (IRAM)** | `CONO` | `IRAM 10536` | Densidad seca en terraplén y verificación frente a exigencia `IRAM 10536` |
+| **1.9** | **Historial & Reportes** | Todos | Dispositivo / Nube | Trazabilidad unificada, respaldo portable `.json` y memoria geotécnica imprimible |
 
 ---
 
@@ -40,18 +40,18 @@ Además, el suelo no solo **soporta** el peso de la obra: también puede **ataca
 
 El módulo implementa la tipificación del terreno del **Código Técnico de la Edificación (`CTE DB-SE-C`)**:
 
-- **Grupo `T3` (Terreno Desfavorable):** basta que concurra **una sola** condición crítica para asignar `T3` e invalidar el cuadro simplificado (`aplicaCuadroEstandarCte = false`):
+- **Grupo `T3` (Terreno Desfavorable):** basta que concurra **una sola** condición crítica para asignar `T3` y dejar sin efecto el cuadro simplificado de campaña:
   - Suelos expansivos, suelos colapsables (limo-yesíferos o metaestables), suelos blandos o sueltos, terrenos kársticos en yesos/sales/calizas, alta variabilidad litológica (`variabilidad == "alta"`), rellenos antrópicos incontrolados con espesor $e_{\text{rell}} > 3.0\text{ m}$, zonas susceptibles a deslizamientos, rocas volcánicas en coladas delgadas, pendientes $> 15^\circ$ o suelos residuales/marismas.
   - Cuando se marcan suelos expansivos, el motor sugiere obligatoriamente **Ensayo Lambe**, **presión de hinchamiento en edómetro** e **hinchamiento libre**.
 - **Grupo `T2` (Terreno Intermedio):** si no hay causas `T3`, aplica cuando existe variabilidad media (`variabilidad == "media"` o heterogeneidad), soluciones de cimentación variadas en la zona o rellenos antrópicos controlados de espesor $0 < e_{\text{rell}} \le 3.0\text{ m}$.
 - **Grupo `T1` (Terreno Favorable):** ausencia de condiciones `T2` y `T3`; baja variabilidad litológica y práctica habitual de cimentación directa.
 
 **Regla de disparo de Agresividad Química hacia Dosificación:**  
-El indicador `suelo_salino_o_agresivo` se activa como `true` cuando el usuario marca presencia de sales solubles, tendencia ácida, suelo salino/agresivo o ingresa un $\text{pH}$ en solución saturada $\le 8.5$. Esto persiste el contexto en el navegador (`hormigonia_contexto_suelo`) y dispara el banner de advertencia en `3. Laboratorio de Hormigón` para adecuar la mezcla a exposición química `CIRSOC 201` (**`Q2`**, $f'_c \ge 30\text{ MPa}$, $(a/c)_{\max} = 0.45$).
+El aviso de **suelo salino o químicamente agresivo** se activa automáticamente cuando se marca presencia de sales solubles, tendencia ácida, suelo salino/agresivo o se ingresa un $\text{pH}$ en solución saturada $\le 8.5$. Al pasar a `3. Laboratorio de Hormigón`, se muestra un banner de recomendación para adecuar la mezcla a exposición química `CIRSOC 200-24 / 201-25` (**`Q2`**, $(a/c)_{\max} = 0.45$, $f'_c \ge 35\text{ MPa}$).
 
-**Catálogo de Presiones Admisibles y Cotas Físicas (`HTTP 422`):**  
-El backend incluye el cuadro orientativo `CTE` en $\text{MPa}$ con conversión automática a $\text{kg/cm}^2$ ($\times 10.0$) y $\text{kN/m}^2$ ($\times 1000.0$) —desde rocas ígneas sanas (`hasta 10.0 MPa`) y rocas sedimentarias sanas (`1.0 – 4.0 MPa`) hasta arcillas muy blandas (`< 0.075 MPa`)— acompañado siempre del aviso obligatorio de anteproyecto.  
-El servidor rechaza con **`HTTP 422`** cualquier espesor de relleno negativo ($< 0$), espesor $> 1.000\text{ m}$, pendiente fuera de $[0^\circ, 90^\circ]$ o $\text{pH}$ fuera de la escala física $[0, 14]$.
+**Catálogo de Presiones Admisibles y Validación Física Automática:**  
+La plataforma incluye el cuadro orientativo `CTE` en $\text{MPa}$ con conversión automática a $\text{kg/cm}^2$ ($\times 10.0$) y $\text{kN/m}^2$ ($\times 1000.0$) —desde rocas ígneas sanas (`hasta 10.0 MPa`) y rocas sedimentarias sanas (`1.0 – 4.0 MPa`) hasta arcillas muy blandas (`< 0.075 MPa`)— acompañado siempre del aviso obligatorio de anteproyecto.  
+El sistema aplica un **bloqueo por inconsistencia física** ante cualquier espesor de relleno negativo ($< 0$), espesor $> 1.000\text{ m}$, pendiente fuera de $[0^\circ, 90^\circ]$ o $\text{pH}$ fuera de la escala física $[0, 14]$.
 
 ### 3. Paso a paso en la app
 
@@ -61,16 +61,16 @@ El servidor rechaza con **`HTTP 422`** cualquier espesor de relleno negativo ($<
 4. Opcionalmente elegí un litotipo en el selector de **Presión admisible orientativa** y presioná **Evaluar Clasificación CTE**.
 5. Si el terreno resulta agresivo, pasá luego a **`3. Laboratorio de Hormigón`** y verificá el banner geotécnico superior.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
-Cargando el caso oficial **`desfavorableT3ExpansivoSalino`** (`Cargar ejemplo del ensayo`):
-- **Inputs:** `suelosExpansivos = True`, `presenciaSalesSolubles = True`, `phSolucionSaturada = 6.1`, `pendienteGrados = 8°`. Además, consultamos como estrato firme profundo `roca_sedimentaria_sana`.
-- **Resultados exactos devueltos por `clasificar_terreno_cte`:**
+Cargando el caso de ejemplo para **suelo desfavorable expansivo y salino** (`Cargar ejemplo del ensayo`):
+- **Datos ingresados:** suelos expansivos = Sí, presencia de sales solubles = Sí, $\text{pH}$ en solución saturada $= 6.1$, pendiente $= 8^\circ$. Además, consultamos como estrato firme profundo *roca sedimentaria sana*.
+- **Resultados obtenidos:**
   - **Grupo de Terreno:** **`T3`** (*"Desfavorable: requiere campaña geotécnica específica hasta estrato firme y evaluación de cimentaciones especiales o profundas."*).
-  - **`aplicaCuadroEstandarCte`:** **`false`**.
+  - **Aplica cuadro estándar CTE:** **No**.
   - **Ensayos sugeridos:** `Ensayo Lambe`, `Presión de hinchamiento en edómetro`, `Hinchamiento libre`.
-  - **Agresividad química (`suelo_salino_o_agresivo`):** **`true`** (por $\text{pH} = 6.1 \le 8.5$ y sales solubles). Dispara la alerta de vinculación hacia `3. Laboratorio de Hormigón` para cementos resistentes a sulfatos/ácidos y baja relación $a/c$.
-- **Presión orientativa de anteproyecto (`roca_sedimentaria_sana`):** **`1.0 – 4.0 MPa`** equivalentes a **`10.0 – 40.0 kg/cm²`** (`1000.0 – 4000.0 kN/m²`) para roca sedimentaria no meteorizada.
+  - **Agresividad química (suelo salino o agresivo):** **Sí** (por $\text{pH} = 6.1 \le 8.5$ y sales solubles). Dispara la alerta de vinculación hacia `3. Laboratorio de Hormigón` para cementos resistentes a sulfatos/ácidos y baja relación $a/c$.
+- **Presión orientativa de anteproyecto (roca sedimentaria sana):** **`1.0 – 4.0 MPa`** equivalentes a **`10.0 – 40.0 kg/cm²`** (`1000.0 – 4000.0 kN/m²`) para roca sedimentaria no meteorizada.
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
@@ -92,7 +92,7 @@ Si estás parado en cualquiera de estas tres sub-pestañas (`CTE` en `ES`, `CIRS
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-Implementado en el motor puro `bearingCapacityEngine.js`:
+Formulación analítica y correlaciones aplicadas en el módulo:
 
 #### A. Perfil `AR` — Capacidad Portante Analítica `CIRSOC 401` (Terzaghi y `SPT` $N_{60}$)
 
@@ -140,7 +140,7 @@ La sub-pestaña incluye además la verificación orientativa por `SPT` $N_{60}$ 
 2. En **`AR` (`CIRSOC 401`)**: completá en la tarjeta **Bloque A (Terzaghi)** el tipo de zapata, $c$, $\phi$, $\gamma$, $D_f$, $B$ y $FS$, y opcionalmente evaluá el **Bloque B (Correlación SPT $N_{60}$)** eligiendo suelo `Granular` o `Cohesivo`.
 3. En **`US` (`IBC 1806.2`)**: elegí la clase de roca o suelo de la Tabla 1806.2 para obtener la presión presuntiva en `psf / ksf / kPa` y, debajo, verificá la correlación orientativa por $N_{60}$.
 
-### 4. Casos prácticos resueltos (Verificados en `bearingCapacityEngine.js`)
+### 4. Casos prácticos resueltos (Verificados en la plataforma)
 
 - **Caso 1 (`AR`, Terzaghi — zapata cuadrada):** $c = 15\text{ kPa}$, $\phi = 28^\circ$, $\gamma = 18{,}5\text{ kN/m}^3$, $D_f = 1{,}5\text{ m}$, $B = 2{,}0\text{ m}$, $FS = 3{,}0$:
   - Factores de Terzaghi: $N_c = \mathbf{31{,}61}$, $N_q = \mathbf{17{,}81}$, $N_\gamma = \mathbf{14{,}59}$.
@@ -182,8 +182,8 @@ $$\gamma_d = \frac{P_s}{V_t}, \qquad \gamma = \frac{P_t}{V_t}, \qquad \gamma' = 
 
 $$n = \frac{V_p}{V_t} \times 100\ (\%), \qquad e = \frac{V_p}{V_s} = \frac{n}{1 - n}, \qquad w = \frac{P_w}{P_s} \times 100\ (\%), \qquad S_r = \frac{V_w}{V_p} \times 100\ (\%)$$
 
-**Invariantes físicos estrictos (`HTTP 422`) y alertas no bloqueantes:**
-- **Bloqueos físicos:** el backend rechaza cualquier combinación donde $\gamma_s \notin [1.0, 5.5]\text{ g/cm}^3$, donde el volumen de los granos supere al volumen del molde ($V_s > V_t$), donde el peso húmedo sea menor al peso seco ($P_t < P_s$), donde el agua supere el volumen disponible de huecos ($V_w > V_p \iff S_r > 100\%$), o donde $\gamma_d < 0.05\text{ g/cm}^3$ / $n \ge 99\%$.
+**Cotas de validación física automática y advertencias técnicas:**
+- **Bloqueos por inconsistencia física:** el sistema detiene el cálculo si $\gamma_s \notin [1.0, 5.5]\text{ g/cm}^3$, si el volumen de los granos supera al volumen del molde ($V_s > V_t$), si el peso húmedo es menor al peso seco ($P_t < P_s$), si el agua supera el volumen disponible de huecos ($V_w > V_p \iff S_r > 100\%$), o si $\gamma_d < 0.05\text{ g/cm}^3$ / $n \ge 99\%$.
 - **Alertas orientativas:** emite advertencia sin bloquear si $\gamma_s \notin [2.65, 2.90]\text{ g/cm}^3$ (típico de materia orgánica o minerales pesados), o si $\gamma_d < 1.20\text{ g/cm}^3$ (suelo muy suelto/orgánico).
 
 ### 3. Paso a paso en la app
@@ -193,9 +193,9 @@ $$n = \frac{V_p}{V_t} \times 100\ (\%), \qquad e = \frac{V_p}{V_s} = \frac{n}{1 
 3. Para el estado húmedo natural, ingresá **Peso total $P_t$ (`g`)** o **Humedad $w$ (`%`)** (si ambos se omiten, calcula las propiedades en estado seco).
 4. Presioná **Calcular Propiedades Físicas**, revisá el diagrama de barras de fases ($V_s, V_w, V_g$) y verificá el porcentaje de saturación $S_r\%$.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
-Partimos de la probeta cilíndrica oficial **`EJEMPLO_FISICAS_L3`** ($D = 5.0\text{ cm}$, $h = 10.0\text{ cm}$, $P_s = 365.75\text{ g}$, $\gamma_s = 2.70\text{ g/cm}^3$) evaluada primero seca y luego con un peso total húmedo de obra $P_t = 410.0\text{ g}$:
+Partimos de una probeta cilíndrica de ensayo ($D = 5.0\text{ cm}$, $h = 10.0\text{ cm}$, $P_s = 365.75\text{ g}$, $\gamma_s = 2.70\text{ g/cm}^3$) evaluada primero seca y luego con un peso total húmedo de obra $P_t = 410.0\text{ g}$:
 
 - **Geometría y fase sólida (común a ambos estados):**
   - $V_t = \pi \times 2.5^2 \times 10.0 =$ **`196.3495 cm³`**
@@ -230,7 +230,7 @@ Los **Límites de Atterberg** miden exactamente las fronteras de humedad entre e
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-El backend calcula el **Límite Líquido** simultáneamente por las tres formulaciones y utiliza como principal la seleccionada (`metodoLL`: `"astm"`, `"une"` o `"lineal"`):
+La plataforma calcula el **Límite Líquido** simultáneamente por las tres formulaciones y utiliza como principal la seleccionada (`ASTM`, `UNE` o `Lineal`):
 
 1. **Método `ASTM` (semilogarítmico estándar, por defecto):** ajusta una recta por mínimos cuadrados sobre $w_i$ en función de $\log_{10}(N_i)$ y evalúa en $N = 25$:
 
@@ -241,7 +241,7 @@ El backend calcula el **Límite Líquido** simultáneamente por las tres formula
 
 Para el **Límite Plástico (`LP`)**, promedia las determinaciones válidas (por peso directo en `%` o desde pesadas de recipiente húmedo/seco/tara), calcula $IP = LL - LP$ y bloquea el cálculo (`alertaLpMayorLl`) si resulta **$LP > LL$** ($IP < 0$, físicamente inválido).
 
-**Carta de Plasticidad de Casagrande (`clasificar_casagrande`):**
+**Carta de Plasticidad de Casagrande:**
 - **Línea A:** $\text{IP}_{\text{A}} = 0.73\,(LL - 20)$. Separa arcillas inorgánicas (por encima) de limos y suelos orgánicos (por debajo).
 - **Frontera de compresibilidad:** $LL < 50\%$ (baja plasticidad, sufijo `L`) vs. $LL \ge 50\%$ (alta plasticidad, sufijo `H`).
 - **Zona de transición:** si $LL < 50\%$, $\text{IP} \ge \text{IP}_{\text{A}}$ y $4 \le IP \le 7$, el suelo clasifica como **`CL-ML`** (arcilla limosa); si $IP = 0$, como **`ML / NP`** (no plástico).
@@ -252,18 +252,18 @@ $$I_C = \frac{LL - w_{\text{nat}}}{IP}$$
 
 - $I_C > 1.0$: **Dura** ($> 100\text{ kN/m}^2$) · $|I_C - 1.0| \le 0.02$: **Semidura** ($\sim 100\text{ kN/m}^2$) · $0.75 \le I_C$: **Firme** ($\sim 100\text{ kN/m}^2$) · $0.50 \le I_C < 0.75$: **Blanda** ($\sim 40\text{ kN/m}^2$) · $0.25 \le I_C < 0.50$: **Pastosa** · $0 \le I_C < 0.25$: **Semifluida** · $I_C < 0$: **Fluida**.
 
-**Cotas físicas (`HTTP 422`):** se requieren al menos 2 puntos en cuchara con distinto número de golpes; $1 \le N \le 500$ golpes y $0 < w \le 500\%$ (evita desbordes exponenciales y valores irreales); $0 < LL \le 500\%$ y $LP \le LL$.
+**Cotas de validación física automática:** se requieren al menos 2 puntos en cuchara con distinto número de golpes; $1 \le N \le 500$ golpes y $0 < w \le 500\%$ (acotando valores fuera de escala física); $0 < LL \le 500\%$ y $LP \le LL$.
 
 ### 3. Paso a paso en la app
 
 1. Entrá a **`1. Suelos y Geotecnia` → `Atterberg & Casagrande`**.
 2. Seleccioná el **Método LL** (`ASTM` recomendado). Agregá entre 3 y 5 filas de golpes y humedad (idealmente rodeando $N = 25$, por ejemplo entre `12` y `38` golpes), pudiendo ingresar `%` directo o tara/húmedo/seco.
 3. Ingresá el **Límite Plástico ($LP$)** (directo o por cápsulas) y la **Humedad natural ($w_{\text{nat}}$)** si deseás calcular $I_C$.
-4. Ejecutá **Calcular Atterberg & Casagrande** para visualizar ambos gráficos (`Chart.js` en vivo): la recta de fluidez con $N = 25$ y el punto sobre la Carta de Casagrande.
+4. Ejecutá **Calcular Atterberg & Casagrande** para visualizar ambos gráficos interactivos: la recta de fluidez con $N = 25$ y el punto sobre la Carta de Casagrande.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
-Ensayo oficial **`EJEMPLO_ATTERBERG_L4`** con método `astm`, $LP = 5.42\%$ y $w_{\text{nat}} = 8.0\%$:
+Ensayo de referencia con método `ASTM`, $LP = 5.42\%$ y $w_{\text{nat}} = 8.0\%$:
 
 | Punto Cuchara | Golpes $N$ | Humedad $w$ (%) |
 | :---: | :---: | :---: |
@@ -295,12 +295,12 @@ La granulometría separa un suelo en familias de tamaño haciendo pasar una mues
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-El backend soporta dos series normativas independientes (`NORMAS_GRANULOMETRIA`):
+La plataforma soporta dos series normativas independientes:
 - **Serie `ASTM / USCS`:** corte Grava/Arena en **Nº 4 (`4.75 mm`)** y corte Arena/Finos en **Nº 200 (`0.075 mm`)**.
 - **Serie `UNE / CTE`:** corte Grava/Arena en **`2.0 mm`** y corte Arena/Finos en **`0.08 mm`**.
 
 **Fracciones y diámetros característicos:**  
-A partir de los porcentajes pasantes en la curva, el motor interpola en escala **logarítmica** (`interpolar_diametro_log`) los diámetros $D_{10}$ (diámetro efectivo de Hazen), $D_{30}$ y $D_{60}$ (siempre dentro del rango medido, sin extrapolar):
+A partir de los porcentajes pasantes en la curva, el cálculo interpola en escala **logarítmica** los diámetros $D_{10}$ (diámetro efectivo de Hazen), $D_{30}$ y $D_{60}$ (siempre dentro del rango medido, sin extrapolar):
 
 $$\log_{10}(D_T) = \log_{10}(d_{\text{inf}}) + \frac{T - P_{\text{inf}}}{P_{\text{sup}} - P_{\text{inf}}} \left(\log_{10}(d_{\text{sup}}) - \log_{10}(d_{\text{inf}})\right)$$
 
@@ -315,7 +315,7 @@ $$C_u = \frac{D_{60}}{D_{10}}, \qquad C_c = \frac{D_{30}^2}{D_{10} \cdot D_{60}}
   - **Grava bien graduada (`GW`):** $C_u > 4.0$ y $1.0 \le C_c \le 3.0$; de lo contrario **`GP`** (*pobremente graduada*).
   - **Arena bien graduada (`SW`):** $C_u > 6.0$ y $1.0 \le C_c \le 3.0$; de lo contrario **`SP`**.
 
-**Cotas físicas (`HTTP 422`):** el motor rechaza de raíz curvas imposibles donde un tamiz más fino tenga un `% pasante` mayor que el tamiz superior inmediato (curva invertida), tamices con abertura duplicada, pesos retenidos negativos, suma de retenidos superior a la masa total o relaciones $D_{10} > D_{30} > D_{60}$.
+**Bloqueo por inconsistencia física:** el sistema detiene el cálculo ante curvas donde un tamiz más fino tenga un `% pasante` mayor que el tamiz superior inmediato (curva invertida), tamices con abertura duplicada, pesos retenidos negativos, suma de retenidos superior a la masa total o relaciones $D_{10} > D_{30} > D_{60}$.
 
 ### 3. Paso a paso en la app
 
@@ -324,9 +324,9 @@ $$C_u = \frac{D_{60}}{D_{10}}, \qquad C_c = \frac{D_{30}^2}{D_{10} \cdot D_{60}}
 3. Cargá los tamices de mayor a menor abertura (tolerando coma o punto decimal) o usá **Cargar ejemplo del ensayo** (`L6` por parámetros directos o `L7` por tabla `UNE`).
 4. Presioná **Analizar Granulometría** para inspeccionar el gráfico semilogarítmico con $D_{10}, D_{30}, D_{60}$ marcados y la tabla de retenidos parciales/acumulados.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
-Ensayo oficial **`EJEMPLO_GRANULOMETRIA_L7_UNE`** (serie `UNE`, 8 tamices cargados por `% pasante` desde `40 mm` = `100%` hasta `0.08 mm` = `3.0%`):
+Ensayo de referencia en serie `UNE` (8 tamices cargados por `% pasante` desde `40 mm` = `100%` hasta `0.08 mm` = `3.0%`):
 
 - **Fracciones sobre la muestra total:**
   - Grava ($> 2.0\text{ mm}$): $100 - 20.0 =$ **`80.0%`** (`82.47%` de la fracción gruesa).
@@ -361,7 +361,7 @@ El módulo codifica las tipologías constructivas **`C0` a `C4`** del `CTE DB-SE
 - **`C1`:** $< 4$ plantas y superficie $\ge 300\text{ m}^2$.
 - **`C2`:** $4$ a $10$ plantas · **`C3`:** $11$ a $20$ plantas · **`C4`:** $> 20$ plantas o construcciones singulares/monumentales.
 
-**Tabla oficial `TABLA_CTE_RECONOCIMIENTO` (distancia máxima $d_{\max}$ y profundidad mínima bajo rasante de cimentación):**
+**Tabla normativa `CTE DB-SE-C` (distancia máxima $d_{\max}$ y profundidad mínima bajo rasante de cimentación):**
 
 | Tipo de Edificación | Terreno `T1` ($d_{\max}$ / Prof. mín.) | Terreno `T2` ($d_{\max}$ / Prof. mín.) | Terreno `T3` |
 | :--- | :---: | :---: | :--- |
@@ -392,7 +392,7 @@ flowchart TD
     ENT -->|"Si"| WARN["Alerta: Entibar paredes (1.5 a 2.0 m)"]
 ```
 
-**Cotas físicas (`HTTP 422`):** `plantas` en $[0, 250]$, `superficiePlantaM2` en $(0, 1.000.000]\text{ m}^2$ y `profundidadPrevistaM` en $(0, 200]\text{ m}$.
+**Cotas de validación física automática:** número de plantas en $[0, 250]$, superficie en planta en $(0, 1.000.000]\text{ m}^2$ y profundidad prevista en $(0, 200]\text{ m}$.
 
 ### 3. Paso a paso en la app
 
@@ -401,11 +401,11 @@ flowchart TD
 3. Indicá si existe **Nivel freático**, si el terreno es **Excavable mecánicamente** y si el estudio requiere **Ensayos SPT** o **Muestras inalteradas profundas**.
 4. Presioná **Planificar Reconocimiento** para obtener puntos recomendados, distancia máxima, profundidad mínima y técnica autorizada.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
-Ejemplo oficial **`EJEMPLO_RECONOCIMIENTO_C2_T1`**: edificio residencial de 4–10 plantas (`C2`) sobre terreno favorable (`T1`) con planta edificada de $450\text{ m}^2$, sin nivel freático, terreno excavable, pero con requerimiento de ensayos `SPT` y muestras inalteradas:
+Caso de ejemplo para edificio residencial de 4–10 plantas (`C2`) sobre terreno favorable (`T1`) con planta edificada de $450\text{ m}^2$, sin nivel freático, terreno excavable, pero con requerimiento de ensayos `SPT` y muestras inalteradas:
 
-- **Parámetros normativos (`TABLA_CTE_RECONOCIMIENTO["T1"]["C2"]`):** $d_{\max} = \mathbf{30\text{ m}}$, profundidad mínima $= \mathbf{12\text{ m}}$ bajo cota de cimentación.
+- **Parámetros normativos (`T1` / `C2`):** $d_{\max} = \mathbf{30\text{ m}}$, profundidad mínima $= \mathbf{12\text{ m}}$ bajo cota de cimentación.
 - **Puntos por área:** $\lceil 450 / 30^2 \rceil = \lceil 0.5 \rceil = 1 \implies \max(3, 1) =$ **`3 puntos`** recomendados (perímetro + centro).
 - **Selector de técnica (`metodoReconocimiento`):** **`Sondeo Mecánico`** (`esCalicata = false`), debido a tres motivos simultáneos: profundidad de $12.0\text{ m} \ge 4.0\text{ m}$, requerimiento de ensayos `SPT` y extracción de muestras inalteradas profundas.
 
@@ -438,7 +438,7 @@ El módulo implementa `UNE-EN ISO 22476-3`:
 - **Clasificación orientativa de compacidad:**
   - $N < 4$: *Muy suelta* · $4 \le N < 10$: *Suelta* · $10 \le N < 30$: *Medianamente densa* · $30 \le N < 50$: *Densa* · $N \ge 50$: *Muy densa* · Rechazo: *Estrato muy denso / roca*.
 
-**Cotas físicas (`HTTP 422`):** profundidad $z \in [0, 300]\text{ m}$ y cada tramo de golpeo acotado a $[0, 200]$ golpes.
+**Cotas de validación física automática:** profundidad $z \in [0, 300]\text{ m}$ y cada tramo de golpeo acotado a $[0, 200]$ golpes.
 
 ### 3. Paso a paso en la app
 
@@ -446,9 +446,9 @@ El módulo implementa `UNE-EN ISO 22476-3`:
 2. Agregá filas por cada cota ensayada ingresando la **Profundidad $z$ (`m`)** y los tres valores de golpeo: **$N_{0\text{-}15}$**, **$N_{15\text{-}30}$** y **$N_{30\text{-}45}$**.
 3. Presioná **Evaluar Perfil SPT**. La app ordena automáticamente por profundidad, computa $N_{\text{SPT}}$, detecta rechazos y dibuja el perfil geotécnico con eje vertical invertido.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
-Sondeo oficial **`EJEMPLO_SPT_L9`** con 4 cotas ensayadas desde $2.0\text{ m}$ hasta $12.5\text{ m}$:
+Sondeo de referencia con 4 cotas ensayadas desde $2.0\text{ m}$ hasta $12.5\text{ m}$:
 
 | Profundidad $z$ (m) | Asiento $N_{0\text{-}15}$ | Tramo $N_{15\text{-}30}$ | Tramo $N_{30\text{-}45}$ | Cálculo en Motor | Resultado | Compacidad Orientativa |
 | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -501,9 +501,9 @@ $$\gamma_{d,\text{ZAV}}(w) = \frac{\gamma_s}{1 + \left(\frac{w}{100}\right)\gamm
 
 **Control de obra:** a partir del testigo (cilindro $D, h$ o volumen directo) y masa seca $P_{\text{sec}}$ (directa o desde pérdida de agua / humedad de obra), calcula el Grado de Compactación $GC\% = \frac{\gamma_{d,\text{obra}}}{\gamma_{d,\max}} \times 100$ y compara contra la exigencia (`95%` por defecto).
 
-**Validaciones duras (`HTTP 422`):**
+**Bloqueos por inconsistencia física:**
 1. **Exigencia de ambas ramas:** el máximo muestreado no puede estar en los extremos; deben existir puntos en **rama seca** y **rama húmeda** rodeando el pico, y la parábola debe tener concavidad descendente ($a < 0$).
-2. **Inviolabilidad de la `ZAV`:** ningún punto medido ni el pico ajustado pueden superar $\gamma_s$ ni exceder $\gamma_{d,\text{ZAV}}(w) + 0.05\text{ g/cm}^3$ (`HTTP 422`).
+2. **Inviolabilidad de la `ZAV`:** ningún punto medido ni el pico ajustado pueden superar $\gamma_s$ ni exceder $\gamma_{d,\text{ZAV}}(w) + 0.05\text{ g/cm}^3$.
 3. Molde en $[100, 20.000]\text{ cm}^3$, $\gamma_s \in [1.2, 5.5]\text{ g/cm}^3$, $\gamma_d \in [0.40, 3.50]\text{ g/cm}^3$ y exigencia en obra $\le 105\%$.
 
 ### 3. Paso a paso en la app
@@ -513,9 +513,9 @@ $$\gamma_{d,\text{ZAV}}(w) = \frac{\gamma_s}{1 + \left(\frac{w}{100}\right)\gamm
 3. Cargá de 4 a 6 puntos de ensayo ingresando $(P_{\text{molde+suelo}}, P_{\text{molde}})$ o $\gamma_d$ directo, junto con su humedad $w\%$ (o cápsulas de secado).
 4. En el panel derecho (**Control de Compactación en Obra**), ingresá las dimensiones del testigo de obra, $P_{\text{nat}}$ y agua evaporada (o $P_{\text{sec}}$) más el porcentaje mínimo exigido (`95%`), y presioná **Calcular Curva Proctor & Control**.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
-Dataset oficial **`EJEMPLO_PROCTOR_L10`** (`UNE_NORMAL`, $V_{\text{molde}} = 1000\text{ cm}^3$, $P_{\text{molde}} = 5230\text{ g}$, $\gamma_s = 2.65\text{ g/cm}^3$):
+Conjunto de ensayo de referencia (Proctor Normal `UNE`, $V_{\text{molde}} = 1000\text{ cm}^3$, $P_{\text{molde}} = 5230\text{ g}$, $\gamma_s = 2.65\text{ g/cm}^3$):
 
 | Molde | $P_{\text{molde+suelo}}$ (g) | Peso Húmedo $P_h$ (g) | Humedad $w$ (%) | Peso Seco $P_s$ (g) | $\gamma_d$ (`g/cm³`) |
 | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -528,7 +528,7 @@ Dataset oficial **`EJEMPLO_PROCTOR_L10`** (`UNE_NORMAL`, $V_{\text{molde}} = 100
 - **Ajuste parabólico del motor (`ajustar_curva_proctor`):**
   - **Humedad Óptima ($w_{\text{opt}}$):** **`15.20%`**.
   - **Densidad Seca Máxima ($\gamma_{d,\max}$):** **`1.723 g/cm³`** (`1723.0 kg/m³` / `16.903 kN/m³`).
-- **Control en Obra (`evaluar_control_compactacion_obra`)** con testigo cilíndrico $D = 6\text{ cm}$, $h = 10\text{ cm}$ ($V = \mathbf{282.74\text{ cm}^3}$), $P_{\text{nat}} = 534.94\text{ g}$, pérdida de agua por estufa $= 63.0\text{ g}$ y exigencia $= 95\%$:
+- **Control en Obra** con testigo cilíndrico $D = 6\text{ cm}$, $h = 10\text{ cm}$ ($V = \mathbf{282.74\text{ cm}^3}$), $P_{\text{nat}} = 534.94\text{ g}$, pérdida de agua por estufa $= 63.0\text{ g}$ y exigencia $= 95\%$:
   - $P_{\text{sec}} = 534.94 - 63.0 =$ **`471.94 g`** $\implies w_{\text{obra}} = \frac{63.0}{471.94} \times 100 =$ **`13.35%`**.
   - $\gamma_{d,\text{obra}} = \frac{471.94}{282.74} =$ **`1.6691 g/cm³`**.
   - Frente a $\gamma_{d,\max} = 1.723\text{ g/cm}^3$: $GC = \frac{1.6691}{1.723} \times 100 =$ **`96.87%`** ($\ge 95\% \implies$ **`APROBADO`**). *(Nota: si en el formulario se usa la referencia redondeada de catálogo `1.75 g/cm³`, resulta $GC = 95.38\%$, también `APROBADO`).*
@@ -553,7 +553,7 @@ Las últimas tres sub-pestañas operativas de `1. Suelos y Geotecnia` cubren el 
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-- **Correlaciones `DCP` (`backend/geotecnia.py`):** para cada intervalo de penetración $\Delta p$ (mm) en $\Delta N$ golpes, el índice es $\text{DPI} = \frac{\Delta p}{\Delta N}\text{ [mm/golpe]}$ (con $\text{DPI}_{\text{ef}} = \text{DPI}/2$ si se usa maza liviana de $4.6\text{ kg}$):
+- **Correlaciones `DCP` (`ASTM D6951`):** para cada intervalo de penetración $\Delta p$ (mm) en $\Delta N$ golpes, el índice es $\text{DPI} = \frac{\Delta p}{\Delta N}\text{ [mm/golpe]}$ (con $\text{DPI}_{\text{ef}} = \text{DPI}/2$ si se usa maza liviana de $4.6\text{ kg}$):
   - Suelos estándar: $\text{CBR} = \frac{292}{\text{DPI}_{\text{ef}}^{1.12}}$ · Arenas: $\text{CBR} = \frac{245}{\text{DPI}_{\text{ef}}^{1.12}}$ · Arcillas plásticas: $\text{CBR} = \frac{1}{(0.017019 \cdot \text{DPI}_{\text{ef}})^2}$ (acotado a $[0.5, 100]\%$).
   - Tensión admisible preliminar: $\sigma_{\text{adm}} = \text{clip}(0.075 \cdot \text{CBR},\ 0.3,\ 3.5)\text{ [kg/cm}^2]$; módulo de balasto $k_{30} = 1.2 \cdot \text{CBR}^{0.77}\text{ [kg/cm}^3]$.
 - **Clasificación `AASHTO` e Índice de Grupo ($GI$):** para suelos finos con pasante Nº 200 $F > 35\%$:
@@ -571,7 +571,7 @@ Las últimas tres sub-pestañas operativas de `1. Suelos y Geotecnia` cubren el 
 2. **En `USCS / AASHTO (Vial)`:** ingresá las masas retenidas por tamiz junto con la masa seca total y las cápsulas de Atterberg (`LL/LP`) para obtener la clasificación vial dual y el `GI`.
 3. **En `Cono de Arena (IRAM)`:** ingresá la densidad calibrada de la arena patrón, la constante del cono, el peso inicial y sobrante del frasco, la masa extraída del hoyo, su humedad y la $\gamma_{d,\max}$ Proctor de referencia.
 
-### 4. Casos prácticos resueltos (Verificados en el backend)
+### 4. Casos prácticos resueltos (Verificados en la plataforma)
 
 - **Caso `DCP` (maza `8.0 kg`, suelo estándar):** lecturas acumuladas `(0 golpes, 0 mm)`, `(8 golpes, 160 mm)` y `(24 golpes, 320 mm)`:
   - Tramo `0–0.16 m`: $\text{DPI} = 160 / 8 =$ **`20.0 mm/golpe`** $\implies \text{CBR} =$ **`10.2%`**, $\sigma_{\text{adm}} =$ **`0.76 kg/cm²`** (`75.0 kPa`), $k_{30} =$ **`7.17 kg/cm³`** (*Estrato firme / compactado*).
@@ -594,7 +594,7 @@ Las últimas tres sub-pestañas operativas de `1. Suelos y Geotecnia` cubren el 
 
 ## 1.9 Trazabilidad Geotécnica: Historial Unificado y Emisión de Reportes
 
-Cada uno de los submódulos geotécnicos dispone de una barra de trazabilidad inferior (**Obra / Proyecto**, **ID Muestra / Sondeo**, **Profundidad** y **Observaciones**) y del botón **`Guardar en Historial`**, que solo se habilita cuando el motor ha validado el resultado (`ok === true`).
+Cada uno de los submódulos geotécnicos dispone de una barra de trazabilidad inferior (**Obra / Proyecto**, **ID Muestra / Sondeo**, **Profundidad** y **Observaciones**) y del botón **`Guardar en Historial`**, que solo se habilita cuando el resultado supera la validación física automática.
 
 Desde la sub-pestaña **`Historial & Reportes`**:
 - Podés filtrar todos los ensayos de una obra (`CTE`, `FIS`, `ATT`, `GRA`, `REC`, `SPT`, `PRO`, `DCP`, `SUELO`, `CONO`), editar metadatos o abrir de nuevo cualquier ensayo para recalcularlo.

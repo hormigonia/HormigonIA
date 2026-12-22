@@ -10,16 +10,16 @@
 
 ## Mapa Operativo de `2. Laboratorio de Áridos`
 
-| Sección | Bloque en la Interfaz | Motor en Servidor | Qué Resuelve | Qué Sincroniza con Hormigón |
+| Sección | Bloque en la Interfaz | Normativa / Alcance | Qué Resuelve | Qué Sincroniza con Hormigón |
 | :-: | :--- | :--- | :--- | :--- |
-| **2.1** | **Árido Activo, Registro de Lotes e Iteraciones** | `/api/aridos/iteraciones` | Trazabilidad por lote individual (`#0001`), estados (*En curso / Activo / Archivado*), 5 estimadores estadísticos y semáforo de homogeneidad (`CV`, $s(MF)$) | Bloqueo de lotes incompletos y selección independiente por columna (`arena`, `gravilla`, `grava`, `grava2`) |
-| **2.2** | **Física → Módulos 1 y 2** | `/api/aridos/evaluar` | $\rho_{\text{conj}}$, $\rho_{\text{rel}}$, oquedad $O(\%)$, coeficiente de aporte $C_a$, $V_{\text{conj}}$ y demanda mínima de pasta $V_{\text{pasta}}$ | Densidad aparente (`kg/m³`) y coeficiente de aporte $C_a$ (incluidos áridos livianos y pesados) |
-| **2.3** | **Física → Módulo 3** | `/api/aridos/evaluar` | Humedad superficial $H(\%)$, parábola de esponjamiento $K_{\text{ent}}$, volumen corregido $V_{\text{obra}}$, $H_{\text{eq}}$ e historial diario (`moistureHistory`) | Humedad equivalente en masa (`kg/m³`) para corregir el agua y los pesos de pastón |
-| **2.4** | **Física → Módulo 5** | `/api/aridos/evaluar` | Ensayo Saturado y Superficie Seca (`SSS`), coeficiente de absorción $Ab(\%)$ y dictamen diferenciador *Natural vs. Reciclado (`RCD`)* | Porcentaje de absorción $Ab(\%)$ en la tabla de componentes para el balance neto de agua |
-| **2.5** | **Mecánica / Geométrica → Módulos 4 y 6** | `/api/aridos/evaluar` | Desgaste Los Ángeles (`LA`), Índice de Lajas ($I_{\text{lajas}}$), Coeficiente de Forma ($C_f$) con Asistente Pie de Rey, Sanidad (`IRAM 1525`) y Mortero (`IRAM 1622`) | Verificación de aptitud mecánica y advertencias reológicas en *Asesor Técnico de Materiales* |
-| **2.6** | **Química / Calidad → Módulos 4 y 7** | `/api/aridos/evaluar` | Finos por lavado ($< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`), $\text{Cl}^-$, $\text{SO}_3$, `RAS` y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
-| **2.7** | **Granulometría y Mezclador de Fuller** | `/api/aridos/evaluar` y `/api/aridos/fuller` | Curva pasante (`ASTM/IRAM` vs. `UNE/ISO`), $MF$, $MG$, fracción $d/D$, huso de arena y dosificación óptima de 2, 3 o 4 áridos contra $100\sqrt{d/D}$ | Pesos retenidos por tamiz, determinación automática de $D_{\max}$ sin errores manuales y cálculo de compacidad |
-| **2.8** | **Verificador CIRSOC 200-24 y RAS** *(solo `AR`)* | `cirsoc200_24_aridos` | Compensación de finos `LFAG` (art. 3.2.4.3.c), husos Tablas 3.3 y 3.5, no monogranularidad ($\le 45\%$), forma/abrasión (Tabla 3.7) y evaluador `RAS` Anexo A2-2 ($R0$–$R3$, $S1$–$S4$, $V$–$ZZ$) | Auditoría de pliego argentino `CIRSOC 200-24` y prescripción de tope de $\text{Na}_2\text{O}_{\text{eq}}$ / adiciones minerales |
+| **2.1** | **Árido Activo, Registro de Lotes e Iteraciones** | Gestión de Calidad | Trazabilidad por lote individual (`#0001`), estados (*En curso / Activo / Archivado*), 5 estimadores estadísticos y semáforo de homogeneidad (`CV`, $s(MF)$) | Bloqueo de lotes incompletos y selección independiente por columna (`arena`, `gravilla`, `grava`, `grava2`) |
+| **2.2** | **Física → Módulos 1 y 2** | `IRAM 1533 / 1548 / ASTM C29` | $\rho_{\text{conj}}$, $\rho_{\text{rel}}$, oquedad $O(\%)$, coeficiente de aporte $C_a$, $V_{\text{conj}}$ y demanda mínima de pasta $V_{\text{pasta}}$ | Densidad aparente (`kg/m³`) y coeficiente de aporte $C_a$ (incluidos áridos livianos y pesados) |
+| **2.3** | **Física → Módulo 3** | `IRAM 1520 / ASTM C128` | Humedad superficial $H(\%)$, parábola de esponjamiento $K_{\text{ent}}$, volumen corregido $V_{\text{obra}}$, $H_{\text{eq}}$ e historial diario de humedad | Humedad equivalente en masa (`kg/m³`) para corregir el agua y los pesos de pastón |
+| **2.4** | **Física → Módulo 5** | `IRAM 1520 / 1533 / ASTM C127–128` | Ensayo Saturado y Superficie Seca (`SSS`), coeficiente de absorción $Ab(\%)$ y dictamen diferenciador *Natural vs. Reciclado (`RCD`)* | Porcentaje de absorción $Ab(\%)$ en la tabla de componentes para el balance neto de agua |
+| **2.5** | **Mecánica / Geométrica → Módulos 4 y 6** | `IRAM 1532 / 1687 / 1525` | Desgaste Los Ángeles (`LA`), Índice de Lajas ($I_{\text{lajas}}$), Coeficiente de Forma ($C_f$) con Asistente Pie de Rey, Sanidad (`IRAM 1525`) y Mortero (`IRAM 1622`) | Verificación de aptitud mecánica y advertencias reológicas en *Asesor Técnico de Materiales* |
+| **2.6** | **Química / Calidad → Módulos 4 y 7** | `IRAM 1540 / ASTM D2419 / UNE` | Finos por lavado ($< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`), $\text{Cl}^-$, $\text{SO}_3$, `RAS` y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
+| **2.7** | **Granulometría y Mezclador de Fuller** | `IRAM 1505 / ASTM C136 / UNE 933-2` | Curva pasante (`ASTM/IRAM` vs. `UNE/ISO`), $MF$, $MG$, fracción $d/D$, huso de arena y dosificación óptima de 2, 3 o 4 áridos contra $100\sqrt{d/D}$ | Pesos retenidos por tamiz, determinación automática de $D_{\max}$ y cálculo de compacidad |
+| **2.8** | **Verificador CIRSOC 200-24 y RAS** *(solo `AR`)* | `CIRSOC 200-24 Cap. 3 / Anexo A2-2` | Compensación de finos `LFAG` (art. 3.2.4.3.c), husos Tablas 3.3 y 3.5, no monogranularidad ($\le 45\%$), forma/abrasión (Tabla 3.7) y evaluador `RAS` Anexo A2-2 ($R0$–$R3$, $S1$–$S4$, $V$–$ZZ$) | Auditoría de pliego argentino `CIRSOC 200-24` y prescripción de tope de $\text{Na}_2\text{O}_{\text{eq}}$ / adiciones minerales |
 
 ---
 
@@ -33,13 +33,13 @@ En HormigónIA cada lote representa **un único árido individual** identificado
 
 1. **Combinación libre en Dosificación:** en `3. Laboratorio de Hormigón` podés elegir diseñar con 2, 3 o 4 áridos seleccionando cualquier lote completo de la biblioteca para cada fracción, mientras la app impide por seguridad asignar el mismo código de lote en dos columnas distintas.
 2. **Carga progresiva sin perder ensayos:** si un técnico termina al mediodía la granulometría y las densidades pero deja la absorción en remojo 24 horas para el día siguiente, puede guardar el lote igual: queda marcado como **`En curso`** (*borrador*) para retomarlo luego, pero **bloqueado en Dosificación** para que nadie arme una fórmula estructural con datos faltantes.
-3. **Control estadístico de acopios variables:** cuando un camión trae una partida algo más húmeda o más fina que la de ayer, en lugar de pisar el ensayo original podés sumar una **nueva iteración (réplica)** dentro del mismo lote y dejar que el servidor calcule el promedio, la mediana o un valor conservador, encendiendo un semáforo de homogeneidad si el acopio se dispersa demasiado.
+3. **Control estadístico de acopios variables:** cuando un camión trae una partida algo más húmeda o más fina que la de ayer, en lugar de pisar el ensayo original podés sumar una **nueva iteración (réplica)** dentro del mismo lote y dejar que la plataforma calcule el promedio, la mediana o un valor conservador, encendiendo un semáforo de homogeneidad si el acopio se dispersa demasiado.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
 #### Ciclo de vida del lote y los 5 ensayos básicos obligatorios
 
-La función de completitud (`evaluateLotCompleteness`) exige exactamente **5 bloques básicos válidos** para habilitar un lote como **`Activo`** dentro de `3. Laboratorio de Hormigón`:
+La verificación de completitud exige exactamente **5 bloques básicos válidos** para habilitar un lote como **`Activo`** dentro de `3. Laboratorio de Hormigón`:
 
 1. **Densidad Aparente / de Conjunto** ($\rho_{\text{conj}}$ válida).
 2. **Densidad Relativa Seca** ($\rho_{\text{rel}}$ válida).
@@ -58,11 +58,11 @@ Cuando se edita un lote guardado y se presiona **`Guardar cambios en Lote`**:
   1. **Reemplazar valores actuales:** corrige un error de tipeo o pesada en la réplica cargada.
   2. **Sumar como Nueva Iteración (`Réplica #N`):** conserva intactas las lecturas anteriores y agrega una nueva réplica cronológica al historial estadístico del lote.
 
-#### Consolidación estadística y semáforo de homogeneidad (`/api/aridos/iteraciones`)
+#### Consolidación estadística y semáforo de homogeneidad
 
-Dada una lista de $n \ge 1$ iteraciones activas ($1 \le n \le 50$, verificando `active !== false`), `consolidar_iteraciones` en [`backend/aridos/iteraciones.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/aridos/iteraciones.py) re-evalúa cada réplica con el motor físico, mecánico, granulométrico y químico, y consolida cada propiedad mediante el estimador seleccionado ($s$ denota el desvío estándar muestral con $n - 1$ grados de libertad):
+Dada una lista de $n \ge 1$ iteraciones activas ($1 \le n \le 50$), la plataforma re-evalúa cada réplica en sus propiedades físicas, mecánicas, granulométricas y químicas, y consolida cada valor mediante el estimador seleccionado ($s$ denota el desvío estándar muestral con $n - 1$ grados de libertad):
 
-| Modelo (`modeloEstadistico`) | Definición Matemática en el Servidor | Criterio Técnico de Uso |
+| Estimador Estadístico | Definición Matemática | Criterio Técnico de Uso |
 | :--- | :--- | :--- |
 | **`mean`** | $\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i$ | Estándar para acopios estables y homogéneos. |
 | **`median`** | $P_{50}$ (valor central o promedio de los dos centrales) | Robusto frente a un ensayo aislado mal muestreado. |
@@ -72,17 +72,17 @@ Dada una lista de $n \ge 1$ iteraciones activas ($1 \le n \le 50$, verificando `
 
 Las propiedades derivadas acopladas ($\text{Coeficiente de Aporte } C_a$, $\text{Oquedad } O$ y $\text{Humedad Equivalente } H_{\text{eq}}$) se recalculan a partir de las magnitudes consolidadas ($\rho_{\text{conj}}, \rho_{\text{rel}}, H$) para conservar consistencia termodinámica exacta.
 
-Para el **semáforo de homogeneidad**, cuando existen $n \ge 2$ réplicas activas, el servidor calcula el coeficiente de variación $\text{CV} = \frac{s}{\bar{x}} \times 100$ en seis propiedades clave ($\rho_{\text{conj}}, \rho_{\text{rel}}, Ab, LA, EA, \text{Finos}$) siempre que $\bar{x} > 0.05$ (evitando divisiones inestables cerca de cero), junto con el desvío del Módulo de Finura $s(MF)$:
+Para el **semáforo de homogeneidad**, cuando existen $n \ge 2$ réplicas activas, la plataforma calcula el coeficiente de variación $\text{CV} = \frac{s}{\bar{x}} \times 100$ en seis propiedades clave ($\rho_{\text{conj}}, \rho_{\text{rel}}, Ab, LA, EA, \text{Finos}$) siempre que $\bar{x} > 0.05$ (evitando divisiones inestables cerca de cero), junto con el desvío del Módulo de Finura $s(MF)$:
 
 - **Verde (`ok` — Homogéneo):** $\text{CV}_{\max} \le 8.0\%$ **y** $s(MF) \le 0.15$.
 - **Ámbar (`warn` — Variabilidad moderada):** $\text{CV}_{\max} \le 18.0\%$ **y** $s(MF) \le 0.30$.
 - **Rojo (`bad` — Heterogéneo):** $\text{CV}_{\max} > 18.0\%$ **o** $s(MF) > 0.30$ (emite advertencia obligatoria para revisar muestreo y acopio).
 
-**Cotas de rechazo `HTTP 422` (`IteracionesRequest`):** lista vacía o $> 50$ iteraciones, modelo fuera del conjunto `{mean, median, trimmed, conservative, latest}`, todas las iteraciones marcadas como inactivas, o cualquier parámetro interno no finito (`NaN`, `Infinity`) o físicamente inválido en alguna réplica.
+**Cotas de validación física automática:** se admiten entre `1` y `50` iteraciones activas por lote, utilizando uno de los cinco estimadores disponibles (*Media*, *Mediana*, *Recortada*, *Conservador* o *Último*), y cada réplica debe respetar las cotas físicas individuales.
 
-#### Persistencia híbrida en Supabase y respaldo `.json` blindado
+#### Guardado en el dispositivo, nube y respaldo portable
 
-Los lotes persisten en `localStorage["hormigonmix_aridos_lotes_v1"]` cuando trabajás sin sesión (o ante cortes de red) y, al iniciar sesión en HormigónIA, se sincronizan contra las tablas `projects` (bajo la obra indicada u *"Obra Personal"* por defecto) y `lab_records` (`disciplina = 'aridos'`, `tipo_ensayo = 'lote_arido'`). La exportación e importación `.json` admite exclusivamente archivos `.json` de hasta **`5 MB`** con `schemaVersion === 1`, sanitiza recursivamente claves peligrosas (`__proto__`, `constructor`, `prototype`) y aplica **fusión sin sobrescritura**: omite códigos ya existentes para jamás destruir trazabilidad previa.
+Los lotes se guardan en el propio dispositivo cuando trabajás sin conexión (o sin iniciar sesión) y, al iniciar sesión en HormigónIA, se sincronizan en la nube bajo la obra correspondiente (o *"Obra Personal"* por defecto). La exportación e importación admite archivos de respaldo portables (`.json` de hasta **`5 MB`**) y aplica **fusión segura sin sobreescritura**: omite códigos ya existentes para preservar intacta la trazabilidad previa.
 
 ### 3. Paso a paso en la app
 
@@ -91,7 +91,7 @@ Los lotes persisten en `localStorage["hormigonmix_aridos_lotes_v1"]` cuando trab
 3. Pulsá **`Guardar como Nuevo Lote (#0001)`**. Si completaste los 5 básicos, la tabla **Registro de Lotes Individuales de Áridos** lo mostrará como **`Activo`**; si quedó incompleto, aparecerá **`En curso`**.
 4. Para agregar una nueva toma de muestras al mismo material, abrí el lote desde **`Abrir lote guardado...`**, modificá las pesadas de la nueva muestra, elegí **`Sumar como Nueva Iteración`** en el diálogo y seleccioná el **Modelo estadístico** deseado en el panel **Iteraciones y Estadística de Homogeneidad**.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
 Una planta ensaya **4 réplicas reales** de un mismo acopio de arena rodada (`ASTM`, hormigón `armado`):
 
@@ -102,7 +102,7 @@ Una planta ensaya **4 réplicas reales** de un mismo acopio de arena rodada (`AS
 | **#3** | `1.64` | `2.64` | `5.10` | `0.62` | `2.20` | `78.0` | `3.08` |
 | **#4** | `1.69` | `2.66` | `6.30` | `0.73` | `2.60` | `74.0` | `3.12` |
 
-Al consultar `POST /api/aridos/iteraciones`, el servidor devuelve exactamente el mismo diagnóstico de homogeneidad en todos los modelos (`activeCount = 4`, `maxCV = 9.4 %`, `mfStd = 0.05` $\to$ nivel **`warn`**, *"Variabilidad moderada"* por dispersión entre las humedades/absorciones) y los siguientes valores consolidados:
+Al consolidar las cuatro réplicas, la plataforma devuelve el diagnóstico de homogeneidad en todos los estimadores (`4` activas, `CV máx. = 9.4 %`, `s(MF) = 0.05` $\to$ nivel **Ámbar — "Variabilidad moderada"** por dispersión entre humedades/absorciones) y los siguientes valores consolidados:
 
 | Modelo Estadístico | $\rho_{\text{conj}}$ ($\text{kg/dm}^3$) | $\rho_{\text{rel}}$ ($\text{g/cm}^3$) | $O$ (%) | $C_a$ | $H$ (%) | $H_{\text{eq}}$ ($\text{kg/m}^3$) | $Ab$ (%) | $MF$ | Finos (%) | $EA$ (%) |
 | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
@@ -134,7 +134,7 @@ La relación entre ambas revela el **porcentaje de oquedad ($O$)**, es decir, qu
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-Implementado en `evaluar_fisicas` dentro de [`backend/aridos/fisicas.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/aridos/fisicas.py):
+Relaciones físicas aplicadas para densidades, aporte y vacíos:
 
 $$\rho_{\text{conj}} = \frac{M_{\text{lleno}} - M_{\text{rec}}}{1000 \cdot V_{\text{rec}}}\;\left[\text{kg/dm}^3\right], \qquad \rho_{\text{rel}} = \frac{M_{\text{seco}}}{V_{\text{fin}} - V_{\text{ini}}}\;\left[\text{g/cm}^3\right]$$
 
@@ -146,12 +146,12 @@ Para un volumen de conjunto dado $V_{\text{conj}}\;[\text{L}]$ o una masa seca d
 
 $$V_{\text{conj}} = \frac{M_{\text{seca,kg}}}{\rho_{\text{conj}}}\;[\text{L}], \qquad V_{\text{pasta}} = \frac{O}{100} \cdot V_{\text{conj}}\;[\text{L}]$$
 
-#### Cotas físicas de rechazo (`HTTP 422`) y soporte de áridos especiales
+#### Cotas de validación física automática y soporte de áridos especiales
 
-El servidor exige y rechaza con `HTTP 422`:
+El sistema aplica **bloqueo por inconsistencia física** si no se cumplen estas condiciones:
 
-- En ensayo de conjunto: $M_{\text{rec}} \ge 0$, $M_{\text{lleno}} > M_{\text{rec}}$ y $V_{\text{rec}} > 0$; además $\rho_{\text{conj}} \in [0.05, 6.0]\text{ kg/dm}^3$ (emite *warning* fuera del rango habitual $[0.4, 4.5]$).
-- En densidad relativa: $M_{\text{seco}} > 0$, $V_{\text{ini}} \ge 0$ y $V_{\text{fin}} > V_{\text{ini}}$ (desplazamiento positivo); $\rho_{\text{rel}} \in [0.10, 6.5]\text{ g/cm}^3$ (*warning* fuera de $[0.8, 5.0]$).
+- En ensayo de conjunto: $M_{\text{rec}} \ge 0$, $M_{\text{lleno}} > M_{\text{rec}}$ y $V_{\text{rec}} > 0$; además $\rho_{\text{conj}} \in [0.05, 6.0]\text{ kg/dm}^3$ (emite advertencia técnica fuera del rango habitual $[0.4, 4.5]$).
+- En densidad relativa: $M_{\text{seco}} > 0$, $V_{\text{ini}} \ge 0$ y $V_{\text{fin}} > V_{\text{ini}}$ (desplazamiento positivo); $\rho_{\text{rel}} \in [0.10, 6.5]\text{ g/cm}^3$ (advertencia técnica fuera de $[0.8, 5.0]$).
 - **Invariante físico cruzado obligatorio:** ningún empaquetamiento granular puede ser más denso que su propio sólido constitutivo ni alcanzar $99.5\%$ de vacío; por ello se rechaza todo par con $\rho_{\text{conj}} > \rho_{\text{rel}}$ o $O \ge 99.5\%$.
 
 > [!TIP]
@@ -164,11 +164,11 @@ El servidor exige y rechaza con `HTTP 422`:
 3. En **B. Densidad Relativa**, ingresá `Masa Seca (M_seco)` (`g`), `Vol. Agua Inicial (V_ini)` (`ml`) y `Vol. Agua Final (V_fin)` (`ml`) tras sumergir y desairear la muestra.
 4. Opcionalmente ingresá `Vol. de Conjunto en Mezcla (V_conj)` (`L`, por defecto `600 L`) para estimar la demanda de pasta $V_{\text{pasta}}$ en ese volumen granular.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
 **Caso A — Verificación directa con $24\text{ kg}$ de arena (`fisicasLeccion2`):**  
 - **Inputs:** `tipoArido = "arena"`, $\rho_{\text{conj}} = 1.50\text{ kg/dm}^3$, $\rho_{\text{rel}} = 2.50\text{ g/cm}^3$, $M_{\text{seca}} = 24.0\text{ kg}$.
-- **Salida exacta de `evaluar_fisicas`:**
+- **Resultados obtenidos:**
   - `densBulkKgM3` = **`1500.0 kg/m³`**
   - `oquedadPct` = **`40.0 %`** ($\frac{2.5 - 1.5}{2.5} \times 100$)
   - `coefAporte` = **`0.60`**
@@ -177,7 +177,7 @@ El servidor exige y rechaza con `HTTP 422`:
 
 **Caso B — Ensayo de balanza completo (`evaluacionArena`):**  
 - **Inputs:** $M_{\text{rec}} = 3200\text{ g}$, $M_{\text{lleno}} = 19700\text{ g}$, $V_{\text{rec}} = 10.0\text{ L}$; $M_{\text{seco}} = 1000\text{ g}$, $V_{\text{ini}} = 500\text{ ml}$, $V_{\text{fin}} = 880\text{ ml}$, $V_{\text{conj}} = 600\text{ L}$.
-- **Salida exacta de `evaluar_fisicas`:**
+- **Resultados obtenidos:**
   - $\rho_{\text{conj}} = \frac{19700 - 3200}{1000 \times 10.0} =$ **`1.65 kg/dm³`** (`1650.0 kg/m³`)
   - $\rho_{\text{rel}} = \frac{1000}{880 - 500} =$ **`2.6316 g/cm³`**
   - **Oquedad ($O$):** **`37.3 %`** | **Coeficiente de aporte ($C_a$):** **`0.627`**
@@ -203,7 +203,7 @@ Si una obra dosifica por volumen (cargando carretillas o baldes al ras) sin corr
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-En `evaluar_fisicas` ([`backend/aridos/fisicas.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/aridos/fisicas.py)), la humedad porcentual referida a masa seca se obtiene descontando la tara del recipiente:
+En el módulo de propiedades físicas, la humedad porcentual referida a masa seca se obtiene descontando la tara del recipiente:
 
 $$H(\%) = \frac{M_{\text{húmedo}} - M_{\text{secado}}}{M_{\text{secado}} - M_{\text{tara}}} \times 100$$
 
@@ -213,7 +213,7 @@ $$H_{\text{eq}} = \rho_{\text{conj}} \cdot 1000 \cdot \frac{H}{100}\;\left[\text
 
 #### Parábola de esponjamiento ($K_{\text{ent}}$ — exclusivo de arena)
 
-El entumecimiento capilar es insignificante en gravillas y piedras gruesas (por su baja superficie específica y mayor peso por partícula), por lo que cuando `tipoArido != "arena"`, el backend devuelve `kEnt = null` y `vObraL = null`. Para arenas (`tipoArido == "arena"`), si `tipoArena == "auto"`, el módulo la clasifica automáticamente según su **Módulo de Finura ($MF$)** y aplica el modelo parabólico de dos parámetros $(s_p, h_p)$:
+El entumecimiento capilar es insignificante en gravillas y piedras gruesas (por su baja superficie específica y mayor peso por partícula), por lo que cuando el árido no es arena este parámetro no aplica ($K_{\text{ent}}$ y $V_{\text{obra}}$ quedan sin valor). Para arenas, en modo automático, el módulo la clasifica según su **Módulo de Finura ($MF$)** y aplica el modelo parabólico de dos parámetros $(s_p, h_p)$:
 
 | Tipo de Arena | Criterio por $MF$ | Sobreesponjamiento Pico ($s_p$) | Humedad de Pico ($h_p$) | Factor Máximo ($1 + s_p$) | Humedad donde colapsa ($2 h_p$) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -229,11 +229,11 @@ $$\text{swell}(H) = \max\!\left(0,\ -\frac{s_p}{h_p^2} H^2 + \frac{2 s_p}{h_p} H
 
 Observá la forma parabólica en la figura: al superar $2 h_p$, el exceso de agua inunda los poros, desaparecen los meniscos capilares aire-agua y el volumen vuelve a colapsar hasta $K_{\text{ent}} = 1.00$ (*arena saturada por inmersión*).
 
-**Cotas de rechazo `HTTP 422`:** $M_{\text{tara}} \ge 0$, $M_{\text{secado}} > M_{\text{tara}}$ (masa seca neta positiva), $M_{\text{húmedo}} \ge M_{\text{secado}}$ (imposible perder menos agua que cero), y $H \in [0, 200]\%$ (emite *warning* si $H > 35\%$).
+**Cotas de validación física automática:** $M_{\text{tara}} \ge 0$, $M_{\text{secado}} > M_{\text{tara}}$ (masa seca neta positiva), $M_{\text{húmedo}} \ge M_{\text{secado}}$ (imposible perder menos agua que cero), y $H \in [0, 200]\%$ (emite advertencia técnica si $H > 35\%$).
 
-#### Serie diaria `moistureHistory` sin sobreescribir réplicas
+#### Serie diaria de humedad sin sobreescribir réplicas
 
-En obra no hace falta rehacer toda la caracterización del acopio para actualizar la lluvia de la mañana. El botón **`✓ Registrar humedad de hoy`** agrega un punto `{ timestamp, h_pct, h_eq }` dentro de la serie `moistureHistory` del lote activo y refresca `moistureUpdatedAt`, manteniendo intactas las pesadas base y sincronizando el valor actualizado en Dosificación.
+En obra no hace falta rehacer toda la caracterización del acopio para actualizar la lluvia de la mañana. El botón **`✓ Registrar humedad de hoy`** agrega un punto con fecha, $H\,(\%)$ y $H_{\text{eq}}\,(\text{kg/m}^3)$ al historial diario de humedad del lote activo, manteniendo intactas las pesadas base y sincronizando el valor actualizado en Dosificación.
 
 ### 3. Paso a paso en la app
 
@@ -241,12 +241,12 @@ En obra no hace falta rehacer toda la caracterización del acopio para actualiza
 2. Si el árido activo es `Arena`, dejá **Tipo de Arena** en `Auto (Tamices / Módulo Finura)` para que tome el $MF$ real de tu granulometría, e ingresá `Volumen Seco Diseño [L]` (ej. `400 L`).
 3. Verificá los cuatro resultados (`H %`, `MF`, `K_ent`, `V_obra [L]` y `H_eq [kg/m³]`) y hacé clic en **`✓ Registrar humedad de hoy`** antes de comenzar el hormigonado del día.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
 Tomamos la arena del ejemplo oficial `evaluacionArena` (`MF = 3.04`, $\rho_{\text{conj}} = 1.65\text{ kg/dm}^3$):
 
 - **Inputs:** $M_{\text{húmedo}} = 1050\text{ g}$, $M_{\text{secado}} = 1000\text{ g}$, $M_{\text{tara}} = 100\text{ g}$, $V_{\text{design,seco}} = 400.0\text{ L}$.
-- **Salida exacta de `evaluar_fisicas`:**
+- **Resultados obtenidos:**
   - **Humedad ($H$):** $\frac{1050 - 1000}{1000 - 100} \times 100 =$ **`5.56 %`** (`5.5556%`)
   - **Tipo efectivo:** **`media`** (porque $2.30 \le 3.04 \le 3.10$, con $s_p = 0.30, h_p = 6.0\%$)
   - **Factor de esponjamiento ($K_{\text{ent}}$):** $1 + \left(-\frac{0.30}{36}(5.5556)^2 + \frac{0.60}{6.0}(5.5556)\right) =$ **`1.2984`**
@@ -272,20 +272,20 @@ Ese punto de equilibrio neutro se llama estado **Saturado y Superficie Seca (`SS
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-En `evaluar_fisicas` ([`backend/aridos/fisicas.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/aridos/fisicas.py)), la muestra se sumerge 24 horas en agua, se seca superficialmente hasta alcanzar `SSS` (desaparición del brillo húmedo en gruesos o prueba del cono de arena `ASTM C128` en finos), se pesa $M_{\text{SSS}}$ y se lleva a estufa a $105\text{–}110^\circ\text{C}$ hasta peso constante $M_{\text{seco,estufa}}$:
+En el ensayo de absorción, la muestra se sumerge 24 horas en agua, se seca superficialmente hasta alcanzar `SSS` (desaparición del brillo húmedo en gruesos o prueba del cono de arena `ASTM C128` en finos), se pesa $M_{\text{SSS}}$ y se lleva a estufa a $105\text{–}110^\circ\text{C}$ hasta peso constante $M_{\text{seco,estufa}}$:
 
 $$Ab(\%) = \frac{M_{\text{SSS}} - M_{\text{seco,estufa}}}{M_{\text{seco,estufa}}} \times 100$$
 
 Los criterios normativos se bifurcan automáticamente según el selector **`Origen del Árido`** del módulo (`natural` vs. `reciclado`):
 
-| Origen (`origenAbsorcion`) | Umbral $Ab$ (%) | Dictamen del Servidor | Interpretación Técnica |
+| Origen del Árido | Umbral $Ab$ (%) | Dictamen de la Plataforma | Interpretación Técnica |
 | :--- | :---: | :--- | :--- |
 | **`natural`** | $\le 1.0\%$ | **`apto`** | Baja porosidad abierta; buena resistencia frente a hielo-deshielo. |
 | **`natural`** | $> 1.0\%$ | **`advertencia`** | Porosidad moderada/alta: evaluar exposición a congelamiento y deshielo (`XF`). |
 | **`reciclado`** (`RCD`) | $\le 7.0\%$ | **`apto`** | Dentro del umbral máximo admisible para árido de hormigón reciclado. |
 | **`reciclado`** (`RCD`) | $> 7.0\%$ | **`rechazo`** | Mortero adherido excesivamente poroso: alta pérdida de docilidad y retracción. |
 
-**Cotas de rechazo `HTTP 422`:** $M_{\text{seco,estufa}} > 0$, $M_{\text{SSS}} \ge M_{\text{seco,estufa}}$ y $Ab \in [0, 100]\%$.
+**Cotas de validación física automática:** $M_{\text{seco,estufa}} > 0$, $M_{\text{SSS}} \ge M_{\text{seco,estufa}}$ y $Ab \in [0, 100]\%$.
 
 En la pestaña siguiente (`3. Laboratorio de Hormigón`), el balance de agua efectiva aportada o absorbida por cada árido depende directamente del signo de $(H - Ab)$: cuando el árido está más seco que su estado `SSS` ($H < Ab$), demanda agua adicional al amasado para compensar lo que secuestrarán sus poros abiertos.
 
@@ -295,7 +295,7 @@ En la pestaña siguiente (`3. Laboratorio de Hormigón`), el balance de agua efe
 2. Ingresá `Masa SSS (M_SSS)` en gramos y `Masa Seca (M_seco)` tras estufa en gramos.
 3. Revisá el valor de `Ab (%)` y su badge (`Apto`, `Advertencia` o `Rechazo`).
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
 Comparemos el mismo ensayo de arena natural frente a una grava reciclada por trituración de demolición (`RCD`):
 
@@ -324,7 +324,7 @@ Un esqueleto de piedra puede tener una granulometría perfecta y aún así hacer
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-Implementado en `evaluar_mecanica` ([`backend/aridos/mecanica.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/aridos/mecanica.py)):
+Relaciones aplicadas en el bloque mecánico y geométrico:
 
 #### A. Desgaste Los Ángeles (`LA`) — Áridos gruesos
 
@@ -333,7 +333,7 @@ Tras girar el tambor con la carga normalizada de esferas y tamizar sobre la mall
 $$LA(\%) = \frac{M_{\text{ini}} - M_{\text{fin}}}{M_{\text{ini}}} \times 100$$
 
 - **Dictamen:** $LA \le 25.0\% \to$ **`apto`**; $25.0\% < LA \le 40.0\% \to$ **`advertencia`** (*no apto para hormigones de alta resistencia o desgaste superficial severo*); $LA > 40.0\% \to$ **`rechazo`** (*no apto para hormigón estructural ordinario*).
-- **Cotas `HTTP 422`:** $M_{\text{ini}} > 0$ y $0 \le M_{\text{fin}} \le M_{\text{ini}}$.
+- **Validación física:** $M_{\text{ini}} > 0$ y $0 \le M_{\text{fin}} \le M_{\text{ini}}$.
 
 #### B. Índice de Lajas ($I_{\text{lajas}}$) — Áridos gruesos
 
@@ -342,7 +342,7 @@ Cada fracción granulométrica se hace pasar por tamices de ranura paralela de a
 $$I_{\text{lajas}}(\%) = \frac{M_{\text{pasa barras}}}{M_{\text{total mallas}}} \times 100$$
 
 - **Dictamen:** $I_{\text{lajas}} \le 35.0\% \to$ **`apto`**; $I_{\text{lajas}} > 35.0\% \to$ **`rechazo`**.
-- **Cotas `HTTP 422`:** $M_{\text{total mallas}} > 0$ y $0 \le M_{\text{pasa barras}} \le M_{\text{total mallas}}$.
+- **Validación física:** $M_{\text{total mallas}} > 0$ y $0 \le M_{\text{pasa barras}} \le M_{\text{total mallas}}$.
 
 #### C. Coeficiente de Forma ($C_f$, `UNE 7104`) y Asistente Digital Pie de Rey
 
@@ -350,12 +350,12 @@ El coeficiente de forma compara el volumen real de 20 partículas frente a la su
 
 $$C_f = \frac{6 \cdot V_{\text{granos},20}}{\pi \sum_{i=1}^{20} L_{i,\text{cm}}^3}$$
 
-Cuando en la interfaz se utiliza el **Asistente Digital Pie de Rey** midiendo una muestra de $N \in [1, 100]$ granos (selectores rápidos de `5`, `10`, `15` o `20` granos) con longitudes individuales $L_{i,\text{mm}}$ y volumen sumergido $V_{\text{muestra}}$ (`cm³`), el backend escala automáticamente ambas magnitudes a la base normalizada de $20$ granos mediante $\text{scale} = \frac{20}{N}$:
+Cuando se utiliza el **Asistente Digital Pie de Rey** midiendo una muestra de $N \in [1, 100]$ granos (selectores rápidos de `5`, `10`, `15` o `20` granos) con longitudes individuales $L_{i,\text{mm}}$ y volumen sumergido $V_{\text{muestra}}$ (`cm³`), la plataforma escala automáticamente ambas magnitudes a la base normalizada de $20$ granos mediante $\text{escala} = \frac{20}{N}$:
 
 $$L_{i,\text{cm}} = \frac{L_{i,\text{mm}}}{10}, \qquad V_{\text{granos},20} = V_{\text{muestra}} \cdot \frac{20}{N}, \qquad \sum L_{20}^3 = \left(\sum_{i=1}^{N} L_{i,\text{cm}}^3\right) \cdot \frac{20}{N}$$
 
 - **Dictamen:** $C_f \ge 0.20 \to$ **`apto`** (*forma excelente / cúbica*); $0.15 \le C_f < 0.20 \to$ **`advertencia`** (*forma aceptable normativa*); $C_f < 0.15 \to$ **`rechazo`** (*inadecuado / acicular*: el *Asesor Técnico* sugiere aumentar plastificante `+0.15 %` o recalibrar el cono/mandíbula de trituración).
-- **Cotas `HTTP 422`:** $N \in [1, 100]$, cada $L_{i,\text{mm}} > 0$, $V_{\text{muestra}} > 0$ y $\sum L^3 > 0$.
+- **Validación física:** $N \in [1, 100]$, cada $L_{i,\text{mm}} > 0$, $V_{\text{muestra}} > 0$ y $\sum L^3 > 0$.
 
 #### D. Ensayos Mecánicos de Arena (`IRAM 1525` e `IRAM 1622`)
 
@@ -368,7 +368,7 @@ $$L_{i,\text{cm}} = \frac{L_{i,\text{mm}}}{10}, \qquad V_{\text{granos},20} = V_
 2. Si ensayás grava o gravilla, cargá `M_ini` y `M_fin` en **Los Ángeles**, `Masa Total Mallas` y `Masa Pasa Barras` en **Índice de Lajas**, y en **Coeficiente de Forma** ingresá directamente $V_{20}$ y $\sum L_i^3$ o desplegá el **`Asistente Pie de Rey`**, elegí `Muestra N` (`5, 10, 15 o 20`), ingresá cada calibre $L_i$ en `mm` + `Vol. Muestra [cm³]` y tocá **`⚡ Inyectar Resultados al Laboratorio`**.
 3. Si ensayás `Arena`, cargá la pérdida por sulfatos (`IRAM 1525`) y la resistencia relativa del mortero (`IRAM 1622`).
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
 **Grava Granítica Triturada (`evaluacionGrava` + verificación Pie de Rey $N = 5$):**
 
@@ -398,15 +398,15 @@ Un árido puede pasar la granulometría y los ensayos mecánicos y aún así arr
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-Implementado en `evaluar_quimica` ([`backend/aridos/quimica.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/aridos/quimica.py)) y `generar_recomendaciones_arido` ([`backend/aridos/asesor.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/aridos/asesor.py)):
+Criterios aplicados en el bloque químico, de limpieza y del asesor técnico:
 
 #### A. Contenido de Finos por Lavado (`< 0.063 / 0.075 mm`) y cruce automático $\pm 2\%$
 
 $$\text{Finos}(\%) = \frac{M_{\text{olla}}}{M_{\text{muestra}}} \times 100$$
 
-- **Cotas `HTTP 422`:** $M_{\text{muestra}} > 0$ y $0 \le M_{\text{olla}} \le M_{\text{muestra}}$.
+- **Validación física:** $M_{\text{muestra}} > 0$ y $0 \le M_{\text{olla}} \le M_{\text{muestra}}$.
 - **Límites normativos:** `rodado <= 6.0 %` (`> 6.0 %` $\to$ `advertencia`); `machaqueo <= 16.0 %` (`> 16.0 %` $\to$ `rechazo`).
-- **Alerta de consistencia cruzada:** si en Granulometría ya se ensayó la curva y existe un `% pasante` en `0.075 mm` (`ASTM/IRAM`) o `0.063 mm` (`UNE/ISO`), el servidor compara ambos valores y emite un *warning* no bloqueante si $|\text{Finos}_{\text{lavado}} - \text{Pasante}_{\text{tamiz}}| > 2.0\%$.
+- **Alerta de consistencia cruzada:** si en Granulometría ya se ensayó la curva y existe un `% pasante` en `0.075 mm` (`ASTM/IRAM`) o `0.063 mm` (`UNE/ISO`), el sistema compara ambos valores y emite una **advertencia técnica** si $|\text{Finos}_{\text{lavado}} - \text{Pasante}_{\text{tamiz}}| > 2.0\%$.
 
 #### B. Equivalente de Arena (`EA`) — Exclusivo de Arena
 
@@ -414,12 +414,12 @@ Mide en probeta con solución floculante la relación de altura entre el sedimen
 
 $$EA(\%) = \frac{h_{\text{arena}}}{h_{\text{arcilla}}} \times 100$$
 
-- **Cotas `HTTP 422`:** $h_{\text{arcilla}} \in (0, 1000]\text{ mm}$ y $0 \le h_{\text{arena}} \le h_{\text{arcilla}}$ (la tarjeta `#cardLabEquivalenteArena` se oculta automáticamente en la UI cuando el árido activo es grueso).
+- **Validación física:** $h_{\text{arcilla}} \in (0, 1000]\text{ mm}$ y $0 \le h_{\text{arena}} \le h_{\text{arcilla}}$ (la tarjeta de Equivalente de Arena se oculta automáticamente cuando el árido activo es grueso).
 - **Dictamen:** $EA \ge 75.0\% \to$ **`apto`** (*cualquier clase de exposición*); $70.0\% \le EA < 75.0\% \to$ **`advertencia`** (*restringido a ambiente no agresivo*); $EA < 70.0\% \to$ **`rechazo`** (*exceso de arcilla coloidal: requiere lavado*).
 
 #### C. Durabilidad Química: Cloruros, Sulfatos, `RAS` y Corrección Estequiométrica de Piritas
 
-| Ensayo | Umbral / Regla Exacta en el Servidor | Dictamen y Riesgo Estructural |
+| Ensayo | Umbral / Regla de Evaluación | Dictamen y Riesgo Estructural |
 | :--- | :--- | :--- |
 | **Cloruros ($\text{Cl}^-$)** | Masa: $\le 0.15\%$ · Armado: $\le 0.05\%$ · Pretensado: $\le 0.03\%$ | `rechazo` si supera el límite; en `rodado_mar` exige siempre lavado con agua dulce. |
 | **Sulfatos ($\text{SO}_3$)** | $\le 0.8\%$ en masa seca (`[0, 100]%`) | `> 0.8%` $\to$ **`rechazo`** por formación expansiva interna de etringita. |
@@ -429,7 +429,7 @@ $$EA(\%) = \frac{h_{\text{arena}}}{h_{\text{arcilla}}} \times 100$$
 **¿Por qué aparece el factor `0.4` en $\Delta S = S_{\text{total}} - 0.4 \cdot \text{SO}_3$?**  
 Porque el ensayo químico elemental reporta **azufre total** ($S_{\text{total}}$, masa atómica del azufre $= 32\text{ g/mol}$), que suma tanto el azufre inofensivo que ya está oxidado como sulfato ($\text{SO}_3$, masa molar $= 32 + 3\times 16 = 80\text{ g/mol}$) como el azufre peligroso en forma de pirita ($\text{FeS}_2$). Como $\frac{32}{80} = 0.40$, multiplicar el porcentaje de $\text{SO}_3$ por `0.4` descuenta exactamente el azufre que ya es sulfato inocuo sin pedirle al usuario volver a ingresar el mismo dato dos veces.
 
-#### D. Reglas del Asesor Técnico de Materiales (`backend/aridos/asesor.py`)
+#### D. Reglas del Asesor Técnico de Materiales
 
 El panel inferior **Asesor Técnico de Materiales** unifica todas las lecturas de `fisicas`, `mecanica`, `granulometria` y `quimica` (sin emitir nada mientras no haya al menos un dato medido) y genera tarjetas con exactamente los mismos umbrales de los badges: distingue reología natural de rodados frente al **efecto camisa** de triturados, evalúa el tope del 20 % en reciclados (`RCD`), advierte sobre `Ab > 1.0 %` (hielo-deshielo), `LA > 25% / > 40%`, `Lajas > 35%`, `Cf < 0.15`, `EA`, origen marino y curvas discontinuas.
 
@@ -439,7 +439,7 @@ El panel inferior **Asesor Técnico de Materiales** unifica todas las lecturas d
 2. En **Módulo 7**, seleccioná el **Tipo de Hormigón a Fabricar** (`Masa`, `Armado` o `Pretensado`), cargá `Cl⁻`, `SO₃` (que se refleja solo en el campo de lectura de Piritas), `Mineralogía RAS` y `Azufre Total (S_total)`.
 3. Revisá al pie de la pestaña el panel **`Asesor Técnico de Materiales`** para leer el diagnóstico integrado.
 
-### 4. Caso práctico resuelto (Verificado en el backend)
+### 4. Caso práctico resuelto (Verificado en la plataforma)
 
 Con los ensayos químicos y de limpieza de **`evaluacionArena`** (arena rodada natural, hormigón `armado`, pasante en tamiz `0.075 mm` $= 1.0\%$):
 
@@ -451,11 +451,11 @@ Con los ensayos químicos y de limpieza de **`evaluacionArena`** (arena rodada n
 - **Piritas ($\Delta S$):** $S_{\text{total}} = 0.15\%$, $\text{SO}_3 = 0.05\% \implies \Delta S = 0.15 - 0.4 \times 0.05 =$ **`0.13 %`** $\to$ **`apto`** ($\le 0.25\%$).
 - **Asesor Técnico:** devuelve la recomendación informativa **`Reología Natural`** (partículas redondeadas que minimizan fricción interna y demanda de pasta).
 
-En `evaluacionGrava` (`triturado_granitico`, $S_{\text{total}} = 0.08\%$, $\text{SO}_3 = 0.04\%$, $\text{Finos} = 1.0\%$), el servidor devuelve $\Delta S =$ **`0.064 %`** (`apto`), oculta `EA`, y el asesor enciende la advertencia **`Fricción de Triturados y Efecto Camisa`** recordando verificar limpieza superficial y `+5–10 %` de demanda de agua frente a canto rodado.
+En el caso de grava granítica triturada ($S_{\text{total}} = 0.08\%$, $\text{SO}_3 = 0.04\%$, $\text{Finos} = 1.0\%$), el resultado es $\Delta S =$ **`0.064 %`** (apto), oculta `EA`, y el asesor enciende la advertencia **`Fricción de Triturados y Efecto Camisa`** recordando verificar limpieza superficial y `+5–10 %` de demanda de agua frente a canto rodado.
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
-- **Confirmar el orden físico de alturas en Equivalente de Arena ($h_{\text{arena}} \le h_{\text{arcilla}}$):** dado que la suspensión arcillosa siempre se ubica por encima de la arena sedimentada, verificar ambas lecturas en la probeta facilita una validación instantánea (`HTTP 200`).
+- **Confirmar el orden físico de alturas en Equivalente de Arena ($h_{\text{arena}} \le h_{\text{arcilla}}$):** dado que la suspensión arcillosa siempre se ubica por encima de la arena sedimentada, verificar ambas lecturas en la probeta permite una validación física inmediata.
 - **Complementar el ensayo de `Finos` con `EA` en arenas naturales:** medir simultáneamente la proporción y la calidad del fino distingue con claridad el polvo de roca inerte de las arcillas plásticas activas, optimizando el diseño de la mezcla.
 
 ---
@@ -471,7 +471,7 @@ Si metiéramos solo pelotas de fútbol iguales dentro de una caja, quedaría un 
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-#### A. Series de Tamices, Módulos $MF/MG$, Fracción $d/D$ y Morfología (`backend/aridos/granulometria.py`)
+#### A. Series de Tamices, Módulos $MF/MG$, Fracción $d/D$ y Morfología
 
 El motor soporta explícitamente dos familias de mallas normalizadas (evitando mezclar aberturas incompatibles):
 
@@ -492,13 +492,13 @@ En arenas, $MF < 2.30$ define **Arena Fina**, $2.30 \le MF \le 3.10$ **Arena Med
 - **`discontinua`:** un tamiz intermedio retiene $< 2\%$ estando flanqueado arriba y abajo por tamices con $\ge 5\%$ (*riesgo de segregación*).
 - **`continua`:** resto de distribuciones graduadas suavemente.
 
-Para `arena`, el servidor evalúa además el **Huso Normativo `HUSO_ARENA_0_4`** (desde `4.0 mm` hasta `0.063 mm`) y verifica los tres techos posibles de finos: `6%` (rodado), `10%` (machaqueo no calizo) y `16%` (machaqueo calizo).
+Para arenas, el sistema evalúa además el **Huso Normativo `0/4`** (desde `4.0 mm` hasta `0.063 mm`) y verifica los tres techos posibles de finos: `6%` (rodado), `10%` (machaqueo no calizo) y `16%` (machaqueo calizo).
 
 ![Curva granulométrica de arena y huso normativo](assets/cap02_huso_arena_granulometria.png)
 
-#### B. Parábola de Fuller y Mezclador de 2, 3 y 4 Áridos (`/api/aridos/fuller`)
+#### B. Parábola de Fuller y Mezclador de 2, 3 y 4 Áridos
 
-Implementado en [`backend/aridos/fuller.py`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/backend/aridos/fuller.py), la parábola ideal de máxima compacidad y su Módulo Granulométrico teórico sobre la serie geométrica $[0.063, 0.125, \dots, 64.0]\text{ mm}$ valen:
+La parábola ideal de máxima compacidad y su Módulo Granulométrico teórico sobre la serie geométrica $[0.063, 0.125, \dots, 64.0]\text{ mm}$ valen:
 
 $$P_{\text{Fuller}}(d) = 100 \sqrt{\frac{d}{D_{\text{Fuller}}}}, \qquad MG_{\text{Fuller}}(D) = \sum_{d_j < D} \left(1 - \sqrt{\frac{d_j}{D}}\right)$$
 
@@ -511,10 +511,10 @@ $$P_{\text{Fuller}}(d) = 100 \sqrt{\frac{d}{D_{\text{Fuller}}}}, \qquad MG_{\tex
    Si alguna proporción analítica resultara negativa ($< 0\%$), el motor advierte y conmuta automáticamente al solver restringido para evitar soluciones físicamente imposibles.
 3. **Optimización Restringida en el Símplex para 2, 3 o 4 Áridos:** minimiza el error cuadrático frente a toda la parábola ideal:
    $$\min_{\mathbf{w}} \sum_{j=1}^{m} \left(\sum_{i=1}^{k} w_i P_i(d_j) - P_{\text{Fuller}}(d_j)\right)^2 \quad \text{sujeto a } w_i \ge 0,\; \sum_{i=1}^{k} w_i = 1$$
-   mediante **enumeración exacta de conjunto activo (`KKT`)** con multiplicador de Lagrange $\lambda$ y regularización diagonal $10^{-8}$ escrita íntegramente en Python puro (sin `numpy` ni `scipy`), devolviendo como métrica de ajuste global:
+   mediante **optimización restringida con multiplicadores de Lagrange (`KKT`)**, garantizando proporciones no negativas que suman `100 %`, y devolviendo como métrica de ajuste global:
    $$\text{RMSE}(\%) = \sqrt{\frac{1}{m}\sum_{j=1}^{m} \left(P_{\text{mezcla}}(d_j) - P_{\text{Fuller}}(d_j)\right)^2}$$
 
-**Cotas de rechazo `HTTP 422` (`FullerRequest`):** cantidad de áridos fuera de `[2, 4]`, $D_{\text{Fuller}}$ o $D_{\text{intermedio}}$ fuera de `[1.0, 500.0] mm`, curvas vacías o pesos negativos, o **dos áridos con idéntico Módulo Granulométrico** ($|\Delta MG| < 10^{-4}$). En la UI también se bloquea elegir dos veces el mismo lote guardado.
+**Bloqueo por inconsistencia física:** cantidad de áridos fuera de `[2, 4]`, $D_{\text{Fuller}}$ o $D_{\text{intermedio}}$ fuera de `[1.0, 500.0] mm`, curvas vacías o pesos negativos, o **dos áridos con idéntico Módulo Granulométrico** ($|\Delta MG| < 10^{-4}$). En pantalla tampoco se permite elegir dos veces el mismo lote guardado.
 
 ![Combinación de 3 y 4 áridos ajustada contra la parábola ideal de Fuller](assets/cap02_fuller_combinacion.png)
 
@@ -525,7 +525,7 @@ $$P_{\text{Fuller}}(d) = 100 \sqrt{\frac{d}{D_{\text{Fuller}}}}, \qquad MG_{\tex
 3. Elegí **Cantidad de Áridos** (`2`, `3` o `4`), **Modo de Cálculo** (`Automático`, `Analítico exacto` o `Optimización restringida`), **Norma** y opcionalmente `D Fuller (mm)`.
 4. Seleccioná tus lotes guardados con tamizado en cada posición (o hacé clic en **`🧪 Cargar ejemplo Fuller`**) y pulsá **`⚙️ Calcular Mezcla Fuller`** para ver porcentajes óptimos, `RMSE (%)` y el gráfico comparativo.
 
-### 4. Casos prácticos resueltos (Verificados en el backend)
+### 4. Casos prácticos resueltos (Verificados en la plataforma)
 
 #### Caso 1 — Granulometría individual (`evaluacionArena`, norma `ASTM`)
 Con muestra total de `1000.0 g` (`4.75`: `25 g`, `2.36`: `115 g`, `1.18`: `240 g`, `0.6`: `280 g`, `0.3`: `200 g`, `0.15`: `110 g`, `0.075`: `20 g`, `Fondo`: `10 g`):
@@ -534,21 +534,21 @@ Con muestra total de `1000.0 g` (`4.75`: `25 g`, `2.36`: `115 g`, `1.18`: `240 g
 
 #### Caso 2 — Mezcla de 2 áridos por método analítico (`fuller2AridosLeccion5`, $D = 32\text{ mm}$)
 - **Inputs:** `Arena (A)` con $MG_A = 3.33$ y `Grava (G)` con $MG_G = 8.79$; $MG_{\text{Fuller}}(32) = 6.69$.
-- **Salida exacta de `calcular_mezcla_fuller`:**
+- **Resultados obtenidos:**
   - `metodoUsado` = **`analitico_2_aridos`**
   - **Arena (A):** $\frac{8.79 - 6.69}{8.79 - 3.33} = 0.3846 \implies$ **`38.46 %`** | **Grava (G):** **`61.54 %`**
   - $MG_{\text{mezcla}} =$ **`6.69`**, `rmsePct` = **`10.342 %`** (alto porque con solo dos fracciones falta la granulometría intermedia en torno a `4–16 mm`).
 
 #### Caso 3 — Mezcla analítica de 3 áridos (`fuller3AridosLeccion7`, $D = 32\text{ mm}$, $D_{\text{int}} = 16\text{ mm}$)
 - **Inputs:** `Arena (A)` $MG = 4.56$, `Gravilla (g)` $MG = 7.65$ ($D = 16\text{ mm} \to MG_1 = 5.74$), `Grava (G)` $MG = 9.09$ ($D = 32\text{ mm} \to MG_2 = 6.69$).
-- **Salida exacta de `calcular_mezcla_fuller`:**
+- **Resultados obtenidos:**
   - `metodoUsado` = **`analitico_3_aridos`**
   - **Proporciones:** Arena **`44.28 %`** (`0.4428`) · Gravilla **`27.36 %`** (`0.2736`) · Grava **`28.36 %`** (`0.2836`) (suman `100.00 %` exacto).
   - $MG_{\text{mezcla}} =$ **`6.69`** (coincide con el teórico de Fuller), **`rmsePct` = `8.166 %`**.
 
 #### Caso 4 — Mezcla de 4 áridos reales por optimización restringida KKT ($D = 32\text{ mm}$)
 - **Inputs (curvas completas reales de cantera, Panel B de la figura):** `Arena Fina 0/1` ($MG = 2.10$), `Arena Gruesa 1/4` ($MG = 4.71$), `Gravilla 4/16` ($MG = 7.44$) y `Grava 16/32` ($MG = 8.86$).
-- **Salida exacta de `calcular_mezcla_fuller`:**
+- **Resultados obtenidos:**
   - `metodoUsado` = **`optimizacion_restringida`**
   - **Proporciones óptimas no negativas:** `Arena Fina 0/1` = **`11.48 %`** · `Arena Gruesa 1/4` = **`19.84 %`** · `Gravilla 4/16` = **`37.68 %`** · `Grava 16/32` = **`31.00 %`**.
   - $MG_{\text{mezcla}} =$ **`6.72`** frente a $MG_{\text{Fuller}} = 6.69$, logrando bajar el desvío hasta **`rmsePct = 1.263 %`** (ajuste casi perfecto punto a punto sobre la parábola).  
@@ -573,7 +573,7 @@ Cuando el proyecto está configurado en perfil **`AR` (`CIRSOC 200-24 / 201-25`)
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-Implementado en el motor puro `cirsoc200_24_aridos.js`:
+Criterios aplicados según `CIRSOC 200-24 (Cap. 3 y Anexo A2-2)`:
 
 #### A. Compensación de finos pasa Nº 200 en agregado grueso (`LFAG`, art. 3.2.4.3.c) y Tablas 3.4 / 3.6
 
@@ -676,7 +676,7 @@ Cuando el cemento tiene bajos álcalis (`< 0,70%`), las dosis mínimas de ceniza
 2. En **Compensación `LFAG` y Calidad Física**, ingresá $PFAF$, $CFAF$, $CFAG$, tildá si aplica desgaste superficial o arena de trituración, elegí el huso de Tabla 3.5 y cargá Los Ángeles (`IRAM 1532`), Lajosidad y Elongación.
 3. En **Evaluador `RAS`**, elegí entre **Región / Cantera** o **Ensayo (`IRAM 1674` / `IRAM 1700`)**, seleccioná condición de humedad, clase estructural ($S1$–$S4$) y tenor de álcalis del cemento para leer el nivel de prevención (`V`–$ZZ$) y las dosis exigidas.
 
-### 4. Casos prácticos resueltos (Verificados en `cirsoc200_24_aridos.js`)
+### 4. Casos prácticos resueltos (Verificados en la plataforma)
 
 - **Caso 1 — Compensación de finos `LFAG` (art. 3.2.4.3.c):** mezcla con $PFAF = 40\%$ de arena natural ($CFAF = 2{,}0\%$) y piedra partida (límite base `1,5%`, ensayo $CFAG = 2{,}5\%$) en obra sin desgaste superficial ($LFAF = 5{,}0\%$):
   $$LFAG = 1 + \frac{40 \cdot (5{,}0 - 2{,}0)}{100 - 40} = \mathbf{3{,}00 \%} \implies \text{Admisible} = \mathbf{3{,}00 \%} \ge CFAG\,(2{,}50\%)\ (\textbf{CONFORME}).$$
