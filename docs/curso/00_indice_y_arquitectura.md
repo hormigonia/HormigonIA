@@ -7,17 +7,17 @@
 
 ---
 
-## Mapa General de la Obra (`docs/curso/`)
+## Mapa General de la Obra
 
-| Capítulo | Archivo | Pestaña en la App | Alcance Técnico y Normativo | Qué Vas a Dominar |
-| :-: | :--- | :--- | :--- | :--- |
-| **0** | [`00_indice_y_arquitectura.md`](00_indice_y_arquitectura.md) | Transversal (Todas) | Prólogo, guía dual de lectura, arquitectura tri-norma (`AR/ES/US`) con ocultamiento dinámico limpio, flujo físico entre módulos, roles y reportes B&N | Cómo se encadenan las 5 pestañas y cómo cambia la normativa sin mezclar criterios |
-| **1** | [`01_suelos_y_geotecnia.md`](01_suelos_y_geotecnia.md) | `1. Suelos y Geotecnia` | `CTE T1/T2/T3` (`ES`), `CIRSOC 401` Terzaghi/SPT (`AR`), `IBC 1806.2` (`US`), modelo trifásico, Atterberg, granulometría, campañas, `SPT`, Proctor tri-norma (`IRAM`/`UNE`/`ASTM`), `DCP`, `AASHTO` y Cono de Arena | Diagnosticar un terreno, calcular capacidad portante, detectar agresividad química y controlar compactación |
-| **2** | [`02_aridos.md`](02_aridos.md) | `2. Laboratorio de Áridos` | Lotes individuales, iteraciones estadísticas, $\rho_{\text{conj}}, \rho_{\text{rel}}$, oquedad, esponjamiento, absorción, Los Ángeles, Lajas/`C_f`, finos, `EA`, química, mezcla Fuller (2–4 áridos) y verificador `CIRSOC 200-24` Cap. 3 + `RAS` Anexo A2-2 (`AR`) | Auditar y combinar arenas y piedras sin sesgar la mezcla ni pasar por alto finos o reactividad `RAS` |
-| **3** | [`03_laboratorio_hormigon.md`](03_laboratorio_hormigon.md) | `3. Laboratorio de Hormigón` | Perfiles `CIRSOC 200-24 / 201-25`, `CódE-21` y `ACI 318`, Abrams + aire, $D_{\max}$, 6 métodos (`Bolomey`, `Fuller`, `De la Peña`, `ACI`, `De Larrard` `MPT/MFP`, `Manual`), balance $1.000\text{ L/m}^3$, Clima/Durabilidad/`HAC` (`AR`) y tarjeta viva `GWP` | Diseñar una fórmula en kg/m³ por volumen absoluto y durabilidad |
-| **4** | [`04_produccion_reologia_curado.md`](04_produccion_reologia_curado.md) | `4. Producción y Curado` | Escalado de pastón/bolsas, reología y pastón piloto, densidad real y rendimiento $R_y$, mapa + Menzel, recepción, probetas y control de planta/lotes/testigos/madurez/curado/recubrimientos `CIRSOC 200-24` (`AR`) | Corregir un pastón en obra sin destruir la $a/c$ y validar lotes, curado y vida útil |
-| **5** | [`05_optimizacion_carbono_ml.md`](05_optimizacion_carbono_ml.md) | `5. Optimización y Carbono (BETA)` | Sección 5.0 (fuentes y límites), huella `GWP A1–A3`, benchmark `35.755 EPD` (`P20/P50/P80`), Predictor Dual (Abrams vs. `Gradient Boosting` Yeh `1.005` mezclas), frente de Pareto + `TOPSIS` y calibración real `OLS/Ridge` con `LOO-CV` | Reducir costo y $\text{CO}_2$ con rigor estadístico y calibrar tu planta |
-| **6** | [`06_apendices_y_glosario.md`](06_apendices_y_glosario.md) | Referencia Rápida | Glosario A–Z, tabla maestra de cotas `HTTP 422`, diagnóstico rápido de alertas/errores, equivalencias, caso transversal y referencias APA 7 | Consulta inmediata en el mesón del laboratorio o en el obrador |
+| Capítulo | Pestaña en la App | Alcance Técnico y Normativo | Qué Vas a Dominar |
+| :-: | :--- | :--- | :--- |
+| [**Cap. 0**](00_indice_y_arquitectura.md) | Transversal (Todas) | Prólogo, guía dual de lectura, arquitectura tri-norma (AR / ES / US) con ocultamiento dinámico limpio, flujo físico entre módulos, roles y reportes B&N | Cómo se encadenan las 5 pestañas y cómo cambia la normativa sin mezclar criterios |
+| [**Cap. 1**](01_suelos_y_geotecnia.md) | 1. Suelos y Geotecnia | CTE T1/T2/T3 (ES), CIRSOC 401 Terzaghi/SPT (AR), IBC 1806.2 (US), modelo trifásico, Atterberg, granulometría, campañas, SPT, Proctor tri-norma (IRAM / UNE / ASTM), DCP, AASHTO y Cono de Arena | Diagnosticar un terreno, calcular capacidad portante, detectar agresividad química y controlar compactación |
+| [**Cap. 2**](02_aridos.md) | 2. Laboratorio de Áridos | Lotes individuales, iteraciones estadísticas, $\rho_{\text{conj}}, \rho_{\text{rel}}$, oquedad, esponjamiento, absorción, Los Ángeles, Lajas / $C_f$, finos, EA, química, mezcla Fuller (2–4 áridos) y verificador CIRSOC 200-24 Cap. 3 + RAS Anexo A2-2 (AR) | Auditar y combinar arenas y piedras sin sesgar la mezcla ni pasar por alto finos o reactividad RAS |
+| [**Cap. 3**](03_laboratorio_hormigon.md) | 3. Laboratorio de Hormigón | Perfiles CIRSOC 200-24 / 201-25, CódE-21 y ACI 318, Abrams + aire, $D_{\max}$, 6 métodos (Bolomey, Fuller, De la Peña, ACI, De Larrard MPT/MFP, Manual), balance $1.000\text{ L/m}^3$, clima/durabilidad/HAC (AR) y tarjeta viva GWP | Diseñar una fórmula en kg/m³ por volumen absoluto y durabilidad |
+| [**Cap. 4**](04_produccion_reologia_curado.md) | 4. Producción y Curado | Escalado de pastón/bolsas, reología y pastón piloto, densidad real y rendimiento $R_y$, mapa + Menzel, recepción, probetas y control de planta, lotes, testigos, madurez, curado y recubrimientos CIRSOC 200-24 (AR) | Corregir un pastón en obra sin destruir la $a/c$ y validar lotes, curado y vida útil |
+| [**Cap. 5**](05_optimizacion_carbono_ml.md) | 5. Optimización y Carbono (BETA) | Sección 5.0 (fuentes y límites), huella GWP A1–A3, benchmark 35.755 EPD (P20/P50/P80), Predictor Dual (Abrams vs. Gradient Boosting Yeh 1.005 mezclas), frente de Pareto + TOPSIS y calibración real OLS/Ridge con LOO-CV | Reducir costo y $\text{CO}_2$ con rigor estadístico y calibrar tu planta |
+| [**Cap. 6**](06_apendices_y_glosario.md) | Referencia Rápida | Glosario A–Z, tabla maestra de cotas HTTP 422, diagnóstico rápido de alertas/errores, equivalencias, caso transversal y referencias APA 7 | Consulta inmediata en el mesón del laboratorio o en el obrador |
 
 ---
 
@@ -223,12 +223,12 @@ En el laboratorio de materiales se ensaya el Lote `#0001` de arena natural (`mas
   $$V_{\text{conj}} = \frac{24.0}{1.50} = 16.0\text{ L}, \qquad V_{\text{pasta}} = 0.40 \times 16.0 = 6.4\text{ L}$$
 - **Esponjamiento y agua equivalente en acopio:** para arena media con $H = 4.0\%$, el factor resulta $K_{\text{ent}} = 1.2667$ (el volumen aparente crece un $26.67\%$) y el agua aportada por metro cúbico aparente es $H_{\text{eq}} = 60.0\text{ kg/m}^3$.
 
-### Etapa 3 — `3. Laboratorio de Hormigón`: Dosificación `H-30` bajo exposición `Q2` (`CIRSOC 201`)
+### Etapa 3 — `3. Laboratorio de Hormigón`: Dosificación `H-30` bajo exposición `Q2` (`CIRSOC 200-24 / 201-25`)
 
 Con la alerta de suelo agresivo aplicada, se configura en la Pestaña 3 una dosificación bajo perfil **`CIRSOC_201`**, exposición **`Q2`**, hormigón **`H30`**, cemento **`CPC40` ($K = 96$)**, método granular **Bolomey** sobre serie `IRAM` (3 áridos disponibles con $D_{\max} = 19\text{ mm}$ detectado en tamices) y relación $a/c = 0.45$ para $1.0\text{ m}^3$:
 
 **Exigencias y receta real del motor (`dosificar_hormigon`):**
-- **Envolvente normativa aplicada (`Q2`):** $(a/c)_{\max} = 0.45$, cemento mínimo $= 300.0\text{ kg/m}^3$, $f'_{c,\min} = 30.0\text{ MPa}$, aire mínimo $= 1.0\%$.
+- **Envolvente normativa aplicada (`Q2`, `CIRSOC 200-24 Tabla 2.5`):** $(a/c)_{\max} = 0.45$, cemento mínimo $= 280.0\text{ kg/m}^3$, $f'_{c,\min} = 35.0\text{ MPa}$ (`H-35`), aire mínimo $= 1.0\%$. *(Nota: la traza transversal conserva la etiqueta histórica `H-30 / Q2` preajustada por el banner geotécnico desde `CIRSOC 201-2005`, pero la mezcla con $a/c = 0.45$ supera holgadamente el piso vigente de `H-35` y `280 kg/m³`.)*
 - **Resistencia teórica de Abrams ($a/c = 0.45$, $K = 96$, aire $1.5\%$):** $f'_{cm} = 43.98\text{ MPa}$ ($f'_c$ estimado $= 37.38\text{ MPa}$).
 - **Dosificación seca para $1.0\text{ m}^3$:**
   - Cemento `CPC40`: **$453.4108\text{ kg/m}^3$** ($\ge 300\text{ kg/m}^3$, cumple).
@@ -292,4 +292,4 @@ Para evitar ambigüedades entre planillas de laboratorio (expresadas en gramos y
 
 ### Siguiente paso en tu formación
 
-Con la arquitectura general y las convenciones claras, ya podés abrir el **[Capítulo 1 — Suelos y Geotecnia (`01_suelos_y_geotecnia.md`)](01_suelos_y_geotecnia.md)** para dominar desde la inspección preliminar del terreno hasta el control de compactación con curva de saturación cero (`ZAV`).
+Con la arquitectura general y las convenciones claras, ya podés abrir el **[Capítulo 1 — Suelos y Geotecnia](01_suelos_y_geotecnia.md)** para dominar desde la inspección preliminar del terreno hasta el control de compactación con curva de saturación cero (`ZAV`).

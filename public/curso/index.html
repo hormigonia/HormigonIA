@@ -263,10 +263,10 @@
     a { color: #1d4ed8; }
     code {
       font-family: Consolas, "Courier New", monospace;
-      font-size: 0.88em;
+      font-size: 0.85em;
       background: #f1f5f9;
-      padding: 2px 5px;
-      border-radius: 4px;
+      padding: 1px 4px;
+      border-radius: 3px;
       color: #0f172a;
       overflow-wrap: anywhere;
       word-break: break-word;
@@ -381,14 +381,14 @@
       max-width: 100%;
     }
     .katex-inl {
-      position: relative;
-      display: inline-block;
-      max-width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      vertical-align: middle;
+      display: inline;
     }
-    .katex-inl .katex, .katex-display-wrap .katex {
+    .katex-inl .katex {
+      position: relative;
+      font-size: 0.98em;
+      white-space: normal;
+    }
+    .katex-display-wrap .katex {
       position: relative;
       white-space: nowrap;
     }
@@ -451,8 +451,7 @@
     </div>
     <div class="topbar-actions">
       <a class="topbar-btn" href="/">← Volver a la App</a>
-      <a id="btnOpenCoursePdf" class="topbar-btn topbar-btn-primary" href="https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf" target="_blank" rel="noopener noreferrer">📄 Descargar / Ver PDF</a>
-      <a id="btnDownloadCoursePdf" class="topbar-btn" href="https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf" download="HormigonIA_Curso_Tecnico.pdf">⬇️ Guardar PDF</a>
+      <a id="btnOpenCoursePdf" class="topbar-btn topbar-btn-primary" href="https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf" target="_blank" rel="noopener noreferrer">📄 Descargar PDF</a>
     </div>
   </header>
 
@@ -463,7 +462,7 @@
       <h2 class="sidebar-heading">Índice del Curso (Caps. 00–06)</h2>
       <ul class="toc-list">
         <li class="toc-h1"><a href="#cap-00">Libro-Curso Técnico de HormigónIA</a></li>
-<li class="toc-h2"><a href="#cap-00-sec-01">Mapa General de la Obra (<code>docs/curso/</code>)</a></li>
+<li class="toc-h2"><a href="#cap-00-sec-01">Mapa General de la Obra</a></li>
 <li class="toc-h2"><a href="#cap-00-sec-02">0.1 Prólogo — De la Calicata al Hormigón Endurecido: Cinco Laboratorios en un Mismo Flujo Físico</a></li>
 <li class="toc-h2"><a href="#cap-00-sec-03">0.2 Cómo Leer Este Libro Según tu Perfil (Público Dual)</a></li>
 <li class="toc-h2"><a href="#cap-00-sec-04">0.3 Mapa de Conexión Física entre las 5 Pestañas de la Aplicación</a></li>
@@ -523,7 +522,7 @@
 <li class="toc-h1"><a href="#cap-06">Capítulo 6 — Apéndices de Consulta Rápida, Cotas Físicas, Equivalencias Normativas y Glosario Técnico</a></li>
 <li class="toc-h2"><a href="#cap-06-sec-01">Arquitectura de Respuesta del Servidor: <code>HTTP 422</code> vs. <code>Warning</code></a></li>
 <li class="toc-h2"><a href="#cap-06-sec-02">6.1 Tabla Maestra de Cotas Físicas, Validaciones <code>HTTP 422</code> y Guardas de Dominio</a></li>
-<li class="toc-h2"><a href="#cap-06-sec-03">6.2 Cuadro Comparativo Normativo (<code>CIRSOC 201 / IRAM</code> vs. <code>Código Estructural E-21 / UNE-EN / CTE</code>)</a></li>
+<li class="toc-h2"><a href="#cap-06-sec-03">6.2 Cuadro Comparativo Normativo Tri-Norma (<code>AR</code>: <code>CIRSOC 200-24 / 201-25</code> · <code>ES</code>: <code>CódE-21 / CTE</code> · <code>US</code>: <code>ACI 318 / ASTM / IBC</code>)</a></li>
 <li class="toc-h2"><a href="#cap-06-sec-04">6.3 Trazabilidad Completa del Caso Transversal (<code>H-30 / Q2</code> de Punta a Punta)</a></li>
 <li class="toc-h2"><a href="#cap-06-sec-05">6.4 Glosario Técnico y de Símbolos Unificado (A–Z)</a></li>
 <li class="toc-h2"><a href="#cap-06-sec-06">6.5 Referencias Normativas, Bibliográficas y Fuentes de Datos</a></li>
@@ -562,12 +561,11 @@
 <aside class="callout callout-note"><div class="callout-title">NOTA TÉCNICA</div><div class="callout-body"><p>Este libro-curso combina teoría física, criterio normativo comparado (<strong>Argentina <code>CIRSOC 200-24 / 201-25</code> + <code>CIRSOC 401</code> + <code>IRAM</code></strong>, <strong>España/Europa <code>Código Estructural E-21</code> + <code>UNE-EN</code> + <code>CTE DB-SE-C</code></strong> y <strong>EE. UU./Internacional <code>ASTM</code> + <code>ACI 211.1 / 318</code> + <code>IBC 1806.2</code></strong>) y operación práctica sobre la plataforma <strong>HormigónIA</strong>. Todas las ecuaciones, tolerancias, límites de rechazo (<code>HTTP 422</code>) y casos resueltos reflejan exactamente el motor de cálculo vigente en producción.</p></div></aside>
 
 <hr />
-<h2 id="cap-00-sec-01">Mapa General de la Obra (<code>docs/curso/</code>)</h2>
+<h2 id="cap-00-sec-01">Mapa General de la Obra</h2>
 <div class="table-scroll"><table class="compact-table">
 <thead>
 <tr>
 <th style="text-align: center;">Capítulo</th>
-<th style="text-align: left;">Archivo</th>
 <th style="text-align: left;">Pestaña en la App</th>
 <th style="text-align: left;">Alcance Técnico y Normativo</th>
 <th style="text-align: left;">Qué Vas a Dominar</th>
@@ -575,52 +573,45 @@
 </thead>
 <tbody>
 <tr>
-<td style="text-align: center;"><strong>0</strong></td>
-<td style="text-align: left;"><a class="internal-link" href="#cap-00"><code>00_indice_y_arquitectura.md</code></a></td>
+<td style="text-align: center;"><a class="internal-link" href="#cap-00"><strong>Cap. 0</strong></a></td>
 <td style="text-align: left;">Transversal (Todas)</td>
-<td style="text-align: left;">Prólogo, guía dual de lectura, arquitectura tri-norma (<code>AR/ES/US</code>) con ocultamiento dinámico limpio, flujo físico entre módulos, roles y reportes B&amp;N</td>
+<td style="text-align: left;">Prólogo, guía dual de lectura, arquitectura tri-norma (AR / ES / US) con ocultamiento dinámico limpio, flujo físico entre módulos, roles y reportes B&amp;N</td>
 <td style="text-align: left;">Cómo se encadenan las 5 pestañas y cómo cambia la normativa sin mezclar criterios</td>
 </tr>
 <tr>
-<td style="text-align: center;"><strong>1</strong></td>
-<td style="text-align: left;"><a class="internal-link" href="#cap-01"><code>01_suelos_y_geotecnia.md</code></a></td>
-<td style="text-align: left;"><code>1. Suelos y Geotecnia</code></td>
-<td style="text-align: left;"><code>CTE T1/T2/T3</code> (<code>ES</code>), <code>CIRSOC 401</code> Terzaghi/SPT (<code>AR</code>), <code>IBC 1806.2</code> (<code>US</code>), modelo trifásico, Atterberg, granulometría, campañas, <code>SPT</code>, Proctor tri-norma (<code>IRAM</code>/<code>UNE</code>/<code>ASTM</code>), <code>DCP</code>, <code>AASHTO</code> y Cono de Arena</td>
+<td style="text-align: center;"><a class="internal-link" href="#cap-01"><strong>Cap. 1</strong></a></td>
+<td style="text-align: left;">1. Suelos y Geotecnia</td>
+<td style="text-align: left;">CTE T1/T2/T3 (ES), CIRSOC 401 Terzaghi/SPT (AR), IBC 1806.2 (US), modelo trifásico, Atterberg, granulometría, campañas, SPT, Proctor tri-norma (IRAM / UNE / ASTM), DCP, AASHTO y Cono de Arena</td>
 <td style="text-align: left;">Diagnosticar un terreno, calcular capacidad portante, detectar agresividad química y controlar compactación</td>
 </tr>
 <tr>
-<td style="text-align: center;"><strong>2</strong></td>
-<td style="text-align: left;"><a class="internal-link" href="#cap-02"><code>02_aridos.md</code></a></td>
-<td style="text-align: left;"><code>2. Laboratorio de Áridos</code></td>
-<td style="text-align: left;">Lotes individuales, iteraciones estadísticas, <span class="katex-inl" data-expr-b64="XHJob197XHRleHR7Y29uan19LCBccmhvX3tcdGV4dHtyZWx9fQ=="></span>, oquedad, esponjamiento, absorción, Los Ángeles, Lajas/<code>C_f</code>, finos, <code>EA</code>, química, mezcla Fuller (2–4 áridos) y verificador <code>CIRSOC 200-24</code> Cap. 3 + <code>RAS</code> Anexo A2-2 (<code>AR</code>)</td>
-<td style="text-align: left;">Auditar y combinar arenas y piedras sin sesgar la mezcla ni pasar por alto finos o reactividad <code>RAS</code></td>
+<td style="text-align: center;"><a class="internal-link" href="#cap-02"><strong>Cap. 2</strong></a></td>
+<td style="text-align: left;">2. Laboratorio de Áridos</td>
+<td style="text-align: left;">Lotes individuales, iteraciones estadísticas, <span class="katex-inl" data-expr-b64="XHJob197XHRleHR7Y29uan19LCBccmhvX3tcdGV4dHtyZWx9fQ=="></span>, oquedad, esponjamiento, absorción, Los Ángeles, Lajas / <span class="katex-inl" data-expr-b64="Q19m"></span>, finos, EA, química, mezcla Fuller (2–4 áridos) y verificador CIRSOC 200-24 Cap. 3 + RAS Anexo A2-2 (AR)</td>
+<td style="text-align: left;">Auditar y combinar arenas y piedras sin sesgar la mezcla ni pasar por alto finos o reactividad RAS</td>
 </tr>
 <tr>
-<td style="text-align: center;"><strong>3</strong></td>
-<td style="text-align: left;"><a class="internal-link" href="#cap-03"><code>03_laboratorio_hormigon.md</code></a></td>
-<td style="text-align: left;"><code>3. Laboratorio de Hormigón</code></td>
-<td style="text-align: left;">Perfiles <code>CIRSOC 200-24 / 201-25</code>, <code>CódE-21</code> y <code>ACI 318</code>, Abrams + aire, <span class="katex-inl" data-expr-b64="RF97XG1heH0="></span>, 6 métodos (<code>Bolomey</code>, <code>Fuller</code>, <code>De la Peña</code>, <code>ACI</code>, <code>De Larrard</code> <code>MPT/MFP</code>, <code>Manual</code>), balance <span class="katex-inl" data-expr-b64="MS4wMDBcdGV4dHsgTC9tfV4z"></span>, Clima/Durabilidad/<code>HAC</code> (<code>AR</code>) y tarjeta viva <code>GWP</code></td>
+<td style="text-align: center;"><a class="internal-link" href="#cap-03"><strong>Cap. 3</strong></a></td>
+<td style="text-align: left;">3. Laboratorio de Hormigón</td>
+<td style="text-align: left;">Perfiles CIRSOC 200-24 / 201-25, CódE-21 y ACI 318, Abrams + aire, <span class="katex-inl" data-expr-b64="RF97XG1heH0="></span>, 6 métodos (Bolomey, Fuller, De la Peña, ACI, De Larrard MPT/MFP, Manual), balance <span class="katex-inl" data-expr-b64="MS4wMDBcdGV4dHsgTC9tfV4z"></span>, clima/durabilidad/HAC (AR) y tarjeta viva GWP</td>
 <td style="text-align: left;">Diseñar una fórmula en kg/m³ por volumen absoluto y durabilidad</td>
 </tr>
 <tr>
-<td style="text-align: center;"><strong>4</strong></td>
-<td style="text-align: left;"><a class="internal-link" href="#cap-04"><code>04_produccion_reologia_curado.md</code></a></td>
-<td style="text-align: left;"><code>4. Producción y Curado</code></td>
-<td style="text-align: left;">Escalado de pastón/bolsas, reología y pastón piloto, densidad real y rendimiento <span class="katex-inl" data-expr-b64="Ul95"></span>, mapa + Menzel, recepción, probetas y control de planta/lotes/testigos/madurez/curado/recubrimientos <code>CIRSOC 200-24</code> (<code>AR</code>)</td>
+<td style="text-align: center;"><a class="internal-link" href="#cap-04"><strong>Cap. 4</strong></a></td>
+<td style="text-align: left;">4. Producción y Curado</td>
+<td style="text-align: left;">Escalado de pastón/bolsas, reología y pastón piloto, densidad real y rendimiento <span class="katex-inl" data-expr-b64="Ul95"></span>, mapa + Menzel, recepción, probetas y control de planta, lotes, testigos, madurez, curado y recubrimientos CIRSOC 200-24 (AR)</td>
 <td style="text-align: left;">Corregir un pastón en obra sin destruir la <span class="katex-inl" data-expr-b64="YS9j"></span> y validar lotes, curado y vida útil</td>
 </tr>
 <tr>
-<td style="text-align: center;"><strong>5</strong></td>
-<td style="text-align: left;"><a class="internal-link" href="#cap-05"><code>05_optimizacion_carbono_ml.md</code></a></td>
-<td style="text-align: left;"><code>5. Optimización y Carbono (BETA)</code></td>
-<td style="text-align: left;">Sección 5.0 (fuentes y límites), huella <code>GWP A1–A3</code>, benchmark <code>35.755 EPD</code> (<code>P20/P50/P80</code>), Predictor Dual (Abrams vs. <code>Gradient Boosting</code> Yeh <code>1.005</code> mezclas), frente de Pareto + <code>TOPSIS</code> y calibración real <code>OLS/Ridge</code> con <code>LOO-CV</code></td>
+<td style="text-align: center;"><a class="internal-link" href="#cap-05"><strong>Cap. 5</strong></a></td>
+<td style="text-align: left;">5. Optimización y Carbono (BETA)</td>
+<td style="text-align: left;">Sección 5.0 (fuentes y límites), huella GWP A1–A3, benchmark 35.755 EPD (P20/P50/P80), Predictor Dual (Abrams vs. Gradient Boosting Yeh 1.005 mezclas), frente de Pareto + TOPSIS y calibración real OLS/Ridge con LOO-CV</td>
 <td style="text-align: left;">Reducir costo y <span class="katex-inl" data-expr-b64="XHRleHR7Q099XzI="></span> con rigor estadístico y calibrar tu planta</td>
 </tr>
 <tr>
-<td style="text-align: center;"><strong>6</strong></td>
-<td style="text-align: left;"><a class="internal-link" href="#cap-06"><code>06_apendices_y_glosario.md</code></a></td>
+<td style="text-align: center;"><a class="internal-link" href="#cap-06"><strong>Cap. 6</strong></a></td>
 <td style="text-align: left;">Referencia Rápida</td>
-<td style="text-align: left;">Glosario A–Z, tabla maestra de cotas <code>HTTP 422</code>, diagnóstico rápido de alertas/errores, equivalencias, caso transversal y referencias APA 7</td>
+<td style="text-align: left;">Glosario A–Z, tabla maestra de cotas HTTP 422, diagnóstico rápido de alertas/errores, equivalencias, caso transversal y referencias APA 7</td>
 <td style="text-align: left;">Consulta inmediata en el mesón del laboratorio o en el obrador</td>
 </tr>
 </tbody>
@@ -875,10 +866,10 @@ En lugar de dejar visibles módulos, tablas o filas de tamices incompatibles blo
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="Vl97XHRleHR7Y29uan19ID0gXGZyYWN7MjQuMH17MS41MH0gPSAxNi4wXHRleHR7IEx9LCBccXF1YWQgVl97XHRleHR7cGFzdGF9fSA9IDAuNDAgXHRpbWVzIDE2LjAgPSA2LjRcdGV4dHsgTH0="></span></div>
 
 - <strong>Esponjamiento y agua equivalente en acopio:</strong> para arena media con <span class="katex-inl" data-expr-b64="SCA9IDQuMFwl"></span>, el factor resulta <span class="katex-inl" data-expr-b64="S197XHRleHR7ZW50fX0gPSAxLjI2Njc="></span> (el volumen aparente crece un <span class="katex-inl" data-expr-b64="MjYuNjdcJQ=="></span>) y el agua aportada por metro cúbico aparente es <span class="katex-inl" data-expr-b64="SF97XHRleHR7ZXF9fSA9IDYwLjBcdGV4dHsga2cvbX1eMw=="></span>.</p>
-<h3>Etapa 3 — <code>3. Laboratorio de Hormigón</code>: Dosificación <code>H-30</code> bajo exposición <code>Q2</code> (<code>CIRSOC 201</code>)</h3>
+<h3>Etapa 3 — <code>3. Laboratorio de Hormigón</code>: Dosificación <code>H-30</code> bajo exposición <code>Q2</code> (<code>CIRSOC 200-24 / 201-25</code>)</h3>
 <p>Con la alerta de suelo agresivo aplicada, se configura en la Pestaña 3 una dosificación bajo perfil <strong><code>CIRSOC_201</code></strong>, exposición <strong><code>Q2</code></strong>, hormigón <strong><code>H30</code></strong>, cemento <strong><code>CPC40</code> (<span class="katex-inl" data-expr-b64="SyA9IDk2"></span>)</strong>, método granular <strong>Bolomey</strong> sobre serie <code>IRAM</code> (3 áridos disponibles con <span class="katex-inl" data-expr-b64="RF97XG1heH0gPSAxOVx0ZXh0eyBtbX0="></span> detectado en tamices) y relación <span class="katex-inl" data-expr-b64="YS9jID0gMC40NQ=="></span> para <span class="katex-inl" data-expr-b64="MS4wXHRleHR7IG19XjM="></span>:</p>
 <p><strong>Exigencias y receta real del motor (<code>dosificar_hormigon</code>):</strong>
-- <strong>Envolvente normativa aplicada (<code>Q2</code>):</strong> <span class="katex-inl" data-expr-b64="KGEvYylfe1xtYXh9ID0gMC40NQ=="></span>, cemento mínimo <span class="katex-inl" data-expr-b64="PSAzMDAuMFx0ZXh0eyBrZy9tfV4z"></span>, <span class="katex-inl" data-expr-b64="Zidfe2MsXG1pbn0gPSAzMC4wXHRleHR7IE1QYX0="></span>, aire mínimo <span class="katex-inl" data-expr-b64="PSAxLjBcJQ=="></span>.
+- <strong>Envolvente normativa aplicada (<code>Q2</code>, <code>CIRSOC 200-24 Tabla 2.5</code>):</strong> <span class="katex-inl" data-expr-b64="KGEvYylfe1xtYXh9ID0gMC40NQ=="></span>, cemento mínimo <span class="katex-inl" data-expr-b64="PSAyODAuMFx0ZXh0eyBrZy9tfV4z"></span>, <span class="katex-inl" data-expr-b64="Zidfe2MsXG1pbn0gPSAzNS4wXHRleHR7IE1QYX0="></span> (<code>H-35</code>), aire mínimo <span class="katex-inl" data-expr-b64="PSAxLjBcJQ=="></span>. <em>(Nota: la traza transversal conserva la etiqueta histórica <code>H-30 / Q2</code> preajustada por el banner geotécnico desde <code>CIRSOC 201-2005</code>, pero la mezcla con <span class="katex-inl" data-expr-b64="YS9jID0gMC40NQ=="></span> supera holgadamente el piso vigente de <code>H-35</code> y <code>280 kg/m³</code>.)</em>
 - <strong>Resistencia teórica de Abrams (<span class="katex-inl" data-expr-b64="YS9jID0gMC40NQ=="></span>, <span class="katex-inl" data-expr-b64="SyA9IDk2"></span>, aire <span class="katex-inl" data-expr-b64="MS41XCU="></span>):</strong> <span class="katex-inl" data-expr-b64="Zidfe2NtfSA9IDQzLjk4XHRleHR7IE1QYX0="></span> (<span class="katex-inl" data-expr-b64="ZidfYw=="></span> estimado <span class="katex-inl" data-expr-b64="PSAzNy4zOFx0ZXh0eyBNUGF9"></span>).
 - <strong>Dosificación seca para <span class="katex-inl" data-expr-b64="MS4wXHRleHR7IG19XjM="></span>:</strong>
   - Cemento <code>CPC40</code>: <strong><span class="katex-inl" data-expr-b64="NDUzLjQxMDhcdGV4dHsga2cvbX1eMw=="></span></strong> (<span class="katex-inl" data-expr-b64="XGdlIDMwMFx0ZXh0eyBrZy9tfV4z"></span>, cumple).
@@ -1018,7 +1009,7 @@ En lugar de dejar visibles módulos, tablas o filas de tamices incompatibles blo
 <li><span class="katex-inl" data-expr-b64="Ul95"></span>: Rendimiento relativo volumétrico en obra (<span class="katex-inl" data-expr-b64="Vl97XHRleHR7cmVhbH19IC8gVl97XHRleHR7ZGlzZcOxb319"></span>).</li>
 </ul>
 <h3>Siguiente paso en tu formación</h3>
-<p>Con la arquitectura general y las convenciones claras, ya podés abrir el <strong><a class="internal-link" href="#cap-01">Capítulo 1 — Suelos y Geotecnia (<code>01_suelos_y_geotecnia.md</code>)</a></strong> para dominar desde la inspección preliminar del terreno hasta el control de compactación con curva de saturación cero (<code>ZAV</code>).</p>
+<p>Con la arquitectura general y las convenciones claras, ya podés abrir el <strong><a class="internal-link" href="#cap-01">Capítulo 1 — Suelos y Geotecnia</a></strong> para dominar desde la inspección preliminar del terreno hasta el control de compactación con curva de saturación cero (<code>ZAV</code>).</p>
 </section>
 <section class="chapter-section chapter-start" id="wrap-cap-01">
 <h1 id="cap-01">Capítulo 1 — Suelos, Geotecnia y Control de Compactación</h1>
@@ -1829,7 +1820,7 @@ Para cada molde con peso total <span class="katex-inl" data-expr-b64="UF97XHRleH
 - Podés filtrar todos los ensayos de una obra (<code>CTE</code>, <code>FIS</code>, <code>ATT</code>, <code>GRA</code>, <code>REC</code>, <code>SPT</code>, <code>PRO</code>, <code>DCP</code>, <code>SUELO</code>, <code>CONO</code>), editar metadatos o abrir de nuevo cualquier ensayo para recalcularlo.
 - Podés <strong>Exportar / Importar respaldos <code>.json</code></strong> validados (<code>&lt;= 5 MB</code>, sin pisar ensayos previos por ID duplicado) y, si iniciaste sesión después de trabajar en campo sin red, pulsar <strong><code>Sincronizar ensayos locales con mi cuenta</code></strong>.
 - Al seleccionar los ensayos deseados y pulsar <strong>Imprimir Reporte Geotécnico Unificado</strong>, el generador reconstruye automáticamente los gráficos estáticos en alta resolución sin animaciones y formatea una memoria limpia lista para imprimir o guardar en PDF.</p>
-<aside class="callout callout-tip"><div class="callout-title">RECOMENDACIÓN PRÁCTICA</div><div class="callout-body"><p>Con el terreno diagnosticado y la alerta de agresividad química evaluada, el paso siguiente es caracterizar los materiales pétreos con los que vas a fabricar la estructura. Continuá en el <strong><a class="internal-link" href="#cap-02">Capítulo 2 — Laboratorio de Áridos (<code>02_aridos.md</code>)</a></strong>.</p></div></aside>
+<aside class="callout callout-tip"><div class="callout-title">RECOMENDACIÓN PRÁCTICA</div><div class="callout-body"><p>Con el terreno diagnosticado y la alerta de agresividad química evaluada, el paso siguiente es caracterizar los materiales pétreos con los que vas a fabricar la estructura. Continuá en el <strong><a class="internal-link" href="#cap-02">Capítulo 2 — Laboratorio de Áridos</a></strong>.</p></div></aside>
 </section>
 <section class="chapter-section chapter-start" id="wrap-cap-02">
 <h1 id="cap-02">Capítulo 2 — Laboratorio de Áridos: Caracterización, Homogeneidad y Mezclas de Fuller</h1>
@@ -1938,7 +1929,7 @@ Para cada molde con peso total <span class="katex-inl" data-expr-b64="UF97XHRleH
   2. <strong>Sumar como Nueva Iteración (<code>Réplica #N</code>):</strong> conserva intactas las lecturas anteriores y agrega una nueva réplica cronológica al historial estadístico del lote.</li>
 </ul>
 <h4>Consolidación estadística y semáforo de homogeneidad (<code>/api/aridos/iteraciones</code>)</h4>
-<p>Dada una lista de <span class="katex-inl" data-expr-b64="biBcZ2UgMQ=="></span> iteraciones activas (<span class="katex-inl" data-expr-b64="MSBcbGUgbiBcbGUgNTA="></span>, verificando <code>active !== false</code>), <code>consolidar_iteraciones</code> en <span class="repo-ref"><code>backend/aridos/iteraciones.py</code> <code class="repo-path">(backend/aridos/iteraciones.py)</code></span> re-evalúa cada réplica con el motor físico, mecánico, granulométrico y químico, y consolida cada propiedad mediante el estimador seleccionado (<span class="katex-inl" data-expr-b64="cw=="></span> denota el desvío estándar muestral con <span class="katex-inl" data-expr-b64="biAtIDE="></span> grados de libertad):</p>
+<p>Dada una lista de <span class="katex-inl" data-expr-b64="biBcZ2UgMQ=="></span> iteraciones activas (<span class="katex-inl" data-expr-b64="MSBcbGUgbiBcbGUgNTA="></span>, verificando <code>active !== false</code>), <code>consolidar_iteraciones</code> en <span class="repo-ref"><code>backend/aridos/iteraciones.py</code></span> re-evalúa cada réplica con el motor físico, mecánico, granulométrico y químico, y consolida cada propiedad mediante el estimador seleccionado (<span class="katex-inl" data-expr-b64="cw=="></span> denota el desvío estándar muestral con <span class="katex-inl" data-expr-b64="biAtIDE="></span> grados de libertad):</p>
 <div class="table-scroll"><table class="compact-table">
 <thead>
 <tr>
@@ -2151,7 +2142,7 @@ Para cada molde con peso total <span class="katex-inl" data-expr-b64="UF97XHRleH
 </ul>
 <p>La relación entre ambas revela el <strong>porcentaje de oquedad (<span class="katex-inl" data-expr-b64="Tw=="></span>)</strong>, es decir, qué fracción del balde es aire puro que la <strong>pasta de cemento</strong> (cemento + agua + aditivos) tendrá que rellenar como mínimo para no dejar nidos de abeja.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>Implementado en <code>evaluar_fisicas</code> dentro de <span class="repo-ref"><code>backend/aridos/fisicas.py</code> <code class="repo-path">(backend/aridos/fisicas.py)</code></span>:</p>
+<p>Implementado en <code>evaluar_fisicas</code> dentro de <span class="repo-ref"><code>backend/aridos/fisicas.py</code></span>:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="XHJob197XHRleHR7Y29uan19ID0gXGZyYWN7TV97XHRleHR7bGxlbm99fSAtIE1fe1x0ZXh0e3JlY319fXsxMDAwIFxjZG90IFZfe1x0ZXh0e3JlY319fVw7XGxlZnRbXHRleHR7a2cvZG19XjNccmlnaHRdLCBccXF1YWQgXHJob197XHRleHR7cmVsfX0gPSBcZnJhY3tNX3tcdGV4dHtzZWNvfX19e1Zfe1x0ZXh0e2Zpbn19IC0gVl97XHRleHR7aW5pfX19XDtcbGVmdFtcdGV4dHtnL2NtfV4zXHJpZ2h0XQ=="></span></div>
 </p>
@@ -2208,7 +2199,7 @@ Para cada molde con peso total <span class="katex-inl" data-expr-b64="UF97XHRleH
 <figure class="book-figure"><img class="book-img" src="./assets/vineta_02_esponjamiento_arena.png" loading="lazy" alt="Viñeta: medición de arena húmeda por volumen sin corregir esponjamiento" /><figcaption>Viñeta: medición de arena húmeda por volumen sin corregir esponjamiento</figcaption></figure>
 <p>Si una obra dosifica por volumen (cargando carretillas o baldes al ras) sin corregir el esponjamiento, ocurre un doble desastre: mete mucha menos masa sólida de arena de la diseñada (dejando el hormigón pedregoso y con falta de mortero) y, al mismo tiempo, ignora los litros de agua libre que trae esa arena, disparando la relación agua/cemento real.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>En <code>evaluar_fisicas</code> (<span class="repo-ref"><code>backend/aridos/fisicas.py</code> <code class="repo-path">(backend/aridos/fisicas.py)</code></span>), la humedad porcentual referida a masa seca se obtiene descontando la tara del recipiente:</p>
+<p>En <code>evaluar_fisicas</code> (<span class="repo-ref"><code>backend/aridos/fisicas.py</code></span>), la humedad porcentual referida a masa seca se obtiene descontando la tara del recipiente:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="SChcJSkgPSBcZnJhY3tNX3tcdGV4dHtow7ptZWRvfX0gLSBNX3tcdGV4dHtzZWNhZG99fX17TV97XHRleHR7c2VjYWRvfX0gLSBNX3tcdGV4dHt0YXJhfX19IFx0aW1lcyAxMDA="></span></div>
 </p>
@@ -2294,7 +2285,7 @@ Para cada molde con peso total <span class="katex-inl" data-expr-b64="UF97XHRleH
 <p>Ese punto de equilibrio neutro se llama estado <strong>Saturado y Superficie Seca (<code>SSS</code>)</strong> y se cuantifica con el <strong>coeficiente de absorción (<span class="katex-inl" data-expr-b64="QWI="></span>)</strong>. Además, un árido muy poroso absorbe mucha agua que luego, en zonas frías, se congela dentro de los poros y hace estallar el hormigón por presión interna (<em>ciclos hielo-deshielo</em>).</p>
 <figure class="book-figure"><img class="book-img" src="./assets/cap02_estados_humedad_arido.svg" loading="lazy" alt="Esquema de los cuatro estados de humedad de un grano de árido" /><figcaption>Esquema de los cuatro estados de humedad de un grano de árido</figcaption></figure>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>En <code>evaluar_fisicas</code> (<span class="repo-ref"><code>backend/aridos/fisicas.py</code> <code class="repo-path">(backend/aridos/fisicas.py)</code></span>), la muestra se sumerge 24 horas en agua, se seca superficialmente hasta alcanzar <code>SSS</code> (desaparición del brillo húmedo en gruesos o prueba del cono de arena <code>ASTM C128</code> en finos), se pesa <span class="katex-inl" data-expr-b64="TV97XHRleHR7U1NTfX0="></span> y se lleva a estufa a <span class="katex-inl" data-expr-b64="MTA1XHRleHR74oCTfTExMF5cY2lyY1x0ZXh0e0N9"></span> hasta peso constante <span class="katex-inl" data-expr-b64="TV97XHRleHR7c2Vjbyxlc3R1ZmF9fQ=="></span>:</p>
+<p>En <code>evaluar_fisicas</code> (<span class="repo-ref"><code>backend/aridos/fisicas.py</code></span>), la muestra se sumerge 24 horas en agua, se seca superficialmente hasta alcanzar <code>SSS</code> (desaparición del brillo húmedo en gruesos o prueba del cono de arena <code>ASTM C128</code> en finos), se pesa <span class="katex-inl" data-expr-b64="TV97XHRleHR7U1NTfX0="></span> y se lleva a estufa a <span class="katex-inl" data-expr-b64="MTA1XHRleHR74oCTfTExMF5cY2lyY1x0ZXh0e0N9"></span> hasta peso constante <span class="katex-inl" data-expr-b64="TV97XHRleHR7c2Vjbyxlc3R1ZmF9fQ=="></span>:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="QWIoXCUpID0gXGZyYWN7TV97XHRleHR7U1NTfX0gLSBNX3tcdGV4dHtzZWNvLGVzdHVmYX19fXtNX3tcdGV4dHtzZWNvLGVzdHVmYX19fSBcdGltZXMgMTAw"></span></div>
 </p>
@@ -2367,7 +2358,7 @@ Para cada molde con peso total <span class="katex-inl" data-expr-b64="UF97XHRleH
 <li>En <strong>árido fino (<code>arena</code>)</strong>, la sub-pestaña cambia dinámicamente para mostrar los dos ensayos específicos de finos: <strong>Sanidad por Sulfatos (<code>IRAM 1525</code>)</strong> (simula cristales expansivos dentro del grano) y <strong>Resistencia en Mortero (<code>IRAM 1622</code>)</strong> (verifica que la arena ensayada no debilite el mortero frente a una arena patrón normalizada).</li>
 </ul>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>Implementado en <code>evaluar_mecanica</code> (<span class="repo-ref"><code>backend/aridos/mecanica.py</code> <code class="repo-path">(backend/aridos/mecanica.py)</code></span>):</p>
+<p>Implementado en <code>evaluar_mecanica</code> (<span class="repo-ref"><code>backend/aridos/mecanica.py</code></span>):</p>
 <h4>A. Desgaste Los Ángeles (<code>LA</code>) — Áridos gruesos</h4>
 <p>Tras girar el tambor con la carga normalizada de esferas y tamizar sobre la malla de <code>1.6 mm</code> (<code>N° 12</code>):</p>
 <p>
@@ -2434,7 +2425,7 @@ Para cada molde con peso total <span class="katex-inl" data-expr-b64="UF97XHRleH
 </ul>
 <figure class="book-figure"><img class="book-img" src="./assets/vineta_02_efecto_camisa.png" loading="lazy" alt="Viñeta: efecto camisa por polvo adherido en piedra partida frente al lavado sobre tamiz" /><figcaption>Viñeta: efecto camisa por polvo adherido en piedra partida frente al lavado sobre tamiz</figcaption></figure>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>Implementado en <code>evaluar_quimica</code> (<span class="repo-ref"><code>backend/aridos/quimica.py</code> <code class="repo-path">(backend/aridos/quimica.py)</code></span>) y <code>generar_recomendaciones_arido</code> (<span class="repo-ref"><code>backend/aridos/asesor.py</code> <code class="repo-path">(backend/aridos/asesor.py)</code></span>):</p>
+<p>Implementado en <code>evaluar_quimica</code> (<span class="repo-ref"><code>backend/aridos/quimica.py</code></span>) y <code>generar_recomendaciones_arido</code> (<span class="repo-ref"><code>backend/aridos/asesor.py</code></span>):</p>
 <h4>A. Contenido de Finos por Lavado (<code>&lt; 0.063 / 0.075 mm</code>) y cruce automático <span class="katex-inl" data-expr-b64="XHBtIDJcJQ=="></span></h4>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="XHRleHR7Rmlub3N9KFwlKSA9IFxmcmFje01fe1x0ZXh0e29sbGF9fX17TV97XHRleHR7bXVlc3RyYX19fSBcdGltZXMgMTAw"></span></div>
@@ -2563,7 +2554,7 @@ Porque el ensayo químico elemental reporta <strong>azufre total</strong> (<span
 <p>Para <code>arena</code>, el servidor evalúa además el <strong>Huso Normativo <code>HUSO_ARENA_0_4</code></strong> (desde <code>4.0 mm</code> hasta <code>0.063 mm</code>) y verifica los tres techos posibles de finos: <code>6%</code> (rodado), <code>10%</code> (machaqueo no calizo) y <code>16%</code> (machaqueo calizo).</p>
 <figure class="book-figure"><img class="book-img" src="./assets/cap02_huso_arena_granulometria.png" loading="lazy" alt="Curva granulométrica de arena y huso normativo" /><figcaption>Curva granulométrica de arena y huso normativo</figcaption></figure>
 <h4>B. Parábola de Fuller y Mezclador de 2, 3 y 4 Áridos (<code>/api/aridos/fuller</code>)</h4>
-<p>Implementado en <span class="repo-ref"><code>backend/aridos/fuller.py</code> <code class="repo-path">(backend/aridos/fuller.py)</code></span>, la parábola ideal de máxima compacidad y su Módulo Granulométrico teórico sobre la serie geométrica <span class="katex-inl" data-expr-b64="WzAuMDYzLCAwLjEyNSwgXGRvdHMsIDY0LjBdXHRleHR7IG1tfQ=="></span> valen:</p>
+<p>Implementado en <span class="repo-ref"><code>backend/aridos/fuller.py</code></span>, la parábola ideal de máxima compacidad y su Módulo Granulométrico teórico sobre la serie geométrica <span class="katex-inl" data-expr-b64="WzAuMDYzLCAwLjEyNSwgXGRvdHMsIDY0LjBdXHRleHR7IG1tfQ=="></span> valen:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="UF97XHRleHR7RnVsbGVyfX0oZCkgPSAxMDAgXHNxcnR7XGZyYWN7ZH17RF97XHRleHR7RnVsbGVyfX19fSwgXHFxdWFkIE1HX3tcdGV4dHtGdWxsZXJ9fShEKSA9IFxzdW1fe2RfaiA8IER9IFxsZWZ0KDEgLSBcc3FydHtcZnJhY3tkX2p9e0R9fVxyaWdodCk="></span></div>
 </p>
@@ -3139,7 +3130,7 @@ Porque el ensayo químico elemental reporta <strong>azufre total</strong> (<span
 </ul>
 <p>Además, si previamente cargaste un ensayo geotécnico en <code>1. Suelos y Geotecnia</code> que detectó <strong>terreno salino o sulfatado agresivo</strong>, al ingresar a Hormigón aparece un banner de alerta conectado en vivo con la pestaña geotécnica para trasladar los requisitos de durabilidad en un solo clic.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>El backend (<span class="repo-ref"><code>backend/hormigon/normativa.py</code> <code class="repo-path">(backend/hormigon/normativa.py)</code></span>) impone <strong>aislamiento estricto de perfiles</strong> mediante <code>validar_clases_exposicion(norma, clases)</code> (rechazo <code>HTTP 422</code> si se mezclan criterios), mientras <span class="repo-ref"><code>src/lib/cirsoc200_24.js</code> <code class="repo-path">(src/lib/cirsoc200_24.js)</code></span> codifica todas las especificaciones vigentes del <strong><code>CIRSOC 200-24 / 201-25</code></strong>.</p>
+<p>El backend (<span class="repo-ref"><code>backend/hormigon/normativa.py</code></span>) impone <strong>aislamiento estricto de perfiles</strong> mediante <code>validar_clases_exposicion(norma, clases)</code> (rechazo <code>HTTP 422</code> si se mezclan criterios), mientras <span class="repo-ref"><code>src/lib/cirsoc200_24.js</code></span> codifica todas las especificaciones vigentes del <strong><code>CIRSOC 200-24 / 201-25</code></strong>.</p>
 <h4>Perfil <code>AR</code> — Clases de Hormigón (<code>Tabla 2.8</code>), Exposición (<code>Tabla 2.5</code>) y Límites de Cementicio/Pulverulento</h4>
 <p><strong>Clases de hormigón normalizadas (Tabla 2.8):</strong><br />
 - <strong>Hormigón simple únicamente:</strong> <code>H-15</code> (<span class="katex-inl" data-expr-b64="ZidfYyA9IDE1XHRleHR7IE1QYX0="></span>).<br />
@@ -3150,9 +3141,9 @@ Porque el ensayo químico elemental reporta <strong>azufre total</strong> (<span
 <tr>
 <th style="text-align: center;">Clase</th>
 <th style="text-align: left;">Mecanismo / Ambiente</th>
-<th style="text-align: center;">Simple (<code>a/c</code> | <span class="katex-inl" data-expr-b64="ZidfYw=="></span> | <span class="katex-inl" data-expr-b64="Q197XG1pbn0="></span>)</th>
-<th style="text-align: center;">Armado (<code>a/c</code> | <span class="katex-inl" data-expr-b64="ZidfYw=="></span> | <span class="katex-inl" data-expr-b64="Q197XG1pbn0="></span>)</th>
-<th style="text-align: center;">Pretensado (<code>a/c</code> | <span class="katex-inl" data-expr-b64="ZidfYw=="></span> | <span class="katex-inl" data-expr-b64="Q197XG1pbn0="></span>)</th>
+<th style="text-align: center;">Simple (<code>a/c</code> &#124; <span class="katex-inl" data-expr-b64="ZidfYw=="></span> &#124; <span class="katex-inl" data-expr-b64="Q197XG1pbn0="></span>)</th>
+<th style="text-align: center;">Armado (<code>a/c</code> &#124; <span class="katex-inl" data-expr-b64="ZidfYw=="></span> &#124; <span class="katex-inl" data-expr-b64="Q197XG1pbn0="></span>)</th>
+<th style="text-align: center;">Pretensado (<code>a/c</code> &#124; <span class="katex-inl" data-expr-b64="ZidfYw=="></span> &#124; <span class="katex-inl" data-expr-b64="Q197XG1pbn0="></span>)</th>
 <th style="text-align: center;">Aire mín. (%)</th>
 </tr>
 </thead>
@@ -3160,114 +3151,114 @@ Porque el ensayo químico elemental reporta <strong>azufre total</strong> (<span
 <tr>
 <td style="text-align: center;"><strong><code>A1</code></strong></td>
 <td style="text-align: left;">Ambiente interior seco / sin agresividad</td>
-<td style="text-align: center;"><code>0,60</code> | <code>15</code> | <code>220</code></td>
-<td style="text-align: center;"><code>0,60</code> | <code>20</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,60</code> | <code>25</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,60 &#124; 15 &#124; 220</td>
+<td style="text-align: center;">0,60 &#124; 20 &#124; 280</td>
+<td style="text-align: center;">0,60 &#124; 25 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>A2</code></strong></td>
 <td style="text-align: left;">Humedad media o exteriores protegidos</td>
-<td style="text-align: center;"><code>0,60</code> | <code>15</code> | <code>220</code></td>
-<td style="text-align: center;"><code>0,60</code> | <code>20</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,60</code> | <code>25</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,60 &#124; 15 &#124; 220</td>
+<td style="text-align: center;">0,60 &#124; 20 &#124; 280</td>
+<td style="text-align: center;">0,60 &#124; 25 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>A3</code></strong></td>
 <td style="text-align: left;">Exposición severa / ciclos humedad-secado</td>
-<td style="text-align: center;"><code>0,50</code> | <code>20</code> | <code>220</code></td>
-<td style="text-align: center;"><code>0,50</code> | <code>25</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,50</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,50 &#124; 20 &#124; 220</td>
+<td style="text-align: center;">0,50 &#124; 25 &#124; 280</td>
+<td style="text-align: center;">0,50 &#124; 30 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>CL1</code></strong></td>
 <td style="text-align: left;">Cloruros no marinos · exposición moderada</td>
-<td style="text-align: center;"><code>0,50</code> | <code>25</code> | <code>250</code></td>
-<td style="text-align: center;"><code>0,50</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,50</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,50 &#124; 25 &#124; 250</td>
+<td style="text-align: center;">0,50 &#124; 30 &#124; 280</td>
+<td style="text-align: center;">0,50 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>CL2</code></strong></td>
 <td style="text-align: left;">Cloruros severos o emanaciones de gas <span class="katex-inl" data-expr-b64="XHRleHR7Q2x9XzI="></span></td>
-<td style="text-align: center;"><code>0,40</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,40</code> | <code>40</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,40</code> | <code>45</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,40 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">0,40 &#124; 40 &#124; 280</td>
+<td style="text-align: center;">0,40 &#124; 45 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>M1</code></strong></td>
 <td style="text-align: left;">Marino aéreo / brisa marina</td>
-<td style="text-align: center;"><code>0,50</code> | <code>25</code> | <code>250</code></td>
-<td style="text-align: center;"><code>0,50</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,50</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,50 &#124; 25 &#124; 250</td>
+<td style="text-align: center;">0,50 &#124; 30 &#124; 280</td>
+<td style="text-align: center;">0,50 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>M2</code></strong></td>
 <td style="text-align: left;">Marino sumergido permanente</td>
-<td style="text-align: center;"><code>0,45</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,45</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,45</code> | <code>40</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,45 &#124; 30 &#124; 280</td>
+<td style="text-align: center;">0,45 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">0,45 &#124; 40 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>M3</code></strong></td>
 <td style="text-align: left;">Marino en carrera de mareas o salpicaduras</td>
-<td style="text-align: center;"><code>0,40</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,40</code> | <code>40</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,40</code> | <code>45</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,40 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">0,40 &#124; 40 &#124; 280</td>
+<td style="text-align: center;">0,40 &#124; 45 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>C1</code></strong></td>
 <td style="text-align: left;">Congelación y deshielo moderado</td>
-<td style="text-align: center;"><code>0,45</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,45</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,45</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><strong><code>5,0</code></strong></td>
+<td style="text-align: center;">0,45 &#124; 30 &#124; 280</td>
+<td style="text-align: center;">0,45 &#124; 30 &#124; 280</td>
+<td style="text-align: center;">0,45 &#124; 30 &#124; 280</td>
+<td style="text-align: center;"><strong>5,0</strong></td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>C2</code></strong></td>
 <td style="text-align: left;">Congelación severa con sales descongelantes</td>
-<td style="text-align: center;"><code>0,40</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,40</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,40</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><strong><code>6,0</code></strong></td>
+<td style="text-align: center;">0,40 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">0,40 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">0,40 &#124; 35 &#124; 280</td>
+<td style="text-align: center;"><strong>6,0</strong></td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>Q1</code></strong></td>
 <td style="text-align: left;">Ataque químico débil / sulfatos moderados</td>
-<td style="text-align: center;"><code>0,50</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,50</code> | <code>30</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,50</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,50 &#124; 30 &#124; 280</td>
+<td style="text-align: center;">0,50 &#124; 30 &#124; 280</td>
+<td style="text-align: center;">0,50 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>Q2</code></strong></td>
 <td style="text-align: left;">Ataque químico moderado / sulfatos fuertes</td>
-<td style="text-align: center;"><code>0,45</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,45</code> | <code>35</code> | <code>280</code></td>
-<td style="text-align: center;"><code>0,45</code> | <code>40</code> | <code>280</code></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,45 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">0,45 &#124; 35 &#124; 280</td>
+<td style="text-align: center;">0,45 &#124; 40 &#124; 280</td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>Q3</code></strong></td>
 <td style="text-align: left;">Ataque químico muy fuerte <em>(art. 2.2.9.3)</em></td>
-<td style="text-align: center;"><code>0,40</code> | <code>40</code> | <strong><code>380</code></strong></td>
-<td style="text-align: center;"><code>0,40</code> | <code>40</code> | <strong><code>380</code></strong></td>
-<td style="text-align: center;"><code>0,40</code> | <code>45</code> | <strong><code>380</code></strong></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,40 &#124; 40 &#124; <strong>380</strong></td>
+<td style="text-align: center;">0,40 &#124; 40 &#124; <strong>380</strong></td>
+<td style="text-align: center;">0,40 &#124; 45 &#124; <strong>380</strong></td>
+<td style="text-align: center;">1,0</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong><code>Q4</code></strong></td>
 <td style="text-align: left;"><strong>Ácido biogénico</strong> en cloacas a pelo libre <em>(art. 2.2.10.2)</em></td>
-<td style="text-align: center;"><code>0,40</code> | <code>40</code> | <strong><code>380</code></strong></td>
-<td style="text-align: center;"><code>0,40</code> | <code>40</code> | <strong><code>380</code></strong></td>
-<td style="text-align: center;"><code>0,40</code> | <code>45</code> | <strong><code>380</code></strong></td>
-<td style="text-align: center;"><code>1,0</code></td>
+<td style="text-align: center;">0,40 &#124; 40 &#124; <strong>380</strong></td>
+<td style="text-align: center;">0,40 &#124; 40 &#124; <strong>380</strong></td>
+<td style="text-align: center;">0,40 &#124; 45 &#124; <strong>380</strong></td>
+<td style="text-align: center;">1,0</td>
 </tr>
 </tbody>
 </table></div>
@@ -3378,19 +3369,20 @@ Porque el ensayo químico elemental reporta <strong>azufre total</strong> (<span
 - <strong>Adiciones minerales totales:</strong> <code>&lt;= 20,0 %</code> (<code>humo de sílice &lt;= 10,0 %</code>).
 - <strong>Compensación por merma de aire/compactación en fresco:</strong> <code>volumenFrescoBaseDm3 = 1025,0 dm³/m³</code> por defecto en <code>CODE_21_UNE</code> (controlable desde <code>#chkCompensarMermaFresco</code>).</p>
 <h4>Puente automático desde <code>1. Suelos y Geotecnia</code></h4>
-<p>El módulo <span class="repo-ref"><code>aggressiveSoilBanner.js</code> <code class="repo-path">(src/components/suelos/aggressiveSoilBanner.js)</code></span> escucha el evento <code>suelo:agresividad-cambio</code> y lee <code>localStorage[&quot;hormigonia_contexto_suelo&quot;]</code>. Al pulsar <strong><code>🛡️ Aplicar criterios de durabilidad</code></strong>, aplica sobre la interfaz de Hormigón: exposición <strong><code>Q2</code></strong>, resistencia mínima <strong><code>H-30</code> (<code>30 MPa</code>)</strong> y tope <strong><code>a/c &lt;= 0,45</code></strong>, recordando seleccionar cemento <code>ARS</code> o <code>MRS</code>.</p>
+<p>El módulo <span class="repo-ref"><code>aggressiveSoilBanner.js</code></span> escucha el evento <code>suelo:agresividad-cambio</code> y lee <code>localStorage[&quot;hormigonia_contexto_suelo&quot;]</code>. Al pulsar <strong><code>🛡️ Aplicar criterios de durabilidad</code></strong>, aplica sobre la interfaz de Hormigón: exposición <strong><code>Q2</code></strong>, tope <strong><code>a/c &lt;= 0,45</code></strong> y resistencia mínima <strong><code>H-30</code> (<code>30 MPa</code>)</strong> <em>(envolvente histórica de referencia <code>CIRSOC 201-2005</code>)</em>, recordando seleccionar cemento <code>ARS</code> o <code>MRS</code>. Tené en cuenta que bajo el <strong>CIRSOC 200-24 Tabla 2.5</strong> vigente la clase <code>Q2</code> eleva la resistencia mínima a <strong><code>H-35</code> (<code>35 MPa</code>)</strong> y <code>C_min = 280 kg/m³</code>.</p>
 <h3>3. Paso a paso en la app</h3>
 <ol>
-<li>En <strong><code>3. Laboratorio de Hormigón</code></strong>, ubicá el selector <strong><code>Perfil Normativo</code> (<code>#selectNormaPerfil</code>)</strong> y elegí <strong><code>CIRSOC 201 (Argentina)</code></strong> o <strong><code>Código Estructural 2021 (CódE-21 / UNE)</code></strong>.</li>
-<li>Bajo <code>CIRSOC 201</code>, elegí la clase única en <code>#selectExposureClass</code>; bajo <code>CódE-21</code>, tildá una o varias casillas de exposición simultánea (<code>XC</code>, <code>XD</code>, <code>XS</code>, <code>XF</code>, <code>XA</code>, <code>XM</code>) y decidí si activás <strong>Compensar merma de aire/compactación (<code>1025 dm³/m³</code>)</strong>.</li>
+<li>Elegí el perfil normativo desde la barra superior (<strong><code>AR</code> · <code>CIRSOC 200-24 / 201-25</code></strong>, <strong><code>ES</code> · <code>Código Estructural 2021 / CódE-21</code></strong> o <strong><code>US</code> · <code>ACI 318 / ASTM</code></strong>), que sincroniza automáticamente el selector <strong><code>#selectNormaPerfil</code></strong> en <code>3. Laboratorio de Hormigón</code>.</li>
+<li>Bajo <strong><code>AR</code></strong>, elegí la clase única <code>A1–Q4</code> (incl. <code>CL1</code>, <code>CL2</code>, <code>M3</code>, <code>Q4</code>) en <code>#selectExposureClass</code>; bajo <strong><code>ES</code> (<code>CódE-21</code>)</strong>, tildá una o varias casillas combinables (<code>X0–XM3</code>) y decidí si activás <strong>Compensar merma de aire/compactación (<code>1025 dm³/m³</code>)</strong>; bajo <strong><code>US</code> (<code>ACI 318 / ASTM</code>)</strong>, trabajá en diseño volumétrico <code>ACI 211.1 / 318</code> (unidades SI + equivalencia <code>psi</code>).</li>
 <li>Si el banner geotécnico alerta sobre un suelo salino o agresivo detectado en la Pestaña 1, hacé clic en <strong><code>🛡️ Aplicar criterios de durabilidad</code></strong> antes de seguir con los áridos.</li>
 </ol>
 <h3>4. Caso práctico resuelto (Verificado en el backend)</h3>
 <p>Comparamos las exigencias devueltas por <code>evaluar_exigencias_normativas</code> frente a un diseño inicialmente poco exigente:</p>
 <ol>
-<li><strong>Caso 3.1A — <code>CIRSOC_201</code> con puente geotécnico (<code>clases_exposicion=[&quot;Q2&quot;]</code>, <code>target_fck=30.0</code>):</strong>
-   - <code>maxWc = 0.45</code>, <code>minCementKgM3 = 300.0</code>, <code>minFckMpa = 30.0</code>, <code>minAirPct = 1.0</code>.
-   - Si el operador intentó cargar <code>a/c = 0,55</code>, el motor recorta automáticamente <code>effectiveWC</code> a <strong><code>0.45</code></strong> y emite la advertencia normativa de ajuste por exposición <code>Q2</code>.</li>
+<li><strong>Caso 3.1A — <code>CIRSOC_201</code> (<code>CIRSOC 200-24 / 201-25</code>, Tabla 2.5) con puente geotécnico (<code>clases_exposicion=[&quot;Q2&quot;]</code>, <code>target_fck=30.0</code>):</strong>
+   - <code>maxWc = 0.45</code>, <code>minCementKgM3 = 280.0</code>, <code>minFckMpa = 35.0</code>, <code>minAirPct = 1.0</code>.
+   - Si el operador intentó cargar <code>a/c = 0,55</code>, el motor recorta automáticamente <code>effectiveWC</code> a <strong><code>0.45</code></strong> y emite la advertencia normativa de ajuste por exposición <code>Q2</code>.
+   - <em>Nota de consistencia <code>H-30 / Q2</code>:</em> aunque el banner geotécnico preajusta la interfaz a <code>H-30</code> (etiqueta histórica de la traza transversal <code>H-30 / Q2</code> de este libro bajo <code>CIRSOC 201-2005</code>), la <strong>Tabla 2.5 vigente de CIRSOC 200-24</strong> exige <code>f&#x27;_c &gt;= 35 MPa</code> (<code>H-35</code>) y <code>280 kg/m³</code>. En la práctica, la receta resuelta con <code>a/c = 0,45</code> y <code>CPC40</code> (<code>Bolomey</code>) entrega <span class="katex-inl" data-expr-b64="Zidfe2NtfSA9IDQzeyx9OThcdGV4dHsgTVBhfQ=="></span> (<span class="katex-inl" data-expr-b64="ZidfYw=="></span> estimado <span class="katex-inl" data-expr-b64="PSAzN3ssfTM4XHRleHR7IE1QYX0gXGdlIDM1XHRleHR7IE1QYX0="></span>) y <span class="katex-inl" data-expr-b64="QyBcZ2UgNDA2XHRleHR7IGtnL219XjMgXGdlIDI4MFx0ZXh0eyBrZy9tfV4z"></span>, satisfaciendo ambos requisitos.</li>
 <li><strong>Caso 3.1B — <code>CODE_21_UNE</code> multi-exposición (<code>clases_exposicion=[&quot;XC4&quot;, &quot;XD3&quot;, &quot;XF2&quot;]</code>, <code>target_fck=35.0</code>):</strong>
    - Entre <code>XC4</code> (<code>0,55 / 300</code>), <code>XD3</code> (<code>0,50 / 325</code>) y <code>XF2</code> (<code>0,55 / 300 / aire 4,5%</code>), la envolvente combinada impone:
      <strong><code>maxWc = 0.50</code></strong>, <strong><code>minCementKgM3 = 325.0</code></strong>, <strong><code>maxCementKgM3 = 500.0</code></strong>, <strong><code>minFckMpa = 30.0</code></strong>, <strong><code>minAirPct = 4.5 %</code></strong>.
@@ -3407,7 +3399,7 @@ Porque el ensayo químico elemental reporta <strong>azufre total</strong> (<span
 <p>La <strong>resistencia especificada (<span class="katex-inl" data-expr-b64="ZidfYw=="></span> o <span class="katex-inl" data-expr-b64="Zl97Y2t9"></span>)</strong> que figura en los planos estructurales es un cuantil bajo (usualmente el 5 % o 10 % inferior): casi todas las probetas deben superarla. Como las materias primas, la humedad y la balanza de planta oscilan todos los días, no podés diseñar la mezcla exactamente para <code>30 MPa</code> promedio; tenés que apuntar a una <strong>resistencia media requerida (<span class="katex-inl" data-expr-b64="Zidfe2NtfQ=="></span>)</strong> más alta para absorber la dispersión estadística de obra.</p>
 <p>Para transformar esa resistencia media objetivo en una relación agua/cemento (<span class="katex-inl" data-expr-b64="YS9j"></span>), el motor aplica la <strong>Ley de Abrams</strong> parametrizada por el coeficiente <span class="katex-inl" data-expr-b64="Sw=="></span> de cada categoría resistente de cemento (<code>CPC30</code>, <code>CPC40</code>, <code>CPN50</code>, <code>LC3</code>), descontando además la pérdida de resistencia que produce el <strong>aire incorporado</strong> (necesario en climas de hielo-deshielo, pero mecánicamente equivalente a micro-poros sin capacidad portante).</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>En <span class="repo-ref"><code>backend/hormigon/normativa.py</code> <code class="repo-path">(backend/hormigon/normativa.py)</code></span>, la función <code>calcular_resistencia_abrams(cement_category, wc, air_pct, std_dev_s=4.0)</code> implementa exactamente:</p>
+<p>En <span class="repo-ref"><code>backend/hormigon/normativa.py</code></span>, la función <code>calcular_resistencia_abrams(cement_category, wc, air_pct, std_dev_s=4.0)</code> implementa exactamente:</p>
 <ol>
 <li>
 <p><strong>Constantes de cemento de fábrica (<code>CEMENT_K_CIRSOC</code>):</strong>
@@ -3546,7 +3538,7 @@ Porque el ensayo químico elemental reporta <strong>azufre total</strong> (<span
 <p>Una mezcla perfectamente resistente en probeta puede fracasar en el encofrado si las piedras más grandes quedan atascadas sobre la parrilla de acero superior, actuando como un filtro que deja pasar solo lechada y forma <strong>nidos de abeja</strong> (oquedades estructurales) en la parte inferior de columnas, tabiques o pilotes.</p>
 <p>Para evitar ese riesgo humano, HormigónIA adopta dos reglas clave:
 1. El campo <strong>Tamaño Máximo Nominal <span class="katex-inl" data-expr-b64="RF97XG1heH0="></span> (<code>#inputMaxSieveSize</code>) es de solo lectura (<code>Auto</code>)</strong>: no se inventa manualmente, sino que la app lo calcula al vuelo desde el tamizado real de los lotes de áridos activos cargados desde <code>2. Laboratorio de Áridos</code>.
-2. Al seleccionar un <strong>Elemento a Hormigonar</strong> (<code>ELEMENT_SETTINGS</code> en <span class="repo-ref"><code>public/app_v2.js</code> <code class="repo-path">(public/app_v2.js)</code></span>), la app aplica automáticamente su resistencia mínima recomendada, sugiere los aditivos típicos de colocación (por ejemplo, superplastificante + humo de sílice en columnas de alta resistencia) y <strong>audita en vivo si el <span class="katex-inl" data-expr-b64="RF97XG1heH0="></span> real de tus áridos excede el límite geométrico de la pieza</strong>.</p>
+2. Al seleccionar un <strong>Elemento a Hormigonar</strong> (<code>ELEMENT_SETTINGS</code> en <span class="repo-ref"><code>public/app_v2.js</code></span>), la app aplica automáticamente su resistencia mínima recomendada, sugiere los aditivos típicos de colocación (por ejemplo, superplastificante + humo de sílice en columnas de alta resistencia) y <strong>audita en vivo si el <span class="katex-inl" data-expr-b64="RF97XG1heH0="></span> real de tus áridos excede el límite geométrico de la pieza</strong>.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
 <p>En obra, el tamaño máximo nominal <span class="katex-inl" data-expr-b64="RF97XG1heH0="></span> debe cumplir simultáneamente tres restricciones geométricas reglamentarias (<code>CIRSOC 201</code> / <code>CódE-21</code>):
 - <span class="katex-inl" data-expr-b64="RF97XG1heH0gXGxlIFxmcmFjezF9ezV9"></span> de la menor dimensión entre caras internas del encofrado.
@@ -3670,7 +3662,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <p>Una vez definida la pasta (agua, cemento y aire), tenés que decidir <strong>en qué proporción mezclar tus 2, 3 o 4 lotes de áridos</strong> (<code>arena</code>, <code>gravilla</code>, <code>grava</code>, <code>grava2</code>) para lograr dos objetivos opuestos:
 - Si falta arena (mezcla pedregosa), el hormigón queda áspero, segrega durante el vibrado y deja huecos.
 - Si sobra arena (mezcla sobrearenada), la enorme superficie específica de los granos finos dispara la demanda de agua y exige más cemento para sostener la misma relación <span class="katex-inl" data-expr-b64="YS9j"></span>.</p>
-<p><code>3. Laboratorio de Hormigón</code> implementa <strong>6 métodos de cálculo en el backend</strong> (<span class="repo-ref"><code>backend/hormigon/mezcla.py</code> <code class="repo-path">(backend/hormigon/mezcla.py)</code></span>): tres basados en <strong>curvas granulométricas ideales continuas</strong> (<code>Bolomey</code>, <code>Fuller</code>, <code>De la Peña</code>), uno normativo clásico de <strong>volumen aparente de grueso</strong> (<code>ACI 211.1</code>), un modelo físico avanzado de <strong>empaquetamiento de partículas</strong> (<code>De Larrard LPDM / CPM</code>) y el modo <strong><code>Manual</code></strong> para reproducir fórmulas preexistentes de planta.</p>
+<p><code>3. Laboratorio de Hormigón</code> implementa <strong>6 métodos de cálculo en el backend</strong> (<span class="repo-ref"><code>backend/hormigon/mezcla.py</code></span>): tres basados en <strong>curvas granulométricas ideales continuas</strong> (<code>Bolomey</code>, <code>Fuller</code>, <code>De la Peña</code>), uno normativo clásico de <strong>volumen aparente de grueso</strong> (<code>ACI 211.1</code>), un modelo físico avanzado de <strong>empaquetamiento de partículas</strong> (<code>De Larrard LPDM / CPM</code>) y el modo <strong><code>Manual</code></strong> para reproducir fórmulas preexistentes de planta.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
 <h4>Selección dinámica de la serie de Módulos de Finura (<code>FM_SIEVES</code>)</h4>
 <p>El motor determina automáticamente la serie (<code>resolve_sieve_family</code>) según <code>sieveStandard</code> o las aberturas enviadas, corrigiendo el viejo defecto que devolvía <span class="katex-inl" data-expr-b64="TUYgPSAw"></span> en series europeas:
@@ -3931,7 +3923,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 3. <strong>Memoria de Cálculo imprimible de 6 secciones (<code>#btnExportPDF</code>):</strong> genera un informe técnico limpio sin exigir inicio de sesión, apto para impresión en color o blanco y negro.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
 <h4>Modelo de Huella de Carbono A1–A3 (<code>backend/optimizacion/carbono.py</code>)</h4>
-<p>El frontend (<span class="repo-ref"><code>hormigonCarbonCard.js</code> <code class="repo-path">(src/components/optimizacion/hormigonCarbonCard.js)</code></span>) aplica únicamente un <em>debounce</em> de <strong><code>250 ms</code></strong> con cancelación <code>AbortController</code> para no saturar la red, mostrando un estado de carga atenuado (<code>opacity: 0.45</code>) mientras el backend computa:</p>
+<p>El frontend (<span class="repo-ref"><code>hormigonCarbonCard.js</code></span>) aplica únicamente un <em>debounce</em> de <strong><code>250 ms</code></strong> con cancelación <code>AbortController</code> para no saturar la red, mostrando un estado de carga atenuado (<code>opacity: 0.45</code>) mientras el backend computa:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="XHRleHR7R1dQfV97QTFcdGV4dHvigJN9QTN9ID0gXHVuZGVyYnJhY2V7XGJpZ2woQ197XHRleHR7a2d9fVxjZG90IGZfe1x0ZXh0e2NlbX19XGJpZ3IpfV97QTFfe1x0ZXh0e2NlbWVudG99fX0gKyBcdW5kZXJicmFjZXtcYmlnbCgweyx9MDhcLEUgKyAweyx9MDJcLEZBICsgMHssfTAzXCxIU1xiaWdyKX1fe0ExX3tcdGV4dHthZGljaW9uZXN9fX0gKyBcdW5kZXJicmFjZXtcYmlnbCgweyx9MDAxXCxXICsgMXssfTUwXCxTUCArIDB7LH0wMDhcLEcgKyAweyx9MDA1XCxGXGJpZ3IpfV97QTFfe1x0ZXh0e290cm9zfX19ICsgXHRleHR7R1dQfV97QTJcdGV4dHvigJN9QTN9"></span></div>
 </p>
@@ -4076,13 +4068,13 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <li><strong>Durabilidad Avanzada y Verificador <code>HAC</code> (Cap. 2, 4 y 9.2):</strong> audita los topes de <strong>ion cloruro soluble (<code>Tabla 2.6</code>)</strong>, la <strong>succión capilar (<code>IRAM 1871</code>)</strong>, la <strong>penetración de agua a presión (<code>IRAM 1554</code>)</strong>, las tolerancias de consistencia (<strong>Tablas 4.1–4.2</strong>) y el conjunto completo de ensayos del <strong>Hormigón Autocompactante (<code>HAC</code>)</strong>.</li>
 </ol>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>Implementado en el motor puro <span class="repo-ref"><code>src/lib/cirsoc200_24_clima_hac.js</code> <code class="repo-path">(src/lib/cirsoc200_24_clima_hac.js)</code></span>:</p>
+<p>Implementado en el motor puro <span class="repo-ref"><code>src/lib/cirsoc200_24_clima_hac.js</code></span>:</p>
 <h4>A. Balance térmico del hormigón fresco (Ecs. 5-1 a 5-3) y límites (Tabla 5.1 / art. 5.2.2.1)</h4>
 <p>Dadas las masas por <span class="katex-inl" data-expr-b64="XHRleHR7bX1eMw=="></span> de cemento (<span class="katex-inl" data-expr-b64="UF9j"></span>), agregado fino (<span class="katex-inl" data-expr-b64="UF97YWZ9"></span>), agregado grueso (<span class="katex-inl" data-expr-b64="UF97YWd9"></span>), agua libre superficial en áridos (<span class="katex-inl" data-expr-b64="UF97YWZzfSwgUF97YWdzfQ=="></span>), agua líquida añadida (<span class="katex-inl" data-expr-b64="UF9h"></span>) y hielo en escamas (<span class="katex-inl" data-expr-b64="UF9o"></span>), con calor específico sólido <span class="katex-inl" data-expr-b64="MHssfTIy"></span> y calor latente de fusión del hielo <span class="katex-inl" data-expr-b64="ODBcdGV4dHsgY2FsL2d9"></span>:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="VF97XHRleHR7bWV6Y2xhfX0gPSBcZnJhY3sweyx9MjJcLChQX2MgVF9jICsgUF97YWZ9IFRfe2FmfSArIFBfe2FnfSBUX3thZ30pICsgUF9hIFRfYSArIEVfe2Fmc30gKyBFX3thZ3N9IC0gODBcLFBfaH17MHssfTIyXCwoUF9jICsgUF97YWZ9ICsgUF97YWd9KSArIFBfYSArIFBfe2Fmc30gKyBQX3thZ3N9ICsgUF9ofQ=="></span></div>
 </p>
-<p>donde <span class="katex-inl" data-expr-b64="RV97YWZzfSA9IFBfe2Fmc30gVF97YWZ9"></span> si <span class="katex-inl" data-expr-b64="VF97YWZ9IFxnZSAwXlxjaXJjXHRleHR7Q30="></span>, pero si la humedad superficial del agregado está <strong>congelada (<span class="katex-inl" data-expr-b64="VCA8IDBeXGNpcmNcdGV4dHtDfQ=="></span>, Ec. 5-2)</strong> el motor aplica automáticamente la energía de fusión del hielo: <span class="katex-inl" data-expr-b64="RV97YWZzfSA9IFBfe2Fmc30oMHssfTUwXCxUX3thZn0gLSA4MCk="></span> (y análogamente para <span class="katex-inl" data-expr-b64="RV97YWdzfQ=="></span>).</p>
+<p>donde los dos términos de humedad superficial en el denominador representan masas de agua distintas: <strong><span class="katex-inl" data-expr-b64="UF97YWZzfQ=="></span></strong> es el agua libre superficial del <strong>agregado fino</strong> (arena) y <strong><span class="katex-inl" data-expr-b64="UF97YWdzfQ=="></span></strong> es el agua libre superficial del <strong>agregado grueso</strong> (piedra), ambos con calor específico <span class="katex-inl" data-expr-b64="MXssfTAw"></span> en estado líquido. En el numerador, <span class="katex-inl" data-expr-b64="RV97YWZzfSA9IFBfe2Fmc30gVF97YWZ9"></span> si <span class="katex-inl" data-expr-b64="VF97YWZ9IFxnZSAwXlxjaXJjXHRleHR7Q30="></span>, pero si la humedad superficial del agregado está <strong>congelada (<span class="katex-inl" data-expr-b64="VCA8IDBeXGNpcmNcdGV4dHtDfQ=="></span>, Ec. 5-2)</strong> el motor aplica automáticamente la energía de fusión del hielo: <span class="katex-inl" data-expr-b64="RV97YWZzfSA9IFBfe2Fmc30oMHssfTUwXCxUX3thZn0gLSA4MCk="></span> (y análogamente para <span class="katex-inl" data-expr-b64="RV97YWdzfQ=="></span>).</p>
 <div class="table-scroll"><table class="compact-table">
 <thead>
 <tr>
@@ -4256,7 +4248,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 </ul>
 <p>La misma pesada en recipiente calibrado permite estimar en obra el <strong>Aire Gravimétrico (<code>IRAM 1562 / ASTM C138</code>)</strong> sin esperar un presurómetro de Washington.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>En <span class="repo-ref"><code>backend/produccion/reologia.py</code> <code class="repo-path">(backend/produccion/reologia.py)</code></span>, a partir de la receta por metro cúbico (<span class="katex-inl" data-expr-b64="Qw=="></span>, <span class="katex-inl" data-expr-b64="QV97XHRleHR7YXJlbmF9fQ=="></span>, <span class="katex-inl" data-expr-b64="QV97XHRleHR7Z3JhdmlsbGF9fQ=="></span>, <span class="katex-inl" data-expr-b64="QV97XHRleHR7Z3JhdmF9fQ=="></span>, <span class="katex-inl" data-expr-b64="QV97XHRleHR7Z3JhdmEyfX0="></span>, <span class="katex-inl" data-expr-b64="Vw=="></span>) y del contenido de aire de diseño <span class="katex-inl" data-expr-b64="QV97XHRleHR7ZGlzfX1cOyhcJSk="></span>, el motor define:</p>
+<p>En <span class="repo-ref"><code>backend/produccion/reologia.py</code></span>, a partir de la receta por metro cúbico (<span class="katex-inl" data-expr-b64="Qw=="></span>, <span class="katex-inl" data-expr-b64="QV97XHRleHR7YXJlbmF9fQ=="></span>, <span class="katex-inl" data-expr-b64="QV97XHRleHR7Z3JhdmlsbGF9fQ=="></span>, <span class="katex-inl" data-expr-b64="QV97XHRleHR7Z3JhdmF9fQ=="></span>, <span class="katex-inl" data-expr-b64="QV97XHRleHR7Z3JhdmEyfX0="></span>, <span class="katex-inl" data-expr-b64="Vw=="></span>) y del contenido de aire de diseño <span class="katex-inl" data-expr-b64="QV97XHRleHR7ZGlzfX1cOyhcJSk="></span>, el motor define:</p>
 <ol>
 <li>
 <p><strong>Densidad teórica del diseño con aire incluido (<span class="katex-inl" data-expr-b64="XHJob197XHRleHR7dGXDs3J9fQ=="></span>):</strong>
@@ -4318,7 +4310,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 2. <strong>Pérdida de agua por evaporación superficial:</strong> la pasta pierde fracción líquida libre, disparando drásticamente la rigidez del mortero.</p>
 <p>El simulador <code>simular_reologia</code> proyecta esa curva completa de <strong>0 a 120 minutos</strong> para anticipar si la mezcla llegará todavía colocable antes del límite normativo de <code>90 min</code>.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>En <span class="repo-ref"><code>backend/produccion/reologia.py</code> <code class="repo-path">(backend/produccion/reologia.py)</code></span> (<code>simular_reologia</code>), el cálculo sigue cinco pasos físicos encadenados:</p>
+<p>En <span class="repo-ref"><code>backend/produccion/reologia.py</code></span> (<code>simular_reologia</code>), el cálculo sigue cinco pasos físicos encadenados:</p>
 <ol>
 <li>
 <p><strong>Temperatura inicial de la mezcla (<span class="katex-inl" data-expr-b64="VF9j"></span>, balance calorimétrico ponderado por capacidad calorífica específica <code>0,22</code> para sólidos y <code>1,00</code> para agua):</strong>
@@ -4567,7 +4559,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <hr />
 <h2 id="cap-04-sec-06">4.5 Recepción de Hormigón Fresco en Obra (<code>Piso 8</code>: <code>IRAM 1666</code> vs. <code>CódE-21</code>)</h2>
 <h3>1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)</h3>
-<p>Cuando llega el motohormigonero a la puerta de la obra, el jefe de obra debe tomar una decisión en minutos antes de autorizar la descarga en bomba o balde: aceptar o rechazar el remito. El <strong>Piso 8 (<code>Control de Recepción de Hormigón Fresco en Obra</code>)</strong>, ahora desacoplado en <span class="repo-ref"><code>produccionRecepcionPanel.js</code> <code class="repo-path">(src/components/produccion/produccionRecepcionPanel.js)</code></span> sobre <code>/api/produccion/recepcion</code>, evalúa objetivamente los cuatro parámetros de aceptación del hormigón fresco:</p>
+<p>Cuando llega el motohormigonero a la puerta de la obra, el jefe de obra debe tomar una decisión en minutos antes de autorizar la descarga en bomba o balde: aceptar o rechazar el remito. El <strong>Piso 8 (<code>Control de Recepción de Hormigón Fresco en Obra</code>)</strong>, ahora desacoplado en <span class="repo-ref"><code>produccionRecepcionPanel.js</code></span> sobre <code>/api/produccion/recepcion</code>, evalúa objetivamente los cuatro parámetros de aceptación del hormigón fresco:</p>
 <ol>
 <li><strong>Asentamiento (Cono de Abrams)</strong> respecto al valor especificado y la norma activa.</li>
 <li><strong>Temperatura del hormigón y ambiente.</strong></li>
@@ -4575,7 +4567,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <li><strong>Adiciones no autorizadas en obra (<code>Agua Agregada &gt; 0 L</code>),</strong> dejando asentado además el calendario automático de rotura de probetas (<code>+7</code>, <code>+14</code> y <code>+28 días</code>).</li>
 </ol>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>En <span class="repo-ref"><code>backend/produccion/recepcion.py</code> <code class="repo-path">(backend/produccion/recepcion.py)</code></span> (<code>evaluar_recepcion_hormigon</code>), los criterios se bifurcan según el perfil normativo activo:</p>
+<p>En <span class="repo-ref"><code>backend/produccion/recepcion.py</code></span> (<code>evaluar_recepcion_hormigon</code>), los criterios se bifurcan según el perfil normativo activo:</p>
 <div class="table-scroll"><table class="compact-table">
 <thead>
 <tr>
@@ -4683,7 +4675,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <h2 id="cap-04-sec-07">4.6 Control de Probetas Cilíndricas, Esbeltez, Recorrido y Conformidad de Lote (<code>Piso 9</code>)</h2>
 <h3>1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)</h3>
 <p>Los ensayos de compresión sobre probetas moldeadas durante el colado son la prueba legal de aceptación de la estructura. Pero recibir los certificados de rotura de la prensa hidráulica en kiloNewtons (<code>kN</code>) no alcanza: primero tenés que convertir la carga a MPa según la sección real del molde (<code>100×200 mm</code>, <code>150×300 mm</code> o un testigo calado con distinta relación altura/diámetro <span class="katex-inl" data-expr-b64="aC9k"></span>), luego <strong>descartar cualquier amasada cuyas probetas compañeras difieran demasiado entre sí</strong> (señal de falla de moldeo, refrentado o prensa, no del hormigón), y finalmente aplicar el criterio estadístico del reglamento para decidir si el lote es <strong><code>CONFORME</code></strong> o <strong><code>NO CONFORME</code></strong>.</p>
-<p>El <strong>Piso 9 (<code>Control de Probetas y Conformidad de Lote</code>)</strong> (<span class="repo-ref"><code>produccionProbetasPanel.js</code> <code class="repo-path">(src/components/produccion/produccionProbetasPanel.js)</code></span>) automatiza toda esa auditoría en <span class="repo-ref"><code>backend/produccion/probetas.py</code> <code class="repo-path">(backend/produccion/probetas.py)</code></span>.</p>
+<p>El <strong>Piso 9 (<code>Control de Probetas y Conformidad de Lote</code>)</strong> (<span class="repo-ref"><code>produccionProbetasPanel.js</code></span>) automatiza toda esa auditoría en <span class="repo-ref"><code>backend/produccion/probetas.py</code></span>.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
 <h4>1. Conversión de carga a tensión y factor de esbeltez (<span class="katex-inl" data-expr-b64="aC9k"></span>)</h4>
 <p>Dada una probeta cilíndrica de diámetro <span class="katex-inl" data-expr-b64="ZA=="></span> (<span class="katex-inl" data-expr-b64="XHRleHR7bW19"></span>), altura <span class="katex-inl" data-expr-b64="aA=="></span> (<span class="katex-inl" data-expr-b64="XHRleHR7bW19"></span>) y carga última <span class="katex-inl" data-expr-b64="UA=="></span> (<span class="katex-inl" data-expr-b64="XHRleHR7a059"></span>):</p>
@@ -4816,7 +4808,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <h2 id="cap-04-sec-08">4.7 Persistencia Híbrida (<code>lab_records</code>), Respaldo <code>.json</code> y Reporte Imprimible de Control de Obra</h2>
 <h3>1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)</h3>
 <p>Los remitos de hormigón fresco, los ajustes reológicos, los planes de curado y los resultados de probetas no pueden quedar atrapados en una captura efímera de pantalla: son la documentación legal de calidad de la obra y, al mismo tiempo, la materia prima real que alimenta la calibración estadística en <strong><code>5. Optimización y Carbono</code></strong>.</p>
-<p>Por eso <span class="repo-ref"><code>produccionHistoryStore.js</code> <code class="repo-path">(src/components/produccion/produccionHistoryStore.js)</code></span> y <span class="repo-ref"><code>produccionReport.js</code> <code class="repo-path">(src/components/produccion/produccionReport.js)</code></span> unifican los cuatro submódulos de producción bajo el mismo esquema auditado en nube, con respaldo portátil en JSON y salida imprimible sin barreras de inicio de sesión.</p>
+<p>Por eso <span class="repo-ref"><code>produccionHistoryStore.js</code></span> y <span class="repo-ref"><code>produccionReport.js</code></span> unifican los cuatro submódulos de producción bajo el mismo esquema auditado en nube, con respaldo portátil en JSON y salida imprimible sin barreras de inicio de sesión.</p>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
 <ol>
 <li>
@@ -4871,7 +4863,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <li><strong>Curado, Desencofrado y Recubrimientos / Vida Útil 50–100 años (<code>Cap. 4, 7 y 8</code>):</strong> determina los días mínimos de curado húmedo continuo según cemento y categoría, las horas/días mínimos de remoción de encofrados laterales y puntales, los recubrimientos efectivos tabulares para <code>50</code> o <code>100 años</code> y el cálculo prestacional por <strong>carbonatación</strong> (<span class="katex-inl" data-expr-b64="Ul97bm9tfSA9IFJfe2VmfSArIFxEZWx0YSBy"></span>).</li>
 </ol>
 <h3>2. El motor matemático y normativo (Nivel Ingeniería)</h3>
-<p>Implementado en el motor puro <span class="repo-ref"><code>src/lib/cirsoc200_24_produccion_obra.js</code> <code class="repo-path">(src/lib/cirsoc200_24_produccion_obra.js)</code></span>:</p>
+<p>Implementado en el motor puro <span class="repo-ref"><code>src/lib/cirsoc200_24_produccion_obra.js</code></span>:</p>
 <h4>A. Tolerancias de pesaje por pastón (<code>Tabla 4.7</code>)</h4>
 <p>Para cada material dosificado con masa nominal <span class="katex-inl" data-expr-b64="TV97XHRleHR7bm9tfX0gPiAw"></span> y masa real pesada <span class="katex-inl" data-expr-b64="TV97XHRleHR7bWVkfX0="></span>:</p>
 <p>
@@ -5221,10 +5213,10 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <p>Esa transparencia exige ser explícitos sobre lo que el módulo <strong>sí hace</strong> y lo que <strong>no hace</strong>:</p>
 <ul>
 <li><strong>No reemplaza el ensayo físico:</strong> ninguna red de árboles de decisión ni ninguna recta de regresión conoce la textura superficial exacta de una piedra partida regional, la avidez de agua de una arena local o la compatibilidad fina entre un cemento específico y un aditivo superplastificante.</li>
-<li><strong>No inventa calibraciones ni simula inteligencia artificial:</strong> versiones preliminares históricas mostraron que usar demoras ficticias o números pseudoaleatorios engañaba al operador. En la arquitectura actual de <span class="repo-ref"><code>backend/optimizacion/</code> <code class="repo-path">(backend/optimizacion/router.py)</code></span>, <strong>cero cálculos ocurren en el navegador</strong>, no existe ninguna semilla aleatoria en el optimizador y cada estimación estadística exhibe sus residuos, su intervalo de entrenamiento y sus alertas de extrapolación.</li>
+<li><strong>No inventa calibraciones ni simula inteligencia artificial:</strong> versiones preliminares históricas mostraron que usar demoras ficticias o números pseudoaleatorios engañaba al operador. En la arquitectura actual de <span class="repo-ref"><code>backend/optimizacion/</code></span>, <strong>cero cálculos ocurren en el navegador</strong>, no existe ninguna semilla aleatoria en el optimizador y cada estimación estadística exhibe sus residuos, su intervalo de entrenamiento y sus alertas de extrapolación.</li>
 </ul>
 <h3>2. Arquitectura <em>serverless</em> y fuentes reales auditables</h3>
-<p>Para correr con baja latencia dentro de funciones <em>serverless</em> con límite estricto de empaquetado (<code>250 MB</code> descomprimidos, sin arrastrar <code>numpy</code>, <code>scipy</code> ni <code>scikit-learn</code> en producción), todo el motor de cálculo fue escrito en <strong>Python estándar puro + Pydantic v2 (<code>extra=&quot;forbid&quot;</code>, <code>allow_inf_nan=False</code>)</strong> y lee sus catálogos una única vez por proceso mediante <code>@lru_cache(maxsize=1)</code> en <span class="repo-ref"><code>catalogos.py</code> <code class="repo-path">(backend/optimizacion/catalogos.py)</code></span>:</p>
+<p>Para correr con baja latencia dentro de funciones <em>serverless</em> con límite estricto de empaquetado (<code>250 MB</code> descomprimidos, sin arrastrar <code>numpy</code>, <code>scipy</code> ni <code>scikit-learn</code> en producción), todo el motor de cálculo fue escrito en <strong>Python estándar puro + Pydantic v2 (<code>extra=&quot;forbid&quot;</code>, <code>allow_inf_nan=False</code>)</strong> y lee sus catálogos una única vez por proceso mediante <code>@lru_cache(maxsize=1)</code> en <span class="repo-ref"><code>catalogos.py</code></span>:</p>
 <ol>
 <li><strong>Base ambiental real (<code>epd_carbon_benchmarks_iram.json</code>):</strong>
    - Depurada a partir de <code>Compiled Concrete EPD Data Revised 11_06_2023.csv</code> (<code>39.213</code> declaraciones ambientales de producto originales de industria real).
@@ -5232,7 +5224,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
    - Se integra con la tabla de factores de emisión típicos por tipo de cemento según <strong><code>IRAM 50000</code></strong> (<code>CPN</code>, <code>CPF</code>, <code>CPC</code>, <code>CPE</code>, <code>CPP</code>, <code>LC3</code>, <code>CAH</code> y modo <code>CUSTOM</code> para ficha declarada de fabricante) y tres perfiles de acarreo y planta (<code>A2–A3</code>).</li>
 <li><strong>Modelo predictivo entrenado en datos reales (<code>modelo_gb_yeh.json</code>):</strong>
    - Entrenado <em>offline</em> con <code>GradientBoostingRegressor</code> (<code>n_estimators = 300</code>, <code>learning_rate = 0.1</code>, <code>max_depth = 4</code>, <code>random_state = 42</code>, <code>base_score = 35.2503 MPa</code>) sobre el célebre conjunto experimental del Prof. <strong>I-Cheng Yeh</strong> (Universidad Chung-Hua / repositorio UCI, <code>Concrete_Data.xls</code>), depurado de <code>1.030</code> filas a <strong>1.005 mezclas reales únicas</strong> sin duplicados exactos.
-   - Exportado íntegramente como estructura de nodos JSON de apenas <strong>~200 KB</strong> con <strong>11 variables de entrada</strong> (<code>8</code> componentes físicos originales más <code>Ligante_Total</code>, <code>Relacion_a_ligante</code> y <code>Relacion_a_c</code>). La función <span class="repo-ref"><code>evaluar_arboles_gb_yeh</code> <code class="repo-path">(backend/optimizacion/predictor.py#L34-L74)</code></span> recorre los 300 árboles binarios en Python puro reproduciendo la predicción de <code>scikit-learn</code> con diferencia numérica inferior a <span class="katex-inl" data-expr-b64="MiBcdGltZXMgMTBeey04fVw7XHRleHR7TVBhfQ=="></span>.</li>
+   - Exportado íntegramente como estructura de nodos JSON de apenas <strong>~200 KB</strong> con <strong>11 variables de entrada</strong> (<code>8</code> componentes físicos originales más <code>Ligante_Total</code>, <code>Relacion_a_ligante</code> y <code>Relacion_a_c</code>). La función <span class="repo-ref"><code>evaluar_arboles_gb_yeh</code> <code class="repo-path">(backend/optimizacion/predictor.py)</code></span> recorre los 300 árboles binarios en Python puro reproduciendo la predicción de <code>scikit-learn</code> con diferencia numérica inferior a <span class="katex-inl" data-expr-b64="MiBcdGltZXMgMTBeey04fVw7XHRleHR7TVBhfQ=="></span>.</li>
 <li><strong>Motor físico, estadístico y determinístico complementario:</strong>
    - <strong>Rama física de Abrams con ligante efectivo (<span class="katex-inl" data-expr-b64="Ql97XHRleHR7ZWZ9fQ=="></span>)</strong> y factores <span class="katex-inl" data-expr-b64="aw=="></span> de eficiencia para escoria, ceniza volante y humo de sílice, acoplada a los perfiles normativos <code>CIRSOC 201</code> y <code>CODE_21_UNE</code>.
    - <strong>Calibrador estadístico de planta (<code>OLS / Ridge</code> + <code>LOO-CV</code>)</strong> para reemplazar las constantes de fábrica <span class="katex-inl" data-expr-b64="KEssXCwgYik="></span> por la curva real <span class="katex-inl" data-expr-b64="KEtfe1x0ZXh0e29icmF9fSxcLCBiX3tcdGV4dHtvYnJhfX0p"></span> medida en la propia hormigonera.
@@ -5267,7 +5259,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 - <strong>A3 (Operación en planta dosificadora):</strong> energía eléctrica de silos, cintas, dosificación y mezclado.</p>
 <p>En las <code>35.755</code> EPD analizadas en la base de referencia de HormigónIA, el reparto mediano de etapas es contundente: <strong>A1 concentra el <code>88,8 %</code></strong> de las emisiones totales, <strong>A2 aporta el <code>8,6 %</code></strong> y <strong>A3 apenas el <code>2,2 %</code></strong>. Dicho en términos de obra: reducir el consumo de clínker (cambiando de <code>CPN</code> a <code>CPC</code>, <code>LC3</code>, <code>CAH</code> o incorporando escoria/ceniza volante sin sacrificar resistencia ni durabilidad) logra entre 8 y 10 veces más impacto climático que optimizar el transporte cercano.</p>
 <h3>2. Fundamento matemático, factores <code>IRAM 50000</code> y percentiles <code>EPD</code></h3>
-<p>En <span class="repo-ref"><code>backend/optimizacion/carbono.py</code> <code class="repo-path">(backend/optimizacion/carbono.py)</code></span>, dado un dosaje por <span class="katex-inl" data-expr-b64="XHRleHR7bX1eMw=="></span> (<span class="katex-inl" data-expr-b64="Qw=="></span>, <span class="katex-inl" data-expr-b64="RQ=="></span>, <span class="katex-inl" data-expr-b64="RkE="></span>, <span class="katex-inl" data-expr-b64="SFM="></span>, <span class="katex-inl" data-expr-b64="Vw=="></span>, <span class="katex-inl" data-expr-b64="U1A="></span>, <span class="katex-inl" data-expr-b64="QV9n"></span>, <span class="katex-inl" data-expr-b64="QV9m"></span>), la huella declarada se calcula exactamente mediante suma ponderada de masas por factor de emisión:</p>
+<p>En <span class="repo-ref"><code>backend/optimizacion/carbono.py</code></span>, dado un dosaje por <span class="katex-inl" data-expr-b64="XHRleHR7bX1eMw=="></span> (<span class="katex-inl" data-expr-b64="Qw=="></span>, <span class="katex-inl" data-expr-b64="RQ=="></span>, <span class="katex-inl" data-expr-b64="RkE="></span>, <span class="katex-inl" data-expr-b64="SFM="></span>, <span class="katex-inl" data-expr-b64="Vw=="></span>, <span class="katex-inl" data-expr-b64="U1A="></span>, <span class="katex-inl" data-expr-b64="QV9n"></span>, <span class="katex-inl" data-expr-b64="QV9m"></span>), la huella declarada se calcula exactamente mediante suma ponderada de masas por factor de emisión:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="R1dQX3tBMX0gPSBDIFxjZG90IGZfe1x0ZXh0e2NlbX19ICsgRSBcY2RvdCAweyx9MDggKyBGQSBcY2RvdCAweyx9MDIgKyBIUyBcY2RvdCAweyx9MDMgKyBXIFxjZG90IDB7LH0wMDEgKyBTUCBcY2RvdCAxeyx9NTAgKyBBX2cgXGNkb3QgMHssfTAwOCArIEFfZiBcY2RvdCAweyx9MDA1"></span></div>
 </p>
@@ -5505,7 +5497,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <figure class="book-figure"><img class="book-img" src="./assets/cap05_benchmark_epd_carbono.png" loading="lazy" alt="Huella de Carbono (GWP A1–A3) frente a Benchmarks Reales de 35.755 EPD" /><figcaption>Huella de Carbono (GWP A1–A3) frente a Benchmarks Reales de 35.755 EPD</figcaption></figure>
 <h3>5. Errores típicos de obra y bloqueos del sistema</h3>
 <ul>
-<li><strong>Seleccionar <code>CUSTOM</code> sin cargar el factor de fabricante:</strong> si dejás <code>factor_custom</code> vacío o <span class="katex-inl" data-expr-b64="XGxlIDA="></span>, tanto Pydantic como <span class="repo-ref"><code>evaluar_huella_carbono</code> <code class="repo-path">(backend/optimizacion/carbono.py#L80-L83)</code></span> rechazan la solicitud con error explícito (<code>HTTP 422</code>), evitando asumir un factor <code>0,0</code> ficticio.</li>
+<li><strong>Seleccionar <code>CUSTOM</code> sin cargar el factor de fabricante:</strong> si dejás <code>factor_custom</code> vacío o <span class="katex-inl" data-expr-b64="XGxlIDA="></span>, tanto Pydantic como <span class="repo-ref"><code>evaluar_huella_carbono</code> <code class="repo-path">(backend/optimizacion/carbono.py)</code></span> rechazan la solicitud con error explícito (<code>HTTP 422</code>), evitando asumir un factor <code>0,0</code> ficticio.</li>
 <li><strong>Confundir <code>CPN</code> con <code>CPC</code> en mezclas de pliego verde:</strong> como el cemento representa más del <code>80–85 %</code> del <code>GWP</code> de toda la fórmula, cargar mal el tipo de cemento en el cálculo desplaza la mezcla desde <code>Bajo carbono / Mejor que la mediana</code> hacia <code>Por encima de la mediana</code> sin cambiar un solo kilo de piedra ni arena.</li>
 <li><strong>Subestimar resistencias inferiores a <code>13,5 MPa</code>:</strong> si evaluás un hormigón pobre de limpieza (<span class="katex-inl" data-expr-b64="PCAxM3ssfTVcdGV4dHsgTVBhfQ=="></span>), <code>assign_epd_class</code> lo compara contra <code>H-17</code> y adjunta una advertencia indicando que está por debajo del rango estructural mínimo de las <code>EPD</code>.</li>
 </ul>
@@ -5518,7 +5510,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <p>Por eso el módulo <code>5. Optimización y Carbono</code> implementa un <strong>Predictor Dual</strong> (<code>POST /api/optimizacion/predecir</code>): calcula <strong>en paralelo</strong> ambos modelos y le explica explícitamente al usuario cuándo coinciden, qué variable manda en la sensibilidad local y cuándo el modelo ML debe leerse <strong>únicamente como referencia</strong>.</p>
 <h3>2. Fundamento matemático y arquitectura interna (<code>predictor.py</code>)</h3>
 <h4>A) Rama física / calibrada (Ley de Abrams con ligante efectivo <span class="katex-inl" data-expr-b64="Ql97XHRleHR7ZWZ9fQ=="></span>)</h4>
-<p>En <span class="repo-ref"><code>_calcular_fisico_y_calibrado</code> <code class="repo-path">(backend/optimizacion/predictor.py#L118-L170)</code></span>, el motor pondera la actividad cementicia equivalente de las adiciones minerales según factores <span class="katex-inl" data-expr-b64="aw=="></span> de eficiencia:</p>
+<p>En <span class="repo-ref"><code>_calcular_fisico_y_calibrado</code> <code class="repo-path">(backend/optimizacion/predictor.py)</code></span>, el motor pondera la actividad cementicia equivalente de las adiciones minerales según factores <span class="katex-inl" data-expr-b64="aw=="></span> de eficiencia:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="Ql97XHRleHR7ZWZ9fSA9IEMgKyAweyx9OTBcLEUgKyAweyx9NjBcLEZBICsgMnssfTAwXCxIU1w7XGxlZnRbXHRleHR7a2cvbX1eM1xyaWdodF0sIFxxcXVhZCBcbGVmdChcZnJhY3thfXtifVxyaWdodClfe1x0ZXh0e2VmfX0gPSBcZnJhY3tXfXtCX3tcdGV4dHtlZn19fQ=="></span></div>
 </p>
@@ -5535,7 +5527,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 </p>
 <p>Para la proyección evolutiva (<code>3, 7, 14, 28, 56 y 90 días</code>), el modelo físico multiplica <span class="katex-inl" data-expr-b64="Zidfe2NtLDI4fQ=="></span> por los factores de madurez relativa <code>[0,46; 0,70; 0,88; 1,00; 1,08; 1,13]</code>, mientras el ensamble ML evalúa directamente cada edad como variable de entrada. Además, el motor ejecuta <strong>seis perturbaciones por diferencias finitas reales</strong> sobre el modelo físico activo para reportar la sensibilidad local (<span class="katex-inl" data-expr-b64="XERlbHRhXHRleHR7TVBhfQ=="></span>): <code>a/ligante (-0,05)</code>, <code>Cemento (+30 kg/m³)</code>, <code>Escoria (+50 kg/m³)</code>, <code>Aire (+1,5 %)</code>, <code>Temperatura (+10 °C)</code> y <code>Tránsito (+30 min)</code>.</p>
 <h4>B) Rama experimental <code>Gradient Boosting</code> (Yeh / UCI, <code>1.005</code> mezclas)</h4>
-<p>El archivo <code>modelo_gb_yeh.json</code> serializa <code>300</code> árboles de regresión binarios entrenados con <code>11</code> atributos (donde las mayores importancias aprendidas corresponden a <strong><code>Edad_dias</code> <code>39,24 %</code></strong>, <strong><code>Relacion_a_ligante</code> <code>32,11 %</code></strong>, <strong><code>Relacion_a_c</code> <code>10,23 %</code></strong> y <strong><code>Ligante_Total</code> <code>7,64 %</code></strong>). Antes de aceptar su predicción sin reservas, <span class="repo-ref"><code>evaluar_dominio_yeh</code> <code class="repo-path">(backend/optimizacion/predictor.py#L77-L115)</code></span> audita las 8 variables experimentales contra sus límites observados y calcula <code>confiabilidad_dominio = clip_[0.05, 1.0](1 - 1.5 * max_penalty)</code>:</p>
+<p>El archivo <code>modelo_gb_yeh.json</code> serializa <code>300</code> árboles de regresión binarios entrenados con <code>11</code> atributos (donde las mayores importancias aprendidas corresponden a <strong><code>Edad_dias</code> <code>39,24 %</code></strong>, <strong><code>Relacion_a_ligante</code> <code>32,11 %</code></strong>, <strong><code>Relacion_a_c</code> <code>10,23 %</code></strong> y <strong><code>Ligante_Total</code> <code>7,64 %</code></strong>). Antes de aceptar su predicción sin reservas, <span class="repo-ref"><code>evaluar_dominio_yeh</code> <code class="repo-path">(backend/optimizacion/predictor.py)</code></span> audita las 8 variables experimentales contra sus límites observados y calcula <code>confiabilidad_dominio = clip_[0.05, 1.0](1 - 1.5 * max_penalty)</code>:</p>
 <div class="table-scroll"><table class="compact-table">
 <thead>
 <tr>
@@ -5645,7 +5637,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <figure class="book-figure"><img class="book-img" src="./assets/vineta_05_pareto_equilibrio.png" loading="lazy" alt="Viñeta: Compromiso multiobjetivo en el Frente de Pareto entre resistencia, costo y carbono" /><figcaption>Viñeta: Compromiso multiobjetivo en el Frente de Pareto entre resistencia, costo y carbono</figcaption></figure>
 <h3>2. Fundamento matemático: Dominancia de Pareto, barrido normativo y <code>TOPSIS</code></h3>
 <h4>A) Barrido determinístico sobre grilla física (<code>pareto.py</code>)</h4>
-<p>En <span class="repo-ref"><code>optimizar_pareto</code> <code class="repo-path">(backend/optimizacion/pareto.py#L102-L403)</code></span>, dada la resistencia característica objetivo <code>target_fck_mpa</code>, el perfil normativo y las clases de exposición:</p>
+<p>En <span class="repo-ref"><code>optimizar_pareto</code> <code class="repo-path">(backend/optimizacion/pareto.py)</code></span>, dada la resistencia característica objetivo <code>target_fck_mpa</code>, el perfil normativo y las clases de exposición:</p>
 <ol>
 <li><strong>Piso normativo real (sin pisos artificiales):</strong> calcula <code>fck_efectiva = max(target_fck, minFckMpa_norma)</code> y <code>fcm_requerida = fck_efectiva + 1,65 * std_dev_s</code>. En <code>CODE_21_UNE</code>, si el usuario pide <code>max_adicion_pct &gt; 20 %</code>, el servidor acota automáticamente las adiciones al <strong><code>20 %</code></strong> normativo y avisa.</li>
 <li><strong>Grilla de trabajo:</strong>
@@ -5664,7 +5656,7 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 </p>
 <p>El <strong>Frente de Pareto</strong> reúne exactamente aquellas mezclas factibles que <strong>ninguna otra mezcla domina</strong>.</p>
 <h4>C) Ranking multicriterio <code>TOPSIS</code> (<em>Technique for Order of Preference by Similarity to Ideal Solution</em>)</h4>
-<p>Sobre las <span class="katex-inl" data-expr-b64="TQ=="></span> mezclas del Frente de Pareto, <span class="repo-ref"><code>_apply_topsis</code> <code class="repo-path">(backend/optimizacion/pareto.py#L55-L99)</code></span> normaliza cada columna <span class="katex-inl" data-expr-b64="aiBcaW4gXHtcdGV4dHtDb3N0b30sIFx0ZXh0e0dXUH0sIGYnX3tjbX1cfQ=="></span> por su norma euclídea y pondera por los pesos normalizados <span class="katex-inl" data-expr-b64="KHdfe1x0ZXh0e2Nvc3RvfX0sXCwgd197XHRleHR7Y28yfX0sXCwgd197XHRleHR7cmVzfX0p"></span>:</p>
+<p>Sobre las <span class="katex-inl" data-expr-b64="TQ=="></span> mezclas del Frente de Pareto, <span class="repo-ref"><code>_apply_topsis</code> <code class="repo-path">(backend/optimizacion/pareto.py)</code></span> normaliza cada columna <span class="katex-inl" data-expr-b64="aiBcaW4gXHtcdGV4dHtDb3N0b30sIFx0ZXh0e0dXUH0sIGYnX3tjbX1cfQ=="></span> por su norma euclídea y pondera por los pesos normalizados <span class="katex-inl" data-expr-b64="KHdfe1x0ZXh0e2Nvc3RvfX0sXCwgd197XHRleHR7Y28yfX0sXCwgd197XHRleHR7cmVzfX0p"></span>:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="dl97aWp9ID0gXGZyYWN7eF97aWp9fXtcc3FydHtcc3VtX3trPTF9XntNfSB4X3tran1eMn19IFxjZG90IHdfag=="></span></div>
 </p>
@@ -5750,11 +5742,11 @@ la interfaz mantiene visible el valor real en <code>#inputMaxSieveSize</code> y 
 <p>Las constantes genéricas de fábrica (<span class="katex-inl" data-expr-b64="SyA9IDk2"></span>, <span class="katex-inl" data-expr-b64="YiA9IDJ7LH0xNDAx"></span> para <code>CPC40</code>) describen el comportamiento promedio de cementos ensayados con arenas silíceas normalizadas. En una planta real, la resistencia efectiva a igual <span class="katex-inl" data-expr-b64="YS9j"></span> cambia según la trituración de la piedra local, la limpieza de los finos, el cemento de la región y la energía de amasado del mixer.</p>
 <p>En la Pestaña <code>5</code>, el módulo de <strong>Calibración Real de Planta</strong> (<code>POST /api/optimizacion/calibrar</code>) toma tus propias roturas históricas a 28 días (ingresadas manualmente o importadas desde <code>4. Producción y Curado</code>), corrige el efecto del aire incorporado y ajusta mediante <strong>Mínimos Cuadrados Ordinarios (<code>OLS</code>)</strong> o <strong>Regresión Ridge (<code>L2</code>)</strong> la curva exponencial propia de tu hormigonera <span class="katex-inl" data-expr-b64="KEtfe1x0ZXh0e29icmF9fSxcLCBiX3tcdGV4dHtvYnJhfX0p"></span> junto con su desvío típico residual real <strong><span class="katex-inl" data-expr-b64="U197XHRleHR7cGxhbnRhfX0="></span></strong> y su error fuera de muestra <strong><code>LOO-CV</code></strong>.</p>
 <h3>2. Fundamento matemático, regularización <code>Ridge</code> y guardas anti-sobreajuste</h3>
-<p>En <span class="repo-ref"><code>calibracion.py</code> <code class="repo-path">(backend/optimizacion/calibracion.py)</code></span>, cada muestra <span class="katex-inl" data-expr-b64="aQ=="></span> aporta su relación <span class="katex-inl" data-expr-b64="KGEvYylfaQ=="></span>, su resistencia media observada <span class="katex-inl" data-expr-b64="Zidfe2NtLGl9"></span> a 28 días y su contenido de aire <span class="katex-inl" data-expr-b64="QV9pXCwoXCUp"></span>. Primero se descuenta la penalización por aire <span class="katex-inl" data-expr-b64="Q197XHRleHR7YWlyZX0saX0gPSBcbWF4KDB7LH00MCxcLCAxIC0gMHssfTA1XG1heCgwLFwsIEFfaSAtIDF7LH01KSk="></span> y se linealiza la Ley de Abrams tomando logaritmo natural:</p>
+<p>En <span class="repo-ref"><code>calibracion.py</code></span>, cada muestra <span class="katex-inl" data-expr-b64="aQ=="></span> aporta su relación <span class="katex-inl" data-expr-b64="KGEvYylfaQ=="></span>, su resistencia media observada <span class="katex-inl" data-expr-b64="Zidfe2NtLGl9"></span> a 28 días y su contenido de aire <span class="katex-inl" data-expr-b64="QV9pXCwoXCUp"></span>. Primero se descuenta la penalización por aire <span class="katex-inl" data-expr-b64="Q197XHRleHR7YWlyZX0saX0gPSBcbWF4KDB7LH00MCxcLCAxIC0gMHssfTA1XG1heCgwLFwsIEFfaSAtIDF7LH01KSk="></span> y se linealiza la Ley de Abrams tomando logaritmo natural:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="eV9pID0gXGxuXCFcbGVmdChcZnJhY3tmJ197Y20saX19e0Nfe1x0ZXh0e2FpcmV9LGl9fVxyaWdodCkgPSBcbG4oS197XHRleHR7b2JyYX19KSAtIGJfe1x0ZXh0e29icmF9fSBcY2RvdCBcbGVmdChcZnJhY3thfXtjfVxyaWdodClfaQ=="></span></div>
 </p>
-<p>Con <span class="katex-inl" data-expr-b64="eF9pID0gKGEvYylfaQ=="></span>, promedios muestrales <span class="katex-inl" data-expr-b64="KFxiYXJ7eH0sXCwgXGJhcnt5fSk="></span> y parámetro de regularización <code>ridge_lambda</code> (<span class="katex-inl" data-expr-b64="XGxhbWJkYSBcZ2UgMA=="></span>), el estimador centrado de <span class="repo-ref"><code>_fit_abrams_ols_ridge</code> <code class="repo-path">(backend/optimizacion/calibracion.py#L11-L37)</code></span> calcula:</p>
+<p>Con <span class="katex-inl" data-expr-b64="eF9pID0gKGEvYylfaQ=="></span>, promedios muestrales <span class="katex-inl" data-expr-b64="KFxiYXJ7eH0sXCwgXGJhcnt5fSk="></span> y parámetro de regularización <code>ridge_lambda</code> (<span class="katex-inl" data-expr-b64="XGxhbWJkYSBcZ2UgMA=="></span>), el estimador centrado de <span class="repo-ref"><code>_fit_abrams_ols_ridge</code> <code class="repo-path">(backend/optimizacion/calibracion.py)</code></span> calcula:</p>
 <p>
 <div class="katex-display-wrap"><span class="katex-disp" data-expr-b64="XGhhdHtifV97XHRleHR7b2JyYX19ID0gLVxmcmFje1xzdW1fe2k9MX1ee259KHhfaSAtIFxiYXJ7eH0pKHlfaSAtIFxiYXJ7eX0pfXtcc3VtX3tpPTF9XntufSh4X2kgLSBcYmFye3h9KV4yICsgXGxhbWJkYX0sIFxxcXVhZCBcbG4oXGhhdHtLfV97XHRleHR7b2JyYX19KSA9IFxiYXJ7eX0gKyBcaGF0e2J9X3tcdGV4dHtvYnJhfX1cLFxiYXJ7eH0sIFxxcXVhZCBcaGF0e0t9X3tcdGV4dHtvYnJhfX0gPSBlXntcbG4oXGhhdHtLfV97XHRleHR7b2JyYX19KX0="></span></div>
 </p>
@@ -5867,7 +5859,7 @@ El servidor <strong>se niega a calibrar</strong> y emite un aviso explicativo si
 <hr />
 <h2 id="cap-05-sec-07">5.5 Trazabilidad en la Nube (<code>GWP / PAR / CAL</code>), Respaldo <code>.json</code> y Reporte Imprimible B&amp;N</h2>
 <h3>1. ¿Para qué sirve la persistencia híbrida y el informe trazable?</h3>
-<p>Un estudio de descarbonización, un ranking Pareto o una calibración de planta pierden valor si quedan encerrados en la sesión del navegador o si requieren conexión obligatoria para imprimir un PDF. En <span class="repo-ref"><code>optimizacionHistoryStore.js</code> <code class="repo-path">(src/components/optimizacion/optimizacionHistoryStore.js)</code></span> y <span class="repo-ref"><code>optimizacionReport.js</code> <code class="repo-path">(src/components/optimizacion/optimizacionReport.js)</code></span>, el módulo unifica el almacenamiento entre modo local y nube manteniendo el mismo esquema de proyectos colaborativos del resto de HormigónIA.</p>
+<p>Un estudio de descarbonización, un ranking Pareto o una calibración de planta pierden valor si quedan encerrados en la sesión del navegador o si requieren conexión obligatoria para imprimir un PDF. En <span class="repo-ref"><code>optimizacionHistoryStore.js</code></span> y <span class="repo-ref"><code>optimizacionReport.js</code></span>, el módulo unifica el almacenamiento entre modo local y nube manteniendo el mismo esquema de proyectos colaborativos del resto de HormigónIA.</p>
 <h3>2. Estructura técnica de persistencia y seguridad</h3>
 <ul>
 <li><strong>Mapeo en Supabase (<code>projects</code> + <code>lab_records</code>):</strong> todos los registros de la Pestaña 5 se persisten bajo <code>disciplina = &#x27;hormigon&#x27;</code> diferenciados por <code>tipo_ensayo</code> y prefijo legible en código:</li>
@@ -5883,7 +5875,7 @@ El servidor <strong>se niega a calibrar</strong> y emite un aviso explicativo si
 <ol>
 <li>Guardá en historial las evaluaciones de carbono (<code>GWP</code>), corridas Pareto (<code>PAR</code>) o calibración de planta (<code>CAL</code>) que quieras documentar (no requiere estar logueado para imprimir).</li>
 <li>Pulsá <strong>Imprimir / Exportar Reporte de Optimización y Carbono</strong> (ingresando título opcional de obra o informe en el prompt).</li>
-<li>El constructor <span class="repo-ref"><code>optimizacionReport.js</code> <code class="repo-path">(src/components/optimizacion/optimizacionReport.js)</code></span> renderiza los gráficos offscreen de <strong>Chart.js</strong> con <code>animation: false</code>, espera a que decodifiquen las imágenes (<code>img.decode()</code>), inyecta la vista monocroma con <code>break-inside: avoid</code>, activa el modo de impresión y restablece el estado en <code>afterprint</code>.</li>
+<li>El constructor <span class="repo-ref"><code>optimizacionReport.js</code></span> renderiza los gráficos offscreen de <strong>Chart.js</strong> con <code>animation: false</code>, espera a que decodifiquen las imágenes (<code>img.decode()</code>), inyecta la vista monocroma con <code>break-inside: avoid</code>, activa el modo de impresión y restablece el estado en <code>afterprint</code>.</li>
 </ol>
 <h3>4. Trazabilidad obligatoria incluida en el reporte impreso</h3>
 <p>Todo informe impreso en Pestaña 5 (y el bloque integrado en la Memoria de <code>3. Laboratorio de Hormigón</code>) garantiza cuatro elementos legibles incluso en impresoras láser blanco y negro:
@@ -5901,7 +5893,7 @@ El servidor <strong>se niega a calibrar</strong> y emite un aviso explicativo si
 <h1 id="cap-06">Capítulo 6 — Apéndices de Consulta Rápida, Cotas Físicas, Equivalencias Normativas y Glosario Técnico</h1>
 <p><strong>Alcance en la aplicación:</strong> Transversal a las cinco pestañas (<code>1. Suelos y Geotecnia</code>, <code>2. Laboratorio de Áridos</code>, <code>3. Laboratorio de Hormigón</code>, <code>4. Producción y Curado</code> y <code>5. Optimización y Carbono BETA</code>)<br />
 <strong>Propósito editorial:</strong> Manual de consulta rápida para mesón de laboratorio, planta elaboradora, dirección de obra y auditoría técnica de memorias de cálculo.</p>
-<aside class="callout callout-note"><div class="callout-title">NOTA TÉCNICA</div><div class="callout-body"><p>Este capítulo condensa en tablas verificadas directamente contra los módulos Python del servidor (<code>backend/suelos/</code>, <code>backend/aridos/</code>, <code>backend/hormigon/</code>, <code>backend/produccion/</code> y <code>backend/optimizacion/</code>) todas las barreras de validación física (<code>HTTP 422</code>), las diferencias normativas entre <strong>CIRSOC 201 / IRAM</strong> y <strong>Código Estructural E-21 / UNE-EN / CTE</strong>, la trazabilidad numérica completa del caso transversal <code>H-30 / Q2</code> y el glosario unificado de variables del curso.</p></div></aside>
+<aside class="callout callout-note"><div class="callout-title">NOTA TÉCNICA</div><div class="callout-body"><p>Este capítulo condensa en tablas verificadas directamente contra los módulos Python del servidor (<code>backend/suelos/</code>, <code>backend/aridos/</code>, <code>backend/hormigon/</code>, <code>backend/produccion/</code> y <code>backend/optimizacion/</code>) todas las barreras de validación física (<code>HTTP 422</code>), las diferencias normativas entre <strong>Argentina (<code>CIRSOC 200-24 / 201-25</code> + <code>CIRSOC 401</code> + <code>IRAM</code>)</strong>, <strong>España/Europa (<code>Código Estructural E-21</code> + <code>UNE-EN</code> + <code>CTE</code>)</strong> y <strong>EE. UU./Internacional (<code>ACI 318</code> + <code>ASTM</code> + <code>IBC 1806.2</code>)</strong>, la trazabilidad numérica completa del caso transversal <code>H-30 / Q2</code> y el glosario unificado de variables del curso.</p></div></aside>
 
 <hr />
 <h2 id="cap-06-sec-01">Arquitectura de Respuesta del Servidor: <code>HTTP 422</code> vs. <code>Warning</code></h2>
@@ -6245,135 +6237,164 @@ El servidor <strong>se niega a calibrar</strong> y emite un aviso explicativo si
 </tbody>
 </table></div>
 <hr />
-<h2 id="cap-06-sec-03">6.2 Cuadro Comparativo Normativo (<code>CIRSOC 201 / IRAM</code> vs. <code>Código Estructural E-21 / UNE-EN / CTE</code>)</h2>
-<p>En la aplicación, el perfil <strong><code>CIRSOC_201</code></strong> y el perfil <strong><code>CODE_21_UNE</code></strong> operan en carriles estrictamente separados. Las tablas siguientes resumen sus parámetros exactos tal como los aplica el servidor.</p>
+<h2 id="cap-06-sec-03">6.2 Cuadro Comparativo Normativo Tri-Norma (<code>AR</code>: <code>CIRSOC 200-24 / 201-25</code> · <code>ES</code>: <code>CódE-21 / CTE</code> · <code>US</code>: <code>ACI 318 / ASTM / IBC</code>)</h2>
+<p>En la aplicación, los tres perfiles normativos operan en carriles estrictamente aislados con ocultamiento dinámico limpio. Las tablas siguientes resumen sus parámetros exactos tal como los aplica el servidor y los motores puros del cliente.</p>
 <h3>6.2.1 Matriz General de Diseño, Granulometría, Producción y Control</h3>
 <div class="table-scroll"><table class="compact-table">
 <thead>
 <tr>
 <th style="text-align: left;">Criterio Técnico</th>
-<th style="text-align: left;">Perfil Argentina (<code>CIRSOC 201 / IRAM</code>)</th>
+<th style="text-align: left;">Perfil Argentina (<code>CIRSOC 200-24 / 201-25</code> · <code>CIRSOC 401</code> · <code>IRAM</code>)</th>
 <th style="text-align: left;">Perfil España / Europa (<code>CódE-21 / UNE-EN / CTE</code>)</th>
+<th style="text-align: left;">Perfil EE. UU. / Int. (<code>ACI 318 / ASTM / IBC 1806.2</code>)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align: left;"><strong>Volumen base de diseño por <span class="katex-inl" data-expr-b64="MVx0ZXh0eyBtfV4z"></span></strong></td>
 <td style="text-align: left;"><strong><code>1.000,0 L/m³</code></strong> (volumen absoluto exacto)</td>
-<td style="text-align: left;"><strong><code>1.025,0 dm³/m³</code></strong> (coeficiente de compactación / tolerancia de volumen fresco)</td>
+<td style="text-align: left;"><strong><code>1.025,0 dm³/m³</code></strong> (compensación de volumen fresco)</td>
+<td style="text-align: left;"><strong><code>1.000,0 L/m³</code></strong> (<code>ACI 211.1</code>, SI + equivalencia <code>psi</code>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Tamiz de corte de finos (Áridos / Suelos)</strong></td>
-<td style="text-align: left;"><strong><code>N° 200</code> (<code>0,075 mm</code>)</strong> (<code>ASTM / IRAM</code>)</td>
-<td style="text-align: left;"><strong><code>0,063 mm</code></strong> en Áridos (<code>UNE / ISO</code>); <strong><code>0,080 mm</code></strong> en Granulometría de Suelos (<code>UNE</code>)</td>
+<td style="text-align: left;"><strong><code>N° 200</code> (<code>0,075 mm</code>)</strong> (<code>IRAM 1501 / ASTM E11</code>)</td>
+<td style="text-align: left;"><strong><code>0,063 mm</code></strong> en Áridos (<code>UNE-EN 933-2</code>); <strong><code>0,080 mm</code></strong> en Suelos (<code>UNE</code>)</td>
+<td style="text-align: left;"><strong><code>N° 200</code> (<code>0,075 mm</code>)</strong> (<code>ASTM C33 / E11</code>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Serie de tamices para Módulo de Finura (<code>MF</code>)</strong></td>
 <td style="text-align: left;"><code>75 · 37,5 · 19 · 9,5 · 4,75 · 2,36 · 1,18 · 0,6 · 0,3 · 0,15 mm</code></td>
 <td style="text-align: left;"><code>63 · 31,5 · 16 · 8 · 4 · 2 · 1 · 0,5 · 0,25 · 0,125 mm</code></td>
+<td style="text-align: left;"><code>75 · 37,5 · 19 · 9,5 · 4,75 · 2,36 · 1,18 · 0,6 · 0,3 · 0,15 mm</code></td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Topes normativos de cemento y adiciones</strong></td>
-<td style="text-align: left;">Según exposición (<code>minCement</code> <code>220–300 kg/m³</code>); sin tope global <code>max_adicion_pct</code> específico distinto al límite de mezcla</td>
-<td style="text-align: left;"><strong>Cemento máx. <code>500 kg/m³</code></strong>; <strong>aditivos <span class="katex-inl" data-expr-b64="XGxlIDVcJQ=="></span></strong>; <strong>adiciones <span class="katex-inl" data-expr-b64="XGxlIDIwXCU="></span></strong>; <strong>humo de sílice <span class="katex-inl" data-expr-b64="XGxlIDEwXCU="></span></strong></td>
+<td style="text-align: left;"><strong>Cementos y topes de ligante / finos</strong></td>
+<td style="text-align: left;"><code>IRAM 50000</code> (<code>CPN, CPF, CPC, CPE, CPP, CAH</code>) + <code>LC3</code>; mín. <strong><code>280 kg/m³</code></strong> armado/pretensado (<strong><code>380 kg/m³</code></strong> en <code>Q3/Q4</code>); techo térmico <strong><code>465 kg/m³</code></strong> (<code>art. 2.1.5</code>); pulverulentos <code>&lt; 300 µm</code> Tabla 4.4 (<code>350–480 kg/m³</code>)</td>
+<td style="text-align: left;"><code>UNE-EN 197-1</code> (<code>CEM I–V</code>); <strong>cemento máx. <code>500 kg/m³</code></strong>; <strong>aditivos <span class="katex-inl" data-expr-b64="XGxlIDVcJQ=="></span></strong>; <strong>adiciones <span class="katex-inl" data-expr-b64="XGxlIDIwXCU="></span></strong>; <strong>humo de sílice <span class="katex-inl" data-expr-b64="XGxlIDEwXCU="></span></strong></td>
+<td style="text-align: left;"><code>ASTM C150 / C595</code> (<code>Type I/II, IL, IS, IP</code>); sin mínimo global único en tabla general (control por durabilidad <code>ACI 318</code> cap. 19 y trabajabilidad <code>ACI 211.1</code>)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Ventana térmica de recepción del hormigón</strong></td>
-<td style="text-align: left;"><strong><code>10,0 °C</code> a <code>32,0 °C</code></strong> (alertas en <code>recepcion.py</code>)</td>
-<td style="text-align: left;"><strong><code>5,0 °C</code> a <code>35,0 °C</code></strong> (alertas en <code>recepcion.py</code>)</td>
+<td style="text-align: left;"><strong>Ventana térmica de recepción</strong></td>
+<td style="text-align: left;"><strong><code>10,0 °C</code> a <code>32,0 °C</code></strong> (<code>35 °C</code> si menor dim. <span class="katex-inl" data-expr-b64="XGxlIDMwXHRleHR7IGNtfQ=="></span>, <code>art. 5.2.2.1</code>)</td>
+<td style="text-align: left;"><strong><code>5,0 °C</code> a <code>35,0 °C</code></strong> (<code>UNE-EN 206</code> / <code>CódE-21</code>)</td>
+<td style="text-align: left;"><strong><code>10,0 °C</code> a <code>32,0 °C</code></strong> ref. (<code>ASTM C94</code> / <code>ACI 305R–306R</code>)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Tiempo límite de descarga desde carga</strong></td>
+<td style="text-align: left;"><strong>Tiempo límite de descarga</strong></td>
 <td style="text-align: left;"><strong><code>90 min</code></strong> (alerta por fraguado inicial si <span class="katex-inl" data-expr-b64="PiA5MFx0ZXh0eyBtaW59"></span>)</td>
 <td style="text-align: left;"><strong><code>90 min</code></strong> (idéntico límite normativo máximo)</td>
+<td style="text-align: left;"><strong><code>90 min</code></strong> o <code>300</code> rev. de tambor (<code>ASTM C94</code>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Evaluación de asentamiento en remito</strong></td>
-<td style="text-align: left;"><strong><code>IRAM 1666</code></strong> por tolerancia centrada:<br/>• <span class="katex-inl" data-expr-b64="c197XHRleHR7bm9tfX0gXGxlIDVcdGV4dHsgY219"></span>: <strong><code>±1,0 cm</code></strong><br/>• <span class="katex-inl" data-expr-b64="NSA8IHNfe1x0ZXh0e25vbX19IFxsZSAxMFx0ZXh0eyBjbX0="></span>: <strong><code>±2,0 cm</code></strong><br/>• <span class="katex-inl" data-expr-b64="c197XHRleHR7bm9tfX0gPiAxMFx0ZXh0eyBjbX0="></span>: <strong><code>±3,0 cm</code></strong></td>
+<td style="text-align: left;"><strong><code>IRAM 1666</code></strong> / Tablas 4.1–4.2 por tolerancia centrada:<br/>• <span class="katex-inl" data-expr-b64="c197XHRleHR7bm9tfX0gXGxlIDVcdGV4dHsgY219"></span>: <strong><code>±1,0 cm</code></strong><br/>• <span class="katex-inl" data-expr-b64="NSA8IHNfe1x0ZXh0e25vbX19IFxsZSAxMFx0ZXh0eyBjbX0="></span>: <strong><code>±2,0 cm</code></strong><br/>• <span class="katex-inl" data-expr-b64="c197XHRleHR7bm9tfX0gPiAxMFx0ZXh0eyBjbX0="></span>: <strong><code>±3,0 cm</code></strong></td>
 <td style="text-align: left;"><strong>Clases de consistencia (<code>UNE-EN 206</code>):</strong><br/>• <code>Seca</code>: <strong><code>0–20 mm</code></strong><br/>• <code>Plástica</code>: <strong><code>20–60 mm</code></strong><br/>• <code>Blanda</code>: <strong><code>50–100 mm</code></strong><br/>• <code>Fluida</code>: <strong><code>90–160 mm</code></strong><br/>• <code>Líquida</code>: <strong><code>150–220 mm</code></strong></td>
+<td style="text-align: left;"><strong><code>ASTM C94 / C143</code>:</strong> tolerancia <strong><code>±25 mm</code></strong> (<span class="katex-inl" data-expr-b64="cyBcbGUgNTBcdGV4dHsgbW19"></span>), <strong><code>±38 mm</code></strong> (<span class="katex-inl" data-expr-b64="NTAgPCBzIFxsZSAxMDBcdGV4dHsgbW19"></span>), <strong><code>±63 mm</code></strong> (<span class="katex-inl" data-expr-b64="cyA+IDEwMFx0ZXh0eyBtbX0="></span>)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Recorrido máx. entre probetas compañeras</strong></td>
-<td style="text-align: left;"><strong><code>IRAM 1546</code>:</strong> <strong><code>&lt;= 15,0 %</code></strong> (2 probetas) · <strong><code>&lt;= 17,0 %</code></strong> (3 probetas)</td>
-<td style="text-align: left;"><strong><code>UNE-EN 12390-3</code>:</strong> <strong><code>&lt;= 13,0 %</code></strong> (2 probetas) · <strong><code>&lt;= 20,0 %</code></strong> (3 probetas)</td>
+<td style="text-align: left;"><strong>Probetas y recorrido entre compañeras</strong></td>
+<td style="text-align: left;"><strong><code>IRAM 1546</code>:</strong> <strong><code>&lt;= 15,0 %</code></strong> (2 prob.) · <strong><code>&lt;= 17,0 %</code></strong> (3 prob.). Probetas <strong><code>10×20 cm</code>: factor <code>0,95</code></strong> y mín. <strong><code>3</code></strong> compañeras (<code>arts. 6.1.6.1 / 6.1.6.3</code>)</td>
+<td style="text-align: left;"><strong><code>UNE-EN 12390-3</code>:</strong> <strong><code>&lt;= 13,0 %</code></strong> (2 prob.) · <strong><code>&lt;= 20,0 %</code></strong> (3 prob.)</td>
+<td style="text-align: left;"><strong><code>ASTM C39</code>:</strong> cilindros <code>150×300</code> o <code>100×200 mm</code> (mín. 3 para <code>100×200</code> / 2 para <code>150×300</code>); rango típico <code>&lt;= 8,0–9,5 %</code> entre 2/3 compañeras</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Conformidad estadística de lote (<code>probetas.py</code>)</strong></td>
-<td style="text-align: left;"><strong><code>MODO_1</code>:</strong> <span class="katex-inl" data-expr-b64="XGJhcnt4fV8zIFxnZSBmJ19j"></span> y <span class="katex-inl" data-expr-b64="eF97XG1pbn0gXGdlIGYnX2MgLSAzeyx9NVx0ZXh0eyBNUGF9"></span><br/><strong><code>MODO_2</code>:</strong> <span class="katex-inl" data-expr-b64="XGJhcnt4fV8zIFxnZSBmJ19jICsgNXssfTBcdGV4dHsgTVBhfQ=="></span> y <span class="katex-inl" data-expr-b64="eF97XG1pbn0gXGdlIGYnX2M="></span></td>
-<td style="text-align: left;"><strong><code>ESTADISTICO_CASO_3</code>:</strong> <span class="katex-inl" data-expr-b64="S19OIFxjZG90IHhfeygxKX0gXGdlIGZfe2NrfQ=="></span> (<code>K_N</code> de <code>0,85</code> para <span class="katex-inl" data-expr-b64="Tj0y"></span> a <code>0,96</code> para <span class="katex-inl" data-expr-b64="Tj04"></span> y <code>0,97</code> para <span class="katex-inl" data-expr-b64="TiBcZ2UgOQ=="></span>)<br/><strong><code>CONTROL_100</code>:</strong> <span class="katex-inl" data-expr-b64="eF97KDEpfSBcZ2UgZl97Y2t9"></span> (<span class="katex-inl" data-expr-b64="TiBcbGUgMjA="></span>) o <span class="katex-inl" data-expr-b64="eF97KFxsZmxvb3IgMHssfTA1IE4gXHJmbG9vcil9IFxnZSBmX3tja30="></span></td>
+<td style="text-align: left;"><strong>Conformidad estadística de lote y testigos</strong></td>
+<td style="text-align: left;"><strong><code>MODO_1</code> (<code>art. 6.2.3.7.c</code>):</strong> <span class="katex-inl" data-expr-b64="XGJhcnt4fV8zIFxnZSBmJ19j"></span> y <span class="katex-inl" data-expr-b64="eF97XG1pbn0gXGdlIGYnX2MgLSAzeyx9NQ=="></span> (<span class="katex-inl" data-expr-b64="ZidfYyBcbGUgMzVcdGV4dHsgTVBhfQ=="></span>) o <strong><code>&gt;= 0,90 f&#x27;c</code></strong> (<span class="katex-inl" data-expr-b64="ZidfYyA+IDM1XHRleHR7IE1QYX0="></span>)<br/><strong><code>MODO_2</code> (<code>art. 6.2.4</code>):</strong> <span class="katex-inl" data-expr-b64="XGJhcnt4fV8zIFxnZSBmJ19jICsgNXssfTA="></span> y <span class="katex-inl" data-expr-b64="eF97XG1pbn0gXGdlIGYnX2M="></span><br/><strong>Testigos (<code>art. 6.4.3</code>):</strong> <span class="katex-inl" data-expr-b64="XGdlIDB7LH03NVwsZidfYw=="></span> ind. y <span class="katex-inl" data-expr-b64="XGdlIDB7LH04NVwsZidfYw=="></span> media</td>
+<td style="text-align: left;"><strong><code>ESTADISTICO_CASO_3</code>:</strong> <span class="katex-inl" data-expr-b64="S19OIFxjZG90IHhfeygxKX0gXGdlIGZfe2NrfQ=="></span> (<code>K_N</code> de <code>0,85</code> para <span class="katex-inl" data-expr-b64="Tj0y"></span> a <code>0,97</code> para <span class="katex-inl" data-expr-b64="TiBcZ2UgOQ=="></span>)<br/><strong><code>CONTROL_100</code>:</strong> <span class="katex-inl" data-expr-b64="eF97KDEpfSBcZ2UgZl97Y2t9"></span> (<span class="katex-inl" data-expr-b64="TiBcbGUgMjA="></span>) o <span class="katex-inl" data-expr-b64="eF97KFxsZmxvb3IgMHssfTA1IE4gXHJmbG9vcil9IFxnZSBmX3tja30="></span></td>
+<td style="text-align: left;"><strong><code>ACI 318 §26.12.3</code>:</strong> media de 3 consecutivas <span class="katex-inl" data-expr-b64="XGdlIGYnX2M="></span>; individual <span class="katex-inl" data-expr-b64="XGdlIGYnX2MgLSAzeyx9NVx0ZXh0eyBNUGF9"></span> (<span class="katex-inl" data-expr-b64="ZidfYyBcbGUgMzU="></span>) o <strong><code>&gt;= 0,90 f&#x27;c</code></strong> (<span class="katex-inl" data-expr-b64="ZidfYyA+IDM1"></span>). Testigos: <code>0,75 / 0,85 f&#x27;c</code></td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Días mínimos de curado (<code>clima.py</code>)</strong></td>
-<td style="text-align: left;">Base <strong><code>7 días</code></strong> (<code>10 d</code> con cemento lento <code>CPP/CPF/CPE/LC3</code>); sube a <strong><code>&gt;= 10 d</code></strong> si <span class="katex-inl" data-expr-b64="VF97XHRleHR7cHJvbX19IFxpbiBbMTAsIDE1KVw7e31eXGNpcmNcdGV4dHtDfQ=="></span>, <span class="katex-inl" data-expr-b64="VF97XHRleHR7cHJvbX19ID4gMjVcO3t9XlxjaXJjXHRleHR7Q30="></span> o <span class="katex-inl" data-expr-b64="RSA+IDB7LH04XHRleHR7IGtnL219XjIvXHRleHR7aH0="></span>; <strong><code>&gt;= 14 d</code></strong> si <span class="katex-inl" data-expr-b64="VF97XHRleHR7cHJvbX19IDwgMTBcO3t9XlxjaXJjXHRleHR7Q30="></span>; <strong><code>+2 d</code></strong> si <span class="katex-inl" data-expr-b64="SFJfe1x0ZXh0e3Byb219fSA8IDQwXCU="></span></td>
-<td style="text-align: left;">Base <strong><code>7 días</code></strong> (<code>10 d</code> con cemento lento <strong>o</strong> exposición agresiva <code>XS / XD / XF / XA</code>); mismas extensiones por clima frío (<code>&gt;= 14 d</code>), fresco/caluroso (<code>&gt;= 10 d</code>) y baja humedad (<code>+2 d</code>)</td>
+<td style="text-align: left;"><strong>Días mínimos de curado</strong></td>
+<td style="text-align: left;"><strong>Tabla <code>4.9</code>:</strong> <code>3 d</code> (<code>ARI 50</code>), <code>5 d</code> (<code>CPN/CPF/CPC/CPE/CPP 40–50</code>), <code>8 d</code> (cat. <code>30</code> / <code>CAH</code>); más clima Menzel (<code>7–14 d</code>)</td>
+<td style="text-align: left;">Base <strong><code>7 días</code></strong> (<code>10 d</code> con cemento lento <strong>o</strong> exposición agresiva <code>XS / XD / XF / XA</code>); extensiones por clima frío/caluroso/baja <span class="katex-inl" data-expr-b64="SFI="></span></td>
+<td style="text-align: left;"><strong><code>ACI 308R / ASTM C309</code>:</strong> mín. <strong><code>7 d</code></strong> (<code>Type I/II</code>), <code>3 d</code> (<code>Type III</code>), <strong><code>10–14 d</code></strong> con adiciones minerales lentas o clima extremo</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Reconocimiento geotécnico de campañas</strong></td>
-<td style="text-align: left;">Basado en antecedentes locales, puente <code>Q2</code> y <code>SPT</code>/<code>DCP</code>/Cono de Arena</td>
-<td style="text-align: left;"><strong>Cuadro <code>CTE DB-SE-C</code>:</strong> terrenos <code>T1 / T2 / T3</code> y construcciones <code>C0–C4</code> (mín. <code>3</code> puntos; <code>C2+T1</code> <span class="katex-inl" data-expr-b64="XHRvIGRfe1xtYXh9PTMwXHRleHR7IG19"></span>, <span class="katex-inl" data-expr-b64="el97XG1pbn09MTJcdGV4dHsgbX0="></span>)</td>
+<td style="text-align: left;"><strong>Geotecnia, capacidad portante y Proctor</strong></td>
+<td style="text-align: left;"><strong><code>CIRSOC 401</code>:</strong> Terzaghi (corte general) + correlación <code>SPT</code> <span class="katex-inl" data-expr-b64="Tl97NjB9"></span>; Proctor <strong><code>IRAM 10511</code></strong>; puente <code>Q2</code> hacia Hormigón</td>
+<td style="text-align: left;"><strong><code>CTE DB-SE-C</code>:</strong> terrenos <code>T1 / T2 / T3</code>, campañas <code>C0–C4</code> (<code>C2+T1</code>: <code>d_max = 30 m</code>, <code>z_min = 12 m</code>); Proctor <strong><code>UNE 103500 / 103501</code></strong></td>
+<td style="text-align: left;"><strong><code>IBC Table 1806.2</code>:</strong> 5 clases presuntivas en <code>psf / ksf / kPa</code> + verificación <code>SPT</code>; Proctor <strong><code>ASTM D698 / D1557</code></strong></td>
 </tr>
 </tbody>
 </table></div>
-<h3>6.2.2 Equivalencia de Clases de Exposición Ambiental (<code>normativa.py</code>)</h3>
-<p>En <code>CIRSOC_201</code> se elige una clase integral dominante, mientras que en <code>CODE_21_UNE</code> pueden combinarse varias clases simultáneamente y el motor adopta la envolvente más estricta (<span class="katex-inl" data-expr-b64="XG1pbihhL2Nfe1xtYXh9KQ=="></span>, <span class="katex-inl" data-expr-b64="XG1heChDX3tcbWlufSk="></span>, <span class="katex-inl" data-expr-b64="XG1heChmJ197YyxcbWlufSk="></span>, <span class="katex-inl" data-expr-b64="XG1heChcdGV4dHthaXJlfV97XG1pbn0p"></span>):</p>
+<h3>6.2.2 Equivalencia de Clases de Exposición Ambiental (Hormigón Armado)</h3>
+<p>En <strong><code>AR</code> (<code>CIRSOC 200-24 Tabla 2.5</code>)</strong> se elige una clase integral dominante (valores indicados para <strong>hormigón armado</strong>; en pretensado sube <span class="katex-inl" data-expr-b64="Zidfe2MsXG1pbn0="></span> en <code>+5 MPa</code> en casi todas las clases y en simple admite <code>H-15 / 220 kg/m³</code> en <code>A1–A2</code>). En <strong><code>ES</code> (<code>CODE_21_UNE</code>)</strong> y <strong><code>US</code> (<code>ACI 318</code>)</strong> pueden combinarse varias categorías simultáneamente adoptando la envolvente más estricta:</p>
 <div class="table-scroll"><table class="compact-table">
 <thead>
 <tr>
 <th style="text-align: left;">Ambiente / Riesgo Físico</th>
-<th style="text-align: left;">Clase <code>CIRSOC_201</code> (<code>f&#x27;c_min / a/c_max / C_min / Aire</code>)</th>
-<th style="text-align: left;">Equivalente Funcional <code>CODE_21_UNE</code> (<code>fck_min / a/c_max / C_min / Aire</code>)</th>
+<th style="text-align: left;"><code>AR</code> · <code>CIRSOC 200-24 Tabla 2.5</code> (<code>f&#x27;c_min / a/c_max / C_min / Aire</code>)</th>
+<th style="text-align: left;"><code>ES</code> · <code>CODE_21_UNE</code> (<code>fck_min / a/c_max / C_min / Aire</code>)</th>
+<th style="text-align: left;"><code>US</code> · <code>ACI 318</code> (Equivalente funcional)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align: left;"><strong>Interior seco sin riesgo de corrosión</strong></td>
-<td style="text-align: left;"><strong><code>A1</code></strong> (<code>8,0 / 0,85 / 220 / 1,0 %</code>)</td>
-<td style="text-align: left;"><strong><code>X0</code></strong> (<code>25,0 / 0,65 / 250 / —</code>) · <strong><code>XC1</code></strong> (<code>25,0 / 0,60 / 275 / —</code>)</td>
+<td style="text-align: left;"><strong><code>A1</code></strong> (<code>20 / 0,60 / 280 / 1,0 %</code>)</td>
+<td style="text-align: left;"><strong><code>X0</code></strong> (<code>25 / 0,65 / 250 / —</code>) · <strong><code>XC1</code></strong> (<code>25 / 0,60 / 275 / —</code>)</td>
+<td style="text-align: left;"><strong><code>F0 · S0 · W0 · C0</code></strong></td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Humedad moderada / carbonatación exterior</strong></td>
-<td style="text-align: left;"><strong><code>A2</code></strong> (<code>21,0 / 0,60 / 300 / 1,0 %</code>)</td>
-<td style="text-align: left;"><strong><code>XC2</code></strong> (<code>25,0 / 0,60 / 275 / —</code>) · <strong><code>XC3</code></strong> (<code>30,0 / 0,55 / 300 / —</code>)</td>
+<td style="text-align: left;"><strong>Humedad moderada / exterior protegido</strong></td>
+<td style="text-align: left;"><strong><code>A2</code></strong> (<code>20 / 0,60 / 280 / 1,0 %</code>)</td>
+<td style="text-align: left;"><strong><code>XC2</code></strong> (<code>25 / 0,60 / 275 / —</code>) · <strong><code>XC3</code></strong> (<code>30 / 0,55 / 300 / —</code>)</td>
+<td style="text-align: left;"><strong><code>W0 · C1</code></strong> <em>(seco o protegido)</em></td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Intemperie, lluvia o humedad cíclica</strong></td>
-<td style="text-align: left;"><strong><code>A3</code></strong> (<code>25,0 / 0,50 / 300 / 1,0 %</code>) · <strong><code>H1</code></strong> (<code>25,0 / 0,50 / 300 / 1,0 %</code>)</td>
-<td style="text-align: left;"><strong><code>XC4</code></strong> (<code>30,0 / 0,55 / 300 / —</code>)</td>
+<td style="text-align: left;"><strong><code>A3</code></strong> (<code>25 / 0,50 / 280 / 1,0 %</code>)</td>
+<td style="text-align: left;"><strong><code>XC4</code></strong> (<code>30 / 0,55 / 300 / —</code>)</td>
+<td style="text-align: left;"><strong><code>W1 · C1</code></strong> <em>(ciclos humedad-secado)</em></td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Hielo–deshielo sin sales descongelantes</strong></td>
-<td style="text-align: left;"><strong><code>C1</code></strong> (<code>25,0 / 0,50 / 300 / 5,0 %</code>)</td>
-<td style="text-align: left;"><strong><code>XF1</code></strong> (<code>30,0 / 0,55 / 300 / —</code>) · <strong><code>XF3</code></strong> (<code>30,0 / 0,50 / 325 / —</code>)</td>
+<td style="text-align: left;"><strong>Hielo–deshielo moderado (sin sales)</strong></td>
+<td style="text-align: left;"><strong><code>C1</code></strong> (<code>30 / 0,45 / 280 / 5,0 %</code>)</td>
+<td style="text-align: left;"><strong><code>XF1</code></strong> (<code>30 / 0,55 / 300 / —</code>) · <strong><code>XF3</code></strong> (<code>30 / 0,50 / 325 / —</code>)</td>
+<td style="text-align: left;"><strong><code>F1 / F2</code></strong> <em>(aire incorporado según TMN)</em></td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Hielo–deshielo con sales descongelantes</strong></td>
-<td style="text-align: left;"><strong><code>C2</code></strong> (<code>30,0 / 0,45 / 300 / 6,0 %</code>)</td>
-<td style="text-align: left;"><strong><code>XF2</code></strong> (<code>30,0 / 0,55 / 300 / 4,5 %</code>) · <strong><code>XF4</code></strong> (<code>30,0 / 0,50 / 325 / 4,5 %</code>)</td>
+<td style="text-align: left;"><strong>Hielo–deshielo severo con sales descongelantes</strong></td>
+<td style="text-align: left;"><strong><code>C2</code></strong> (<code>35 / 0,40 / 280 / 6,0 %</code>)</td>
+<td style="text-align: left;"><strong><code>XF2</code></strong> (<code>30 / 0,55 / 300 / 4,5 %</code>) · <strong><code>XF4</code></strong> (<code>30 / 0,50 / 325 / 4,5 %</code>)</td>
+<td style="text-align: left;"><strong><code>F3</code></strong> (<code>a/c &lt;= 0,45</code>, aire <code>4,5–7,5 %</code>)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Ambiente marino aéreo (&lt; 5 km costa) / sumergido</strong></td>
-<td style="text-align: left;"><strong><code>M1</code></strong> (<code>30,0 / 0,45 / 300 / 1,0 %</code>)</td>
-<td style="text-align: left;"><strong><code>XS1</code></strong> (<code>30,0 / 0,50 / 300 / —</code>) · <strong><code>XS2</code></strong> (<code>30,0 / 0,50 / 325 / —</code>)</td>
+<td style="text-align: left;"><strong>Ambiente marino aéreo / sumergido</strong></td>
+<td style="text-align: left;"><strong><code>M1</code></strong> (<code>30 / 0,50 / 280</code>) · <strong><code>M2</code></strong> (<code>35 / 0,45 / 280</code>)</td>
+<td style="text-align: left;"><strong><code>XS1</code></strong> (<code>30 / 0,50 / 300</code>) · <strong><code>XS2</code></strong> (<code>30 / 0,50 / 325</code>)</td>
+<td style="text-align: left;"><strong><code>C2</code></strong> <em>(exposición a cloruros)</em></td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Ambiente marino en zona de mareas y salpicaduras</strong></td>
-<td style="text-align: left;"><strong><code>M2</code></strong> (<code>35,0 / 0,40 / 300 / 1,0 %</code>)</td>
-<td style="text-align: left;"><strong><code>XS3</code></strong> (<code>35,0 / 0,45 / 350 / —</code>)</td>
+<td style="text-align: left;"><strong>Ambiente marino en mareas y salpicaduras</strong></td>
+<td style="text-align: left;"><strong><code>M3</code></strong> (<code>40 / 0,40 / 280</code>)</td>
+<td style="text-align: left;"><strong><code>XS3</code></strong> (<code>35 / 0,45 / 350</code>)</td>
+<td style="text-align: left;"><strong><code>C2</code></strong> <em>(máxima severidad cloruros)</em></td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Cloruros de origen no marino (piscinas, puentes)</strong></td>
-<td style="text-align: left;">Incluido según severidad en <strong><code>Q1–Q3</code> / <code>C2</code></strong></td>
-<td style="text-align: left;"><strong><code>XD1</code></strong> (<code>30,0 / 0,55 / 300</code>) · <strong><code>XD2</code> / <code>XD3</code></strong> (<code>30,0 / 0,50 / 325</code>)</td>
+<td style="text-align: left;"><strong>Cloruros no marinos / emanaciones gas <span class="katex-inl" data-expr-b64="XHRleHR7Q2x9XzI="></span></strong></td>
+<td style="text-align: left;"><strong><code>CL1</code></strong> (<code>30 / 0,50 / 280</code>) · <strong><code>CL2</code></strong> (<code>40 / 0,40 / 280</code>, gas <span class="katex-inl" data-expr-b64="XHRleHR7Q2x9XzI="></span>)</td>
+<td style="text-align: left;"><strong><code>XD1</code></strong> (<code>30 / 0,55 / 300</code>) · <strong><code>XD2 / XD3</code></strong> (<code>30 / 0,50 / 325</code>)</td>
+<td style="text-align: left;"><strong><code>C2</code></strong> (<code>a/c &lt;= 0,40</code>, <code>&gt;= 35 MPa</code>)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Ataque químico leve / medio (sulfatos en suelo) / fuerte</strong></td>
-<td style="text-align: left;"><strong><code>Q1</code></strong> (<code>25 / 0,50 / 300</code>) · <strong><code>Q2</code></strong> (<code>30 / 0,45 / 300</code>) · <strong><code>Q3</code></strong> (<code>35 / 0,40 / 300</code>)</td>
-<td style="text-align: left;"><strong><code>XA1</code></strong> (<code>30 / 0,50 / 325</code>) · <strong><code>XA2</code></strong> (<code>30 / 0,50 / 350</code>) · <strong><code>XA3</code></strong> (<code>35 / 0,45 / 350</code>)</td>
+<td style="text-align: left;"><strong>Ataque químico débil / moderado (sulfatos)</strong></td>
+<td style="text-align: left;"><strong><code>Q1</code></strong> (<code>30 / 0,50 / 280</code>) · <strong><code>Q2</code></strong> (<code>35 / 0,45 / 280</code>)</td>
+<td style="text-align: left;"><strong><code>XA1</code></strong> (<code>30 / 0,50 / 325</code>) · <strong><code>XA2</code></strong> (<code>30 / 0,50 / 350</code>)</td>
+<td style="text-align: left;"><strong><code>S1</code></strong> (<code>0,50 / 28 MPa</code>) · <strong><code>S2</code></strong> (<code>0,45 / 31 MPa</code>)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Erosión / abrasión mecánica (pavimentos industriales)</strong></td>
-<td style="text-align: left;">Evaluado por resistencia, <span class="katex-inl" data-expr-b64="YS9j"></span> y <code>LA</code> de áridos</td>
+<td style="text-align: left;"><strong>Ataque químico muy fuerte / ácido biogénico</strong></td>
+<td style="text-align: left;"><strong><code>Q3</code></strong> (<code>40 / 0,40 / 380</code>) · <strong><code>Q4</code></strong> (<code>40 / 0,40 / 380</code>, cloacas a pelo libre)</td>
+<td style="text-align: left;"><strong><code>XA3</code></strong> (<code>35 / 0,45 / 350</code>)</td>
+<td style="text-align: left;"><strong><code>S3</code></strong> (<code>0,45 / 31 MPa</code> + puzolana/escoria)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Erosión / abrasión mecánica (pavimentos)</strong></td>
+<td style="text-align: left;">Evaluado por <span class="katex-inl" data-expr-b64="ZidfYw=="></span>, <span class="katex-inl" data-expr-b64="YS9j"></span> y <code>LA</code> (<code>&lt;= 30%</code> en <code>IRAM 1532</code>)</td>
 <td style="text-align: left;"><strong><code>XM1</code></strong> (<code>30 / 0,55 / 300</code>) · <strong><code>XM2</code></strong> (<code>30 / 0,50 / 325</code>) · <strong><code>XM3</code></strong> (<code>35 / 0,45 / 350</code>)</td>
+<td style="text-align: left;">Evaluado por <span class="katex-inl" data-expr-b64="ZidfYw=="></span>, <span class="katex-inl" data-expr-b64="YS9j"></span> y <code>LA</code> (<code>ASTM C131</code>)</td>
 </tr>
 </tbody>
 </table></div>
@@ -6428,6 +6449,8 @@ El servidor <strong>se niega a calibrar</strong> y emite un aviso explicativo si
 </tr>
 </tbody>
 </table></div>
+<aside class="callout callout-note"><div class="callout-title">NOTA TÉCNICA</div><div class="callout-body"><p><strong>Convivencia <code>H-30 / Q2</code> vs. Tabla 2.5 vigente (<code>CIRSOC 200-24</code>):</strong> la traza transversal conserva la etiqueta histórica <code>H-30 / Q2</code> preajustada por el banner geotécnico (referencia <code>CIRSOC 201-2005</code>). Bajo la <strong>Tabla 2.5 vigente de CIRSOC 200-24</strong>, la clase <code>Q2</code> eleva el mínimo a <strong><code>H-35</code> (<code>35 MPa</code>)</strong> y <strong><code>280 kg/m³</code></strong>; la receta resuelta con <span class="katex-inl" data-expr-b64="YS9jID0gMHssfTQ1"></span> satisface holgadamente ambos pisos (<span class="katex-inl" data-expr-b64="ZidfYw=="></span> estimado <span class="katex-inl" data-expr-b64="PSAzN3ssfTM4XHRleHR7IE1QYX0="></span> y <span class="katex-inl" data-expr-b64="QyA9IDQwNnssfTMyXHRleHR7IGtnL219XjM="></span>).</p></div></aside>
+
 <hr />
 <h2 id="cap-06-sec-05">6.4 Glosario Técnico y de Símbolos Unificado (A–Z)</h2>
 <ul>
@@ -6459,14 +6482,19 @@ El servidor <strong>se niega a calibrar</strong> y emite un aviso explicativo si
 <li><strong>Gradient Boosting (Ensamble ML de Yeh):</strong> Algoritmo de <code>300</code> árboles de regresión aditivos entrenado sobre <code>1.005</code> mezclas únicas del Prof. I-Cheng Yeh y ejecutado íntegramente en Python puro sin librerías externas.</li>
 <li><strong>GWP A1–A3:</strong> Potencial de Calentamiento Global (<span class="katex-inl" data-expr-b64="XHRleHR7a2cgQ099XzJcdGV4dHstZXEvbX1eMw=="></span>) desde la extracción de materias primas (<code>A1</code>, <code>~88,8 %</code> del total) y acarreo (<code>A2</code>, <code>~8,6 %</code>) hasta la fabricación en planta (<code>A3</code>, <code>~2,2 %</code>).</li>
 <li><strong><span class="katex-inl" data-expr-b64="SA=="></span> y <span class="katex-inl" data-expr-b64="SF97XHRleHR7ZXF9fQ=="></span>:</strong> Humedad total del árido sobre masa seca (%) y agua equivalente aportada por metro cúbico aparente de acopio (<span class="katex-inl" data-expr-b64="XHRleHR7a2cvbX1eMw=="></span>).</li>
+<li><strong>HAC (Hormigón Autocompactante):</strong> Hormigón de alta fluidez capaz de consolidarse por peso propio sin vibrado; evaluado bajo <code>CIRSOC 200-24 art. 9.2</code> mediante extendido libre (<code>IRAM 1890-1</code>: <code>560/630/700 ± 50 mm</code>), <span class="katex-inl" data-expr-b64="VF97NTB9"></span> (<code>2–5 s</code>), índice <code>IEV</code>, Anillo J (<code>IRAM 1890-2</code>), segregación estática (<code>ASTM C1610 &lt; 10 %</code>) y <code>TMN ≤ 19 mm</code>.</li>
 <li><strong><span class="katex-inl" data-expr-b64="SV9QLCBJX2MsIElfTA=="></span>:</strong> Índices de Atterberg en suelos finos: Plasticidad (<span class="katex-inl" data-expr-b64="SV9QID0gTEwgLSBMUA=="></span>), Consistencia (<span class="katex-inl" data-expr-b64="SV9jID0gKExMIC0gdykvSV9Q"></span>) y Liquidez (<span class="katex-inl" data-expr-b64="SV9MID0gMSAtIElfYw=="></span>).</li>
+<li><strong>IBC 1806.2 (<em>International Building Code</em> — Tabla 1806.2):</strong> Tabla normativa de referencia del perfil <strong><code>US</code></strong> con valores presuntivos de capacidad portante admisible (en <code>psf</code>, <code>ksf</code> y <code>kPa</code>) para 5 clases de roca/suelo, contrastada en la app con verificación orientativa <code>SPT</code> <span class="katex-inl" data-expr-b64="Tl97NjB9"></span>.</li>
+<li><strong>IEV (Índice de Estabilidad Visual):</strong> Evaluación visual de exudación y segregación en el ensayo de extendido del <code>HAC</code> (<code>CIRSOC 200-24 art. 9.2</code>); solo se admiten valores <strong><code>0</code></strong> o <strong><code>1</code></strong> (<strong><code>IEV ≥ 2</code></strong> produce rechazo directo).</li>
 <li><strong><span class="katex-inl" data-expr-b64="SywgS197XHRleHR7b2JyYX19LCBiX3tcdGV4dHtvYnJhfX0="></span>:</strong> Coeficientes de la curva exponencial de resistencia de Abrams <span class="katex-inl" data-expr-b64="Zidfe2NtfSA9IEtcLGVeey1iXCwoYS9jKX1cLENfe1x0ZXh0e2FpcmV9fQ=="></span> (valores de fábrica por tipo de cemento o ajustados por regresión real en planta).</li>
 <li><strong><span class="katex-inl" data-expr-b64="S197XHRleHR7ZW50fX0="></span> (Factor de Esponjamiento):</strong> Cociente <span class="katex-inl" data-expr-b64="PiAx"></span> que mide cuánto aumenta el volumen aparente de una arena al incorporar humedad superficial por meniscos capilares.</li>
 <li><strong><span class="katex-inl" data-expr-b64="S19O"></span>:</strong> Factor estadístico por número de amasadas válidas aplicado en el <code>Caso 3</code> del Código Estructural 2021 (<span class="katex-inl" data-expr-b64="S19OIFxjZG90IHhfeygxKX0gXGdlIGZfe2NrfQ=="></span>).</li>
 <li><strong>LA (Desgaste de Los Ángeles):</strong> Porcentaje de masa fragmentada por abrasión e impacto en tambor de acero con bolas normalizadas (<code>&lt;= 25 %</code> óptimo, <code>&gt; 40 %</code> rechazo estructural habitual).</li>
 <li><strong>LC3 (<em>Limestone Calcined Clay Cement</em>):</strong> Cemento ternario de bajo clínker (<code>45–55 %</code>) con arcilla calcinada y caliza; cuenta con perfil propio <code>K = 85</code> y factor <code>0,50 kg CO₂/kg</code>, pero activa <code>ml_es_referencial = True</code> en el bosque ML de Yeh.</li>
+<li><strong>LFAG (Límite de Finos en Agregado Grueso):</strong> Compensación reglamentaria del <code>CIRSOC 200-24 art. 3.2.4.3.c</code> para el material pasa tamiz <code>N° 200</code> (<code>0,075 mm</code>): <span class="katex-inl" data-expr-b64="TEZBRyA9IDEgKyBcZnJhY3tQRkFGXCwoTEZBRiAtIENGQUYpfXsxMDAgLSBQRkFGfQ=="></span> (anulada si el fino ya supera <code>LFAF</code> de Tabla 3.4).</li>
 <li><strong>LL / LP (Límite Líquido y Límite Plástico):</strong> Humedades frontera (%) obtenidas mediante Cuchara de Casagrande (<code>N = 25</code> golpes) y rollitos de <code>3 mm</code>, base para clasificar finos en la Carta de Casagrande.</li>
 <li><strong>LOO-CV (<em>Leave-One-Out Cross-Validation</em>):</strong> Validación cruzada exhaustiva que excluye una muestra por vez, ajusta la recta sobre las <span class="katex-inl" data-expr-b64="biAtIDE="></span> restantes y mide el error predictivo real (<code>RMSE</code> y <code>MAE</code>) fuera de muestra.</li>
+<li><strong>Madurez (<span class="katex-inl" data-expr-b64="TQ=="></span>, Nurse–Saul):</strong> Integral temperatura–tiempo del hormigón endureciendo (<span class="katex-inl" data-expr-b64="TSh0KSA9IFxzdW0gXG1heCgwLFwsIFRfaSArIDEwKVwsXERlbHRhIHRfaQ=="></span>, con <span class="katex-inl" data-expr-b64="VF8wID0gLTEwXDt7fV5cY2lyY1x0ZXh0e0N9"></span>, en <code>°C·h</code> o <code>°C·día</code>) empleada según <code>CIRSOC 200-24 art. 6.3.3</code> para estimar resistencia temprana y habilitar desencofrados.</li>
 <li><strong>MF y MG (Módulo de Finura y Módulo Granulométrico):</strong> Sumatoria dividida por <code>100</code> de los porcentajes retenidos acumulados en la serie normalizada de tamices (<code>ASTM/IRAM</code> o <code>UNE/ISO</code>); cuantifica la finura media de una fracción o mezcla.</li>
 <li><strong>MFP y MPT:</strong> <em>Máxima Fracción de Pasta</em> (%) y <em>Máximo Tamaño de Pasta</em> (<code>mm</code>, espesor medio de pasta entre granos de grava) calculados en el análisis granular del modelo <code>CPM</code> de De Larrard.</li>
 <li><strong><span class="katex-inl" data-expr-b64="bg=="></span> (Porosidad):</strong> Relación porcentual <span class="katex-inl" data-expr-b64="Vl9wIC8gVl90IFx0aW1lcyAxMDA="></span> entre el volumen de huecos y el volumen total de una muestra de suelo.</li>
@@ -6476,12 +6504,14 @@ El servidor <strong>se niega a calibrar</strong> y emite un aviso explicativo si
 <li><strong>Pareto (Frente No Dominado):</strong> Conjunto de dosificaciones factibles donde ninguna otra mezcla logra simultáneamente menor costo, menor huella <code>GWP</code> y mayor resistencia <span class="katex-inl" data-expr-b64="Zidfe2NtfQ=="></span>.</li>
 <li><strong>RAS (Reactividad Álcali–Sílice):</strong> Riesgo de expansión destructiva por sílice amorfa o deformada (<code>opalo</code>, <code>deformado</code>, <code>dolomitico</code>) reaccionando con los álcalis del cemento en presencia de humedad.</li>
 <li><strong>Recorrido (%):</strong> Dispersión relativa <span class="katex-inl" data-expr-b64="KHhfe1xtYXh9IC0geF97XG1pbn0pL1xiYXJ7eH0gXHRpbWVzIDEwMA=="></span> entre probetas compañeras de una misma amasada; si supera el tope normativo (<code>15/17 %</code> o <code>13/20 %</code>), anula la amasada para el control del lote.</li>
+<li><strong><span class="katex-inl" data-expr-b64="Ul97ZWZ9"></span> / <span class="katex-inl" data-expr-b64="Ul97bm9tfQ=="></span> (Recubrimiento Efectivo y Nominal):</strong> En <code>CIRSOC 200-24 Cap. 2 y 8</code>, <span class="katex-inl" data-expr-b64="Ul97ZWZ9"></span> es el recubrimiento mínimo de durabilidad (Tablas 8.3–8.5 o carbonatación prestacional <span class="katex-inl" data-expr-b64="XFBoaSBLX24gdF57MHssfTV9"></span>, siempre <span class="katex-inl" data-expr-b64="XGdlIGRfYg=="></span>), mientras que <span class="katex-inl" data-expr-b64="Ul97bm9tfSA9IFJfe2VmfSArIFxEZWx0YSBy"></span> suma la tolerancia de ejecución en planos (<span class="katex-inl" data-expr-b64="XERlbHRhIHIgPSAwLFwsIDVcdGV4dHsgbyB9MTBcdGV4dHsgbW19"></span>).</li>
 <li><strong>RLS (<em>Row-Level Security</em>):</strong> Seguridad a nivel de fila en PostgreSQL/Supabase que restringe lectura y escritura en <code>projects</code> y <code>lab_records</code> a los miembros autorizados de cada obra.</li>
 <li><strong><span class="katex-inl" data-expr-b64="Ul95"></span> (Rendimiento Relativo Volumétrico):</strong> Cociente <span class="katex-inl" data-expr-b64="XHJob197XHRleHR7dGXDs3J9fSAvIFxyaG9fe1x0ZXh0e3JlYWx9fQ=="></span> que compara el volumen real producido en planta/obra frente al volumen nominal dosificado (banda saludable <code>0,98</code> a <code>1,02</code>).</li>
 <li><strong><span class="katex-inl" data-expr-b64="Uw=="></span> y <span class="katex-inl" data-expr-b64="U197XHRleHR7cGxhbnRhfX0="></span>:</strong> Desviación estándar de resistencia a 28 días (<span class="katex-inl" data-expr-b64="XHRleHR7TVBhfQ=="></span>); <span class="katex-inl" data-expr-b64="U197XHRleHR7cGxhbnRhfX0="></span> se estima directamente desde los residuos del ajuste <code>OLS</code> con <span class="katex-inl" data-expr-b64="biAtIDI="></span> grados de libertad.</li>
 <li><strong><span class="katex-inl" data-expr-b64="U19y"></span> (Grado de Saturación):</strong> Porcentaje de huecos del suelo ocupados por agua (<span class="katex-inl" data-expr-b64="Vl93IC8gVl9wIFx0aW1lcyAxMDAgXGxlIDEwMFwl"></span>).</li>
 <li><strong>SSS (Saturado y Superficie Seca):</strong> Estado higrométrico de referencia donde los poros permeables del árido están llenos de agua sin película libre externa (<span class="katex-inl" data-expr-b64="QWIgPSBcdGV4dHtodW1lZGFkIGVuIFNTU30="></span>).</li>
 <li><strong><span class="katex-inl" data-expr-b64="VA=="></span> (Densidad Libre de Aire):</strong> Masa por volumen de los componentes sólidos y líquidos sin contabilizar vacíos de aire: <span class="katex-inl" data-expr-b64="VCA9IFxyaG9fe1x0ZXh0e3Rlw7NyfX0gLyAoMSAtIEFfe1x0ZXh0e2Rpc319LzEwMCk="></span>.</li>
+<li><strong>Terzaghi (Ecuación de Capacidad Portante):</strong> Modelo analítico de falla por corte general empleado en el perfil <strong><code>AR</code> (<code>CIRSOC 401</code>)</strong> para zapatas corridas, cuadradas y circulares a partir de <span class="katex-inl" data-expr-b64="YywgXHBoaSwgXGdhbW1hLCBEX2YsIEI="></span>, factores <span class="katex-inl" data-expr-b64="KE5fYywgTl9xLCBOX1xnYW1tYSk="></span> y factor de seguridad <span class="katex-inl" data-expr-b64="RlM="></span>.</li>
 <li><strong>TOPSIS:</strong> Método de decisión multicriterio (<em>Technique for Order of Preference by Similarity to Ideal Solution</em>) que ordena el Frente de Pareto por cercanía geométrica relativa <span class="katex-inl" data-expr-b64="Q19pXiogXGluIFswLFwsIDFd"></span> al punto ideal ponderado.</li>
 <li><strong>USCS (<em>Unified Soil Classification System</em>):</strong> Sistema unificado de clasificación de suelos basado en porcentajes de grava/arena/finos, <span class="katex-inl" data-expr-b64="Q191"></span>, <span class="katex-inl" data-expr-b64="Q19j"></span> y Carta de Plasticidad (<code>GW</code>, <code>GP</code>, <code>SW</code>, <code>SM</code>, <code>CL</code>, <code>CH</code>, <code>ML</code>, <code>MH</code>, etc.).</li>
 <li><strong>ZAV (<em>Zero Air Voids</em>):</strong> Curva límite teórica de compactación a saturación completa (<span class="katex-inl" data-expr-b64="U19yID0gMTAwXCU="></span>): <span class="katex-inl" data-expr-b64="XGdhbW1hX3tkLFx0ZXh0e1pBVn19ID0gXGZyYWN7XGdhbW1hX3N9ezEgKyAody8xMDApXGdhbW1hX3N9"></span>, infranqueable físicamente en el ensayo Proctor.</li>

@@ -33,7 +33,10 @@ PUBLIC_CURSO_DIR = ROOT_DIR / "public" / "curso"
 PUBLIC_CURSO_ASSETS_DIR = PUBLIC_CURSO_DIR / "assets"
 OUTPUT_WEB_HTML = PUBLIC_CURSO_DIR / "index.html"
 OUTPUT_WEB_PDF = PUBLIC_CURSO_DIR / "HormigonIA_Curso_Tecnico.pdf"
-DEFAULT_COURSE_PDF_URL = "./HormigonIA_Curso_Tecnico.pdf"
+DEFAULT_COURSE_PDF_URL = (
+    "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/"
+    "curso-tecnico/HormigonIA_Curso_Tecnico.pdf"
+)
 COURSE_PDF_URL = os.environ.get("COURSE_PDF_URL", "").strip() or DEFAULT_COURSE_PDF_URL
 
 CHROME_CANDIDATES = [
@@ -282,12 +285,26 @@ def _postprocess_html(
             target_id = f"cap-{chap_match.group(1)}"
             return f'<a class="internal-link" href="#{target_id}">{label}</a>'
         if href.startswith("file:///"):
-            # Mostrar ruta relativa limpia dentro del repositorio sin exponer ruta de usuario local
+            # Mostrar ruta relativa limpia dentro del repositorio sin duplicar nombres ni exponer rutas locales
             if "hormigon-mix-calc/" in href:
                 rel = href.split("hormigon-mix-calc/", 1)[1]
             else:
                 rel = Path(href).name
-            return f'<span class="repo-ref">{label} <code class="repo-path">({html.escape(rel)})</code></span>'
+            rel_clean = rel.split("#", 1)[0]
+            label_plain = re.sub(r"<[^>]+>", "", label).strip()
+            norm_label = label_plain.rstrip("/")
+            norm_rel = rel_clean.rstrip("/")
+            norm_rel_full = rel.rstrip("/")
+            is_duplicate_or_path = (
+                norm_label == norm_rel
+                or norm_label == norm_rel_full
+                or norm_label == Path(norm_rel).name
+                or "/" in label_plain
+                or bool(re.search(r"\.(py|js|json|html|css|md)$", label_plain, re.I))
+            )
+            if is_duplicate_or_path:
+                return f'<span class="repo-ref">{label}</span>'
+            return f'<span class="repo-ref">{label} <code class="repo-path">({html.escape(rel_clean)})</code></span>'
         if href.startswith("assets/"):
             return f'<span class="repo-ref">{label}</span>'
         return f'<a href="{html.escape(href, quote=True)}">{label}</a>'
@@ -755,12 +772,17 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
       border: 0.6pt solid #cbd5e1;
       background: #ffffff;
       text-align: center;
+      overflow: hidden;
       break-inside: avoid;
       page-break-inside: avoid;
     }
     .mermaid svg {
+      display: block;
       max-width: 100%;
+      max-height: 118mm;
+      width: auto;
       height: auto;
+      margin: 0 auto;
     }
     /* KaTeX */
     .katex-display-wrap {
@@ -938,6 +960,23 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
         mermaid.initialize({{ startOnLoad: false, theme: "neutral", securityLevel: "strict" }});
         if (mermaidNodes.length > 0) {{
           await mermaid.run({{ querySelector: ".mermaid" }});
+          document.querySelectorAll(".mermaid svg").forEach((svg) => {{
+            if (!svg.getAttribute("viewBox")) {{
+              const rect = svg.getBoundingClientRect();
+              if (rect.width > 0 && rect.height > 0) {{
+                svg.setAttribute("viewBox", `0 0 ${{rect.width}} ${{rect.height}}`);
+              }}
+            }}
+            svg.removeAttribute("width");
+            svg.removeAttribute("height");
+            svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+            svg.style.maxHeight = "118mm";
+            svg.style.maxWidth = "100%";
+            svg.style.width = "auto";
+            svg.style.height = "auto";
+            svg.style.display = "block";
+            svg.style.margin = "0 auto";
+          }});
         }}
       }} catch (err) {{
         mermaidErrors.push(String(err && err.message ? err.message : err));
@@ -1255,10 +1294,10 @@ def build_web_html_document(
     a { color: #1d4ed8; }
     code {
       font-family: Consolas, "Courier New", monospace;
-      font-size: 0.88em;
+      font-size: 0.85em;
       background: #f1f5f9;
-      padding: 2px 5px;
-      border-radius: 4px;
+      padding: 1px 4px;
+      border-radius: 3px;
       color: #0f172a;
       overflow-wrap: anywhere;
       word-break: break-word;
@@ -1373,14 +1412,14 @@ def build_web_html_document(
       max-width: 100%;
     }
     .katex-inl {
-      position: relative;
-      display: inline-block;
-      max-width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      vertical-align: middle;
+      display: inline;
     }
-    .katex-inl .katex, .katex-display-wrap .katex {
+    .katex-inl .katex {
+      position: relative;
+      font-size: 0.98em;
+      white-space: normal;
+    }
+    .katex-display-wrap .katex {
       position: relative;
       white-space: nowrap;
     }
@@ -1541,8 +1580,7 @@ def build_web_html_document(
     </div>
     <div class="topbar-actions">
       <a class="topbar-btn" href="/">← Volver a la App</a>
-      <a id="btnOpenCoursePdf" class="topbar-btn topbar-btn-primary" href="{safe_pdf_url}" target="_blank" rel="noopener noreferrer">📄 Descargar / Ver PDF</a>
-      <a id="btnDownloadCoursePdf" class="topbar-btn" href="{safe_pdf_url}" download="HormigonIA_Curso_Tecnico.pdf">⬇️ Guardar PDF</a>
+      <a id="btnOpenCoursePdf" class="topbar-btn topbar-btn-primary" href="{safe_pdf_url}" target="_blank" rel="noopener noreferrer">📄 Descargar PDF</a>
     </div>
   </header>
 

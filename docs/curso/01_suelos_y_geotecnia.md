@@ -602,4 +602,4 @@ Desde la sub-pestaña **`Historial & Reportes`**:
 - Al seleccionar los ensayos deseados y pulsar **Imprimir Reporte Geotécnico Unificado**, el generador reconstruye automáticamente los gráficos estáticos en alta resolución sin animaciones y formatea una memoria limpia lista para imprimir o guardar en PDF.
 
 > [!TIP]
-> Con el terreno diagnosticado y la alerta de agresividad química evaluada, el paso siguiente es caracterizar los materiales pétreos con los que vas a fabricar la estructura. Continuá en el **[Capítulo 2 — Laboratorio de Áridos (`02_aridos.md`)](02_aridos.md)**.
+> Con el terreno diagnosticado y la alerta de agresividad química evaluada, el paso siguiente es caracterizar los materiales pétreos con los que vas a fabricar la estructura. Continuá en el **[Capítulo 2 — Laboratorio de Áridos](02_aridos.md)**.

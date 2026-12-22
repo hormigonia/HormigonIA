@@ -49,22 +49,22 @@ El backend ([`backend/hormigon/normativa.py`](file:///c:/Users/54113/.gemini/ant
 
 **Requisitos de durabilidad por clase de exposición (`CIRSOC 200-24 Tabla 2.5`, diferenciando Simple / Armado / Pretensado):**
 
-| Clase | Mecanismo / Ambiente | Simple (`a/c` \| $f'_c$ \| $C_{\min}$) | Armado (`a/c` \| $f'_c$ \| $C_{\min}$) | Pretensado (`a/c` \| $f'_c$ \| $C_{\min}$) | Aire mín. (%) |
+| Clase | Mecanismo / Ambiente | Simple (`a/c` &#124; $f'_c$ &#124; $C_{\min}$) | Armado (`a/c` &#124; $f'_c$ &#124; $C_{\min}$) | Pretensado (`a/c` &#124; $f'_c$ &#124; $C_{\min}$) | Aire mín. (%) |
 | :---: | :--- | :---: | :---: | :---: | :---: |
-| **`A1`** | Ambiente interior seco / sin agresividad | `0,60` \| `15` \| `220` | `0,60` \| `20` \| `280` | `0,60` \| `25` \| `280` | `1,0` |
-| **`A2`** | Humedad media o exteriores protegidos | `0,60` \| `15` \| `220` | `0,60` \| `20` \| `280` | `0,60` \| `25` \| `280` | `1,0` |
-| **`A3`** | Exposición severa / ciclos humedad-secado | `0,50` \| `20` \| `220` | `0,50` \| `25` \| `280` | `0,50` \| `30` \| `280` | `1,0` |
-| **`CL1`** | Cloruros no marinos · exposición moderada | `0,50` \| `25` \| `250` | `0,50` \| `30` \| `280` | `0,50` \| `35` \| `280` | `1,0` |
-| **`CL2`** | Cloruros severos o emanaciones de gas $\text{Cl}_2$ | `0,40` \| `35` \| `280` | `0,40` \| `40` \| `280` | `0,40` \| `45` \| `280` | `1,0` |
-| **`M1`** | Marino aéreo / brisa marina | `0,50` \| `25` \| `250` | `0,50` \| `30` \| `280` | `0,50` \| `35` \| `280` | `1,0` |
-| **`M2`** | Marino sumergido permanente | `0,45` \| `30` \| `280` | `0,45` \| `35` \| `280` | `0,45` \| `40` \| `280` | `1,0` |
-| **`M3`** | Marino en carrera de mareas o salpicaduras | `0,40` \| `35` \| `280` | `0,40` \| `40` \| `280` | `0,40` \| `45` \| `280` | `1,0` |
-| **`C1`** | Congelación y deshielo moderado | `0,45` \| `30` \| `280` | `0,45` \| `30` \| `280` | `0,45` \| `30` \| `280` | **`5,0`** |
-| **`C2`** | Congelación severa con sales descongelantes | `0,40` \| `35` \| `280` | `0,40` \| `35` \| `280` | `0,40` \| `35` \| `280` | **`6,0`** |
-| **`Q1`** | Ataque químico débil / sulfatos moderados | `0,50` \| `30` \| `280` | `0,50` \| `30` \| `280` | `0,50` \| `35` \| `280` | `1,0` |
-| **`Q2`** | Ataque químico moderado / sulfatos fuertes | `0,45` \| `35` \| `280` | `0,45` \| `35` \| `280` | `0,45` \| `40` \| `280` | `1,0` |
-| **`Q3`** | Ataque químico muy fuerte *(art. 2.2.9.3)* | `0,40` \| `40` \| **`380`** | `0,40` \| `40` \| **`380`** | `0,40` \| `45` \| **`380`** | `1,0` |
-| **`Q4`** | **Ácido biogénico** en cloacas a pelo libre *(art. 2.2.10.2)* | `0,40` \| `40` \| **`380`** | `0,40` \| `40` \| **`380`** | `0,40` \| `45` \| **`380`** | `1,0` |
+| **`A1`** | Ambiente interior seco / sin agresividad | 0,60 &#124; 15 &#124; 220 | 0,60 &#124; 20 &#124; 280 | 0,60 &#124; 25 &#124; 280 | 1,0 |
+| **`A2`** | Humedad media o exteriores protegidos | 0,60 &#124; 15 &#124; 220 | 0,60 &#124; 20 &#124; 280 | 0,60 &#124; 25 &#124; 280 | 1,0 |
+| **`A3`** | Exposición severa / ciclos humedad-secado | 0,50 &#124; 20 &#124; 220 | 0,50 &#124; 25 &#124; 280 | 0,50 &#124; 30 &#124; 280 | 1,0 |
+| **`CL1`** | Cloruros no marinos · exposición moderada | 0,50 &#124; 25 &#124; 250 | 0,50 &#124; 30 &#124; 280 | 0,50 &#124; 35 &#124; 280 | 1,0 |
+| **`CL2`** | Cloruros severos o emanaciones de gas $\text{Cl}_2$ | 0,40 &#124; 35 &#124; 280 | 0,40 &#124; 40 &#124; 280 | 0,40 &#124; 45 &#124; 280 | 1,0 |
+| **`M1`** | Marino aéreo / brisa marina | 0,50 &#124; 25 &#124; 250 | 0,50 &#124; 30 &#124; 280 | 0,50 &#124; 35 &#124; 280 | 1,0 |
+| **`M2`** | Marino sumergido permanente | 0,45 &#124; 30 &#124; 280 | 0,45 &#124; 35 &#124; 280 | 0,45 &#124; 40 &#124; 280 | 1,0 |
+| **`M3`** | Marino en carrera de mareas o salpicaduras | 0,40 &#124; 35 &#124; 280 | 0,40 &#124; 40 &#124; 280 | 0,40 &#124; 45 &#124; 280 | 1,0 |
+| **`C1`** | Congelación y deshielo moderado | 0,45 &#124; 30 &#124; 280 | 0,45 &#124; 30 &#124; 280 | 0,45 &#124; 30 &#124; 280 | **5,0** |
+| **`C2`** | Congelación severa con sales descongelantes | 0,40 &#124; 35 &#124; 280 | 0,40 &#124; 35 &#124; 280 | 0,40 &#124; 35 &#124; 280 | **6,0** |
+| **`Q1`** | Ataque químico débil / sulfatos moderados | 0,50 &#124; 30 &#124; 280 | 0,50 &#124; 30 &#124; 280 | 0,50 &#124; 35 &#124; 280 | 1,0 |
+| **`Q2`** | Ataque químico moderado / sulfatos fuertes | 0,45 &#124; 35 &#124; 280 | 0,45 &#124; 35 &#124; 280 | 0,45 &#124; 40 &#124; 280 | 1,0 |
+| **`Q3`** | Ataque químico muy fuerte *(art. 2.2.9.3)* | 0,40 &#124; 40 &#124; **380** | 0,40 &#124; 40 &#124; **380** | 0,40 &#124; 45 &#124; **380** | 1,0 |
+| **`Q4`** | **Ácido biogénico** en cloacas a pelo libre *(art. 2.2.10.2)* | 0,40 &#124; 40 &#124; **380** | 0,40 &#124; 40 &#124; **380** | 0,40 &#124; 45 &#124; **380** | 1,0 |
 
 **Límites de material cementicio y pulverulento (`< 300 µm`):**
 - **Mínimo general (hormigón armado/pretensado):** **`280 kg/m³`** (y **`380 kg/m³`** obligatorio en exposiciones **`Q3`** y **`Q4`**).
@@ -99,21 +99,22 @@ Además, `CODE_21_LIMITS` vigila cuatro topes normativos y genera alertas si se 
 
 #### Puente automático desde `1. Suelos y Geotecnia`
 
-El módulo [`aggressiveSoilBanner.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/components/suelos/aggressiveSoilBanner.js) escucha el evento `suelo:agresividad-cambio` y lee `localStorage["hormigonia_contexto_suelo"]`. Al pulsar **`🛡️ Aplicar criterios de durabilidad`**, aplica sobre la interfaz de Hormigón: exposición **`Q2`**, resistencia mínima **`H-30` (`30 MPa`)** y tope **`a/c <= 0,45`**, recordando seleccionar cemento `ARS` o `MRS`.
+El módulo [`aggressiveSoilBanner.js`](file:///c:/Users/54113/.gemini/antigravity/scratch/hormigon-mix-calc/src/components/suelos/aggressiveSoilBanner.js) escucha el evento `suelo:agresividad-cambio` y lee `localStorage["hormigonia_contexto_suelo"]`. Al pulsar **`🛡️ Aplicar criterios de durabilidad`**, aplica sobre la interfaz de Hormigón: exposición **`Q2`**, tope **`a/c <= 0,45`** y resistencia mínima **`H-30` (`30 MPa`)** *(envolvente histórica de referencia `CIRSOC 201-2005`)*, recordando seleccionar cemento `ARS` o `MRS`. Tené en cuenta que bajo el **CIRSOC 200-24 Tabla 2.5** vigente la clase `Q2` eleva la resistencia mínima a **`H-35` (`35 MPa`)** y `C_min = 280 kg/m³`.
 
 ### 3. Paso a paso en la app
 
-1. En **`3. Laboratorio de Hormigón`**, ubicá el selector **`Perfil Normativo` (`#selectNormaPerfil`)** y elegí **`CIRSOC 201 (Argentina)`** o **`Código Estructural 2021 (CódE-21 / UNE)`**.
-2. Bajo `CIRSOC 201`, elegí la clase única en `#selectExposureClass`; bajo `CódE-21`, tildá una o varias casillas de exposición simultánea (`XC`, `XD`, `XS`, `XF`, `XA`, `XM`) y decidí si activás **Compensar merma de aire/compactación (`1025 dm³/m³`)**.
+1. Elegí el perfil normativo desde la barra superior (**`AR` · `CIRSOC 200-24 / 201-25`**, **`ES` · `Código Estructural 2021 / CódE-21`** o **`US` · `ACI 318 / ASTM`**), que sincroniza automáticamente el selector **`#selectNormaPerfil`** en `3. Laboratorio de Hormigón`.
+2. Bajo **`AR`**, elegí la clase única `A1–Q4` (incl. `CL1`, `CL2`, `M3`, `Q4`) en `#selectExposureClass`; bajo **`ES` (`CódE-21`)**, tildá una o varias casillas combinables (`X0–XM3`) y decidí si activás **Compensar merma de aire/compactación (`1025 dm³/m³`)**; bajo **`US` (`ACI 318 / ASTM`)**, trabajá en diseño volumétrico `ACI 211.1 / 318` (unidades SI + equivalencia `psi`).
 3. Si el banner geotécnico alerta sobre un suelo salino o agresivo detectado en la Pestaña 1, hacé clic en **`🛡️ Aplicar criterios de durabilidad`** antes de seguir con los áridos.
 
 ### 4. Caso práctico resuelto (Verificado en el backend)
 
 Comparamos las exigencias devueltas por `evaluar_exigencias_normativas` frente a un diseño inicialmente poco exigente:
 
-1. **Caso 3.1A — `CIRSOC_201` con puente geotécnico (`clases_exposicion=["Q2"]`, `target_fck=30.0`):**
-   - `maxWc = 0.45`, `minCementKgM3 = 300.0`, `minFckMpa = 30.0`, `minAirPct = 1.0`.
+1. **Caso 3.1A — `CIRSOC_201` (`CIRSOC 200-24 / 201-25`, Tabla 2.5) con puente geotécnico (`clases_exposicion=["Q2"]`, `target_fck=30.0`):**
+   - `maxWc = 0.45`, `minCementKgM3 = 280.0`, `minFckMpa = 35.0`, `minAirPct = 1.0`.
    - Si el operador intentó cargar `a/c = 0,55`, el motor recorta automáticamente `effectiveWC` a **`0.45`** y emite la advertencia normativa de ajuste por exposición `Q2`.
+   - *Nota de consistencia `H-30 / Q2`:* aunque el banner geotécnico preajusta la interfaz a `H-30` (etiqueta histórica de la traza transversal `H-30 / Q2` de este libro bajo `CIRSOC 201-2005`), la **Tabla 2.5 vigente de CIRSOC 200-24** exige `f'_c >= 35 MPa` (`H-35`) y `280 kg/m³`. En la práctica, la receta resuelta con `a/c = 0,45` y `CPC40` (`Bolomey`) entrega $f'_{cm} = 43{,}98\text{ MPa}$ ($f'_c$ estimado $= 37{,}38\text{ MPa} \ge 35\text{ MPa}$) y $C \ge 406\text{ kg/m}^3 \ge 280\text{ kg/m}^3$, satisfaciendo ambos requisitos.
 2. **Caso 3.1B — `CODE_21_UNE` multi-exposición (`clases_exposicion=["XC4", "XD3", "XF2"]`, `target_fck=35.0`):**
    - Entre `XC4` (`0,55 / 300`), `XD3` (`0,50 / 325`) y `XF2` (`0,55 / 300 / aire 4,5%`), la envolvente combinada impone:
      **`maxWc = 0.50`**, **`minCementKgM3 = 325.0`**, **`maxCementKgM3 = 500.0`**, **`minFckMpa = 30.0`**, **`minAirPct = 4.5 %`**.
@@ -574,7 +575,7 @@ Dadas las masas por $\text{m}^3$ de cemento ($P_c$), agregado fino ($P_{af}$), a
 
 $$T_{\text{mezcla}} = \frac{0{,}22\,(P_c T_c + P_{af} T_{af} + P_{ag} T_{ag}) + P_a T_a + E_{afs} + E_{ags} - 80\,P_h}{0{,}22\,(P_c + P_{af} + P_{ag}) + P_a + P_{afs} + P_{ags} + P_h}$$
 
-donde $E_{afs} = P_{afs} T_{af}$ si $T_{af} \ge 0^\circ\text{C}$, pero si la humedad superficial del agregado está **congelada ($T < 0^\circ\text{C}$, Ec. 5-2)** el motor aplica automáticamente la energía de fusión del hielo: $E_{afs} = P_{afs}(0{,}50\,T_{af} - 80)$ (y análogamente para $E_{ags}$).
+donde los dos términos de humedad superficial en el denominador representan masas de agua distintas: **$P_{afs}$** es el agua libre superficial del **agregado fino** (arena) y **$P_{ags}$** es el agua libre superficial del **agregado grueso** (piedra), ambos con calor específico $1{,}00$ en estado líquido. En el numerador, $E_{afs} = P_{afs} T_{af}$ si $T_{af} \ge 0^\circ\text{C}$, pero si la humedad superficial del agregado está **congelada ($T < 0^\circ\text{C}$, Ec. 5-2)** el motor aplica automáticamente la energía de fusión del hielo: $E_{afs} = P_{afs}(0{,}50\,T_{af} - 80)$ (y análogamente para $E_{ags}$).
 
 | Criterio Térmico en Colocación | Condición / Menor Dimensión Lineal | Límite Normativo `CIRSOC 200-24` |
 | :--- | :--- | :---: |
