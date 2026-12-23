@@ -12,6 +12,11 @@ import {
   predecirResistenciaMezcla
 } from "../../lib/optimizacionApi.js";
 import {
+  clearPlantLocation,
+  getPlantRoute,
+  subscribeSiteLocation
+} from "../../lib/siteLocation.js";
+import {
   ACTIVE_CALIBRATION_EVENT,
   buildOptimizacionBackupPayload,
   deleteOptimizacionRecordAsync,
@@ -379,6 +384,7 @@ function initOptimizacionPanel() {
       const diff = carb.benchmark_epd.diferencia_vs_mediana_pct;
       getEl("optEpdBenchText").textContent = `${carb.benchmark_epd.clase}: P20=${carb.benchmark_epd.p20_bajo_carbono} | P50=${carb.benchmark_epd.p50_mediana} | P80=${carb.benchmark_epd.p80_alto_carbono} (${diff > 0 ? "+" : ""}${diff}%)`;
       getEl("optEpdBreakdownText").textContent = `A1 Cemento: ${carb.desglose.a1_cemento} · Adiciones: ${carb.desglose.a1_adiciones} · Áridos/SP: ${carb.desglose.a1_aridos_agua_aditivos} · A2-A3: ${carb.desglose.a2_a3_transporte_planta} kg CO₂/m³`;
+      renderOptA4Extension(carb.gwp_kg_co2_m3);
     }
 
     // Gráficos Chart.js
@@ -1052,6 +1058,37 @@ function initOptimizacionPanel() {
     syncActiveCalCheckboxUI();
     showStatusNotice(`Importación: ${imp.imported} agregado(s), ${imp.skippedDuplicates} duplicado(s) omitido(s).`);
     await refreshHistory();
+  });
+
+  function renderOptA4Extension(a1a3Value) {
+    const block = getEl("optEpdA4Block");
+    if (!block) return;
+    const route = getPlantRoute();
+    const baseVal = Number(a1a3Value);
+    if (!route || !Number.isFinite(baseVal)) {
+      block.style.display = "none";
+      return;
+    }
+    const a4Val = Number(route.gwpA4KgCo2M3) || 0;
+    const totalVal = baseVal + a4Val;
+    block.style.display = "flex";
+    const lbl = getEl("optEpdA4Label");
+    const val = getEl("optEpdA4Value");
+    const tot = getEl("optEpdA1A4Total");
+    if (lbl) {
+      lbl.textContent = `Transporte a obra (A4 — Planta → Obra, ${Number(route.distanceKm).toFixed(1)} km · ${route.method === "osrm" ? "OSRM" : "Est. aprox."}):`;
+    }
+    if (val) val.textContent = `+${a4Val.toFixed(1)} kg CO₂-eq/m³`;
+    if (tot) tot.textContent = `${totalVal.toFixed(1)} kg CO₂-eq/m³`;
+  }
+
+  getEl("btnOptClearPlant")?.addEventListener("click", () => {
+    clearPlantLocation({ source: "optimizacion" });
+    renderOptA4Extension(lastPredictResult?.carbono?.gwp_kg_co2_m3);
+  });
+
+  subscribeSiteLocation(() => {
+    renderOptA4Extension(lastPredictResult?.carbono?.gwp_kg_co2_m3);
   });
 
   window.addEventListener(ACTIVE_CALIBRATION_EVENT, syncActiveCalCheckboxUI);

@@ -32,10 +32,11 @@ function extractErrorMessages(body, status, path) {
   return [`Error HTTP ${status} al consultar ${path}.`];
 }
 
-async function requestSuelosApi(path, method = "POST", payload = undefined) {
+async function requestSuelosApi(path, method = "POST", payload = undefined, { signal } = {}) {
   const url = `${resolveApiBaseUrl()}${path}`;
   const headers = { Accept: "application/json" };
   const options = { method, headers };
+  if (signal) options.signal = signal;
 
   if (method !== "GET" && payload !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -77,10 +78,14 @@ async function requestSuelosApi(path, method = "POST", payload = undefined) {
       warnings: Array.isArray(body.warnings) ? body.warnings : []
     };
   } catch (err) {
+    const isAbort = err && (err.name === "AbortError" || err.code === 20);
     return {
       ok: false,
+      aborted: Boolean(isAbort),
       data: null,
-      errors: [err?.message ? `Error de conexión: ${err.message}` : "Error de conexión con el servidor."],
+      errors: isAbort
+        ? ["Consulta cancelada."]
+        : [err?.message ? `Error de conexión: ${err.message}` : "Error de conexión con el servidor."],
       warnings: []
     };
   }
@@ -116,6 +121,18 @@ export function calcularProctor(payload = {}) {
 
 export function obtenerEjemplosSuelos() {
   return requestSuelosApi("/api/suelos/ejemplos", "GET");
+}
+
+export function consultarPrediagnosticoRegional(payload = {}, options = {}) {
+  return requestSuelosApi("/api/suelos/prediagnostico-regional", "POST", payload, options);
+}
+
+export function detectarNormaUbicacion(payload = {}, options = {}) {
+  return requestSuelosApi("/api/suelos/detectar-norma", "POST", payload, options);
+}
+
+export function consultarTrayectoPlanta(payload = {}, options = {}) {
+  return requestSuelosApi("/api/suelos/trayecto-planta", "POST", payload, options);
 }
 
 // Helpers puros de presentación de unidades (solo formateo UI)

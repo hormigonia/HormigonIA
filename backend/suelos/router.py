@@ -16,6 +16,7 @@ from .base_cte import clasificar_terreno_cte, consultar_presion_admisible
 from .ejemplos import obtener_ejemplos_suelos
 from .fisicas import calcular_propiedades_fisicas
 from .granulometria import analizar_granulometria
+from .prediagnostico import consultar_prediagnostico_regional, detectar_pais_y_norma
 from .proctor import (
     ajustar_curva_proctor,
     calcular_punto_proctor,
@@ -23,6 +24,7 @@ from .proctor import (
 )
 from .reconocimiento import planificar_reconocimiento_cte
 from .spt import procesar_perfil_spt
+from .trayecto import calcular_trayecto_planta
 from .validators import find_invalid_outputs, make_result
 
 logger = logging.getLogger(__name__)
@@ -199,6 +201,19 @@ class ProctorRequest(StrictSchema):
     controlObra: Optional[ProctorControlObraIn] = None
 
 
+class PrediagnosticoRegionalRequest(StrictSchema):
+    lat: FiniteNumber = Field(ge=-90.0, le=90.0)
+    lon: FiniteNumber = Field(ge=-180.0, le=180.0)
+
+
+class TrayectoPlantaRequest(StrictSchema):
+    obraLat: FiniteNumber = Field(ge=-90.0, le=90.0)
+    obraLon: FiniteNumber = Field(ge=-180.0, le=180.0)
+    plantaLat: FiniteNumber = Field(ge=-90.0, le=90.0)
+    plantaLon: FiniteNumber = Field(ge=-180.0, le=180.0)
+    mixerCapacityM3: FiniteNumber = Field(default=8.0, ge=1.0, le=20.0)
+
+
 def _safe_json_response(payload: dict[str, Any], status_code: Optional[int] = None) -> Response:
     invalid = find_invalid_outputs(payload)
     if invalid:
@@ -306,6 +321,33 @@ def endpoint_proctor(req: ProctorRequest) -> Response:
         warnings_out.extend(ctrl_res["warnings"])
 
     return _safe_json_response(make_result(True, data_out, [], list(dict.fromkeys(warnings_out))))
+
+
+@router.post("/prediagnostico-regional")
+def endpoint_prediagnostico_regional(req: PrediagnosticoRegionalRequest) -> Response:
+    return _safe_json_response(
+        consultar_prediagnostico_regional(float(req.lat), float(req.lon))
+    )
+
+
+@router.post("/detectar-norma")
+def endpoint_detectar_norma(req: PrediagnosticoRegionalRequest) -> Response:
+    return _safe_json_response(
+        make_result(True, detectar_pais_y_norma(float(req.lat), float(req.lon)), [], [])
+    )
+
+
+@router.post("/trayecto-planta")
+def endpoint_trayecto_planta(req: TrayectoPlantaRequest) -> Response:
+    return _safe_json_response(
+        calcular_trayecto_planta(
+            float(req.obraLat),
+            float(req.obraLon),
+            float(req.plantaLat),
+            float(req.plantaLon),
+            float(req.mixerCapacityM3),
+        )
+    )
 
 
 @router.get("/ejemplos")

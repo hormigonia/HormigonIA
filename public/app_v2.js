@@ -1948,9 +1948,16 @@ function loadActiveDraft() {
 
 // Initialise Application
 document.addEventListener("DOMContentLoaded", () => {
+    // Sincronizar ubicación unificada de obra y modo inicial (Pastón de Prueba / Laboratorio)
+    if (typeof window.initProduccionModeAndLocation === "function") {
+        window.initProduccionModeAndLocation();
+    }
     // Initialize map cleanly if Production QC container exists
     setTimeout(() => {
-        if (typeof initOrUpdateMap === "function") initOrUpdateMap();
+        const curingSec = document.getElementById("prodSectionSiteCuring");
+        if (typeof initOrUpdateMap === "function" && (!curingSec || curingSec.style.display !== "none")) {
+            initOrUpdateMap();
+        }
     }, 150);
 
     // Setup Profile Role Selectors (inside authModal)
@@ -2112,15 +2119,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (timeInput) timeInput.value = `${hh}:${min}`;
             }
 
-            // Trigger weather forecast update
-            const coordsVal = document.getElementById("inputGpsCoords").value.trim();
-            const parts = coordsVal.split(",");
-            if (parts.length >= 2) {
-                const lat = parseOptionalNum(parts[0]);
-                const lon = parseOptionalNum(parts[1]);
-                if (lat !== null && lon !== null) {
-                    fetchWeatherForCoordinates(lat, lon, false);
-                }
+            // Solo prepara/valida Fecha y Hora; la consulta climática se dispara únicamente cuando
+            // el usuario pulsa «Confirmar Fecha/Hora y Consultar Clima».
+            if (typeof showProduccionWeatherPendingHint === "function") {
+                showProduccionWeatherPendingHint("Fecha y hora actualizadas. Pulsá «Confirmar Fecha/Hora y Consultar Clima» para actualizar el pronóstico y el plan de curado.");
             }
         };
 
@@ -2347,6 +2349,9 @@ function switchTab(tabName) {
             window.renderFreshConcreteHistory();
         }
         setTimeout(() => {
+            const curingSec = document.getElementById("prodSectionSiteCuring");
+            const isCuringVisible = !curingSec || curingSec.style.display !== "none";
+            if (!isCuringVisible) return;
             if (typeof curingMapInstance !== 'undefined' && curingMapInstance) {
                 curingMapInstance.invalidateSize();
             } else if (typeof initOrUpdateMap === 'function') {
@@ -3174,29 +3179,16 @@ function setupEventListeners() {
         applyProjectConstraints();
         
         const elementVal = document.getElementById("selectStructuralElement")?.value;
-        if (elementVal) {
-            // Request Notification Permission
-            if ("Notification" in window) {
-                if (Notification.permission === "default") {
-                    Notification.requestPermission().then(permission => {
-                        console.log("Permiso de notificación:", permission);
-                        if (permission === "granted") {
-                            new Notification("HormigónIA", {
-                                body: "Notificaciones activadas para alertas de curado y clima.",
-                                icon: "favicon.ico"
-                            });
-                        }
-                        // Trigger Geolocation and weather forecast
-                        fetchLocalWeatherAuto();
+        if (elementVal && "Notification" in window && Notification.permission === "default") {
+            Notification.requestPermission().then(permission => {
+                console.log("Permiso de notificación:", permission);
+                if (permission === "granted") {
+                    new Notification("HormigónIA", {
+                        body: "Notificaciones activadas para alertas de curado y clima.",
+                        icon: "favicon.ico"
                     });
-                } else {
-                    // Permission already granted or denied, trigger location directly
-                    fetchLocalWeatherAuto();
                 }
-            } else {
-                // Notifications not supported, trigger location
-                fetchLocalWeatherAuto();
-            }
+            });
         }
     });
     document.getElementById("selectExposureClass")?.addEventListener("change", () => {
@@ -3369,8 +3361,7 @@ function setupEventListeners() {
 
 
 
-    // GPS Weather Button click listener
-    // GPS Weather Button click listener (split into Manual lookup and Auto device GPS)
+    // GPS Weather Button click listener (split into Manual confirm+query and GPS coordinate update)
     const btnGetGpsWeatherManual = document.getElementById("btnGetGpsWeatherManual");
     if (btnGetGpsWeatherManual) {
         btnGetGpsWeatherManual.addEventListener("click", fetchLocalWeatherManual);
@@ -3378,6 +3369,22 @@ function setupEventListeners() {
     const btnGetGpsWeatherAuto = document.getElementById("btnGetGpsWeatherAuto");
     if (btnGetGpsWeatherAuto) {
         btnGetGpsWeatherAuto.addEventListener("click", fetchLocalWeatherAuto);
+    }
+    const inputGpsCoordsEl = document.getElementById("inputGpsCoords");
+    if (inputGpsCoordsEl) {
+        inputGpsCoordsEl.addEventListener("change", () => {
+            const parsed = parseSiteCoordsPair(inputGpsCoordsEl.value);
+            if (!parsed) return;
+            syncSharedSiteLocationFromProduccion(parsed.lat, parsed.lon);
+            detectAndApplyNormFromSite(parsed.lat, parsed.lon);
+            const existingPlant = window.HormigonSiteLocation?.getPlantLocation?.();
+            if (existingPlant) calcProdPlantRoute(existingPlant.lat, existingPlant.lon);
+            if (curingMapInstance && curingMarkerInstance) {
+                curingMarkerInstance.setLatLng([parsed.lat, parsed.lon]);
+                curingMapInstance.setView([parsed.lat, parsed.lon]);
+            }
+            showProduccionWeatherPendingHint("Ubicación actualizada y sincronizada con Suelos. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
+        });
     }
     // Custom parameters input changes update calculations
     const onCustomCementChange = () => {
@@ -5721,11 +5728,412 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
     }
 }
 
+function parseSiteCoordsPair(rawVal) {
+    if (window.HormigonSiteLocation && typeof window.HormigonSiteLocation.parseCoordinatesPair === "function") {
+        return window.HormigonSiteLocation.parseCoordinatesPair(rawVal);
+    }
+    const parts = String(rawVal || "").trim().split(",");
+    if (parts.length < 2) return null;
+    const lat = parseOptionalNum(parts[0]);
+    const lon = parseOptionalNum(parts[1]);
+    if (lat === null || lon === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    return { lat, lon };
+}
+
+function updateProduccionLocationSyncBadge(loc) {
+    const badge = document.getElementById("prodSiteLocationSyncBadge");
+    if (!badge) return;
+    if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon))) {
+        const coordsTxt = `${Number(loc.lat).toFixed(4)}, ${Number(loc.lon).toFixed(4)}`;
+        badge.textContent = loc.label
+            ? `🌍 ${loc.label} (${coordsTxt}) · Sincronizada con Suelos`
+            : `🌍 ${coordsTxt} · Sincronizada con 1. Suelos y Geotecnia`;
+    } else {
+        badge.textContent = "🌍 Ubicación sincronizada con 1. Suelos y Geotecnia";
+    }
+}
+
+function syncSharedSiteLocationFromProduccion(lat, lon) {
+    if (!window.HormigonSiteLocation || typeof window.HormigonSiteLocation.setSiteLocation !== "function") return;
+    const saved = window.HormigonSiteLocation.setSiteLocation({ lat, lon }, { source: "produccion" });
+    if (saved) updateProduccionLocationSyncBadge(saved);
+}
+
+function showProduccionWeatherPendingHint(messageText) {
+    const detailsDiv = document.getElementById("curingWeatherInfo");
+    if (!detailsDiv) return;
+    clearDomNode(detailsDiv);
+    detailsDiv.appendChild(aridosEl("div", {
+        style: { fontStyle: "italic", opacity: "0.8", textAlign: "center", padding: "32px 12px" },
+        text: messageText
+    }));
+}
+
+function setProduccionWorkMode(mode) {
+    const nextMode = mode === "curing" ? "curing" : "pilot";
+    const secPilot = document.getElementById("prodSectionPilotLab");
+    const secCuring = document.getElementById("prodSectionSiteCuring");
+    const btnPilot = document.getElementById("btnProdModePilot");
+    const btnCuring = document.getElementById("btnProdModeSiteCuring");
+
+    if (secPilot) secPilot.style.display = nextMode === "pilot" ? "flex" : "none";
+    if (secCuring) secCuring.style.display = nextMode === "curing" ? "block" : "none";
+    if (btnPilot) {
+        btnPilot.classList.toggle("active", nextMode === "pilot");
+        btnPilot.setAttribute("aria-selected", nextMode === "pilot" ? "true" : "false");
+    }
+    if (btnCuring) {
+        btnCuring.classList.toggle("active", nextMode === "curing");
+        btnCuring.setAttribute("aria-selected", nextMode === "curing" ? "true" : "false");
+    }
+
+    if (nextMode === "curing") {
+        // Sincroniza coordenadas desde el contexto unificado SIN consultar clima automáticamente
+        if (window.HormigonSiteLocation && typeof window.HormigonSiteLocation.getSiteLocation === "function") {
+            const loc = window.HormigonSiteLocation.getSiteLocation();
+            const coordsEl = document.getElementById("inputGpsCoords");
+            if (coordsEl && loc) {
+                coordsEl.value = `${Number(loc.lat).toFixed(6)}, ${Number(loc.lon).toFixed(6)}`;
+            }
+            updateProduccionLocationSyncBadge(loc);
+        }
+        setTimeout(() => {
+            if (typeof initOrUpdateMap === "function") initOrUpdateMap();
+            if (typeof curingMapInstance !== "undefined" && curingMapInstance) {
+                curingMapInstance.invalidateSize();
+            }
+        }, 120);
+    }
+}
+window.setProduccionWorkMode = setProduccionWorkMode;
+
+let __produccionModeInitDone = false;
+let curingPlantMarkerInstance = null;
+let curingRoutePolyline = null;
+let prodMapClickMode = "obra";
+
+function setProdMapClickMode(mode) {
+    prodMapClickMode = mode === "planta" ? "planta" : "obra";
+    const btnObra = document.getElementById("btnProdMapClickObra");
+    const btnPlanta = document.getElementById("btnProdMapClickPlanta");
+    if (btnObra) btnObra.classList.toggle("active", prodMapClickMode === "obra");
+    if (btnPlanta) btnPlanta.classList.toggle("active", prodMapClickMode === "planta");
+}
+
+function showProdAutoNormNotice(text) {
+    const el = document.getElementById("prodAutoNormNotice");
+    if (!el) return;
+    if (!text) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+    }
+    el.textContent = text;
+    el.style.display = "block";
+}
+
+async function detectAndApplyNormFromSite(lat, lon) {
+    try {
+        const resp = await fetch("/api/suelos/detectar-norma", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ lat: Number(lat), lon: Number(lon) })
+        });
+        const body = await resp.json().catch(() => null);
+        const det = resp.ok && body?.ok ? body.data : null;
+        if (!det || !det.normaSugerida) return;
+        const code = det.normaSugerida;
+        if (window.HormigonProjectConfig && typeof window.HormigonProjectConfig.updateProjectConfig === "function") {
+            window.HormigonProjectConfig.updateProjectConfig({
+                defaultStandard: code,
+                resetTabOverrides: true,
+                location: {
+                    country: det.country || "",
+                    region: det.region || "",
+                    countryCode: det.countryCode || "",
+                    source: "site_location"
+                }
+            });
+        }
+        const place = [det.country, det.region].filter(Boolean).join(" · ");
+        showProdAutoNormNotice(
+            `Normativa ajustada según ubicación de obra (${code}${place ? ` · ${place}` : ""}). Podés cambiarla en cualquier momento desde la barra superior.`
+        );
+    } catch {
+        // Silencioso: no bloquear flujo si falla el reverse geocoding
+    }
+}
+
+function renderProdRouteSummary(route) {
+    const box = document.getElementById("prodRouteSummaryCard");
+    if (!box) return;
+    clearDomNode(box);
+    if (!route) {
+        box.style.display = "none";
+        return;
+    }
+    box.style.display = "flex";
+    const alertCls =
+        route.transitAlertLevel === "critical"
+            ? "warn-critical"
+            : route.transitAlertLevel === "warning"
+                ? "warn-amber"
+                : "ok";
+    const methodBadge = route.method === "osrm" ? "Ruta vial (OSRM)" : "Estimación aprox.";
+
+    const applyBtn = aridosEl("button", {
+        type: "button",
+        id: "btnProdApplyTransitTime",
+        className: "btn btn-secondary btn-xs",
+        style: { fontSize: "0.72rem", padding: "4px 9px", cursor: "pointer", alignSelf: "flex-start" },
+        text: `⏱️ Aplicar ${Math.round(Number(route.durationMin) || 0)} min como tiempo de tránsito sugerido`
+    });
+    applyBtn.addEventListener("click", () => {
+        const mins = String(Math.max(0, Math.round(Number(route.durationMin) || 0)));
+        const t1El = document.getElementById("inputTimeElapsed");
+        const dischEl = document.getElementById("inputFreshDischargeTime");
+        const optTrEl = document.getElementById("optInputTransit");
+        if (t1El) t1El.value = mins;
+        if (dischEl) dischEl.value = mins;
+        if (optTrEl) optTrEl.value = mins;
+        showToast(`Tiempo de tránsito sugerido aplicado (${mins} min, editable en cualquier momento).`, "info");
+    });
+
+    box.appendChild(aridosEl("div", { className: "route-summary-metrics" }, [
+        aridosEl("div", { className: "route-metric-item" }, [
+            aridosEl("span", { className: "route-metric-lbl", text: "Distancia" }),
+            aridosEl("strong", { text: `${Number(route.distanceKm).toFixed(1)} km` }),
+            aridosEl("span", { className: "route-metric-sub", text: `Ida y vuelta: ${Number(route.roundTripKm).toFixed(1)} km` })
+        ]),
+        aridosEl("div", { className: `route-metric-item route-metric-${alertCls}` }, [
+            aridosEl("span", { className: "route-metric-lbl", text: "Viaje estimado" }),
+            aridosEl("strong", { text: `${Math.round(Number(route.durationMin))} min` }),
+            aridosEl("span", {
+                className: "route-metric-sub",
+                text: route.transitAlertLevel === "critical"
+                    ? "Supera 90 min"
+                    : route.transitAlertLevel === "warning"
+                        ? "Cerca de 90 min"
+                        : "Dentro de 60 min"
+            })
+        ]),
+        aridosEl("div", { className: "route-metric-item" }, [
+            aridosEl("span", { className: "route-metric-lbl", text: "Etapa A4 (mixer)" }),
+            aridosEl("strong", { text: `+${Number(route.gwpA4KgCo2M3).toFixed(2)} kg CO₂/m³` }),
+            aridosEl("span", { className: "route-metric-sub", text: `${methodBadge} · ${Number(route.mixerCapacityM3).toFixed(1)} m³` })
+        ])
+    ]));
+
+    if (Array.isArray(route.warnings) && route.warnings.length > 0) {
+        box.appendChild(aridosEl("div", { className: "route-summary-warn", text: route.warnings.join(" ") }));
+    }
+    box.appendChild(applyBtn);
+}
+
+function updateCuringPlantAndRouteOnMap(loc) {
+    if (!curingMapInstance || typeof L === "undefined") return;
+    const plant = loc?.plant || null;
+    const route = loc?.route || null;
+
+    if (plant) {
+        if (!curingPlantMarkerInstance) {
+            const opts = { draggable: true };
+            if (typeof L.divIcon === "function") {
+                opts.icon = L.divIcon({
+                    className: "plant-map-marker",
+                    html: "",
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14]
+                });
+            }
+            curingPlantMarkerInstance = L.marker([plant.lat, plant.lon], opts).addTo(curingMapInstance);
+            const markerEl = curingPlantMarkerInstance.getElement?.();
+            if (markerEl && markerEl.classList?.contains("plant-map-marker")) {
+                markerEl.textContent = "🏭";
+            }
+            curingPlantMarkerInstance.bindTooltip("Planta de Hormigón (arrastrá para mover)");
+            curingPlantMarkerInstance.on("dragend", () => {
+                const pos = curingPlantMarkerInstance.getLatLng();
+                const el = document.getElementById("inputProdPlantCoords");
+                if (el) el.value = `${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`;
+                calcProdPlantRoute(pos.lat, pos.lng);
+            });
+        } else {
+            curingPlantMarkerInstance.setLatLng([plant.lat, plant.lon]);
+        }
+    } else if (curingPlantMarkerInstance) {
+        curingMapInstance.removeLayer(curingPlantMarkerInstance);
+        curingPlantMarkerInstance = null;
+    }
+
+    if (route && Array.isArray(route.geometry) && route.geometry.length >= 2) {
+        const styleOpts = {
+            color: route.method === "osrm" ? "#f59e0b" : "#94a3b8",
+            weight: 3.5,
+            opacity: 0.9,
+            dashArray: route.method === "osrm" ? null : "6 6"
+        };
+        if (!curingRoutePolyline) {
+            curingRoutePolyline = L.polyline(route.geometry, styleOpts).addTo(curingMapInstance);
+        } else {
+            curingRoutePolyline.setLatLngs(route.geometry);
+            curingRoutePolyline.setStyle(styleOpts);
+        }
+    } else if (curingRoutePolyline) {
+        curingMapInstance.removeLayer(curingRoutePolyline);
+        curingRoutePolyline = null;
+    }
+}
+
+async function calcProdPlantRoute(plantaLat, plantaLon) {
+    if (!window.HormigonSiteLocation) return;
+    const capRaw = parseOptionalNum(document.getElementById("inputProdMixerCap")?.value);
+    const mixerCapacityM3 = capRaw !== null && capRaw >= 1 && capRaw <= 20 ? capRaw : 8.0;
+    const capEl = document.getElementById("inputProdMixerCap");
+    if (capEl) capEl.value = String(mixerCapacityM3).replace(".", ",");
+
+    const saved = window.HormigonSiteLocation.setPlantLocation(
+        { lat: plantaLat, lon: plantaLon },
+        { source: "produccion" }
+    );
+    if (!saved) {
+        showToast("Coordenadas de planta inválidas.", "warning");
+        return;
+    }
+    const clearBtn = document.getElementById("btnProdClearPlant");
+    if (clearBtn) clearBtn.style.display = "inline-flex";
+    const btn = document.getElementById("btnProdCalcRoute");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ Calculando..."; }
+
+    try {
+        const resp = await fetch("/api/suelos/trayecto-planta", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+                obraLat: saved.lat,
+                obraLon: saved.lon,
+                plantaLat: saved.plant.lat,
+                plantaLon: saved.plant.lon,
+                mixerCapacityM3
+            })
+        });
+        const body = await resp.json().catch(() => null);
+        if (resp.ok && body?.ok && body.data) {
+            const updated = window.HormigonSiteLocation.setPlantRoute(
+                { ...body.data, warnings: body.warnings || [] },
+                { source: "produccion" }
+            );
+            renderProdRouteSummary(updated?.route || null);
+            updateCuringPlantAndRouteOnMap(updated);
+        } else {
+            showToast((body?.errors && body.errors[0]) || "No se pudo calcular el trayecto planta → obra.", "warning");
+        }
+    } catch {
+        showToast("Error de conexión al calcular trayecto.", "warning");
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "🚚 Calcular Trayecto"; }
+    }
+}
+
+function syncProdPlantUi(loc) {
+    const pInp = document.getElementById("inputProdPlantCoords");
+    const capInp = document.getElementById("inputProdMixerCap");
+    const clearBtn = document.getElementById("btnProdClearPlant");
+    if (loc?.plant) {
+        if (pInp && document.activeElement !== pInp) {
+            pInp.value = `${Number(loc.plant.lat).toFixed(6)}, ${Number(loc.plant.lon).toFixed(6)}`;
+        }
+        if (clearBtn) clearBtn.style.display = "inline-flex";
+    } else {
+        if (pInp && document.activeElement !== pInp) pInp.value = "";
+        if (clearBtn) clearBtn.style.display = "none";
+    }
+    if (loc?.route && capInp && document.activeElement !== capInp) {
+        capInp.value = String(loc.route.mixerCapacityM3).replace(".", ",");
+    }
+    renderProdRouteSummary(loc?.route || null);
+    updateCuringPlantAndRouteOnMap(loc);
+}
+
+function initProduccionModeAndLocation() {
+    if (__produccionModeInitDone) return;
+    __produccionModeInitDone = true;
+
+    const btnPilot = document.getElementById("btnProdModePilot");
+    const btnCuring = document.getElementById("btnProdModeSiteCuring");
+    if (btnPilot) btnPilot.addEventListener("click", () => setProduccionWorkMode("pilot"));
+    if (btnCuring) btnCuring.addEventListener("click", () => setProduccionWorkMode("curing"));
+
+    document.getElementById("btnProdMapClickObra")?.addEventListener("click", () => setProdMapClickMode("obra"));
+    document.getElementById("btnProdMapClickPlanta")?.addEventListener("click", () => setProdMapClickMode("planta"));
+
+    document.getElementById("btnProdCalcRoute")?.addEventListener("click", () => {
+        const parsed = parseSiteCoordsPair(document.getElementById("inputProdPlantCoords")?.value || "");
+        if (!parsed) {
+            showToast("Ingresá coordenadas válidas para la planta o usá «Clic marca Planta» en el mapa.", "warning");
+            return;
+        }
+        calcProdPlantRoute(parsed.lat, parsed.lon);
+    });
+
+    document.getElementById("btnProdClearPlant")?.addEventListener("click", () => {
+        if (!window.HormigonSiteLocation) return;
+        const cleared = window.HormigonSiteLocation.clearPlantLocation({ source: "produccion" });
+        syncProdPlantUi(cleared);
+        showToast("Planta quitada. Carbono vuelve solo a A1–A3.", "info");
+    });
+
+    if (window.HormigonSiteLocation) {
+        const loc = window.HormigonSiteLocation.getSiteLocation();
+        const coordsEl = document.getElementById("inputGpsCoords");
+        if (coordsEl && loc) {
+            coordsEl.value = `${Number(loc.lat).toFixed(6)}, ${Number(loc.lon).toFixed(6)}`;
+        }
+        updateProduccionLocationSyncBadge(loc);
+        syncProdPlantUi(loc);
+
+        window.HormigonSiteLocation.subscribeSiteLocation(({ location, source }) => {
+            if (source === "produccion") return;
+            const inputEl = document.getElementById("inputGpsCoords");
+            if (inputEl && location) {
+                inputEl.value = `${Number(location.lat).toFixed(6)}, ${Number(location.lon).toFixed(6)}`;
+            }
+            updateProduccionLocationSyncBadge(location);
+            syncProdPlantUi(location);
+            if (curingMapInstance && curingMarkerInstance && location) {
+                curingMarkerInstance.setLatLng([location.lat, location.lon]);
+                curingMapInstance.setView([location.lat, location.lon]);
+            }
+            if (source === "suelos") {
+                showProduccionWeatherPendingHint("Ubicación sincronizada desde 1. Suelos y Geotecnia. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
+            }
+        });
+    }
+
+    setProduccionWorkMode("pilot");
+}
+window.initProduccionModeAndLocation = initProduccionModeAndLocation;
+
 async function fetchLocalWeatherManual() {
     const btn = document.getElementById("btnGetGpsWeatherManual");
     const spinner = document.getElementById("manualGpsLoadingSpinner");
     const detailsDiv = document.getElementById("curingWeatherInfo");
     const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
+
+    const dateVal = document.getElementById("inputForecastDate")?.value || "";
+    const timeVal = document.getElementById("inputForecastTime")?.value || "";
+    if (!dateVal || !timeVal) {
+        showToast("⚠️ Indicá la Fecha y Hora prevista de colada antes de consultar el clima.", "warning");
+        showProduccionWeatherPendingHint("Ingresá Fecha y Hora prevista de colada y volvé a pulsar «Confirmar Fecha/Hora y Consultar Clima».");
+        return;
+    }
+
+    const parsed = parseSiteCoordsPair(document.getElementById("inputGpsCoords")?.value || "");
+    if (!parsed) {
+        showToast("⚠️ Ingresá coordenadas válidas (lat, lon).", "warning");
+        return;
+    }
+    syncSharedSiteLocationFromProduccion(parsed.lat, parsed.lon);
     
     if (btn) btn.disabled = true;
     if (spinner) spinner.classList.remove("hidden");
@@ -5738,69 +6146,54 @@ async function fetchLocalWeatherManual() {
     }
     if (alertsDiv) clearDomNode(alertsDiv);
     
-    const coordsVal = document.getElementById("inputGpsCoords").value.trim();
-    const parts = coordsVal.split(",");
-    let lat = -34.6037;
-    let lon = -58.3816;
-    if (parts.length >= 2) {
-        const latParsed = parseOptionalNum(parts[0]);
-        const lonParsed = parseOptionalNum(parts[1]);
-        if (latParsed !== null && lonParsed !== null) {
-            lat = latParsed;
-            lon = lonParsed;
-        }
-    }
-    await fetchWeatherForCoordinates(lat, lon, false, btn, spinner);
+    await fetchWeatherForCoordinates(parsed.lat, parsed.lon, false, btn, spinner);
 }
 
 async function fetchLocalWeatherAuto() {
     const btn = document.getElementById("btnGetGpsWeatherAuto");
     const spinner = document.getElementById("autoGpsLoadingSpinner");
-    const detailsDiv = document.getElementById("curingWeatherInfo");
     const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
     
     if (btn) btn.disabled = true;
     if (spinner) spinner.classList.remove("hidden");
-    if (detailsDiv) {
-        clearDomNode(detailsDiv);
-        detailsDiv.appendChild(aridosEl("div", {
-            style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "40px 10px" },
-            text: "⏳ Consultando geolocalización actual y clima..."
-        }));
-    }
     if (alertsDiv) clearDomNode(alertsDiv);
     
-    const coordsVal = document.getElementById("inputGpsCoords").value.trim();
-    const parts = coordsVal.split(",");
-    let fallbackLat = -34.6037;
-    let fallbackLon = -58.3816;
-    if (parts.length >= 2) {
-        const latParsed = parseOptionalNum(parts[0]);
-        const lonParsed = parseOptionalNum(parts[1]);
-        if (latParsed !== null && lonParsed !== null) {
-            fallbackLat = latParsed;
-            fallbackLon = lonParsed;
+    const finishGpsOnly = (lat, lon, msg) => {
+        const coordsEl = document.getElementById("inputGpsCoords");
+        if (coordsEl) coordsEl.value = `${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
+        syncSharedSiteLocationFromProduccion(lat, lon);
+        if (curingMapInstance && curingMarkerInstance) {
+            curingMarkerInstance.setLatLng([lat, lon]);
+            curingMapInstance.setView([lat, lon]);
         }
-    }
-    
+        showProduccionWeatherPendingHint(msg);
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.classList.add("hidden");
+    };
+
     if (!navigator.geolocation) {
-        console.warn("Geolocation not supported. Using fallback coordinates.");
+        console.warn("Geolocation not supported.");
         if (alertsDiv) {
-            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Geolocalización no soportada", "Usando las coordenadas ingresadas manualmente."));
+            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Geolocalización no soportada", "Ajustá el marcador en el mapa o pegá las coordenadas manualmente."));
         }
-        await fetchWeatherForCoordinates(fallbackLat, fallbackLon, true, btn, spinner);
+        showProduccionWeatherPendingHint("Geolocalización no disponible. Ajustá el punto en el mapa, confirmá Fecha/Hora y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.classList.add("hidden");
         return;
     }
     
     navigator.geolocation.getCurrentPosition(
-        async (position) => {
+        (position) => {
             const lat = position.coords.latitude;
             const lon = position.coords.longitude;
-            document.getElementById("inputGpsCoords").value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-            await fetchWeatherForCoordinates(lat, lon, false, btn, spinner);
+            finishGpsOnly(
+                lat,
+                lon,
+                "Ubicación GPS actualizada y sincronizada con Suelos. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima»."
+            );
         },
-        async (err) => {
-            console.warn("GPS position failed. Using fallback.", err);
+        (err) => {
+            console.warn("GPS position failed.", err);
             let errMsg = "GPS fallido o sin permisos";
             if (err.code === 1) {
                 errMsg = "Permiso de geolocalización denegado";
@@ -5808,9 +6201,10 @@ async function fetchLocalWeatherAuto() {
                 errMsg = "Tiempo de espera de geolocalización agotado";
             }
             if (alertsDiv) {
-                alertsDiv.appendChild(createAlertCard("warning", `⚠️ ${errMsg}`, "Usando las coordenadas ingresadas manualmente."));
+                alertsDiv.appendChild(createAlertCard("warning", `⚠️ ${errMsg}`, "Podés mover el marcador en el mapa o editar las coordenadas manualmente."));
             }
-            await fetchWeatherForCoordinates(fallbackLat, fallbackLon, true, btn, spinner);
+            if (btn) btn.disabled = false;
+            if (spinner) spinner.classList.add("hidden");
         },
         { timeout: 15000, enableHighAccuracy: false }
     );
@@ -6153,19 +6547,23 @@ function initOrUpdateMap() {
     const mapEl = document.getElementById("curingMap");
     if (!mapEl) return;
     
-    // Get lat/lon from inputGpsCoords or default to Buenos Aires
+    // Get lat/lon from unified site location or inputGpsCoords (default Buenos Aires)
     const coordsInput = document.getElementById("inputGpsCoords");
     let lat = -34.6037;
     let lon = -58.3816;
-    if (coordsInput && coordsInput.value) {
-        const parts = coordsInput.value.split(",");
-        if (parts.length === 2) {
-            const parsedLat = parseOptionalNum(parts[0]);
-            const parsedLon = parseOptionalNum(parts[1]);
-            if (parsedLat !== null && parsedLon !== null) {
-                lat = parsedLat;
-                lon = parsedLon;
-            }
+    if (window.HormigonSiteLocation && typeof window.HormigonSiteLocation.getSiteLocation === "function") {
+        const shared = window.HormigonSiteLocation.getSiteLocation();
+        if (shared && Number.isFinite(Number(shared.lat)) && Number.isFinite(Number(shared.lon))) {
+            lat = Number(shared.lat);
+            lon = Number(shared.lon);
+            if (coordsInput) coordsInput.value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+            updateProduccionLocationSyncBadge(shared);
+        }
+    } else if (coordsInput && coordsInput.value) {
+        const parsed = parseSiteCoordsPair(coordsInput.value);
+        if (parsed) {
+            lat = parsed.lat;
+            lon = parsed.lon;
         }
     }
     
@@ -6208,32 +6606,52 @@ function initOrUpdateMap() {
         // Add draggable marker
         curingMarkerInstance = L.marker([lat, lon], { draggable: true }).addTo(curingMapInstance);
         
-        // When marker is dragged, update coordinates and trigger weather search
-        curingMarkerInstance.on('dragend', function (e) {
+        // Al arrastrar el marcador de obra: sincroniza ubicación, detecta norma y recalcula ruta si hay planta (SIN clima)
+        curingMarkerInstance.on('dragend', function () {
             const position = curingMarkerInstance.getLatLng();
             const roundedLat = position.lat.toFixed(6);
             const roundedLon = position.lng.toFixed(6);
             if (coordsInput) {
                 coordsInput.value = `${roundedLat}, ${roundedLon}`;
             }
-            // Trigger weather fetch automatically
-            fetchLocalWeatherManual();
+            syncSharedSiteLocationFromProduccion(Number(roundedLat), Number(roundedLon));
+            detectAndApplyNormFromSite(Number(roundedLat), Number(roundedLon));
+            const existingPlant = window.HormigonSiteLocation?.getPlantLocation?.();
+            if (existingPlant) calcProdPlantRoute(existingPlant.lat, existingPlant.lon);
+            showProduccionWeatherPendingHint("Ubicación actualizada y sincronizada con Suelos. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
         });
 
-        // Click on map to relocate marker
+        // Al hacer clic en el mapa: marca Obra o Planta según el selector activo (SIN clima)
         curingMapInstance.on('click', function (e) {
             const roundedLat = e.latlng.lat.toFixed(6);
             const roundedLon = e.latlng.lng.toFixed(6);
+            if (prodMapClickMode === "planta") {
+                const pInp = document.getElementById("inputProdPlantCoords");
+                if (pInp) pInp.value = `${roundedLat}, ${roundedLon}`;
+                calcProdPlantRoute(Number(roundedLat), Number(roundedLon));
+                return;
+            }
             curingMarkerInstance.setLatLng(e.latlng);
             if (coordsInput) {
                 coordsInput.value = `${roundedLat}, ${roundedLon}`;
             }
-            fetchLocalWeatherManual();
+            syncSharedSiteLocationFromProduccion(Number(roundedLat), Number(roundedLon));
+            detectAndApplyNormFromSite(Number(roundedLat), Number(roundedLon));
+            const existingPlant = window.HormigonSiteLocation?.getPlantLocation?.();
+            if (existingPlant) calcProdPlantRoute(existingPlant.lat, existingPlant.lon);
+            showProduccionWeatherPendingHint("Ubicación actualizada y sincronizada con Suelos. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
         });
+
+        if (window.HormigonSiteLocation) {
+            updateCuringPlantAndRouteOnMap(window.HormigonSiteLocation.getSiteLocation());
+        }
     } else {
         // Map already exists, update view and marker
         curingMapInstance.setView([lat, lon]);
         curingMarkerInstance.setLatLng([lat, lon]);
+        if (window.HormigonSiteLocation) {
+            updateCuringPlantAndRouteOnMap(window.HormigonSiteLocation.getSiteLocation());
+        }
         // Leaflet needs to re-evaluate dimensions when container visibility changes
         setTimeout(() => {
             curingMapInstance.invalidateSize();

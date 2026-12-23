@@ -9,6 +9,7 @@ import { obtenerEjemplosSuelos } from "../../lib/suelosApi.js";
 import { initAggressiveSoilBanner } from "./aggressiveSoilBanner.js";
 import { resizeChartsByKeys } from "./charts.js";
 import { mountSuelosHistoryPanel } from "./suelosHistoryPanel.js";
+import { mountSuelosRegionalPanel } from "./suelosRegionalPanel.js";
 import {
   mountAtterbergPanel,
   mountBaseCtePanel,
@@ -84,6 +85,7 @@ export function initSuelosSuite() {
   isInitialized = true;
 
   initAggressiveSoilBanner();
+  mountSuelosRegionalPanel(document.getElementById("suelosRegionalLocationMount"));
   setupSuelosSubtabNavigation();
 
   const recHandle = mountReconocimientoPanel(

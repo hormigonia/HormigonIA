@@ -189,6 +189,9 @@ function sendFreshConcreteToRheology() {
     btnToggleQCAccordion.click();
   }
 
+  if (typeof window !== "undefined" && typeof window.setProduccionWorkMode === "function") {
+    window.setProduccionWorkMode("pilot");
+  }
   document.getElementById("tabBtnRheology")?.click();
   document.getElementById("qualityControlPanelUnified")?.scrollIntoView({ behavior: "smooth", block: "start" });
   notifyToast("Asentamiento y temperatura enviados a Ajuste Reológico.", "info");
@@ -245,6 +248,7 @@ export async function evaluateFreshConcrete() {
   const tempAmbRaw = parseDecimal(document.getElementById("inputFreshTempAmbient")?.value, 20.0);
   const tempConcRaw = parseDecimal(document.getElementById("inputFreshTempConcrete")?.value, 22.0);
   const waterAddedRaw = parseDecimal(document.getElementById("inputFreshWaterAdded")?.value, 0.0);
+  const dischargeTimeRaw = parseDecimal(document.getElementById("inputFreshDischargeTime")?.value, 45.0);
   const cylindersRaw = parseInt(
     String(document.getElementById("inputFreshCylinders")?.value ?? "4").replace(",", "."),
     10
@@ -269,6 +273,7 @@ export async function evaluateFreshConcrete() {
     temp_ambiente_c: tempAmbRaw ?? 20.0,
     temp_hormigon_c: tempConcRaw ?? 22.0,
     agua_agregada_litros: Math.max(0.0, waterAddedRaw ?? 0.0),
+    tiempo_descarga_min: Math.max(0.0, Math.min(600.0, dischargeTimeRaw ?? 45.0)),
     probetas_moldeadas: Number.isFinite(cylindersRaw) && cylindersRaw >= 0 ? cylindersRaw : 4,
     fecha_moldeo_iso: /^\d{4}-\d{2}-\d{2}$/.test(fechaMoldeo) ? fechaMoldeo : getLocalTodayISO()
   };

@@ -3347,6 +3347,7 @@ button.guest-save-disabled {
 }
 
 
+
 .suelos-sync-bar {
     display: flex;
     align-items: center;
@@ -4315,6 +4316,749 @@ button.guest-save-disabled {
     max-width: 100%;
     width: auto;
 }
+
+/* === Ubicación Unificada de Obra & Pre-diagnóstico Regional (Suelos) === */
+.suelos-regional-panel {
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--primary);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.suelos-reg-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.suelos-reg-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.suelos-reg-icon {
+    font-size: 1.35rem;
+    line-height: 1;
+}
+
+.suelos-reg-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.suelos-reg-title {
+    font-family: var(--font-logo);
+    font-size: 1.0rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.suelos-reg-subtitle {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.suelos-reg-header-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.suelos-reg-coords-chip {
+    font-family: monospace;
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: rgba(59, 130, 246, 0.08);
+    color: var(--text-main);
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.suelos-reg-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.suelos-reg-badge-info {
+    background: rgba(59, 130, 246, 0.14);
+    color: var(--primary);
+    border-color: rgba(59, 130, 246, 0.35);
+}
+
+.suelos-reg-badge-ok {
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--success);
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+.suelos-reg-badge-warn {
+    background: rgba(245, 158, 11, 0.14);
+    color: var(--warning);
+    border-color: rgba(245, 158, 11, 0.4);
+}
+
+.suelos-reg-badge-neutral {
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text-muted);
+    border-color: var(--border-color);
+}
+
+.suelos-regional-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 14px;
+    width: 100%;
+    align-items: start;
+}
+
+.suelos-reg-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.suelos-reg-form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+}
+
+.suelos-reg-fg {
+    min-width: 0;
+}
+
+.suelos-reg-fg label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 3px;
+}
+
+.suelos-reg-input {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    font-size: 0.8rem;
+}
+
+.suelos-reg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.suelos-reg-btn {
+    font-size: 0.78rem;
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.suelos-reg-map {
+    height: 240px;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background-color: rgba(0, 0, 0, 0.12);
+    z-index: 1;
+}
+
+.suelos-reg-map-hint {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+/* Barra de progreso calibrada a 20 s */
+.suelos-reg-progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.07);
+}
+
+.suelos-reg-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+}
+
+.suelos-reg-progress-text {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.suelos-reg-progress-pct {
+    font-family: monospace;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.suelos-reg-progress-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.25);
+    overflow: hidden;
+}
+
+.suelos-reg-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+.suelos-reg-progress-sub {
+    font-size: 0.69rem;
+    color: var(--text-muted);
+}
+
+.suelos-reg-inline-msg {
+    font-size: 0.74rem;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    line-height: 1.35;
+}
+
+.suelos-reg-msg-info {
+    background: rgba(59, 130, 246, 0.1);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: var(--text-main);
+}
+
+.suelos-reg-msg-warning {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: var(--text-main);
+}
+
+.suelos-reg-msg-error {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: var(--error);
+}
+
+.suelos-reg-results {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.suelos-reg-idle {
+    padding: 20px 14px;
+    border-radius: 8px;
+    border: 1px dashed var(--border-color);
+    background: rgba(148, 163, 184, 0.05);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+.suelos-reg-idle strong {
+    display: block;
+    color: var(--text-main);
+    margin-bottom: 4px;
+}
+
+.suelos-reg-status-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.suelos-reg-warnings {
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.1);
+    font-size: 0.73rem;
+    color: var(--text-main);
+}
+
+.suelos-reg-alerts-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.suelos-reg-alert {
+    padding: 8px 11px;
+    border-radius: 6px;
+    font-size: 0.73rem;
+    line-height: 1.38;
+    border-left: 3px solid var(--warning);
+    background: rgba(245, 158, 11, 0.1);
+}
+
+.suelos-reg-alert-info {
+    border-left-color: var(--primary);
+    background: rgba(59, 130, 246, 0.1);
+}
+
+.suelos-reg-alert-title {
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 2px;
+}
+
+.suelos-reg-alert-detail {
+    color: var(--text-muted);
+}
+
+.suelos-reg-alert-action {
+    margin-top: 3px;
+    color: var(--text-main);
+    font-weight: 500;
+}
+
+.suelos-reg-card {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: rgba(148, 163, 184, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.suelos-reg-card-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.suelos-reg-texture-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--success);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.suelos-reg-kv-grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px 12px;
+    font-size: 0.74rem;
+}
+
+.suelos-reg-k {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.suelos-reg-v {
+    color: var(--text-main);
+    word-break: break-word;
+}
+
+.suelos-reg-desc {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+    margin: 0;
+}
+
+.suelos-reg-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.suelos-reg-kpi {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 7px 8px;
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.suelos-reg-kpi-lbl {
+    font-size: 0.66rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.suelos-reg-kpi-val {
+    font-size: 0.88rem;
+    color: var(--text-main);
+}
+
+.suelos-reg-kpi-unit {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.suelos-reg-kpi-sub {
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    line-height: 1.25;
+}
+
+.suelos-reg-details {
+    font-size: 0.73rem;
+}
+
+.suelos-reg-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--primary);
+    padding: 3px 0;
+}
+
+.suelos-reg-table-wrap {
+    margin-top: 6px;
+    overflow-x: auto;
+}
+
+.suelos-reg-table {
+    width: 100%;
+    font-size: 0.69rem;
+    text-align: center;
+}
+
+.suelos-reg-disclaimer {
+    padding: 9px 11px;
+    border-radius: 6px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.08);
+    font-size: 0.71rem;
+    line-height: 1.4;
+    color: var(--text-main);
+}
+
+/* === Separador de Modos en 4. Producción y Curado (Piso 7) === */
+.prod-mode-switcher {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+.prod-mode-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border-color);
+    background: rgba(148, 163, 184, 0.06);
+    color: var(--text-main);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    min-width: 0;
+}
+
+.prod-mode-btn:hover {
+    border-color: var(--primary);
+}
+
+.prod-mode-btn.active {
+    border-color: var(--accent);
+    background: rgba(16, 185, 129, 0.12);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+}
+
+.prod-mode-btn-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.prod-mode-btn.active .prod-mode-btn-title {
+    color: var(--accent);
+}
+
+.prod-mode-btn-sub {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    line-height: 1.3;
+}
+
+.prod-pilot-note {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 8px 12px;
+    line-height: 1.35;
+}
+
+.prod-sync-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--primary);
+}
+
+@media (max-width: 768px) {
+    .suelos-regional-grid,
+    .suelos-reg-form-row,
+    .suelos-reg-plant-grid,
+    .prod-plant-controls-row,
+    .route-summary-metrics,
+    .prod-mode-switcher {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .suelos-reg-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* === Planta de Hormigón, Trayecto y Etapa A4 === */
+.map-click-mode-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.map-click-mode-btn {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: rgba(148, 163, 184, 0.08);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.map-click-mode-btn.active {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--primary);
+}
+
+.plant-map-marker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fef3c7;
+    border: 2px solid #d97706;
+    font-size: 15px;
+    line-height: 1;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.suelos-reg-plant-box {
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--warning);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: rgba(245, 158, 11, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.suelos-reg-plant-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-main);
+}
+
+.suelos-reg-plant-tag {
+    font-size: 0.66rem;
+    color: var(--text-muted);
+}
+
+.suelos-reg-plant-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.6fr);
+    gap: 8px;
+}
+
+.prod-plant-controls-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.65fr) auto;
+    gap: 8px;
+    align-items: end;
+}
+
+.prod-plant-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.route-summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: var(--bg-panel);
+}
+
+.route-summary-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.route-metric-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border-color);
+    background: rgba(148, 163, 184, 0.05);
+    min-width: 0;
+}
+
+.route-metric-warn-amber {
+    border-color: rgba(245, 158, 11, 0.5);
+    background: rgba(245, 158, 11, 0.1);
+}
+
+.route-metric-warn-critical {
+    border-color: rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.12);
+}
+
+.route-metric-lbl {
+    font-size: 0.64rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.route-metric-item strong {
+    font-size: 0.84rem;
+    color: var(--text-main);
+}
+
+.route-metric-sub {
+    font-size: 0.62rem;
+    color: var(--text-muted);
+}
+
+.route-summary-warn {
+    font-size: 0.69rem;
+    color: var(--warning);
+    line-height: 1.3;
+}
+
+.prod-autonorm-notice {
+    font-size: 0.72rem;
+    padding: 7px 11px;
+    border-radius: 6px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--text-main);
+}
+
+.carbon-a4-block {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border: 1px dashed rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.08);
+    font-size: 0.74rem;
+}
+
+.carbon-a4-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.carbon-a4-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--text-muted);
+}
+
+.carbon-a4-row strong {
+    color: var(--text-main);
+}
+
+.carbon-a4-total {
+    color: var(--text-main);
+    font-size: 0.79rem;
+}
+
+.carbon-a4-total strong {
+    color: var(--accent);
+}
+
+.carbon-a4-clear-btn {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    cursor: pointer;
+}
+
 
 
 

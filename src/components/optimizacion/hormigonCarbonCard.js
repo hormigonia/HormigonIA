@@ -5,6 +5,7 @@
  */
 
 import { evaluarCarbonoMezcla } from "../../lib/optimizacionApi.js";
+import { clearPlantLocation, getPlantRoute, subscribeSiteLocation } from "../../lib/siteLocation.js";
 
 const DEBOUNCE_MS = 250;
 
@@ -176,6 +177,27 @@ function renderReadyState(data, warnings, snapshot) {
   setText("carbonLiveA2A3", `${data.desglose.a2_a3_transporte_planta} kg CO₂`);
 
   setText("carbonLiveWarningNote", Array.isArray(warnings) && warnings.length > 0 ? warnings[0] : "");
+  renderA4Extension(data.gwp_kg_co2_m3);
+}
+
+function renderA4Extension(a1a3Value) {
+  const block = getEl("carbonLiveA4Block");
+  if (!block) return;
+  const route = getPlantRoute();
+  const baseVal = Number(a1a3Value);
+  if (!route || !Number.isFinite(baseVal)) {
+    block.style.display = "none";
+    return;
+  }
+  const a4Val = Number(route.gwpA4KgCo2M3) || 0;
+  const totalVal = baseVal + a4Val;
+  block.style.display = "flex";
+  setText(
+    "carbonLiveA4Label",
+    `Transporte a obra (A4 — Planta → Obra, ${Number(route.distanceKm).toFixed(1)} km · ${route.method === "osrm" ? "OSRM" : "Est. aprox."}):`
+  );
+  setText("carbonLiveA4Value", `+${a4Val.toFixed(1)} kg CO₂-eq/m³`);
+  setText("carbonLiveA1A4Total", `${totalVal.toFixed(1)} kg CO₂-eq/m³`);
 }
 
 function initHormigonCarbonCard() {
@@ -285,6 +307,13 @@ function initHormigonCarbonCard() {
   getEl("btnRetryLiveCarbon")?.addEventListener("click", () => scheduleRefresh({ immediate: true }));
   getEl("btnClearParetoScm")?.addEventListener("click", () => {
     window.clearActiveParetoScmContext?.();
+  });
+  getEl("btnCarbonClearPlant")?.addEventListener("click", () => {
+    clearPlantLocation({ source: "hormigon" });
+    renderA4Extension(lastEvaluation?.data?.gwp_kg_co2_m3);
+  });
+  subscribeSiteLocation(() => {
+    renderA4Extension(lastEvaluation?.data?.gwp_kg_co2_m3);
   });
   getEl("btnGoToOptimizacionTab")?.addEventListener("click", () => {
     const tabBtn = document.querySelector('.nav-tab[data-tab="optimizacion-ia"]');

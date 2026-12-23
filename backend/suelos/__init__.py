@@ -39,6 +39,18 @@ from .reconocimiento import (
     planificar_reconocimiento_cte,
 )
 from .spt import SPT_ESPECIFICACION, evaluar_punto_spt, procesar_perfil_spt
+from .prediagnostico import (
+    AVISO_PREDIAGNOSTICO_REGIONAL,
+    clear_prediagnostico_cache,
+    consultar_prediagnostico_regional,
+    detectar_pais_y_norma,
+    map_country_code_to_norma,
+)
+from .trayecto import (
+    calcular_trayecto_planta,
+    clear_trayecto_cache,
+    haversine_km,
+)
 from .proctor import (
     PROCTOR_PRESETS,
     ajustar_curva_proctor,
@@ -59,6 +71,7 @@ from .ejemplos import (
 )
 
 __all__ = [
+    "AVISO_PREDIAGNOSTICO_REGIONAL",
     "AVISO_PRESIONES_ADMISIBLES",
     "CONDICIONES_T3",
     "DESCRIPCION_CONSTRUCCION",
@@ -84,10 +97,15 @@ __all__ = [
     "calcular_limite_plastico",
     "calcular_propiedades_fisicas",
     "calcular_punto_proctor",
+    "calcular_trayecto_planta",
     "clasificar_casagrande",
     "clasificar_granulometria_desde_parametros",
     "clasificar_terreno_cte",
+    "clear_prediagnostico_cache",
+    "clear_trayecto_cache",
+    "consultar_prediagnostico_regional",
     "consultar_presion_admisible",
+    "detectar_pais_y_norma",
     "determinar_tipo_construccion",
     "evaluar_atterberg",
     "evaluar_control_compactacion_obra",
@@ -95,10 +113,12 @@ __all__ = [
     "find_invalid_outputs",
     "g_cm3_to_kg_m3",
     "g_cm3_to_kn_m3",
+    "haversine_km",
     "interpolar_diametro_log",
     "is_non_negative_finite",
     "is_positive_finite",
     "make_result",
+    "map_country_code_to_norma",
     "mpa_to_kg_cm2",
     "mpa_to_kn_m2",
     "obtener_ejemplos_suelos",

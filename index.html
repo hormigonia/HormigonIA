@@ -832,6 +832,20 @@
                                     </div>
                                 </div>
 
+                                <div id="carbonLiveA4Block" class="carbon-a4-block" style="display: none;">
+                                    <div class="carbon-a4-info">
+                                        <div class="carbon-a4-row">
+                                            <span id="carbonLiveA4Label">Transporte a obra (A4 — Planta → Obra):</span>
+                                            <strong id="carbonLiveA4Value">—</strong>
+                                        </div>
+                                        <div class="carbon-a4-row carbon-a4-total">
+                                            <span>Huella total en pie de obra (A1–A4):</span>
+                                            <strong id="carbonLiveA1A4Total">—</strong>
+                                        </div>
+                                    </div>
+                                    <button type="button" id="btnCarbonClearPlant" class="btn btn-secondary btn-xs carbon-a4-clear-btn">× Quitar planta</button>
+                                </div>
+
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                     <span id="carbonLiveWarningNote" style="font-size: 0.72rem; color: #f59e0b; font-weight: 600;"></span>
                                     <button type="button" id="btnGoToOptimizacionTab" class="btn btn-secondary btn-xs" style="font-size: 0.76rem; padding: 5px 12px; cursor: pointer; border-color: var(--accent); color: var(--accent);">
@@ -999,10 +1013,26 @@
                                 </div>
                             </div>
                             <div class="panel-body" id="qcAccordionBody" style="display: flex; flex-direction: column; gap: 15px; width: 100%;">
-                                
-                                <!-- SECCIÓN 1: UBICACIÓN Y PRONÓSTICO DE CURADO (GPS) -->
+
+                                <!-- SELECTOR DE MODO: PASTÓN DE PRUEBA (LAB) VS. CONTROL DE OBRA Y CURADO -->
+                                <div class="prod-mode-switcher" id="produccionModeSwitcher" role="tablist" aria-label="Modo de trabajo en Producción">
+                                    <button type="button" class="prod-mode-btn active" id="btnProdModePilot" data-prod-mode="pilot" role="tab" aria-selected="true">
+                                        <span class="prod-mode-btn-title">🧪 1. Pastón de Prueba / Laboratorio</span>
+                                        <span class="prod-mode-btn-sub">Escalado 80–200 L, densidad real (IRAM 1562), reología y re-escalado a 1 m³ · Sin pronóstico climático</span>
+                                    </button>
+                                    <button type="button" class="prod-mode-btn" id="btnProdModeSiteCuring" data-prod-mode="curing" role="tab" aria-selected="false">
+                                        <span class="prod-mode-btn-title">🌦️ 2. Control de Obra y Predicción de Curado</span>
+                                        <span class="prod-mode-btn-sub">Ubicación unificada de obra, fecha/hora de colada, evaporación de Menzel y plan de curado</span>
+                                    </button>
+                                </div>
+
+                                <!-- MODO 2: CONTROL DE OBRA Y PREDICCIÓN DE CURADO (UBICACIÓN UNIFICADA + CONFIRMACIÓN DE FECHA/HORA) -->
+                                <div id="prodSectionSiteCuring" style="display: none; width: 100%;">
                                 <div class="curing-card-container" style="background-color: rgba(255, 255, 255, 0.01); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 15px; width: 100%; box-sizing: border-box;">
-                                    <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin: 0 0 5px 0; display: flex; align-items: center; gap: 8px;">🌦️ Ubicación de Obra y Planificación de Curado</h3>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                                        <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin: 0; display: flex; align-items: center; gap: 8px;">🌦️ Ubicación de Obra y Planificación de Curado</h3>
+                                        <span id="prodSiteLocationSyncBadge" class="prod-sync-badge">🌍 Ubicación sincronizada con 1. Suelos y Geotecnia</span>
+                                    </div>
                                     
                                     <!-- Fila 1: Control de Producción y Planificación/Alertas de Riego (Encabezado) -->
                                     <div class="curing-grid-top" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 15px; width: 100%; box-sizing: border-box;">
@@ -1062,12 +1092,12 @@
                                             <input type="time" id="inputForecastTime" value="09:00" class="form-input" style="height: 32px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color);">
                                         </div>
                                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                            <button type="button" id="btnGetGpsWeatherManual" class="btn btn-secondary" style="height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.78rem; border-radius: 6px; padding: 6px 12px; cursor: pointer;">
-                                                <span>🔍 Consultar Coordenadas</span>
+                                            <button type="button" id="btnGetGpsWeatherManual" class="btn btn-primary" style="height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.78rem; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600;">
+                                                <span>✅ Confirmar Fecha/Hora y Consultar Clima</span>
                                                 <span id="manualGpsLoadingSpinner" class="hidden">🔄</span>
                                             </button>
-                                            <button type="button" id="btnGetGpsWeatherAuto" class="btn btn-primary" style="height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.78rem; border-radius: 6px; padding: 6px 12px; cursor: pointer;">
-                                                <span>📍 Ubicación GPS</span>
+                                            <button type="button" id="btnGetGpsWeatherAuto" class="btn btn-secondary" style="height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.78rem; border-radius: 6px; padding: 6px 12px; cursor: pointer;">
+                                                <span>📍 Usar GPS actual</span>
                                                 <span id="autoGpsLoadingSpinner" class="hidden">🔄</span>
                                             </button>
                                         </div>
@@ -1077,7 +1107,11 @@
                                     <div class="curing-grid-bottom" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; box-sizing: border-box;">
                                         <!-- Mapa Interactivo -->
                                         <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 0;">
-                                            <strong style="color: var(--primary); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">🗺️ Ubicación en Obra <span style="font-weight: normal; font-size: 0.7rem; color: var(--text-muted);">(Mueve el marcador para ajustar)</span></strong>
+                                            <strong style="color: var(--primary); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">🗺️ Ubicación en Obra <span style="font-weight: normal; font-size: 0.7rem; color: var(--text-muted);">(Sincronizada · Arrastrá marcadores para ajustar)</span></strong>
+                                            <div class="map-click-mode-bar" id="prodMapClickModeBar">
+                                                <button type="button" id="btnProdMapClickObra" class="map-click-mode-btn active">📍 Clic marca Obra</button>
+                                                <button type="button" id="btnProdMapClickPlanta" class="map-click-mode-btn">🏭 Clic marca Planta</button>
+                                            </div>
                                             <div id="curingMap" style="height: 250px; border-radius: 6px; border: 1px solid var(--border-color); background-color: rgba(0,0,0,0.15); z-index: 1;"></div>
                                         </div>
                                         
@@ -1085,14 +1119,43 @@
                                         <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 0;">
                                             <strong style="color: var(--primary); font-size: 0.85rem;">🌦️ Pronóstico y Alertas Climáticas</strong>
                                             <div id="curingWeatherInfo" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; display: flex; flex-direction: column; gap: 8px; min-height: 120px;">
-                                                <div style="font-style: italic; opacity: 0.6; text-align: center; padding: 40px 10px;">Consulta las coordenadas o haz clic en el mapa para ver el clima y pronóstico detallado.</div>
+                                                <div style="font-style: italic; opacity: 0.75; text-align: center; padding: 36px 12px;">La ubicación ya está sincronizada con la obra. Confirmá la <strong>Fecha y Hora prevista de colada</strong> y pulsá <strong>«Confirmar Fecha/Hora y Consultar Clima»</strong> para calcular evaporación de Menzel y plan de curado.</div>
                                             </div>
                                             <div id="curingWeatherAlertsBlock" style="display: flex; flex-direction: column; gap: 6px; margin-top: 5px;"></div>
                                         </div>
                                     </div>
+
+                                    <!-- Fila 4: Planta de Hormigón y Trayecto (Planta → Obra, Etapa A4) -->
+                                    <div id="prodPlantRouteBar" class="suelos-reg-plant-box">
+                                        <div class="suelos-reg-plant-head">
+                                            <strong>🏭 Planta de Hormigón → Obra (Trayecto y Etapa A4)</strong>
+                                            <span class="suelos-reg-plant-tag">Opcional · Sincronizado con P1, P3 y P5</span>
+                                        </div>
+                                        <div class="prod-plant-controls-row">
+                                            <div class="form-group suelos-reg-fg">
+                                                <label for="inputProdPlantCoords">Planta (Lat, Lon)</label>
+                                                <input type="text" id="inputProdPlantCoords" class="form-input suelos-reg-input" placeholder="ej. -34.5800, -58.4200" autocomplete="off">
+                                            </div>
+                                            <div class="form-group suelos-reg-fg">
+                                                <label for="inputProdMixerCap">Capacidad Mixer (m³)</label>
+                                                <input type="text" inputmode="decimal" id="inputProdMixerCap" class="form-input suelos-reg-input" value="8,0" placeholder="ej. 8,0 · 1–20" autocomplete="off">
+                                            </div>
+                                            <div class="prod-plant-btns">
+                                                <button type="button" id="btnProdCalcRoute" class="btn btn-secondary btn-xs suelos-reg-btn">🚚 Calcular Trayecto</button>
+                                                <button type="button" id="btnProdClearPlant" class="btn btn-secondary btn-xs suelos-reg-btn" style="display: none;">× Quitar Planta</button>
+                                            </div>
+                                        </div>
+                                        <div id="prodRouteSummaryCard" class="route-summary-card" style="display: none;"></div>
+                                    </div>
+                                    <div id="prodAutoNormNotice" class="prod-autonorm-notice" style="display: none;"></div>
+                                </div>
                                 </div>
 
-                                <!-- SECCIÓN 2: CONTROL DE CALIDAD Y OPTIMIZACIÓN REOLÓGICA (DOBLE COLUMNA ORIGINAL) -->
+                                <!-- MODO 1: PASTÓN DE PRUEBA / LABORATORIO (INDEPENDIENTE DEL PRONÓSTICO CLIMÁTICO) -->
+                                <div id="prodSectionPilotLab" style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+                                <div class="prod-pilot-note">
+                                    <strong>Modo Laboratorio / Pastón de Prueba:</strong> escalado de pastones piloto (80–200 L), densidad real (IRAM 1562), ajuste reológico y re-escalado a 1 m³ operando sin consultar ni exigir pronóstico climático.
+                                </div>
                                 <div class="panel-body panel-quality-body" style="padding: 0; width: 100%;">
                                     <!-- Columna Izquierda: Ingreso de Resultados de Ensayos Realizados -->
                                     <div style="background-color: rgba(255, 255, 255, 0.01); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 10px;">
@@ -1229,6 +1292,7 @@
                                         </div>
                                     </div>
                                 </div>
+                                </div>
                             </div>
 
                     </section>
@@ -1281,6 +1345,10 @@
                                 <div class="form-group">
                                     <label for="inputFreshWaterAdded" style="font-size: 0.75rem; font-weight: bold;">Agua Agregada en Obra (L):</label>
                                     <input type="text" inputmode="decimal" id="inputFreshWaterAdded" class="form-input" placeholder="ej. 0,0 · 0–2000" value="0.0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="inputFreshDischargeTime" style="font-size: 0.75rem; font-weight: bold;">Tiempo Tránsito / Descarga (min):</label>
+                                    <input type="text" inputmode="numeric" id="inputFreshDischargeTime" class="form-input" placeholder="ej. 45 · 0–600" value="45">
                                 </div>
                                 <div class="form-group">
                                     <label for="inputFreshCylinders" style="font-size: 0.75rem; font-weight: bold;">Probetas Moldeadas:</label>
@@ -2348,6 +2416,19 @@
                                             </div>
                                         </div>
                                         <div id="optEpdBreakdownText" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 6px;">—</div>
+                                        <div id="optEpdA4Block" class="carbon-a4-block" style="display: none; margin-top: 8px;">
+                                            <div class="carbon-a4-info">
+                                                <div class="carbon-a4-row">
+                                                    <span id="optEpdA4Label">Transporte a obra (A4 — Planta → Obra):</span>
+                                                    <strong id="optEpdA4Value">—</strong>
+                                                </div>
+                                                <div class="carbon-a4-row carbon-a4-total">
+                                                    <span>Huella total en pie de obra (A1–A4):</span>
+                                                    <strong id="optEpdA1A4Total">—</strong>
+                                                </div>
+                                            </div>
+                                            <button type="button" id="btnOptClearPlant" class="btn btn-secondary btn-xs carbon-a4-clear-btn">× Quitar planta</button>
+                                        </div>
                                     </div>
 
                                     <!-- Gráficos Chart.js -->
@@ -2518,6 +2599,8 @@
 
             <!-- TAB 1: SUELOS Y GEOTECNIA -->
             <div id="tab-geotecnia" class="tab-content">
+                <!-- Ubicación Unificada de Obra + Pre-diagnóstico Regional (SoilGrids 2.0 + Macrostrat) -->
+                <div id="suelosRegionalLocationMount" style="max-width: 1400px; margin: 0 auto 14px auto;"></div>
                 <!-- Sub-navegación Suelos y Geotecnia -->
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; max-width: 1400px; margin: 0 auto 14px auto; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
                     <button type="button" class="subtab-geo-btn active" id="btnSubtabSuelosBaseCte">
@@ -3363,6 +3446,7 @@
     </div>
 
     <script src="/ai.js?v=3.5.0"></script>
+    <script type="module" src="/src/lib/siteLocation.js"></script>
     <script src="/app_v2.js?v=3.8.2"></script>
     <script src="/geotecnia.js?v=1.2.1"></script>
     <script type="module" src="/src/components/aridos/aridosHistoryStore.js"></script>
