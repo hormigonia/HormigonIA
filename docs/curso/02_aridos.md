@@ -233,7 +233,7 @@ Observá la forma parabólica en la figura: al superar $2 h_p$, el exceso de agu
 
 #### Serie diaria de humedad sin sobreescribir réplicas
 
-En obra no hace falta rehacer toda la caracterización del acopio para actualizar la lluvia de la mañana. El botón **`✓ Registrar humedad de hoy`** agrega un punto con fecha, $H\,(\%)$ y $H_{\text{eq}}\,(\text{kg/m}^3)$ al historial diario de humedad del lote activo, manteniendo intactas las pesadas base y sincronizando el valor actualizado en Dosificación.
+En obra no hace falta rehacer toda la caracterización del acopio para actualizar la lluvia de la mañana. El botón **`✓ Registrar humedad de hoy`** agrega un punto con fecha, $H\,(\%)$ y $H_{\text{eq}}\,(\text{kg/m}^3)$ al historial diario de humedad del lote activo, manteniendo intactas las pesadas base y sincronizando el valor vigente en Dosificación.
 
 ### 3. Paso a paso en la app
 

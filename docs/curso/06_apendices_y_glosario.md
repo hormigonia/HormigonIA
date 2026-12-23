@@ -75,7 +75,7 @@ Las cinco tablas siguientes resumen las cotas numéricas y bloqueos físicos apl
 | Reología | Dosaje base y $a/c$ | Cemento $\notin [50,\, 1000]\text{ kg/m}^3$; agua $\notin [60,\, 380]\text{ L/m}^3$; **$a/c$** $\notin [0{,}15;\, 1{,}50]$ | Mantiene la curva reológica dentro del rango físico del hormigón fresco. |
 | Reología | Pastón, densidad y aire | Volumen de pastón $\notin [1,\, 50.000]\text{ L}$; densidad real $\notin [500,\, 4500]\text{ kg/m}^3$; aire $\notin [0,\, 25)\%$; $T_c \le -273{,}15\;^\circ\text{C}$ | Protege el cálculo de densidad libre de aire $T = \rho_{\text{teór}}/(1 - f_{\text{aire}})$ y la ley de Arrhenius. |
 | Ajuste piloto | **Guardas de corrección piloto** | **$\Delta W > 0{,}50 \cdot V_{\text{piloto}}$**, $\Delta C$ o $\Delta\text{Arena}$ desproporcionados, o **$a/c_{\text{final}} \notin [0{,}15;\, 1{,}50]$** | Detiene correcciones físicamente inviables o que transformen la mezcla en agua libre. |
-| Clima y curado | Ubicación y meteorología | Latitud $\notin [-90,\, 90]$; longitud $\notin [-180,\, 180]$; $HR \notin [0,\, 100]\%$; viento $\notin [0,\, 200]\text{ km/h}$; fecha/hora mal formateada | Valida la entrada antes de calcular Menzel y consultar el pronóstico meteorológico horario. |
+| Clima, trayecto y curado | Ubicación, mixer y meteorología | Latitud $\notin [-90,\, 90]$; longitud $\notin [-180,\, 180]$; capacidad de mixer $\notin [1,\, 20]\text{ m}^3$; $HR \notin [0,\, 100]\%$; viento $\notin [0,\, 200]\text{ km/h}$; fecha/hora mal formateada | Valida las coordenadas de obra/planta y la fecha/hora confirmada antes de calcular Menzel, ruta de viaje y pronóstico horario. |
 | Recepción | Remito en pie de obra | Asentamiento $\notin [0,\, 30]\text{ cm}$; tiempo de descarga $\notin [0,\, 600]\text{ min}$; agua añadida $\notin [0,\, 2000]\text{ L}$; probetas $\notin [0,\, 50]$ | Garantiza un registro trazable compatible con `IRAM 1666` y `CódE-21`. |
 | Probetas | **Esbeltez y modo de control** | **$h / d < 1{,}00$**; $f'_c$ especificada $\notin [5,\, 120]\text{ MPa}$; factor $K_N$ manual $\notin [0{,}50;\, 1{,}20]$; **cruce de modo de control con norma** | Probetas chatas ($h/d < 1{,}00$) no poseen tabla normativa de corrección; evita mezclar `Modo 1` con `CódE-21`. |
 
@@ -171,6 +171,7 @@ La tabla siguiente condensa en una sola lectura la cadena completa de datos veri
 * **$e$ (Índice de Poros):** Relación adimensional $V_p / V_s = n / (1 - n)$ entre el volumen de vacíos y el volumen de sólidos de un suelo.
 * **EA (Equivalente de Arena):** Ensayo de limpieza exclusivo de áridos finos ($EA = (h_{\text{arena}} / h_{\text{arcilla}})\times 100$); rechaza por debajo de `70 %`, advierte entre `70–75 %` y aprueba desde `75 %`.
 * **EPD (*Environmental Product Declaration*):** Declaración Ambiental de Producto verificada conforme a `ISO 14040 / EN 15804`. En HormigónIA respalda los percentiles `P20 / P50 / P80` con `35.755` mezclas estructurales reales a 28 días.
+* **Etapa A4 (Transporte a obra, `EN 15804`):** Emisión asociada al traslado del hormigón elaborado en camión mixer desde planta hasta pie de obra, calculada como viaje redondo (`1,15 kg CO₂-eq/km` ida cargado + `0,85 kg CO₂-eq/km` vuelta vacío = `2,00 kg CO₂-eq/km` de distancia simple) dividido por la capacidad útil del mixer en $\text{m}^3$. Se reporta separada de **`A1–A3`** para mantener limpia la comparación contra el benchmark de `35.755 EPD` y mostrar el total en pie de obra (`A1–A4`).
 * **$f'_c$ / $f_{ck}$ (Resistencia Característica o Especificada):** Resistencia nominal a compresión a 28 días ($\text{MPa}$) usada como base de cálculo estructural (`H-30` $\to 30\text{ MPa}$).
 * **$f'_{cm}$ (Resistencia Media de Dosificación):** Resistencia media objetivo en laboratorio ($\text{MPa}$), superior a $f'_c$ según el desvío típico de planta $S$ ($f'_{cm} = f'_c + 1{,}65\,S$).
 * **Fuller (Parábola de):** Curva granulométrica de máxima compacidad teórica $P(d) = 100\sqrt{d/D}$ (sin término constante de mortero fino, usada tanto para combinar 2–4 áridos en Pestaña 2 como método de dosificación en Pestaña 3).
@@ -198,6 +199,7 @@ La tabla siguiente condensa en una sola lectura la cadena completa de datos veri
 * **$O$ (Porcentaje de Oquedad):** Volumen porcentual de vacíos entre partículas de un árido acopiado sin compactar: $O = (1 - \rho_{\text{conj}}/\rho_{\text{rel}})\times 100$.
 * **OLS y Ridge:** Regresión lineal por Mínimos Cuadrados Ordinarios y su variante regularizada con penalización $L_2$ ($\lambda$) para estabilizar pendientes ante datos colineales o ruidosos.
 * **Pareto (Frente No Dominado):** Conjunto de dosificaciones factibles donde ninguna otra mezcla logra simultáneamente menor costo, menor huella `GWP` y mayor resistencia $f'_{cm}$.
+* **Pre-diagnóstico Edáfico/Geológico Regional:** Consulta orientativa previa a la campaña de campo que combina perfiles de suelo `ISRIC SoilGrids 2.0` (`0–200 cm` a `250 m` de resolución, con banda `P05–P95`) y litología regional de `Macrostrat` para sugerir alertas tempranas de sulfatos/acidez, karst, expansividad o colapsabilidad. Es estrictamente referencial: nunca sustituye calicatas, sondeos ni ensayos de laboratorio y no modifica ningún cálculo estructural, geotécnico ni de durabilidad.
 * **RAS (Reactividad Álcali–Sílice):** Riesgo de expansión destructiva por sílice amorfa o deformada (`opalo`, `deformado`, `dolomitico`) reaccionando con los álcalis del cemento en presencia de humedad.
 * **Recorrido (%):** Dispersión relativa $(x_{\max} - x_{\min})/\bar{x} \times 100$ entre probetas compañeras de una misma amasada; si supera el tope normativo (`15/17 %` o `13/20 %`), anula la amasada para el control del lote.
 * **$R_{ef}$ / $R_{nom}$ (Recubrimiento Efectivo y Nominal):** En `CIRSOC 200-24 Cap. 2 y 8`, $R_{ef}$ es el recubrimiento mínimo de durabilidad (Tablas 8.3–8.5 o carbonatación prestacional $\Phi K_n t^{0{,}5}$, siempre $\ge d_b$), mientras que $R_{nom} = R_{ef} + \Delta r$ suma la tolerancia de ejecución en planos ($\Delta r = 0,\, 5\text{ o }10\text{ mm}$).
@@ -340,6 +342,10 @@ Zagazig University, Faculty of Engineering. (s. f.). *Fresh concrete properties 
 ### 6.5.3 Bases de Datos y Datasets Científicos (APA 7.ª edición)
 
 Broyles, J. M. (2023). *Compiled dataset of concrete mixture environmental product declarations in the U.S.A.* (Versión revisada el 6 de noviembre de 2023) [Conjunto de datos]. *(Compilado de 39.213 declaraciones ambientales; base limpia de referencia en HormigónIA: 35.755 EPD estructurales a 28 días).*
+
+ISRIC — World Soil Information. (s. f.). *SoilGrids 2.0: Global gridded soil information (250 m resolution)* [Base de datos cartográfica]. ISRIC.
+
+Macrostrat. (s. f.). *Macrostrat geologic map database* [Base de datos geológica regional]. University of Wisconsin–Madison.
 
 Yeh, I.-C. (2007). *Concrete compressive strength* [Conjunto de datos]. UCI Machine Learning Repository. *(1.030 ensayos experimentales depurados a 1.005 mezclas únicas empleadas en el modelo de referencia Gradient Boosting).*
 

@@ -4,7 +4,7 @@
 **Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138` (`US`) · `IRAM 1534 / 1536 / 1546 / 1551 / 1562 / 1602 / 1604 / 1666` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
 
 > [!NOTE]
-> Un diseño sólido en `3. Laboratorio de Hormigón` requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros siete días de curado. La pestaña `4. Producción y Curado` consolida el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, verifica el rendimiento volumétrico real (`IRAM 1562`), simula y ajusta la reología del hormigón fresco preservando íntegra la relación $a/c$, estima la evaporación de Menzel hora a hora según pronóstico meteorológico local, acompaña la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo con cálculo centralizado y validación física automática.
+> Un diseño sólido en `3. Laboratorio de Hormigón` requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros siete días de curado. La pestaña `4. Producción y Curado` consolida el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, verifica el rendimiento volumétrico real (`IRAM 1562`), separa explícitamente en el **Piso 7** el modo **`1. Pastón de Prueba / Laboratorio`** (reología y ajuste sin depender del pronóstico climático) del modo **`2. Control de Obra y Predicción de Curado`** (clima confirmado por fecha/hora de colado, evaporación de Menzel y **trayecto `Planta → Obra`**), acompaña la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo con cálculo centralizado y validación física automática.
 
 ---
 
@@ -15,7 +15,7 @@
 | **4.1** | **Receta de Pastón (`Piso 6`) y Gravimetría (`Piso 7`)** | `IRAM 1562` · `ASTM C138` | Escalado de `80 L–12 m³`, densidad libre de aire $T$, rendimiento relativo $R_y$ y aire gravimétrico | Cargas corregidas de balanza y alerta si $R_y \notin [0{,}98,\, 1{,}02]$ |
 | **4.2** | **Simulación Reológica (`Slump Loss` 120 min)** | Bingham–Roussel · Arrhenius · Menzel | Temperatura calorimétrica $T_c$, relación $\tau_0 \leftrightarrow s$, edad equivalente $t_e$ y evaporación superficial | Curva de asentamiento $s(t)$ y fluencia $\tau_0(t)$ cada `10 min` |
 | **4.3** | **Corrección del Pastón Piloto y Reformulación 7/28 d** | Compensación sin alterar $a/c$ | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero) y re-escalado a $1\text{ m}^3$ | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
-| **4.4** | **Ubicación GPS, Clima 72 h y Plan de Curado** | `ACI 305R / 306R` · Fórmula de Menzel | Mapa satelital y de calles, pronóstico a 72 h, tasa de evaporación $E$, frecuencia de riego y días de curado | Cronómetro activo, alertas de lluvia/helada y riego (`3–12 h`) |
+| **4.4** | **Control de Obra: Clima Confirmado, Trayecto `Planta → Obra` y Curado** | `ACI 305R / 306R` · Menzel · `EN 15804 (A4)` | Ubicación compartida de obra y planta, ruta vial con respaldo geométrico, alertas de viaje (`60 / 90 min`), pronóstico a `72 h` tras confirmar fecha/hora y plan de curado | Tiempo sugerido hacia recepción (`Piso 8`), huella `A4`, alertas y riego (`3–12 h`) |
 | **4.5** | **Recepción de Hormigón Fresco (`Piso 8`)** | `IRAM 1666` · `CódE-21` / `UNE-EN 206` | Tolerancias (`±1/±2/±3 cm`) vs. clases `CódE-21`, ventana térmica, límite `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
 | **4.6** | **Control de Probetas y Conformidad (`Piso 9`)** | `CIRSOC 200-24 / 201-25` · `CódE-21` | Tensión `kN -> MPa` (`100×200` factor `0,95` mín. 3 probetas, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1` ($\le 35$ / $> 35\text{ MPa}$) / `Modo 2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
 | **4.7** | **Historial de Obra, Respaldo `.json` y Reporte Imprimible** | Trazabilidad por código | Guardado en la nube / local, respaldo `.json <= 5 MB` e informe integral sin exigir registro | Legajo de obra e insumo directo de roturas para `5. Optimización y Carbono` |
@@ -119,8 +119,8 @@ La simulación encadena cinco pasos físicos:
 
 ### 3. Paso a paso en la app
 
-1. En **`4. Producción y Curado` → `Piso 7` (`Ensayos del Pastón`)**, verificá el asentamiento objetivo heredado desde Pestaña 3.
-2. Cargá la temperatura de mezcla medida con termómetro o consultá primero el clima en la sección superior para alimentar la temperatura ambiente.
+1. En **`4. Producción y Curado` → `Piso 7`**, seleccioná el modo **`1. Pastón de Prueba / Laboratorio`** y verificá el asentamiento objetivo heredado desde la Pestaña 3.
+2. Cargá directamente la **temperatura medida del hormigón**, el asentamiento, la densidad real (`IRAM 1562`) y el volumen del pastón piloto (`80–200 L`). Este modo opera de forma totalmente independiente del pronóstico climático, permitiendo iterar y ajustar la receta en laboratorio sin disparar consultas meteorológicas.
 3. Pulsá **`Calcular Ajuste Reológico`** y desplegá la tabla **Proyección de Pérdida de Asentamiento (Slump Loss)** para revisar `Tiempo`, `Edad Eq. 20°C`, `Fluencia (Pa)` y `Asentamiento (mm)` hasta `120 min`.
 
 ### 4. Caso práctico resuelto (Verificado con el motor de cálculo)
@@ -197,7 +197,7 @@ Cuando se carga la resistencia a `7 d` sin tener la de `28 d`, estima $f'_{c,28}
 
 ### 3. Paso a paso en la app
 
-1. Ingresá el `Asentamiento Medido (cm)`, `Tiempo t1 (min)` y `Pastón Piloto (L)` en el **Piso 7** y pulsá **`Calcular Ajuste Reológico`**.
+1. Dentro del modo **`1. Pastón de Prueba / Laboratorio`** del **Piso 7**, ingresá el `Asentamiento Medido (cm)`, `Tiempo t1 (min)` y `Pastón Piloto (L)` y pulsá **`Calcular Ajuste Reológico`**.
 2. Si aparece `⚠️ SE REQUIERE CORRECCIÓN`, revisá la opción recomendada (en mezcla seca: `SP` o `Agua + Cemento`) y hacé clic en **`Validar y Re-escalar`** para recalcular la fórmula a $1\text{ m}^3$, aplicarla en la receta activa y guardar el registro `REO-0001`.
 3. Cuando recibas las roturas de probetas a 7 o 28 días, pasá a la sub-pestaña **`📈 Reformulación de Resistencia`**, ingresá `Resistencia 7d` / `28d` y ejecutá **`🧪 Reformular por Resistencia`**.
 
@@ -224,13 +224,16 @@ Partiendo de la mezcla `H-30 / Q2` (`C = 406,32`, `W = 182,85`, $(a/c)_{\max} = 
 
 ---
 
-## 4.4 Clima en Obra, Evaporación de Menzel y Planificación Normativa de Curado
+## 4.4 Control de Obra, Clima Confirmado, Trayecto `Planta → Obra`, Evaporación de Menzel y Curado
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
 Cuando termina el llenado y el fratachado de una losa o pavimento, el hormigón queda expuesto al sol, al viento y a la sequedad del aire. Si la superficie pierde agua por evaporación más rápido de lo que sube el agua de exudación desde el interior, la capa superficial se contrae estando todavía plástica y se abre en **fisuras por retracción plástica** en cuestión de horas.
 
-El bloque superior del **Piso 7** integra un mapa interactivo con vistas de calles y satélite que consulta el **pronóstico horario a 72 horas** (o acepta lecturas directas de obra), calcula la **tasa de evaporación de Menzel**, fija la **frecuencia de riego o barrera de vapor**, determina los **días mínimos de curado** según norma y tipo de cemento, y enciende un **cronómetro de producción** con recordatorios. Consultar la ubicación en el mapa está estrictamente desacoplado de la Pestaña 3: nunca modifica por detrás tu método de diseño.
+En el **Piso 7**, el modo **`2. Control de Obra y Predicción de Curado`** reúne la planificación real de puesta en obra sobre la **Ubicación Unificada de Obra** sincronizada con `1. Suelos y Geotecnia` (siempre editable y estrictamente desacoplada del diseño de la Pestaña 3):
+
+1. **Clima confirmado por fecha y hora de colado:** el mapa interactivo (calles y satélite) muestra la ubicación compartida de la obra. El pronóstico horario a **`72 horas`**, la tasa de evaporación de Menzel y el plan de curado se calculan **únicamente cuando el usuario confirma la fecha y hora previstas de colado** mediante el botón correspondiente, evitando consultas accidentales al mover el marcador o al trabajar en el modo de pastón de prueba.
+2. **Planta de Hormigón y Trayecto (`Planta → Obra`):** sobre el mismo mapa puede fijarse, editarse o quitarse en cualquier momento la ubicación de la planta elaboradora junto con la capacidad útil del camión mixer (`1` a `20 m³`, **`8 m³`** por defecto). El sistema realiza el **cálculo de ruta vial con estimación geométrica de respaldo** (`distancia geodésica × 1,30` a una velocidad de referencia de `35 km/h`), informa distancia y duración estimada de viaje, emite alertas preventivas cuando el traslado supera los **`60 min`** (precaución, próximo al límite habitual) o los **`90 min`** (supera el límite normativo habitual de descarga), habilita el cálculo de la **`Etapa A4` (`EN 15804`)** en las Pestañas 3 y 5, y permite transferir el tiempo de viaje sugerido al **Piso 8 (`Recepción de Hormigón Fresco`)**.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -267,9 +270,11 @@ El nivel de riesgo se define a partir del máximo entre la evaporación actual y
 
 ### 3. Paso a paso en la app
 
-1. Arrastrá el marcador del **mapa de ubicación** sobre el sitio exacto de tu obra (o ingresá `Lat, Lon`, `Fecha` y `Hora` de colado) y pulsá **`🔍 Consultar Coordenadas`**.
-2. Leé en **Planificación de Curado** los **`Días sugeridos`**, la **`Frecuencia de riego`**, la **`Tasa de evaporación`** y cualquier alerta horaria de helada o lluvia para las próximas `72 h`.
-3. Al iniciar el llenado, hacé clic en **`🚀 Iniciar Producción`** para activar la cuenta regresiva del curado y opcionalmente en **`🔔 Alertas Riego`**.
+1. En el **Piso 7**, elegí el modo **`2. Control de Obra y Predicción de Curado`** y verificá la ubicación de la obra sincronizada desde `1. Suelos y Geotecnia` (podés ajustarla arrastrando el marcador o editando `Lat, Lon`).
+2. Si querés evaluar el traslado desde planta, marcá la ubicación de la **Planta de Hormigón** sobre el mapa (editable o removible en cualquier momento) e indicá la capacidad útil del mixer (`1–20 m³`, `8 m³` por defecto) para obtener la ruta estimada, el tiempo de viaje sugerido y la contribución de transporte **`Etapa A4`**.
+3. Definí la **`Fecha`** y **`Hora`** previstas de colado y pulsá **`Confirmar Fecha/Hora y Consultar Clima`** para calcular el pronóstico horario a **`72 h`**, la tasa de evaporación de Menzel y el plan de curado.
+4. Leé en **Planificación de Curado** los **`Días sugeridos`**, la **`Frecuencia de riego`**, la **`Tasa de evaporación`** y cualquier alerta horaria de helada, lluvia o tiempo de viaje (`> 60 min` / `> 90 min`).
+5. Al iniciar el llenado, hacé clic en **`🚀 Iniciar Producción`** para activar la cuenta regresiva del curado y opcionalmente en **`🔔 Alertas Riego`**.
 
 ### 4. Casos prácticos resueltos (Verificados con el motor de cálculo)
 
@@ -317,7 +322,7 @@ Los criterios de recepción se bifurcan según el perfil normativo activo:
 ### 3. Paso a paso en la app
 
 1. Al abrir el **Piso 8**, hacé clic en **`⚡ Sincronizar con Diseño Activo`** para precargar clase resistente, asentamiento nominal y fecha prevista de colado.
-2. Completá el **N° de Remito**, el **Asentamiento Medido**, las **Temperaturas**, el **Tiempo de descarga**, el **Agua agregada (si hubo)** y la cantidad de **Probetas moldeadas**.
+2. Completá el **N° de Remito**, el **Asentamiento Medido**, las **Temperaturas**, el **Tiempo de descarga** (que puede precargarse desde el tiempo de viaje sugerido del trayecto `Planta → Obra` del Piso 7 y editarse libremente con el dato real del remito), el **Agua agregada (si hubo)** y la cantidad de **Probetas moldeadas**.
 3. Pulsá **`📋 Evaluar Conformidad de Recepción`** para obtener el dictamen y las fechas exactas a `7`, `14` y `28 días`.
 4. Si el asentamiento llegó desviado y necesitás calcular una corrección segura en el **Piso 7**, hacé clic en **`➡️ Enviar a Ajuste Reológico`**; para guardar trazabilidad del remito, pulsá **`💾 Registrar Remito en Historial`**.
 

@@ -13,7 +13,7 @@
 | Sección | Bloque en la Interfaz | Normativa / Método Aplicado | Qué Resuelve | Salida / Trazabilidad |
 | :-: | :--- | :--- | :--- | :--- |
 | **5.0** | **Alcance, Fuentes y Límites `BETA`** | `35.755 EPD` · `IRAM 50000` · UCI Yeh | Transparencia de datos de referencia, dominio experimental y ciclo de validación | Auditoría abierta de supuestos, dominio y ciclo de validación |
-| **5.1** | **Huella de Carbono `GWP A1–A3` + Tarjeta en Pestaña 3** | `ISO 14040 / EN 15804` · `EPD` | Cálculo `A1–A3` por kg/m³, intensidad $\text{kg CO}_2/\text{MPa}$, percentiles `P20/P50/P80` y semáforo `EPD` | Tarjeta reactiva en `3. Lab. Hormigón` e informe |
+| **5.1** | **Huella de Carbono `GWP A1–A3` + Transporte `A4` y Tarjeta en Pestaña 3** | `ISO 14040 / EN 15804` · `EPD` | Cálculo `A1–A3` por kg/m³, transporte en mixer a obra (`Etapa A4`), intensidad $\text{kg CO}_2/\text{MPa}$, percentiles `P20/P50/P80` y semáforo `EPD` | Tarjeta reactiva en `3. Lab. Hormigón` e informe |
 | **5.2** | **Predictor Dual de Resistencia y Sensibilidad** | Abrams ($B_{\text{ef}}$) vs. `Gradient Boosting` | Ley física de Abrams vs. `Gradient Boosting` (`300` árboles), curva `3–90 d` y derivadas $\Delta\text{MPa}$ | Aviso referencial (`LC3`/sílice) y control de dominio |
 | **5.3** | **Optimizador Multiobjetivo `Pareto + TOPSIS`** | Barrido determinístico normativo | Frente no dominado `(Costo, GWP, f'cm)` y ranking multicriterio `TOPSIS` | Botón *"Aplicar mezcla elegida en 3. Lab. Hormigón"* |
 | **5.4** | **Calibración Estadística Real de Planta** | Regresión `OLS / Ridge` + `LOO-CV` | Regresión logarítmica corregida por aire, $S_{\text{planta}}$ y validación cruzada `LOO-CV` | Parámetros reales $(K_{\text{obra}},\, b_{\text{obra}})$ e importación de probetas |
@@ -74,7 +74,7 @@ flowchart LR
 
 ---
 
-## 5.1 Huella de Carbono (`GWP A1–A3`), Cementos `IRAM 50000` y Benchmark de `35.755 EPD`
+## 5.1 Huella de Carbono (`GWP A1–A3`), Transporte a Obra (`Etapa A4`), Cementos `IRAM 50000` y Benchmark de `35.755 EPD`
 
 ### 1. ¿Qué estamos midiendo y por qué importa en obra?
 
@@ -87,6 +87,8 @@ Siguiendo la normativa internacional de Análisis de Ciclo de Vida (`EN 15804` /
 
 En las `35.755` EPD analizadas en la base de referencia de HormigónIA, el reparto mediano de etapas es contundente: **A1 concentra el `88,8 %`** de las emisiones totales, **A2 aporta el `8,6 %`** y **A3 apenas el `2,2 %`**. Dicho en términos de obra: reducir el consumo de clínker (cambiando de `CPN` a `CPC`, `LC3`, `CAH` o incorporando escoria/ceniza volante sin sacrificar resistencia ni durabilidad) logra entre 8 y 10 veces más impacto climático que optimizar el transporte cercano.
 
+Cuando el proyecto define la ubicación de la **Planta de Hormigón**, se suma por separado la **`Etapa A4` (`EN 15804`, transporte del hormigón elaborado desde planta hasta pie de obra)**. Mantener **`A4` desagregada de `A1–A3`** permite conservar una comparación metodológicamente limpia del hormigón de planta contra las **`35.755 EPD`** (`A1–A3`) y, al mismo tiempo, visualizar el impacto real de la distancia y la capacidad del camión mixer sobre la huella total entregada en obra (**`A1–A4`**).
+
 ### 2. Fundamento matemático, factores `IRAM 50000` y percentiles `EPD`
 
 Dado un dosaje por $\text{m}^3$ ($C$, $E$, $FA$, $HS$, $W$, $SP$, $A_g$, $A_f$), la huella declarada se calcula exactamente mediante suma ponderada de masas por factor de emisión:
@@ -96,6 +98,13 @@ $$GWP_{A1} = C \cdot f_{\text{cem}} + E \cdot 0{,}08 + FA \cdot 0{,}02 + HS \cdo
 $$GWP_{\text{total}} = GWP_{A1} + GWP_{A2\text{–}A3}\;\left[\text{kg CO}_2\text{-eq/m}^3\right]$$
 
 Si el usuario ingresa un valor certificado de planta ($GWP_{\text{real}} > 0$), la aplicación lo adopta directamente identificándolo como **`EPD / Planta`** y lo compara contra el mismo benchmark estadístico.
+
+**Transporte a obra (`Etapa A4`, `EN 15804`):**  
+Cuando se encuentra definida la ruta `Planta → Obra` (editable o removible en cualquier momento desde `1. Suelos y Geotecnia` o `4. Producción y Curado`), se estima la emisión del viaje redondo del camión mixer —ida cargado (`1,15 kg CO₂-eq/km`) más vuelta vacío (`0,85 kg CO₂-eq/km`), equivalente a **`2,00 kg CO₂-eq/km` de distancia simple**— dividida por la capacidad útil del mixer ($V_{\text{mixer}} \in [1,\, 20]\text{ m}^3$):
+
+$$GWP_{A4} = \frac{d_{\text{obra}} \cdot (1{,}15 + 0{,}85)}{V_{\text{mixer}}} = \frac{2{,}00 \cdot d_{\text{obra}}}{V_{\text{mixer}}}\;\left[\text{kg CO}_2\text{-eq/m}^3\right], \qquad GWP_{A1\text{–}A4} = GWP_{A1\text{–}A3} + GWP_{A4}$$
+
+Para un mixer estándar de **`8 m³`**, esto representa **`0,25 kg CO₂-eq/(m³·km)`**: por ejemplo, una planta ubicada a **`20 km`** simples de la obra (`40 km` ida y vuelta) incorpora **`+5,0 kg CO₂-eq/m³`** adicionales. Esta componente se presenta siempre por separado para preservar intacta la evaluación `A1–A3` frente al benchmark de `35.755 EPD`.
 
 **Factores de emisión por cemento (`IRAM 50000`) y transporte (`A2–A3`):**
 
@@ -143,7 +152,7 @@ cemento $\in [50,\, 1.000]$, escoria y ceniza volante $\in [0,\, 800]$, humo de 
 
 1. **En tiempo real dentro de `3. Laboratorio de Hormigón`:** cada vez que cambiás el cemento, la dosificación o las adiciones, la aplicación actualiza automáticamente tras un breve instante la tarjeta lateral de **Huella de Carbono (GWP A1–A3)** sin bloquear el dosificador.
 2. **Evaluación dedicada en `5. Optimización y Carbono (BETA)`:** ingresá el código de cemento (`IRAM 50000` o `CUSTOM`), las masas en $\text{kg/m}^3$, la resistencia característica de proyecto (MPa) y el perfil de acarreo (`cercano`, `medio`, `lejano` o valor propio), o bien cargá tu valor certificado en **EPD de planta**.
-3. Leé el **desglose `A1` vs. `A2–A3`**, la barra de posición relativa frente a `P20 / P50 / P80` (con etiqueta textual legible también en impresoras blanco y negro) y guardá el registro como **`GWP-XXXX`** si querés archivarlo en tu proyecto.
+3. Leé el **desglose `A1` vs. `A2–A3`**, la barra de posición relativa frente a `P20 / P50 / P80` (con etiqueta textual legible también en impresoras blanco y negro) y, cuando el proyecto tiene planta de hormigón definida, la línea adicional de **`Etapa A4`** y el **`Total en pie de obra (A1–A4)`**. Guardá el registro como **`GWP-XXXX`** si querés archivarlo en tu proyecto.
 
 ### 4. Caso práctico resuelto (Valores exactos del motor)
 

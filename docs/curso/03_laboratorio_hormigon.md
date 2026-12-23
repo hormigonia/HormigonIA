@@ -462,7 +462,7 @@ Si los áridos están tan empapados que $\sum W_{\text{libre},i} > M_{\text{agua
 
 ### 3. Paso a paso en la app
 
-1. Mantené actualizados los ensayos diarios de humedad en **`2. Laboratorio de Áridos`** (*Registrar humedad de hoy*); la pestaña de Hormigón sincroniza `H_eq` y `Ab` de cada lote vinculado.
+1. Mantené al día los ensayos diarios de humedad en **`2. Laboratorio de Áridos`** (*Registrar humedad de hoy*); la pestaña de Hormigón sincroniza `H_eq` y `Ab` de cada lote vinculado.
 2. En la tabla de **Receta de Obra (Corregida por Humedad)**, leé los valores finales de **Balanza húmeda (kg)** para cada tolva y el valor destacado de **Agua Neta a Agregar (L)** — nunca cargues el agua teórica de diseño sin descontar este valor.
 3. Si pesás áridos secos al horno en laboratorio piloto, asegurate de que la humedad de entrada esté en `0` para que $W_{\text{libre},i}$ reste únicamente la absorción ($-M_{\text{seco},i}\cdot Ab_i/100$), sumando el agua que chupan los poros del árido seco para alcanzar `SSS`.
 
@@ -485,14 +485,14 @@ En el Caso Base `H-30 / Q2` (`Bolomey`, `1,00 m³`):
 
 ---
 
-## 3.7 Huella de Carbono Viva (`GWP A1–A3`), Trazabilidad en la Nube y Memoria de Cálculo Imprimible
+## 3.7 Huella de Carbono Viva (`GWP A1–A3` y Transporte `Etapa A4`), Trazabilidad y Memoria de Cálculo Imprimible
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
 Diseñar hormigón moderno no termina en los kilogramos de la balanza: cada tonelada de clínker Portland libera cerca de una tonelada de $\text{CO}_2$, y cerca del **80–90 % de la huella de carbono** de un metro cúbico de hormigón nace en la elección del tipo y la dosis de cemento.
 
 En `3. Laboratorio de Hormigón` tenés tres herramientas integradas para cerrar el diseño con nivel profesional:
-1. **Tarjeta viva de Huella de Carbono (`GWP A1–A3`):** calcula automáticamente las emisiones en $\text{kg CO}_2\text{-eq/m}^3$ según el cemento `IRAM 50000` elegido y tu perfil de transporte, posicionando tu mezcla con un semáforo frente a **35.755 Declaraciones Ambientales de Producto (`EPD`)** reales a 28 días.
+1. **Tarjeta viva de Huella de Carbono (`GWP A1–A3` y transporte `Etapa A4`):** calcula automáticamente las emisiones *"de la cuna a la puerta"* (**`A1–A3`**) en $\text{kg CO}_2\text{-eq/m}^3$ según el cemento `IRAM 50000` elegido y tu perfil de transporte a planta, posicionando tu mezcla con un semáforo frente a **35.755 Declaraciones Ambientales de Producto (`EPD`)** reales a 28 días. Cuando el proyecto tiene una **Planta de Hormigón definida**, suma por separado el transporte en camión mixer hasta la obra (**`Etapa A4`**, `EN 15804`) y muestra la **Huella total en pie de obra (`A1–A4`)**.
 2. **Persistencia en proyecto y respaldo `.json`:** guarda o actualiza tus mezclas conservando sus enlaces compartidos; funciona **sin conexión en tu dispositivo**, **sincroniza en la nube al iniciar sesión** y admite trabajo colaborativo por roles (propietario, editor o lector).
 3. **Memoria de Cálculo imprimible de 6 secciones:** genera un informe técnico limpio sin exigir registro, apto para impresión en color o blanco y negro.
 
@@ -512,6 +512,14 @@ $$\text{GWP}_{A1\text{–}A3} = \underbrace{\bigl(C_{\text{kg}}\cdot f_{\text{ce
   - `P50 < GWP <= P80`: **`Por encima de la mediana (P50–P80)`** *(ámbar)*
   - `GWP > P80`: **`Alto carbono (> P80)`** *(rojo)*
 
+#### Transporte a obra (`Etapa A4`, `EN 15804`) y Huella en Pie de Obra (`A1–A4`)
+
+Cuando el proyecto registra la ubicación de la **Planta de Hormigón** (editable o removible en cualquier momento desde `1. Suelos y Geotecnia` o `4. Producción y Curado`), la tarjeta viva agrega una línea independiente para el transporte en camión mixer hasta la obra —viaje ida cargado (`1,15 kg CO₂-eq/km`) más vuelta vacío (`0,85 kg CO₂-eq/km`), dividido por la capacidad útil del mixer $V_{\text{mixer}}$—:
+
+$$\text{GWP}_{A4} = \frac{d_{\text{obra}} \cdot (1{,}15 + 0{,}85)}{V_{\text{mixer}}} = \frac{2{,}00 \cdot d_{\text{obra}}}{V_{\text{mixer}}}\;\left[\text{kg CO}_2\text{-eq/m}^3\right], \qquad \text{GWP}_{A1\text{–}A4} = \text{GWP}_{A1\text{–}A3} + \text{GWP}_{A4}$$
+
+Para un mixer estándar de `8 m³`, la contribución equivale a **`0,25 kg CO₂-eq/(m³·km)`**. Esta etapa se informa por separado para mostrar la huella total entregada en pie de obra (`A1–A4`) sin alterar la posición del semáforo `A1–A3` frente al benchmark de `35.755 EPD`.
+
 #### Guardado de Proyectos y Respaldo `.json`
 
 - **Trabajo en la nube o sin conexión:** al iniciar sesión, tus dosificaciones se actualizan sobre el mismo registro del proyecto conservando los lotes de áridos vinculados, la serie de tamices, las 4 fracciones granulares y el perfil normativo (`CIRSOC 200-24 / CódE-21 / ACI 318`). Sin conexión o sin cuenta iniciada, los datos permanecen guardados en tu equipo y pueden sincronizarse más adelante desde la barra superior de sincronización.
@@ -528,9 +536,10 @@ $$\text{GWP}_{A1\text{–}A3} = \underbrace{\bigl(C_{\text{kg}}\cdot f_{\text{ce
 
 ### 3. Paso a paso en la app
 
-1. En la tarjeta **Huella de Carbono (GWP A1–A3)** dentro de `3. Laboratorio de Hormigón`, verificá o ajustá el **Tipo de Cemento `IRAM 50000`** y el **Perfil de Transporte (`A2–A3`)** para ver el cálculo actualizado al instante sin recargar la página.
-2. Si querés buscar alternativas más económicas o con adiciones minerales (`escoria` / `ceniza volante`), hacé clic en **`🌿 Optimizar en Pestaña 5`** para llevar la mezcla activa a `5. Optimización y Carbono`.
-3. Guardá la dosificación en **`Mis Mezclas Guardadas`** (o exportá tu respaldo `.json`) y pulsá **`🖨️ Generar Memoria de Cálculo (PDF)`** cuando necesites imprimir el legajo técnico de las 6 secciones.
+1. En la tarjeta **Huella de Carbono (GWP A1–A3)** dentro de `3. Laboratorio de Hormigón`, verificá o ajustá el **Tipo de Cemento `IRAM 50000`** y el **Perfil de Transporte (`A2–A3`)** para ver el cálculo al instante sin recargar la página.
+2. Si el proyecto tiene una **Planta de Hormigón definida**, revisá en la misma tarjeta el desglose de **`Etapa A4`** y el total **`A1–A4` en pie de obra**; al editar o quitar la planta, ese bloque se refleja o se oculta automáticamente.
+3. Si querés buscar alternativas más económicas o con adiciones minerales (`escoria` / `ceniza volante`), hacé clic en **`🌿 Optimizar en Pestaña 5`** para llevar la mezcla activa a `5. Optimización y Carbono`.
+4. Guardá la dosificación en **`Mis Mezclas Guardadas`** (o exportá tu respaldo `.json`) y pulsá **`🖨️ Generar Memoria de Cálculo (PDF)`** cuando necesites imprimir el legajo técnico de las 6 secciones.
 
 ### 4. Caso práctico resuelto (Verificado con el motor de cálculo)
 

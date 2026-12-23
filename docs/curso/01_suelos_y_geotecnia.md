@@ -4,7 +4,7 @@
 **Normativa de referencia:** `CIRSOC 401` · `CTE DB-SE-C` · `IBC Table 1806.2` · `ASTM D2487 / D4318 / D698 / D1557 / D6951` · `AASHTO M 145` · `UNE 103500 / 103501` · `UNE-EN ISO 22476-3` · `IRAM 10511 / 10536`
 
 > [!NOTE]
-> Todo proyecto estructural empieza bajo la cota cero. Este capítulo recorre las sub-pestañas de `1. Suelos y Geotecnia` siguiendo el orden natural de una investigación geotécnica real: evaluación de capacidad portante y presiones admisibles según el perfil normativo activo (**`CIRSOC 401`** en `AR`, **`CTE DB-SE-C`** en `ES` e **`IBC Table 1806.2`** en `US`, con **ocultamiento dinámico limpio** de las sub-pestañas exclusivas de otros países y redirección automática al módulo equivalente al cambiar de norma), modelo trifásico, límites de Atterberg, granulometría, campaña de campo (`SPT`, `DCP`), ensayo Proctor en las tres normas y control *in situ* por Cono de Arena.
+> Todo proyecto estructural empieza bajo la cota cero. Este capítulo recorre `1. Suelos y Geotecnia` siguiendo el orden natural de una investigación geotécnica real: comienza con la **Ubicación Unificada de Obra y Pre-diagnóstico Regional** (panorama orientativo previo al trabajo de campo) y continúa con la evaluación de capacidad portante y presiones admisibles según el perfil normativo activo (**`CIRSOC 401`** en `AR`, **`CTE DB-SE-C`** en `ES` e **`IBC Table 1806.2`** en `US`, con **ocultamiento dinámico limpio** de las sub-pestañas exclusivas de otros países y redirección automática al módulo equivalente al cambiar de norma), modelo trifásico, límites de Atterberg, granulometría, campaña de campo (`SPT`, `DCP`), ensayo Proctor en las tres normas y control *in situ* por Cono de Arena.
 
 ---
 
@@ -12,6 +12,7 @@
 
 | Orden | Sub-pestaña en la Interfaz | Prefijo de Historial | Normativa / Alcance | Qué Resuelve |
 | :-: | :--- | :---: | :--- | :--- |
+| **1.0** | **Ubicación de Obra y Pre-diagnóstico Regional** | — | ISRIC SoilGrids 2.0 · Macrostrat | Ubicación unificada de obra/planta, ajuste orientativo de norma, perfil edáfico 0–2 m, litología regional y alertas tempranas de campaña |
 | **1.1** | **Clasificación CTE & Presiones** *(solo `ES`)* | `CTE` | `CTE DB-SE-C` | Grupo `T1/T2/T3`, tabla orientativa de presiones `CTE` y detección de suelo agresivo hacia Hormigón |
 | **1.1b** | **Capacidad Portante (`CIRSOC 401`)** *(solo `AR`)* | — | `CIRSOC 401` | Falla por corte general de Terzaghi (`c, φ, γ, Df, B, FS`) y correlación orientativa `SPT (N60)` |
 | **1.1c** | **Load-Bearing Values (`IBC 1806.2`)** *(solo `US`)* | — | `IBC Table 1806.2` | Valores presuntivos en `psf / ksf / kPa` (5 clases de suelo/roca) y verificación orientativa `SPT` |
@@ -25,6 +26,59 @@
 | **1.8b** | **USCS / AASHTO (Vial)** *(`AR/US`)* | `SUELO` | `ASTM D2487 / AASHTO M 145` | Clasificación conjunta `USCS` + `AASHTO` con Índice de Grupo (`GI`) para subrasantes viales |
 | **1.8c** | **Cono de Arena (IRAM)** | `CONO` | `IRAM 10536` | Densidad seca en terraplén y verificación frente a exigencia `IRAM 10536` |
 | **1.9** | **Historial & Reportes** | Todos | Dispositivo / Nube | Trazabilidad unificada, respaldo portable `.json` y memoria geotécnica imprimible |
+
+---
+
+## 1.0 Ubicación Unificada de Obra y Pre-diagnóstico Regional (`ISRIC SoilGrids 2.0` + `Macrostrat`)
+
+### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
+
+Antes de movilizar una perforadora o abrir la primera calicata, el equipo técnico necesita ubicar con precisión el predio y contar con un panorama preliminar del subsuelo regional. Fijar la **ubicación de la obra una sola vez** en el mapa interactivo (por localidad, clic directo o coordenadas) permite compartir ese mismo punto con `4. Producción y Curado` —para la consulta climática confirmada de curado y el cálculo de trayecto desde planta— y con las estimaciones de transporte en `3. Laboratorio de Hormigón` y `5. Optimización y Carbono`.
+
+Al mismo tiempo, a partir del país donde cae el predio se realiza una **detección geográfica orientativa** que ajusta el perfil normativo superior (`Argentina → AR`, `España / Unión Europea → ES`, `EE. UU. / Internacional → US`). El selector superior permanece siempre habilitado para cambiar de norma en cualquier momento. Con esas coordenadas, el módulo consulta dos bases cartográficas globales de referencia para ofrecer un pre-diagnóstico edafológico y geológico útil al planificar la campaña de ensayos.
+
+### 2. Fuentes globales de referencia y alertas tempranas de campaña (Nivel Ingeniería)
+
+El pre-diagnóstico integra dos fuentes científicas complementarias de cobertura global:
+
+- **`ISRIC SoilGrids 2.0` (Perfil edafológico 0–2 m):** cartografía digital de suelos a **`250 m`** de resolución espacial. Informa valores medios y **banda estadística de incertidumbre `P05–P95`** en **6 horizontes estándar (`0–5`, `5–15`, `15–30`, `30–60`, `60–100` y `100–200 cm`)** para:
+  - Textura mineral (% de **arena**, **limo** y **arcilla**).
+  - **Densidad aparente** ($\text{g/cm}^3$).
+  - **$\text{pH}$ en agua**.
+  - **Capacidad de Intercambio Catiónico (`CEC`, $\text{cmol(c)/kg}$)**, indicador indirecto de la actividad mineralógica de la fracción arcillosa.
+- **`Macrostrat` (Contexto geológico regional):** base de cartografía geológica que reporta la **unidad o formación geológica**, su **edad** y la **litología regional dominante** alrededor del sitio.
+
+A partir de esos atributos regionales, el panel emite **cuatro alertas tempranas orientativas** diseñadas exclusivamente para enriquecer el pliego de la campaña geotécnica:
+
+| Alerta Orientativa | Condición Regional Detectada | Recomendación para Planificar la Campaña |
+| :--- | :--- | :--- |
+| **Sulfatos o acidez** | Evaporitas/yesos regionales o $\text{pH} < 5{,}5$ | Incluir análisis químico de suelo y agua freática (sulfatos solubles, $\text{pH}$, cloruros) |
+| **Karst o carbonatos solubles** | Calizas o dolomías regionales | Prever sondeos de mayor profundidad y técnicas para detectar posibles oquedades |
+| **Posible expansividad de arcillas** | `CEC` $\ge 25\text{ cmol(c)/kg}$ con arcilla $\ge 25\;\%$, o `CEC` $\ge 30\text{ cmol(c)/kg}$ | Solicitar límites de Atterberg, ensayo Lambe e hinchamiento en edómetro |
+| **Posible colapsabilidad (loess / limos)** | Depósitos eólicos/loess o limo $\ge 45\;\%$ con densidad aparente $\le 1{,}35\text{ g/cm}^3$ | Incluir ensayos de colapso por saturación en edómetro sobre muestras inalteradas |
+
+> [!IMPORTANT]
+> **Carácter estrictamente orientativo:** el pre-diagnóstico regional ofrece **información cartográfica de referencia a escala regional**. **Nunca reemplaza calicatas, sondeos ni ensayos físicos de laboratorio**, y **no altera ni sustituye ningún cálculo** de capacidad portante, presiones admisibles o durabilidad del hormigón dentro de la aplicación.
+
+### 3. Paso a paso en la app
+
+1. Abrí **`1. Suelos y Geotecnia`** y ubicá el predio en el mapa del panel **Ubicación de Obra y Pre-diagnóstico Regional** (buscando la localidad, haciendo clic sobre el mapa o escribiendo latitud y longitud).
+2. Verificá el aviso de ajuste orientativo del perfil normativo en la barra superior (`AR / ES / US`); si necesitás trabajar bajo otro reglamento, cambialo libremente en cualquier momento.
+3. Si ya conocés la ubicación de la **Planta de Hormigón**, podés marcarla sobre el mismo mapa (es opcional, editable y removible en todo momento) para dejar sincronizado el trayecto hacia `4. Producción y Curado` y las estimaciones de transporte.
+4. Pulsá **`Consultar Pre-diagnóstico Regional`** y acompañá la barra de progreso mientras se consultan las bases cartográficas globales.
+5. Revisá el perfil `0–200 cm` con su banda `P05–P95`, la unidad geológica de `Macrostrat` y las alertas tempranas para definir qué ensayos físicos encargar en campo y laboratorio.
+
+### 4. Lectura práctica de un pre-diagnóstico regional
+
+En un predio de llanura cuyo entorno regional registra **limos predominantes ($\ge 45\;\%$) con baja densidad aparente ($\le 1{,}35\text{ g/cm}^3$)**, o bien litología con presencia de **yesos/evaporitas y $\text{pH} < 5{,}5$**, el pre-diagnóstico enciende de forma anticipada las alertas de *posible colapsabilidad* y/o *sulfatos o acidez*.
+
+La traducción correcta en ingeniería de obra consiste en incorporar esos ítems desde el primer presupuesto geotécnico —por ejemplo, calicatas con extracción de muestras inalteradas para edómetro, sondeos `SPT` y determinaciones químicas de sulfatos y $\text{pH}$ sobre suelo y napa—. Recién cuando vuelven los resultados físicos reales del laboratorio y del campo se cargan en las secciones **`1.1` a `1.8`** para calcular presiones admisibles, clasificar el suelo o activar el puente químico hacia `3. Laboratorio de Hormigón`.
+
+### 5. Claves operativas y buenas prácticas de mejora
+
+- **Leer el ancho de la banda `P05–P95` como medida de incertidumbre espacial:** una banda estrecha sugiere mayor homogeneidad regional; una banda amplia refuerza la conveniencia de aumentar la densidad de puntos de exploración en el predio.
+- **Tener presente el alcance de `2,0 m` del perfil edáfico:** `SoilGrids 2.0` cubre los dos primeros metros del terreno; para plateas cargadas, pilotes o sótanos profundos, la investigación debe profundizar hasta los estratos realmente solicitados por el bulbo de presiones.
+- **Aprovechar el selector normativo siempre editable:** la detección automática por país agiliza la configuración inicial del proyecto, pero el ingeniero responsable conserva total libertad para auditar o comparar criterios entre `AR`, `ES` y `US`.
 
 ---
 
