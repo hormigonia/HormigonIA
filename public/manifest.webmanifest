@@ -1,0 +1,32 @@
+{
+  "name": "HormigonIA — Hormigón Inteligente",
+  "short_name": "HormigonIA",
+  "description": "Plataforma técnica gratuita de geotecnia, laboratorio de áridos, dosificación de hormigón, control de obra y huella de carbono.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0F172A",
+  "background_color": "#0F172A",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/hormigonia-isotipo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

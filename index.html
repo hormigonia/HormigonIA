@@ -3,20 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HormigónIA - Dosificador de Precisión</title>
-    <link rel="icon" type="image/jpeg" href="/logo_ant.jpg">
+    <title>HormigonIA — Hormigón Inteligente</title>
+    <meta name="description" content="Plataforma técnica gratuita de geotecnia, laboratorio de áridos, dosificación científica de hormigón, control de obra y huella de carbono (CIRSOC 200-24 / 201-25, Código Estructural, ACI 318).">
+    <meta name="theme-color" content="#0F172A">
+    <link rel="canonical" href="https://hormigonia.com/">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <!-- Open Graph / WhatsApp Preview -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="HormigónIA - Dosificador de Precisión">
-    <meta property="og:description" content="Diseño y dosificación de precisión de mezclas de hormigón asistido por IA.">
-    <meta property="og:image" content="https://hormigonia.com/og_image.jpg">
+    <meta property="og:site_name" content="HormigonIA">
+    <meta property="og:locale" content="es_AR">
+    <meta property="og:url" content="https://hormigonia.com/">
+    <meta property="og:title" content="HormigonIA — Hormigón Inteligente">
+    <meta property="og:description" content="Geotecnia, laboratorio de áridos, dosificación de hormigón, control en obra y optimización de carbono (CIRSOC 200-24 / 201-25 · Código Estructural · ACI 318).">
+    <meta property="og:image" content="https://hormigonia.com/og-hormigonia.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="675">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="HormigonIA — Hormigón Inteligente">
     <meta name="twitter:card" content="summary_large_image">
-    <!-- Google Fonts -->
+    <meta name="twitter:title" content="HormigonIA — Hormigón Inteligente">
+    <meta name="twitter:description" content="Geotecnia, laboratorio de áridos, dosificación de hormigón, control en obra y optimización de carbono.">
+    <meta name="twitter:image" content="https://hormigonia.com/og-hormigonia.jpg">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "HormigonIA — Hormigón Inteligente",
+        "url": "https://hormigonia.com/",
+        "image": "https://hormigonia.com/og-hormigonia.jpg",
+        "applicationCategory": "EngineeringApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "es-AR",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "Plataforma técnica gratuita de geotecnia, laboratorio de áridos, dosificación científica de hormigón, control de obra y huella de carbono (CIRSOC 200-24 / 201-25, Código Estructural, ACI 318)."
+      }
+    </script>
+    <!-- Preconnects a orígenes externos utilizados en la carga inicial -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -47,8 +81,8 @@
         <!-- HEADER -->
         <header class="app-header">
             <div class="header-logo">
-                <div style="width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--accent); box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); display: flex; align-items: center; justify-content: center; overflow: hidden; background-color: rgba(255,255,255,0.05); margin-right: 4px;">
-                    <img src="/logo_ant.jpg" alt="Logo HormigónIA" style="width: 100%; height: 100%; object-fit: cover; transform: scale(0.9) translateY(1px);">
+                <div style="width: 38px; height: 38px; border-radius: 9px; border: 1px solid rgba(56, 189, 248, 0.45); box-shadow: 0 0 10px rgba(56, 189, 248, 0.25); display: flex; align-items: center; justify-content: center; overflow: hidden; background-color: #0F172A; margin-right: 4px; flex-shrink: 0;">
+                    <img src="/hormigonia-isotipo.svg" alt="Isotipo HormigonIA" width="38" height="38" decoding="async" style="width: 38px; height: 38px; display: block;">
                 </div>
                 <div class="logo-text">
                     <h1>Hormigón<span class="accent-text">IA</span></h1>
@@ -84,7 +118,7 @@
                             <span>📚</span> Curso Técnico (Online)
                         </a>
                         <!-- URL pública del PDF en Supabase Storage -->
-                        <a id="linkDropdownCursoPdf" href="https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf" target="_blank" rel="noopener noreferrer" class="dropdown-item-manuales">
+                        <a id="linkDropdownCursoPdf" href="https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261224-142p" target="_blank" rel="noopener noreferrer" class="dropdown-item-manuales">
                             <span>📄</span> Curso Técnico (PDF)
                         </a>
                         <a href="/manual_tecnico.html" target="_blank" class="dropdown-item-manuales">
@@ -3259,8 +3293,8 @@
     <!-- AUTHENTICATION MODAL -->
     <div id="authModal" class="modal">
         <div class="modal-content" style="max-width: 400px; padding: 0; overflow: hidden; border-radius: 12px;">
-            <div style="width: 100%; position: relative; border-bottom: 1px solid var(--border-color); margin-bottom: 20px; background-color: #e3e3e3;">
-                <img src="/logo_full.jpg" alt="HormigónIA" style="width: 100%; height: auto; display: block;">
+            <div style="width: 100%; position: relative; border-bottom: 1px solid var(--border-color); margin-bottom: 20px; background-color: #0F172A;">
+                <img src="/hormigonia-logo-dark.svg" alt="HormigonIA — Hormigón Inteligente" width="400" height="230" loading="lazy" decoding="async" style="width: 100%; height: auto; display: block;">
                 <span class="modal-close" id="btnCloseAuthModal" style="position: absolute; top: 10px; right: 15px; color: white; background: rgba(0,0,0,0.5); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; line-height: 1; cursor: pointer; z-index: 10;">&times;</span>
             </div>
             <div style="padding: 25px;">

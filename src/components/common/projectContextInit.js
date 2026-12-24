@@ -18,6 +18,7 @@ import {
 } from "../../lib/workspaceManager.js";
 import { initUxAccessibility } from "../../lib/uxAccessibility.js";
 import { initPrintManager } from "../../lib/printManager.js";
+import { initPwaManager } from "../../lib/pwaManager.js";
 import { applyNormativeThemeAndIsolation } from "./normativeUi.js";
 import {
   applyGuestSaveGuards,
@@ -36,6 +37,7 @@ let lastAppliedConfig = null;
 function initProjectContext() {
   initUxAccessibility();
   initPrintManager();
+  initPwaManager();
   mountProjectContextBar();
   bindInnerNormSelectors();
 

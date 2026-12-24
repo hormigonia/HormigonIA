@@ -1306,10 +1306,12 @@ function printGeotechnicalReport() {
 
     while (printArea.firstChild) printArea.removeChild(printArea.firstChild);
 
+    const geoLogoNode = window.HormigonPrintManager?.createPrintLogoSvg?.({ width: 176, height: 42 });
     const root = makeNode("div", { className: "soil-report-root" }, [
         makeNode("header", { className: "soil-report-header" }, [
             makeNode("div", {}, [
-                makeNode("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }),
+                geoLogoNode || null,
+                makeNode("div", { className: "soil-report-brand", text: "hormigonia.com" }),
                 makeNode("h1", { text: "Informe Técnico de Suelos y Geotecnia" }),
                 makeNode("p", { className: "soil-report-sub", text: `Registro: ${lastSavedDcpCode || lastSavedSoilCode || "BORRADOR"}` })
             ]),

@@ -5,6 +5,7 @@
  * Construcción 100% DOM segura (createElement / textContent).
  */
 
+import { createPrintLogoSvg } from "../../lib/printManager.js";
 import { fetchProduccionRecordsAsync, loadLocalProduccionStore } from "./produccionHistoryStore.js";
 
 function el(tag, attrs = {}, children = []) {
@@ -94,7 +95,8 @@ export function buildProduccionReportNode(recordsInput = null) {
   const root = el("div", { className: "soil-report-root" }, [
     el("header", { className: "soil-report-header" }, [
       el("div", {}, [
-        el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }),
+        createPrintLogoSvg({ width: 176, height: 42 }),
+        el("div", { className: "soil-report-brand", text: "hormigonia.com" }),
         el("h1", { text: "Informe Técnico de Control de Obra y Producción" }),
         el("p", { className: "soil-report-sub", text: `Obra / Mezcla Activa: ${mixName}` })
       ]),

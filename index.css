@@ -2576,6 +2576,7 @@ input[inputmode="numeric"]:disabled {
     width: calc(100% - 40px);
     margin: 10px auto 0 auto;
     padding: 8px 14px;
+    min-height: 80px;
     background-color: var(--bg-panel);
     border: 1px solid var(--border-color);
     border-radius: 10px;
@@ -2735,9 +2736,10 @@ button.guest-save-disabled {
 .welcome-logo {
     width: 48px;
     height: 48px;
-    border-radius: 50%;
+    border-radius: 10px;
+    aspect-ratio: 1 / 1;
     object-fit: cover;
-    border: 2px solid var(--accent);
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
     flex-shrink: 0;
 }
 
@@ -2850,6 +2852,7 @@ button.guest-save-disabled {
         width: calc(100% - 20px);
         margin: 8px auto 0 auto;
         padding: 8px 10px;
+        min-height: 290px;
         gap: 8px;
     }
 
@@ -3547,6 +3550,7 @@ button.guest-save-disabled {
     width: calc(100% - 40px);
     margin: 10px auto 0 auto;
     padding: 8px 14px;
+    min-height: 80px;
     background-color: var(--bg-panel);
     border: 1px solid var(--border-color);
     border-radius: 10px;
@@ -3706,9 +3710,10 @@ button.guest-save-disabled {
 .welcome-logo {
     width: 48px;
     height: 48px;
-    border-radius: 50%;
+    border-radius: 10px;
+    aspect-ratio: 1 / 1;
     object-fit: cover;
-    border: 2px solid var(--accent);
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
     flex-shrink: 0;
 }
 
@@ -3821,6 +3826,7 @@ button.guest-save-disabled {
         width: calc(100% - 20px);
         margin: 8px auto 0 auto;
         padding: 8px 10px;
+        min-height: 290px;
         gap: 8px;
     }
 
@@ -5127,6 +5133,49 @@ a:focus-visible,
     letter-spacing: 0.02em;
     color: #334155;
     margin-bottom: 3px;
+}
+
+.print-brand-logo-svg {
+    display: block;
+    max-width: 196px;
+    height: auto;
+    margin-bottom: 3px;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+.offline-status-banner {
+    position: fixed;
+    bottom: 14px;
+    right: 14px;
+    z-index: 9800;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #F8FAFC;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
+    font-size: 0.78rem;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.offline-status-banner.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+@media print {
+    .offline-status-banner {
+        display: none !important;
+    }
 }
 
 .print-canvas-snapshot {

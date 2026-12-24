@@ -306,7 +306,7 @@ function ensureOverlayMounted() {
   const card = dom("div", { className: "welcome-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "welcomeTitle" }, [
     btnClose,
     dom("div", { className: "welcome-header" }, [
-      dom("img", { src: "/logo_ant.jpg", alt: "HormigónIA", className: "welcome-logo" }),
+      dom("img", { src: "/hormigonia-isotipo.svg", alt: "HormigonIA", className: "welcome-logo", width: "48", height: "48", decoding: "async" }),
       dom("div", {}, [
         dom("h2", { id: "welcomeTitle", text: "Bienvenido a HormigónIA" }),
         dom("p", {

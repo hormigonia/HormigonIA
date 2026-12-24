@@ -5,6 +5,7 @@
  * - Cero innerHTML, cero alert(), cero cálculos en frontend.
  */
 
+import { createPrintLogoSvg } from "../../lib/printManager.js";
 import { fetchOptimizacionRecordsAsync, loadLocalOptimizacionStore } from "./optimizacionHistoryStore.js";
 
 function el(tag, attrs = {}, children = []) {
@@ -176,7 +177,8 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
       },
       [
         el("div", {}, [
-          el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }),
+          createPrintLogoSvg({ width: 176, height: 42 }),
+          el("div", { className: "soil-report-brand", text: "hormigonia.com" }),
           el("h1", { text: "Informe Técnico de Huella de Carbono (EPD), Predicción y Optimización" }),
           el("p", {
             className: "soil-report-sub",

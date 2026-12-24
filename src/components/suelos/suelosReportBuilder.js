@@ -7,6 +7,7 @@
  * 2. Restablece window.__printingGeotechReport = false en afterprint (+ fallback setTimeout).
  */
 
+import { createPrintLogoSvg } from "../../lib/printManager.js";
 import { renderChartToDataUrl } from "./charts.js";
 import { clearNode, el, formatNum } from "./domUtils.js";
 import { TIPOS_ENSAYO_SUELOS } from "./suelosHistoryStore.js";
@@ -143,7 +144,8 @@ export function buildConsolidatedReportNode(records = []) {
   root.appendChild(
     el("div", { className: "soil-report-header" }, [
       el("div", {}, [
-        el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }),
+        createPrintLogoSvg({ width: 176, height: 42 }),
+        el("div", { className: "soil-report-brand", text: "hormigonia.com" }),
         el("h1", { text: "Informe Técnico de Suelos y Geotecnia" }),
         el("p", {
           text: `Laboratorio de Suelos (${normMetaSuelos?.badgeLabel || "IRAM / ASTM / CTE"})`,

@@ -257,7 +257,7 @@ function startCountdownLoop(startTime, duration) {
             if ("Notification" in window && Notification.permission === "granted") {
                 new Notification("HormigónIA - Curado Completo", {
                     body: "El período sugerido de curado húmedo ha concluido con éxito.",
-                    icon: "favicon.ico"
+                    icon: "/icon-192.png"
                 });
             }
         } else {
@@ -327,7 +327,7 @@ function handleStartProductionClick(e) {
         if ("Notification" in window && Notification.permission === "granted") {
             new Notification("HormigónIA - Curado Iniciado", {
                 body: `Se ha iniciado el cronómetro de curado de ${days} días.`,
-                icon: "favicon.ico"
+                icon: "/icon-192.png"
             });
         }
     }
@@ -2236,7 +2236,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (permission === "granted") {
                     new Notification("HormigónIA - Curado Activo", {
                         body: `Notificaciones activadas. Frecuencia de riego: cada ${waterFrequencyHours} horas durante ${curingDays} días.`,
-                        icon: "favicon.ico"
+                        icon: "/icon-192.png"
                     });
                     showToast("Notificaciones autorizadas. Recibirás recordatorios de riego en tu escritorio.");
                 } else {
@@ -3198,7 +3198,7 @@ function setupEventListeners() {
                 if (permission === "granted") {
                     new Notification("HormigónIA", {
                         body: "Notificaciones activadas para alertas de curado y clima.",
-                        icon: "favicon.ico"
+                        icon: "/icon-192.png"
                     });
                 }
             });
@@ -8007,7 +8007,11 @@ function updatePrintCalcMemory(customName = null) {
 
     clearDomNode(calcDiv);
 
-    calcDiv.appendChild(aridosEl("div", { className: "soil-report-brand", style: { textAlign: "center", fontSize: "0.82rem", fontWeight: "700", letterSpacing: "0.02em", color: "#334155", marginBottom: "4px" }, text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }));
+    const printLogoNode = window.HormigonPrintManager?.createPrintLogoSvg?.({ width: 196, height: 46 });
+    if (printLogoNode) {
+        calcDiv.appendChild(aridosEl("div", { style: { display: "flex", justifyContent: "center", marginBottom: "6px" } }, [printLogoNode]));
+    }
+    calcDiv.appendChild(aridosEl("div", { className: "soil-report-brand", style: { textAlign: "center", fontSize: "0.78rem", fontWeight: "700", letterSpacing: "0.02em", color: "#334155", marginBottom: "4px" }, text: "hormigonia.com" }));
     calcDiv.appendChild(aridosEl("h1", {
         className: "calc-mem-title",
         text: "Memoria de Cálculo de Dosificación de Hormigón"
