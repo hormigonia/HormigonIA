@@ -409,21 +409,27 @@ export function closeWelcomeOverlay() {
 
 export async function maybeShowInitialWelcome() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
-  if (isWelcomeDismissed()) return;
 
-  // Esperar brevemente a que Supabase resuelva si existe sesión activa antes de mostrar el overlay
+  const isOAuthCallback = Boolean(
+    window.hasOAuthCallbackParams?.() ||
+      /(?:^|[#&?])(?:access_token|refresh_token)=/.test(String(window.location?.hash || ""))
+  );
+
+  if (isWelcomeDismissed() && !isOAuthCallback) return;
+
+  // Esperar a que Supabase resuelva la sesión (más margen cuando vuelve de callback OAuth)
   let activeSession = null;
   try {
     if (window.ensureSupabaseReady) {
       await Promise.race([
         window.ensureSupabaseReady(),
-        new Promise((resolve) => setTimeout(resolve, 650))
+        new Promise((resolve) => setTimeout(resolve, isOAuthCallback ? 2000 : 650))
       ]);
     }
     if (window.getSession) {
       activeSession = await Promise.race([
         window.getSession(),
-        new Promise((resolve) => setTimeout(() => resolve(null), 400))
+        new Promise((resolve) => setTimeout(() => resolve(null), isOAuthCallback ? 2000 : 400))
       ]);
     }
   } catch {
@@ -431,7 +437,16 @@ export async function maybeShowInitialWelcome() {
   }
 
   const fallbackUser = !window.supabase ? localStorage.getItem("hormigonmix_active_user") : null;
-  if (activeSession?.user || fallbackUser) return;
+  if (activeSession?.user || fallbackUser) {
+    closeWelcomeOverlay();
+    if (typeof window.scrubOAuthCallbackUrl === "function") {
+      window.scrubOAuthCallbackUrl();
+    }
+    return;
+  }
+
+  // Mientras se procesa un callback OAuth con access_token, no mostrar el overlay de bienvenida
+  if (isOAuthCallback) return;
 
   if (isGuestMode() && !isWelcomeDismissed()) {
     openWelcomeOverlay({ mode: "welcome" });

@@ -94,12 +94,12 @@ export function buildProduccionReportNode(recordsInput = null) {
   const root = el("div", { className: "soil-report-root" }, [
     el("header", { className: "soil-report-header" }, [
       el("div", {}, [
-        el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · construyendofacil.com" }),
+        el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }),
         el("h1", { text: "Informe Técnico de Control de Obra y Producción" }),
         el("p", { className: "soil-report-sub", text: `Obra / Mezcla Activa: ${mixName}` })
       ]),
       el("div", { className: "soil-report-header-meta" }, [
-        el("div", { text: "construyendofacil.com" }),
+        el("div", { text: "hormigonia.com" }),
         el("div", { text: `Fecha: ${nowStr}` }),
         el("div", { text: `Norma: ${normaProfile} · Clase H-${targetStr} · Pastón: ${batchVal} ${batchUnit}` })
       ])

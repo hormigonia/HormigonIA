@@ -455,6 +455,19 @@ function initLoginSystem() {
                     
                     if (profileDetails) profileDetails.style.display = "flex";
                     if (authOfflineAndForms) authOfflineAndForms.style.display = "none";
+
+                    // Cerrar modal/overlay tras login o callback OAuth y limpiar tokens de la URL
+                    if (authModal) {
+                        authModal.open = false;
+                        authModal.classList.remove("open");
+                    }
+                    const welcomeOv = document.getElementById("welcomeOverlay");
+                    if (welcomeOv) {
+                        welcomeOv.classList.remove("open");
+                    }
+                    if (typeof window.scrubOAuthCallbackUrl === "function") {
+                        window.scrubOAuthCallbackUrl();
+                    }
                 } else {
                     activeUser = null;
                     const guestRole = localStorage.getItem("hormigonia_user_role_guest") || "completo";
@@ -7994,7 +8007,7 @@ function updatePrintCalcMemory(customName = null) {
 
     clearDomNode(calcDiv);
 
-    calcDiv.appendChild(aridosEl("div", { className: "soil-report-brand", style: { textAlign: "center", fontSize: "0.82rem", fontWeight: "700", letterSpacing: "0.02em", color: "#334155", marginBottom: "4px" }, text: "HormigonIA — Hormigón Inteligente · construyendofacil.com" }));
+    calcDiv.appendChild(aridosEl("div", { className: "soil-report-brand", style: { textAlign: "center", fontSize: "0.82rem", fontWeight: "700", letterSpacing: "0.02em", color: "#334155", marginBottom: "4px" }, text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }));
     calcDiv.appendChild(aridosEl("h1", {
         className: "calc-mem-title",
         text: "Memoria de Cálculo de Dosificación de Hormigón"

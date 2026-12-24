@@ -143,7 +143,7 @@ export function buildConsolidatedReportNode(records = []) {
   root.appendChild(
     el("div", { className: "soil-report-header" }, [
       el("div", {}, [
-        el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · construyendofacil.com" }),
+        el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }),
         el("h1", { text: "Informe Técnico de Suelos y Geotecnia" }),
         el("p", {
           text: `Laboratorio de Suelos (${normMetaSuelos?.badgeLabel || "IRAM / ASTM / CTE"})`,
@@ -151,7 +151,7 @@ export function buildConsolidatedReportNode(records = []) {
         })
       ]),
       el("div", { className: "soil-report-header-meta" }, [
-        el("div", { text: "construyendofacil.com" }),
+        el("div", { text: "hormigonia.com" }),
         el("div", { text: `Obra / Proyecto: ${proyectos.join(" · ") || "Estudio Geotécnico"}` }),
         el("div", { text: `Fecha de emisión: ${fechaStr}` }),
         el("div", { text: `Ensayos incluidos (${ordered.length}): ${ordered.map((r) => r.id).join(", ")}` })

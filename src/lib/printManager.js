@@ -1,7 +1,7 @@
 /**
  * Gestor Central de Impresión Editorial A4 para HormigónIA.
  * - Soporta impresión directa de la pestaña activa (Ctrl+P / window.print() / emulate_media)
- *   con encabezado formal unificado ("HormigonIA — Hormigón Inteligente · construyendofacil.com").
+ *   con encabezado formal unificado ("HormigonIA — Hormigón Inteligente · hormigonia.com").
  * - Soporta impresión de reportes dedicados (#printCalcMemory) vía clase body.printing-dedicated-report.
  * - Convierte gráficos Chart.js vivos en snapshots PNG de alto contraste editorial (#ffffff bg,
  *   ejes y leyendas #111827, grilla #cbd5e1), funcionando tanto en modo oscuro como en modo claro.
@@ -10,7 +10,7 @@
  */
 
 export const PRINT_BRAND_TITLE = "HormigonIA — Hormigón Inteligente";
-export const PRINT_BRAND_DOMAIN = "construyendofacil.com";
+export const PRINT_BRAND_DOMAIN = "hormigonia.com";
 
 const TAB_TITLES_MAP = {
   geotecnia: "1. Suelos y Geotecnia",

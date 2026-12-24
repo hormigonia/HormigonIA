@@ -1309,12 +1309,12 @@ function printGeotechnicalReport() {
     const root = makeNode("div", { className: "soil-report-root" }, [
         makeNode("header", { className: "soil-report-header" }, [
             makeNode("div", {}, [
-                makeNode("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · construyendofacil.com" }),
+                makeNode("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · hormigonia.com" }),
                 makeNode("h1", { text: "Informe Técnico de Suelos y Geotecnia" }),
                 makeNode("p", { className: "soil-report-sub", text: `Registro: ${lastSavedDcpCode || lastSavedSoilCode || "BORRADOR"}` })
             ]),
             makeNode("div", { className: "soil-report-header-meta" }, [
-                makeNode("div", { text: "construyendofacil.com" }),
+                makeNode("div", { text: "hormigonia.com" }),
                 makeNode("div", { text: `Fecha: ${todayStr}` }),
                 makeNode("div", { text: "Normativas: ASTM D6951 / IRAM 10507 / 10505" })
             ])
@@ -1381,7 +1381,7 @@ function printGeotechnicalReport() {
 
     const geotechDisclaimer = makeNode("footer", { className: "print-validation-disclaimer" }, [
         makeNode("strong", { text: "Aviso técnico y validación obligatoria: " }),
-        "HormigonIA — Hormigón Inteligente (construyendofacil.com) es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra."
+        "HormigonIA — Hormigón Inteligente (hormigonia.com) es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra."
     ]);
     root.appendChild(geotechDisclaimer);
     printArea.appendChild(root);
