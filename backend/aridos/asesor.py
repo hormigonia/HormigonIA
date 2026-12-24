@@ -135,7 +135,7 @@ def generar_recomendaciones_arido(
 
     mor_ratio = mec.get("sandMortarRatioPct")
     if mor_ratio is not None and mor_ratio < 95.0:
-        add("danger", "Bajo Desempeño en Mortero (IRAM 1622)", f"Relación de {mor_ratio}% (< 95.0%): indica impurezas orgánicas o mecánicas.")
+        add("danger", "Bajo Desempeño en Mortero (IRAM 1512 / 1622)", f"Relación de {mor_ratio}% (< 95.0%): indica impurezas orgánicas o mecánicas.")
 
     la = mec.get("laCoefPct")
     if la is not None:

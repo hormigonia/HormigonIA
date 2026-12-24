@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HormigónIA - Dosificador de Precisión</title>
+    <link rel="icon" type="image/jpeg" href="/logo_ant.jpg">
     <!-- Open Graph / WhatsApp Preview -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="HormigónIA - Dosificador de Precisión">
@@ -540,11 +541,11 @@
                                             <option value="CODE_21_UNE">Código Estructural 2021 (UNE-EN)</option>
                                         </select>
                                     </div>
-                                    <!-- Opción CódE-21: merma en fresco 1025 dm³/m³ y resumen envolvente -->
+                                    <!-- Opción CódE-21: cierre volumétrico absoluto 1000 L/m³ y resumen envolvente -->
                                     <div id="wrapCompensarMermaFresco" class="form-group" style="margin-bottom: 0; display: none; justify-content: center;">
-                                        <label for="chkCompensarMermaFresco" style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem;">
-                                            <input type="checkbox" id="chkCompensarMermaFresco" checked style="width: 15px; height: 15px; accent-color: var(--accent);">
-                                            <span>Compensar merma de compactación (1025 dm³/m³ — CódE-21)</span>
+                                        <label for="chkCompensarMermaFresco" style="display: flex; align-items: center; gap: 8px; cursor: default; font-weight: 600; font-size: 0.8rem;">
+                                            <input type="checkbox" id="chkCompensarMermaFresco" style="display: none;">
+                                            <span>Cierre volumétrico absoluto: 1.000 L/m³ (aire incluido en balance — CódE-21)</span>
                                         </label>
                                         <div id="lblCode21EnvelopeSummary" style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; line-height: 1.3;">
                                             Envolvente CódE-21: X0 (a/c ≤ 0.65 · cto ≥ 250 kg/m³ · f'ck ≥ 25 MPa)
@@ -1895,7 +1896,7 @@
                                         <!-- ASISTENTE DIGITAL EXPANDIBLE (PIE DE REY / CALIBRES INDIVIDUALES) -->
                                         <div id="caliperAssistantContainer" style="display: block; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; margin-bottom: 10px; border: 1px dashed var(--accent);">
                                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
-                                                <div style="font-size: 0.78rem; font-weight: bold; color: var(--accent);">📏 Medición Grano por Grano (Pie de Rey / UNE 7104)</div>
+                                                <div style="font-size: 0.78rem; font-weight: bold; color: var(--accent);">📏 Medición Grano por Grano (Pie de Rey · UNE-EN 933-4 / UNE 7238)</div>
                                                 <div style="display: flex; align-items: center; gap: 8px;">
                                                     <div style="display: flex; align-items: center; gap: 4px;">
                                                         <label for="inputCaliperMeasuredVol" style="font-size: 0.7rem; color: var(--text-muted);">Vol. Muestra [cm³]:</label>
@@ -1961,11 +1962,11 @@
                                 </div>
                             </section>
 
-                            <!-- TARJETA 2: RESISTENCIA EN MORTERO (IRAM 1622) -->
+                            <!-- TARJETA 2: RESISTENCIA EN MORTERO (IRAM 1512 / 1622) -->
                             <section class="panel">
                                 <div class="panel-header">
                                     <span class="panel-icon">🧱</span>
-                                    <h2>Mecánica: Resistencia en Mortero (IRAM 1622)</h2>
+                                    <h2>Mecánica: Resistencia en Mortero (IRAM 1512 / 1622)</h2>
                                 </div>
                                 <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
                                     <div style="background: rgba(255, 255, 255, 0.01); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">

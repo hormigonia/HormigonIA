@@ -16,7 +16,7 @@
 | **3.2** | **Cemento, Resistencia de Diseño ($f'_{cr}$), Abrams y Aire** | Ley de Abrams · art. 4.2.2.2 y Tabla 4.5 | Criterio $f'_{cr}$ (piso $s_n = 3{,}0\text{ MPa}$), Ley de Abrams por constante $K$ de cemento y penalización por aire | $a/c$ gobernante y resistencia estimada ($f'_{cm}$, $f'_c$) |
 | **3.3** | **Elemento a Hormigonar y Auditoría de $D_{\max}$** | Catálogo estructural + auditoría geométrica | Perfil de clase mínima (`H8`–`H35`), aditivos sugeridos y lectura automática de $D_{\max}$ desde los áridos activos | Bloqueo preventivo contra atoramiento entre armaduras |
 | **3.4** | **Esqueleto Granular (2, 3 o 4 Áridos)** | 6 métodos clásicos y de empaquetamiento | Proporcionamiento por **Bolomey**, **Fuller**, **De la Peña**, **ACI 211.1**, **De Larrard (CPM)** y **Manual**; serie dinámica `ASTM` / `UNE` | Fracciones óptimas, $MF_{\text{comb}}$, `MPT`, `MFP` y compacidad $\gamma$ |
-| **3.5** | **Demanda de Agua, Aditivos y Cierre Volumétrico** | Ábaco de agua + volúmenes absolutos | Interpolación en tabla base de agua, reducción por plastificante y cierre en $1.000\text{ L/m}^3$ o $1.025\text{ dm}^3/\text{m}^3$ | Receta seca, $\rho_{\text{teór}}$ normalizada a $1\text{ m}^3$ y unidad explícita `L`/`m³` |
+| **3.5** | **Demanda de Agua, Aditivos y Cierre Volumétrico** | Ábaco de agua + volúmenes absolutos | Interpolación en tabla base de agua, reducción por plastificante y cierre estricto en $1.000{,}0\text{ L/m}^3$ | Receta seca, $\rho_{\text{teór}}$ normalizada a $1\text{ m}^3$ y unidad explícita `L`/`m³` |
 | **3.6** | **Corrección Higrométrica de Obra y Balanza** | Balance de humedad y absorción | Conversión de masas secas a cargas húmedas de balanza (`kg/m³` o `%`) y descuento de agua libre superficial | Agua neta a cargar en hormigonera ($W_{\text{neta}}$) |
 | **3.7** | **Huella de Carbono Viva, Historial y Memoria Imprimible** | `IRAM 50000` · `35.755 EPD` (A1–A3) | GWP A1–A3 (`IRAM 50000` / `UNE-EN 197-1` / `ASTM C150`) frente a `35.755 EPD`, guardado en proyecto / respaldo `.json` y Memoria de Cálculo de 6 secciones | Semáforo `P20/P50/P80`, enlace directo y PDF sin exigir registro |
 | **3.8** | **Clima, Durabilidad Avanzada y HAC** *(solo `AR`)* | `CIRSOC 200-24` Cap. 2, 4, 5, 9 y Anexo A5-1 | Balance térmico Ecs. 5-1/5-2 (con/sin hielo), evaporación Ec. 5-4, cloruros Tabla 2.6, succión `IRAM 1871`, penetración `IRAM 1554`, consistencia y verificador `HAC` art. 9.2 | Temperatura fresca, riesgo de fisuración plástica y conformidad `HAC` |
@@ -91,11 +91,11 @@ $$(a/c)_{\max} = \min_{e \in \mathcal{E}} (a/c)_{\max,e}, \qquad C_{\min} = \max
 | **`XA1`–`XA3`** | Ataque químico (débil, medio, fuerte) | `0,50` – `0,45` | `30` – `35` | `325` – `350` | `—` |
 | **`XM1`–`XM3`** | Erosión / abrasión (moderada, intensa, extrema) | `0,55` – `0,45` | `30` – `35` | `300` – `350` | `—` |
 
-Además, el perfil `CódE-21` vigila cuatro topes normativos y genera alertas si se superan:
+Además, el perfil `CódE-21` vigila tres topes normativos y el cierre volumétrico exacto:
 - **Cemento máximo recomendado:** `500 kg/m³`.
 - **Aditivos químicos totales:** `<= 5,0 %` sobre masa de cemento.
 - **Adiciones minerales totales:** `<= 20,0 %` (`humo de sílice <= 10,0 %`).
-- **Compensación por merma de aire/compactación en fresco:** `1.025,0 dm³/m³` por defecto en `CódE-21` (configurable desde la casilla **Compensar merma en fresco**).
+- **Cierre volumétrico absoluto:** `1.000,0 L/m³` exacto con el volumen de aire descontado explícitamente en el balance de áridos.
 
 #### Puente automático desde `1. Suelos y Geotecnia`
 
@@ -104,7 +104,7 @@ El banner de agresividad geotécnica se sincroniza automáticamente con el conte
 ### 3. Paso a paso en la app
 
 1. Elegí el perfil normativo desde la barra superior (**`AR` · `CIRSOC 200-24 / 201-25`**, **`ES` · `Código Estructural 2021 / CódE-21`** o **`US` · `ACI 318 / ASTM`**), que sincroniza automáticamente el selector de normativa en `3. Laboratorio de Hormigón`.
-2. Bajo **`AR`**, elegí la clase única `A1–Q4` (incl. `CL1`, `CL2`, `M3`, `Q4`) en **Clase de exposición**; bajo **`ES` (`CódE-21`)**, tildá una o varias casillas combinables (`X0–XM3`) y decidí si activás **Compensar merma de aire/compactación (`1025 dm³/m³`)**; bajo **`US` (`ACI 318 / ASTM`)**, trabajá en diseño volumétrico `ACI 211.1 / 318` (unidades SI + equivalencia `psi`).
+2. Bajo **`AR`**, elegí la clase única `A1–Q4` (incl. `CL1`, `CL2`, `M3`, `Q4`) en **Clase de exposición**; bajo **`ES` (`CódE-21`)**, tildá una o varias casillas combinables (`X0–XM3`) con cierre volumétrico exacto en `1.000,0 L/m³`; bajo **`US` (`ACI 318 / ASTM`)**, trabajá en diseño volumétrico `ACI 211.1 / 318` (unidades SI + equivalencia `psi`).
 3. Si el banner geotécnico alerta sobre un suelo salino o agresivo detectado en la Pestaña 1, hacé clic en **`🛡️ Aplicar criterios de durabilidad`** antes de seguir con los áridos.
 
 ### 4. Caso práctico resuelto (Verificado con el motor normativo)
@@ -210,7 +210,7 @@ Para evitar ese riesgo humano, HormigónIA adopta dos reglas clave:
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-En obra, el tamaño máximo nominal $D_{\max}$ debe cumplir simultáneamente tres restricciones geométricas reglamentarias (`CIRSOC 201` / `CódE-21`):
+En obra, el tamaño máximo nominal $D_{\max}$ debe cumplir simultáneamente tres restricciones geométricas reglamentarias (`CIRSOC 200-24 / 201-25` / `CódE-21`):
 - $D_{\max} \le \frac{1}{5}$ de la menor dimensión entre caras internas del encofrado.
 - $D_{\max} \le \frac{1}{3}$ del espesor de la losa.
 - $D_{\max} \le \frac{3}{4}$ (o $\le 0{,}8$ según norma) de la separación horizontal libre entre barras de armadura o entre barras y encofrado.
@@ -351,11 +351,11 @@ Comparación exacta sobre el mismo Caso Base (`CIRSOC 200-24 / 201-25`, `Q2`, `H
 
 ---
 
-## 3.5 Demanda de Agua (`Ábaco 1`), Aditivos y Cierre por Volúmenes Absolutos ($1.000\text{ L/m}^3$ vs. $1.025\text{ dm}^3/\text{m}^3$)
+## 3.5 Demanda de Agua (`Ábaco 1`), Aditivos y Cierre por Volúmenes Absolutos ($1.000{,}0\text{ L/m}^3$)
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Una receta de hormigón es una ecuación de volumen cerrado: un metro cúbico real en el molde mide exactamente **$1.000\text{ litros}$** (o $1.025\text{ dm}^3$ si se prevé un $2{,}5\%$ de pérdida de volumen al expulsar aire durante el compactado, criterio admitido por `CódE-21`). Si subestimás el agua necesaria para mojar los granos, la mezcladora entrega una masa seca imposible de colocar; si te pasás de volumen de pasta sin recalcular los áridos, el camión trae $1{,}05\text{ m}^3$ por cada metro cúbico facturado o el encofrado queda corto.
+Una receta de hormigón es una ecuación de volumen cerrado: un metro cúbico real en el molde mide exactamente **$1.000\text{ litros}$** (donde el volumen de aire incorporado o atrapado se descuenta explícitamente dentro de ese mismo balance en todos los perfiles normativos). Si subestimás el agua necesaria para mojar los granos, la mezcladora entrega una masa seca imposible de colocar; si te pasás de volumen de pasta sin recalcular los áridos, el camión trae $1{,}05\text{ m}^3$ por cada metro cúbico facturado o el encofrado queda corto.
 
 El motor resuelve primero cuánta agua exige tu combinación granular para el asentamiento deseado, aplica los reductores de agua de los aditivos, deduce el cemento necesario según $a/c$ y reserva **exactamente el volumen sólido restante** para los áridos.
 
@@ -381,7 +381,7 @@ Si el mínimo normativo (`280 kg/m³` general en `CIRSOC 200-24`, `380 kg/m³` e
 
 Para un pastón de volumen $V_{\text{m}^3}$ (expresado explícitamente en **Litros `L`** o **Metros Cúbicos `m³`** para no confundir nunca `80 L` con `80 m³`), definimos el volumen fresco objetivo:
 
-$$V_{\text{fresco}} = V_{\text{m}^3} \cdot \frac{V_{\text{base,L}}}{1000}, \qquad V_{\text{base,L}} = \begin{cases} 1.000{,}0\text{ L} & \text{estándar (CIRSOC 200-24)} \\ 1.025{,}0\text{ dm}^3 & \text{merma en fresco activada (CódE-21)} \end{cases}$$
+$$V_{\text{fresco}} = V_{\text{m}^3} \cdot \frac{1.000{,}0\text{ L}}{1000} = V_{\text{m}^3} \quad \text{(cierre volumétrico absoluto exacto de } 1.000{,}0\text{ L/m}^3 \text{ en todas las normas)}$$
 
 Los volúmenes sólidos absolutos (recordando que $\rho_{\text{rel}} = \rho_{\text{ap}} / C_a$) son:
 
@@ -403,7 +403,7 @@ $$\rho_{\text{teór}} = \frac{M_{\text{cto}} + \sum_{i} M_{\text{seco},i} + M_{\
 
 1. Configurá el **Asentamiento objetivo (cm)** y revisá el bloque de **Aditivos** (debajo de componentes); al modificar una dosis, el cálculo actualiza la reducción de agua, el nuevo cemento requerido y el asentamiento predicho.
 2. En **Volumen del Pastón**, indicá la cantidad y verificá si estás pidiendo **Litros (`L`)** para un pastón piloto de laboratorio (ej. `80 L`) o **Metros Cúbicos (`m³`)** para un camión mixer (ej. `1 m³` o `8 m³`).
-3. Bajo `CódE-21`, usá la casilla **Compensar merma de aire/compactación en fresco** según especificación de planta (`1.025 dm³/m³` vs. `1.000 L/m³`).
+3. Verificá en el balance final de volúmenes absolutos que la suma de pasta, aire, aditivos y áridos cierre exactamente en `1.000,0 L/m³` en cualquiera de los tres perfiles (`AR`, `ES` o `US`).
 
 ### 4. Casos prácticos resueltos (Verificados con el motor de cálculo)
 
@@ -420,9 +420,11 @@ $$\rho_{\text{teór}} = \frac{M_{\text{cto}} + \sum_{i} M_{\text{seco},i} + M_{\
   - Cemento = **`32,51 kg`**, Arena seca = **`95,09 kg`**, Gravilla seca = **`13,70 kg`**, Grava seca = **`32,03 kg`**, Aditivo = **`0,260 kg` (`0,241 L`)**, Agua teórica = **`14,63 L`**.
   - **Invariante verificado:** la densidad teórica sigue siendo **`2.349,39 kg/m³`** (sin distorsionarse por escala).
 
-#### Caso 3.5B — Perfil `CódE-21` (`XC4 + XD3 + XF2`, aire `4,5 %`, compensación de merma activa, `1.025,0 dm³/m³`)
-- Con las mismas densidades y el aumento de aire a `4,5 %` (`XF2`): el aire reduce el agua de diseño a **`168,96 L/m³`** (cemento $= 375{,}46\text{ kg/m}^3$, asentamiento predicho $= 14{,}04\text{ cm}$).
-- El volumen fresco objetivo sube a **`1.025,0 dm³`** (`+25 L` de áridos totales respecto a `1.000 L`): Arena seca = **`1.223,46 kg`**, Gravilla seca = **`176,39 kg`**, Grava seca = **`412,12 kg`**, $\rho_{\text{teór}} = \mathbf{2.356{,}38\text{ kg/m}^3}$, $f'_c = \mathbf{30{,}78\text{ MPa}}$.
+#### Caso 3.5B — Perfil `CódE-21` (`XC4 + XD3 + XF2`, aire `4,5 %`, cierre volumétrico estricto `1.000,0 L/m³`)
+- Con las mismas densidades y el aumento de aire a `4,5 %` (`XF2`): el aire reduce el agua de diseño a **`168,96 L/m³`** (cemento $= \mathbf{375{,}46\text{ kg/m}^3}$, $V_{s,\text{cto}} = \mathbf{126{,}05\text{ L}}$; aire $= \mathbf{45{,}00\text{ L}}$; aditivo PCE `0,8 %` $= 3{,}00\text{ kg}$, $V_{s,\text{adit}} = \mathbf{2{,}78\text{ L}}$; asentamiento predicho $= \mathbf{14{,}04\text{ cm}}$).
+- Volumen sólido disponible para áridos: $V_{s,\text{agg}} = 1.000{,}00 - (126{,}05 + 168{,}96 + 45{,}00 + 2{,}78) = \mathbf{657{,}21\text{ L}}$: Arena `445,78 L` (**`1.178,66 kg`** seca · `1.237,59 kg` húmeda), Gravilla `62,87 L` (**`169,85 kg`** seca · `172,40 kg` húmeda), Grava `148,57 L` (**`397,04 kg`** seca · `401,01 kg` húmeda).
+- **Cierre exacto de volúmenes absolutos:** $126{,}05 + 168{,}96 + 45{,}00 + 2{,}78 + 445{,}78 + 62{,}87 + 148{,}57 = \mathbf{1.000{,}0\text{ L/m}^3}$.
+- **Agua neta en hormigonera** (con las mismas humedades de obra del Caso Base): **`121,79 L/m³`**; **densidad teórica** $\rho_{\text{teór}} = \mathbf{2.289{,}97\text{ kg/m}^3}$; $f'_{cm} = \mathbf{37{,}38\text{ MPa}}$ ($f'_c = \mathbf{30{,}78\text{ MPa}}$).
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
@@ -530,7 +532,7 @@ Para un mixer estándar de `8 m³`, la contribución equivale a **`0,25 kg CO₂
 1. **Criterios, Normativa y Lotes de Áridos (1 y 1.B):** perfil activo, clase de exposición y trazabilidad de códigos (`#0001`…) de cada árido.
 2. **Resistencia Estadística ($f'_{cm}$):** conversión de clase resistente a resistencia media requerida.
 3. **Relación $a/c$ (Abrams vs. Durabilidad):** verificación de $K$, corrección por aire y límite por exposición.
-4. **Cierre de Volúmenes Absolutos ($1.000\text{ L}$ o $1.025\text{ dm}^3$):** tabla volumétrica completa de cemento, agua, aditivos, aire y fracciones granulares.
+4. **Cierre de Volúmenes Absolutos ($1.000{,}0\text{ L/m}^3$):** tabla volumétrica completa de cemento, agua, aditivos, aire y fracciones granulares.
 5. **Receta Húmeda por Bachada:** cargas de balanza corregidas y agua neta real.
 6. **Trazabilidad Ambiental GWP A1–A3:** desglose $A1/A2\text{–}A3$, intensidad $\text{kg CO}_2/\text{MPa}$, barra legible en escala de grises `P20/P50/P80` y `[AVISO DE TRAZABILIDAD ML]` explícito cuando se utiliza cemento `LC3` (fuera del dominio clásico Portland/escoria/ceniza del dataset de Yeh).
 

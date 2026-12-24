@@ -486,6 +486,7 @@ function renderDcpChart(intervals) {
     const ctx = document.getElementById("chartDcpProfile");
     if (!ctx || typeof Chart === "undefined") return;
     if (dcpChartInstance) dcpChartInstance.destroy();
+    if (typeof Chart.getChart === "function") Chart.getChart(ctx)?.destroy();
 
     const theme = getGeoThemeColors();
     const labels = intervals.map(item => item.depth_mid_m.toFixed(2) + " m");
@@ -1039,6 +1040,7 @@ function renderProctorChart(res) {
     const ctx = document.getElementById("chartProctorCurve");
     if (!ctx || typeof Chart === "undefined") return;
     if (proctorChartInstance) proctorChartInstance.destroy();
+    if (typeof Chart.getChart === "function") Chart.getChart(ctx)?.destroy();
 
     const theme = getGeoThemeColors();
     const curveData = res.curva_ajustada.map(pt => ({ x: pt.w, y: pt.dry_density }));

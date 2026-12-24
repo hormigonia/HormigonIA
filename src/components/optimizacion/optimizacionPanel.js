@@ -397,6 +397,7 @@ function initOptimizacionPanel() {
       if (ageChart) ageChart.destroy();
       const ctxAge = getEl("optAgeChart")?.getContext("2d");
       if (ctxAge) {
+        if (typeof window.Chart.getChart === "function") window.Chart.getChart(ctxAge.canvas)?.destroy();
         ageChart = new window.Chart(ctxAge, {
           type: "line",
           data: {
@@ -424,6 +425,7 @@ function initOptimizacionPanel() {
       if (sensChart) sensChart.destroy();
       const ctxSens = getEl("optSensitivityChart")?.getContext("2d");
       if (ctxSens) {
+        if (typeof window.Chart.getChart === "function") window.Chart.getChart(ctxSens.canvas)?.destroy();
         sensChart = new window.Chart(ctxSens, {
           type: "bar",
           data: {
@@ -583,6 +585,7 @@ function initOptimizacionPanel() {
       if (paretoChart) paretoChart.destroy();
       const ctx = getEl("optParetoScatterChart")?.getContext("2d");
       if (ctx) {
+        if (typeof window.Chart.getChart === "function") window.Chart.getChart(ctx.canvas)?.destroy();
         paretoChart = new window.Chart(ctx, {
           type: "scatter",
           data: {
@@ -750,6 +753,7 @@ function initOptimizacionPanel() {
       if (calChart) calChart.destroy();
       const ctx = getEl("optCalibracionChart")?.getContext("2d");
       if (ctx) {
+        if (typeof window.Chart.getChart === "function") window.Chart.getChart(ctx.canvas)?.destroy();
         calChart = new window.Chart(ctx, {
           type: "scatter",
           data: {

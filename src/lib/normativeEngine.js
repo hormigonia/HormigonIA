@@ -32,8 +32,8 @@ export const NORM_TAB_META = {
     sieveFamily: "UNE",
     tabCitations: {
       suelos: "CTE DB-SE-C · UNE-EN ISO 14688 · UNE-EN ISO 17892-12 · SPT (UNE-EN ISO 22476-3) · Proctor (UNE 103500 / UNE 103501)",
-      aridos: "Código Estructural · UNE-EN 12620 · Serie Tamices UNE-EN 933-2 · Los Ángeles (UNE-EN 1097-2) · Forma (UNE 7104)",
-      hormigon: "Código Estructural 2021 (RD 470/2021) · UNE-EN 206 · Exposición combinable X0–XM3 · Volumen fresco 1025 dm³",
+      aridos: "Código Estructural · UNE-EN 12620 · Serie Tamices UNE-EN 933-2 · Los Ángeles (UNE-EN 1097-2) · Forma (UNE-EN 933-4 / UNE 7238)",
+      hormigon: "Código Estructural 2021 (RD 470/2021) · UNE-EN 206 · Exposición combinable X0–XM3 · Volumen absoluto 1.000 L/m³",
       produccion: "Recepción Código Estructural / UNE-EN 206 · Probetas UNE-EN 12390-3 · Control Estadístico Caso 3 / 100%",
       optimizacion: "Referencia CódE-21 / EN 15804 (A1–A3) · Equivalencia clínica de cementos · Benchmark 35.755 EPD"
     }

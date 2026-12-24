@@ -3,7 +3,7 @@ Perfiles normativos independientes para dosificación y durabilidad de hormigón
 - CIRSOC_201 (Argentina — CIRSOC 200-24 / 201-25, Res. 11/2026): clases A1–Q4 (incluye CL1, CL2, Q4),
   cementos CPC30/CPC40/CPN50/LC3, Ley de Abrams, ASTM/IRAM, 1000 L/m³, límite térmico 465 kg/m³.
 - CODE_21_UNE (España / Código Estructural 2021): clases combinables X0–XM3, aire >= 4.5% en XF2/XF4,
-  techo cemento 500 kg/m³, aditivos <= 5%, adiciones <= 20% (humo sílice <= 10%), UNE/ISO y 1025 dm³/m³.
+  techo cemento 500 kg/m³, aditivos <= 5%, adiciones <= 20% (humo sílice <= 10%), UNE/ISO y cierre volumétrico exacto 1000 L/m³.
 """
 
 from __future__ import annotations
@@ -166,7 +166,7 @@ CODE_21_LIMITS = {
     "maxAdditionsPct": 20.0,
     "maxSilicaFumePct": 10.0,
     "minAirFrostSaltsPct": 4.5,
-    "volumenFrescoBaseDm3": 1025.0,
+    "volumenFrescoBaseDm3": 1000.0,
 }
 
 

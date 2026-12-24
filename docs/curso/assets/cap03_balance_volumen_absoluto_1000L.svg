@@ -84,10 +84,10 @@
   <text x="233" y="328" font-size="10" fill="#334155"><tspan font-weight="700">Gravilla seca:</tspan> 171,27 kg</text>
   <text x="233" y="357" font-size="10" fill="#1e293b"><tspan font-weight="700">Grava seca:</tspan> 400,35 kg</text>
 
-  <!-- Nota CódE-21 -->
+  <!-- Nota de cierre universal -->
   <rect x="38" y="384" width="392" height="26" rx="4" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="0.9"/>
   <text x="234" y="401" text-anchor="middle" font-size="10" fill="#0c4a6e">
-    En <tspan font-weight="700">CódE-21</tspan> (merma en fresco activada): V_fresco base = <tspan font-weight="700">1.025,0 dm³/m³</tspan> (+2,5 %)
+    Cierre estricto <tspan font-weight="700">1.000,0 L/m³</tspan> en AR, ES y US (aire descontado en balance)
   </text>
 
   <!-- FLECHA DE TRANSICION -->

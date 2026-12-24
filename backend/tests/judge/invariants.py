@@ -230,6 +230,8 @@ def _audit_domain_invariants(
         if isinstance(td, (int, float)) and (td < 500 or td > 4500):
             add_high("fisica_hormigon", f"Densidad teórica fuera de rango [500, 4500] kg/m³: {td}")
         vol_base = float(data.get("volumenFrescoBaseL") or 1000.0)
+        if abs(vol_base - 1000.0) > 0.5:
+            add_high("conservacion_volumen", f"volumenFrescoBaseL={vol_base} L != 1000.0 L/m³")
         vol_agg = float(data.get("volAggregates") or 0.0)
         if vol_agg < -1e-4 or vol_agg > vol_base:
             add_high("conservacion_volumen", f"volAggregates={vol_agg} L fuera de [0, {vol_base}]")

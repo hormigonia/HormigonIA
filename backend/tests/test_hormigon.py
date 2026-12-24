@@ -173,9 +173,9 @@ def test_cirsoc_201_perfiles_y_abrams():
 
 
 def test_code_21_une_caso_exacto_ha30_xc4_xd3_xf3_y_alertas():
-    # Caso exacto de referencia:
-    # HA-30 / XC4+XD3+XF3 -> w/c <= 0.50, C >= 325 kg/m³, volumen fresco 1025 dm³,
-    # 5% aire (50 L) y 4% humedad arena -> Arena húmeda ≈ 823.88 kg, Agua corregida ≈ 130.81 kg.
+    # Caso exacto de referencia (cierre volumétrico absoluto estricto 1000.0 L/m³):
+    # HA-30 / XC4+XD3+XF3 -> w/c <= 0.50, C >= 325 kg/m³, volumen absoluto 1000 L/m³,
+    # 5% aire (50 L) y 4% humedad arena -> Arena húmeda ≈ 794.625 kg, Agua corregida ≈ 131.9375 kg.
     payload = {
         "norma": "CODE_21_UNE",
         "clasesExposicion": ["XC4", "XD3", "XF3"],
@@ -221,9 +221,9 @@ def test_code_21_une_caso_exacto_ha30_xc4_xd3_xf3_y_alertas():
     assert d["normativaAplicada"]["minCementKgM3"] == 325.0
     assert d["effectiveWC"] <= 0.50
     assert d["cementBaseM3"] >= 325.0
-    assert d["volumenFrescoBaseL"] == 1025.0
-    assert abs(d["sandWetWeight"] - 823.88) <= 0.05
-    assert abs(d["netWaterFinal"] - 130.81) <= 0.05
+    assert d["volumenFrescoBaseL"] == 1000.0
+    assert abs(d["sandWetWeight"] - 794.625) <= 0.05
+    assert abs(d["netWaterFinal"] - 131.9375) <= 0.05
 
     # Probar alertas CódE-21: XF4 aire < 4.5%, cemento > 500, aditivos > 5%, humo sílice > 10%, adiciones > 20%
     payload_limits = {
@@ -245,6 +245,76 @@ def test_code_21_une_caso_exacto_ha30_xc4_xd3_xf3_y_alertas():
     assert "5.0%" in w_txt
     assert "10.0%" in w_txt
     assert "20.0%" in w_txt
+
+
+def test_cierre_volumetrico_estricto_1000L_todas_normas_y_metodos():
+    methods = ("bolomey", "fuller", "delapena", "aci", "larrard", "manual")
+    for norma in ("CIRSOC_201", "CODE_21_UNE"):
+        serie = "UNE" if norma == "CODE_21_UNE" else "ASTM"
+        clases = ["XC4", "XF2"] if norma == "CODE_21_UNE" else ["A2"]
+        air_pct = 4.5 if norma == "CODE_21_UNE" else 1.5
+        merma_opts = (False, True, None) if norma == "CODE_21_UNE" else (False,)
+        for method in methods:
+            for merma_flag in merma_opts:
+                payload = _base_payload(serie=serie, num_agg=3, method=method)
+                payload.update({
+                    "norma": norma,
+                    "clasesExposicion": clases,
+                    "airPct": air_pct,
+                    "batchVolume": 1.0,
+                    "batch_volume_unit": "m3",
+                })
+                if method == "manual":
+                    payload.update({"sandRatio": 0.40, "gravillaRatio": 0.25, "gravaRatio": 0.35})
+                if merma_flag is not None:
+                    payload["compensar_merma_fresco"] = merma_flag
+                else:
+                    payload.pop("compensar_merma_fresco", None)
+
+                r = client.post("/api/hormigon/dosificar", json=payload)
+                assert r.status_code == 200, f"{norma}/{method}/merma={merma_flag}: HTTP {r.status_code} {r.text}"
+                body = r.json()
+                assert body["ok"] is True, f"{norma}/{method}: {body.get('errors')}"
+                d = body["data"]
+                assert d["volumenFrescoBaseL"] == 1000.0, f"{norma}/{method}/merma={merma_flag}: base={d['volumenFrescoBaseL']}"
+
+                v_c = d["cementWeightBatch"] / (payload["densCement"] / payload["coefCement"]) * 1000.0
+                v_w = d["waterTargetM3"]
+                v_air = air_pct * 10.0
+                v_ad = sum(float(a["volume"]) for a in d.get("admixtureRecipes", []))
+                v_sand = d["sandDryWeight"] / (payload["densSand"] / payload["coefSand"]) * 1000.0
+                v_gv = d.get("gravillaDryWeight", 0.0) / (payload["densGravilla"] / payload["coefGravilla"]) * 1000.0
+                v_gr = d.get("gravaDryWeight", 0.0) / (payload["densGrava"] / payload["coefGrava"]) * 1000.0
+                v_gr2 = d.get("grava2DryWeight", 0.0) / (payload["densGrava2"] / payload["coefGrava2"]) * 1000.0 if payload.get("densGrava2") else 0.0
+                sum_v = v_c + v_w + v_air + v_ad + v_sand + v_gv + v_gr + v_gr2
+                assert abs(sum_v - 1000.0) <= 0.5, (
+                    f"{norma}/{method}/merma={merma_flag}: ΣV={sum_v:.4f} L/m³ != 1000.0"
+                )
+
+    # Caso adicional CIRSOC con aditivo 1.0% (densidad 1.15)
+    payload_add = _base_payload(serie="ASTM", num_agg=3, method="bolomey")
+    payload_add.update({
+        "norma": "CIRSOC_201",
+        "clasesExposicion": ["A2"],
+        "airPct": 1.5,
+        "batchVolume": 1.0,
+        "batch_volume_unit": "m3",
+        "additives": [{"name": "Superplastificante", "dosage": 1.0, "density": 1.15, "type": "superplasticizer"}],
+    })
+    r_add = client.post("/api/hormigon/dosificar", json=payload_add)
+    assert r_add.status_code == 200 and r_add.json()["ok"] is True
+    da = r_add.json()["data"]
+    assert da["volumenFrescoBaseL"] == 1000.0
+    v_sum_add = (
+        da["cementWeightBatch"] / (payload_add["densCement"] / payload_add["coefCement"]) * 1000.0
+        + da["waterTargetM3"]
+        + 1.5 * 10.0
+        + sum(float(a["volume"]) for a in da.get("admixtureRecipes", []))
+        + da["sandDryWeight"] / (payload_add["densSand"] / payload_add["coefSand"]) * 1000.0
+        + da["gravillaDryWeight"] / (payload_add["densGravilla"] / payload_add["coefGravilla"]) * 1000.0
+        + da["gravaDryWeight"] / (payload_add["densGrava"] / payload_add["coefGrava"]) * 1000.0
+    )
+    assert abs(v_sum_add - 1000.0) <= 0.5, f"CIRSOC+aditivo: ΣV={v_sum_add:.4f} L/m³ != 1000.0"
 
 
 def test_theoretical_density_invariante_y_volumen_12m3():

@@ -17,7 +17,7 @@ MOLDE_DIMENSIONS_MM: dict[str, tuple[float, float]] = {
     "150x300": (150.0, 300.0),
 }
 
-# Factor de corrección por esbeltez h/d (IRAM 1551 / ASTM C39 / UNE)
+# Factor de corrección por esbeltez h/d (IRAM 1546 / 1551 · ASTM C39 / C42 · UNE-EN 12390-3 / 12504-1)
 SLENDERNESS_POINTS: list[tuple[float, float]] = [
     (1.00, 0.87),
     (1.25, 0.93),

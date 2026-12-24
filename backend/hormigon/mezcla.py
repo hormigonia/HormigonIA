@@ -6,7 +6,7 @@ Corrige las brechas de backend/dosificador.py:
 - theoreticalDensity siempre normalizada a 1 m³ (kg/m³)
 - Soporte completo de grava2 en Larrard (4 áridos) y coef_gravilla en ACI (2 áridos)
 - Defaults coherentes para grava2 y guardas anti-división por cero
-- Compensación de merma en fresco 1025 dm³/m³ (CódE-21) y alertas normativas centralizadas
+- Cierre volumétrico absoluto exacto 1000 L/m³ en todas las normas (con aire descontado explícitamente) y alertas normativas centralizadas
 """
 
 from __future__ import annotations
@@ -649,9 +649,7 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
             else (150.0 if allow_below_min_cement else (220.0 if concrete_class == "H8" else 300.0))
         )
         custom_cement_val = float(to_finite_float(p.get("customCement"), 350.0) or 350.0)
-        vol_fresh_1m3 = CODE_21_LIMITS["volumenFrescoBaseDm3"] / 1000.0 if (
-            p.get("compensar_merma_fresco") if p.get("compensar_merma_fresco") is not None else (norma == "CODE_21_UNE")
-        ) else 1.0
+        vol_fresh_1m3 = 1.0
 
         for _ in range(4):
             combined_sieve = [
@@ -844,13 +842,8 @@ def dosificar_hormigon(params: dict[str, Any]) -> dict[str, Any]:
                 f"Contenido de aire ({air_pct:.1f}%) inferior al mínimo normativo ({norm_reqs['minAirPct']:.1f}%) para {', '.join(norm_reqs['clasesExposicion'])}."
             )
 
-    # 11. Volúmenes absolutos del pastón (1000 L/m³ o 1025 dm³/m³)
-    compensar_fresco = (
-        bool(p.get("compensar_merma_fresco"))
-        if p.get("compensar_merma_fresco") is not None
-        else (norma == "CODE_21_UNE")
-    )
-    vol_fresh_base_l = CODE_21_LIMITS["volumenFrescoBaseDm3"] if compensar_fresco else 1000.0
+    # 11. Volúmenes absolutos del pastón (cierre estricto 1000.0 L/m³ en todas las normas)
+    vol_fresh_base_l = 1000.0
     vol_fresh_batch = vol_m3 * (vol_fresh_base_l / 1000.0)
 
     cement_weight_batch = cement_base_m3 * vol_m3

@@ -422,7 +422,7 @@ function applyAridosIsolation(stdCode, prevStdCode) {
     selStd.setAttribute("title", "Sincronizado automáticamente con la norma activa de la barra superior");
   }
 
-  // Coeficiente de Forma (UNE 7104): visible únicamente bajo norma ES
+  // Coeficiente de Forma (UNE-EN 933-4 / UNE 7238): visible únicamente bajo norma ES
   setBlockNormHidden(document.getElementById("cardAridoCoefForma"), !isES, "");
 
   // Al cambiar entre ASTM/IRAM y UNE, preservar datos por familia y heredar tamices coincidentes

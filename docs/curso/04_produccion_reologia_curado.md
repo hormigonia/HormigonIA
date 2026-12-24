@@ -1,7 +1,7 @@
 # Capítulo 4 — Producción, Reología, Curado y Control de Calidad en Obra
 
 **Pestaña en la aplicación:** `4. Producción y Curado`  
-**Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138` (`US`) · `IRAM 1534 / 1536 / 1546 / 1551 / 1562 / 1602 / 1604 / 1666` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
+**Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138` (`US`) · `IRAM 1524 / 1534 / 1536 / 1546 / 1551 / 1562 / 1602 / 1604 / 1666` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
 
 > [!NOTE]
 > Un diseño sólido en `3. Laboratorio de Hormigón` requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros siete días de curado. La pestaña `4. Producción y Curado` consolida el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, verifica el rendimiento volumétrico real (`IRAM 1562`), separa explícitamente en el **Piso 7** el modo **`1. Pastón de Prueba / Laboratorio`** (reología y ajuste sin depender del pronóstico climático) del modo **`2. Control de Obra y Predicción de Curado`** (clima confirmado por fecha/hora de colado, evaporación de Menzel y **trayecto `Planta → Obra`**), acompaña la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo con cálculo centralizado y validación física automática.
@@ -360,7 +360,7 @@ Dada una probeta cilíndrica de diámetro $d$ ($\text{mm}$), altura $h$ ($\text{
 
 $$A_{\text{cil}} = \frac{\pi\, d^2}{4}\;[\text{mm}^2], \qquad \sigma_{\text{bruta}} = \frac{P \cdot 1000}{A_{\text{cil}}}\;[\text{MPa}], \qquad \sigma_{\text{corr}} = \sigma_{\text{bruta}} \cdot f_{\text{esb}}(h/d)$$
 
-La interpolación reglamentaria por esbeltez (`IRAM 1551 / ASTM C39 / UNE`) aplica:
+La interpolación reglamentaria por esbeltez (`IRAM 1546 / 1551 · ASTM C39 / C42 · UNE-EN 12390-3 / 12504-1`) aplica:
 - Para probetas estándar con $1{,}80 \le h/d \le 2{,}20$ (`100×200` y `150×300`): **$f_{\text{esb}} = 1{,}00$**.
 - Para testigos cortos con $1{,}00 \le h/d < 1{,}80$: interpola linealmente sobre la tabla $(1{,}00 \to 0{,}87),\; (1{,}25 \to 0{,}93),\; (1{,}50 \to 0{,}96),\; (1{,}75 \to 0{,}98),\; (2{,}00 \to 1{,}00)$.
 - Si $h/d < 1{,}00$: bloqueo por inconsistencia física. Si $h/d > 2{,}20$: adopta `1,00` con advertencia técnica.

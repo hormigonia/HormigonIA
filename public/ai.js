@@ -90,7 +90,7 @@ function getCalculatorStateContext() {
         ? window.getActiveExposureClasses()
         : [document.getElementById("selectExposureClass")?.value || "A1"];
     const compensarMermaFresco = activeNorma === "CODE_21_UNE"
-        ? Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? true)
+        ? Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? false)
         : false;
 
     const densCement = parseSafeNumAI(document.getElementById("densCement")?.value, 1400);

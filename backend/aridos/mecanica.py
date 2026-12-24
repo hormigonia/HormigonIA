@@ -1,6 +1,6 @@
 """
 Evaluación mecánica y geométrica de áridos:
-- Arena: Sanidad en sulfatos (IRAM 1525) y Resistencia en Mortero (IRAM 1622).
+- Arena: Sanidad en sulfatos (IRAM 1525) y Resistencia en Mortero (IRAM 1512 / 1622).
 - Áridos Gruesos: Desgaste de Los Ángeles (LA), Índice de Lajas (I_lajas) y Coeficiente de Forma (C_f).
 """
 
@@ -27,7 +27,7 @@ def evaluar_mecanica(payload: dict[str, Any]) -> dict[str, Any]:
 
     tipo_arido = str(data.get("tipoArido") or "arena").strip().lower()
 
-    # --- Arena: IRAM 1525 & IRAM 1622 ---
+    # --- Arena: IRAM 1525 & IRAM 1512 / 1622 ---
     sanidad_loss = require_non_negative(
         _pick_first(data, "sandDurabilityLossPct", "sandDurabilityLoss", "perdidaSulfatosPct"),
         "Pérdida por desintegración en sulfatos (IRAM 1525)",
@@ -38,7 +38,7 @@ def evaluar_mecanica(payload: dict[str, Any]) -> dict[str, Any]:
 
     mortar_ratio = require_positive(
         _pick_first(data, "sandMortarRatioPct", "sandMortarRatio", "relacionMorteroPct"),
-        "Resistencia compresiva en mortero vs. patrón (IRAM 1622)",
+        "Resistencia compresiva en mortero vs. patrón (IRAM 1512 / 1622)",
         errors,
     )
 
@@ -58,15 +58,15 @@ def evaluar_mecanica(payload: dict[str, Any]) -> dict[str, Any]:
     mortero_dictamen = {"estado": "sin_ensayar", "mensaje": "Sin ensayar"}
     if mortar_ratio is not None:
         if tipo_arido != "arena":
-            warnings.append("El ensayo IRAM 1622 aplica a árido fino (arena).")
+            warnings.append("El ensayo IRAM 1512 / 1622 aplica a árido fino (arena).")
         if mortar_ratio < 95.0:
             mortero_dictamen = {
                 "estado": "rechazo",
-                "mensaje": "No Apto (< 95.0% resistencia vs. patrón, IRAM 1622).",
+                "mensaje": "No Apto (< 95.0% resistencia vs. patrón, IRAM 1512 / 1622).",
             }
             warnings.append(mortero_dictamen["mensaje"])
         else:
-            mortero_dictamen = {"estado": "apto", "mensaje": "Apto (>= 95.0% resistencia, IRAM 1622)."}
+            mortero_dictamen = {"estado": "apto", "mensaje": "Apto (>= 95.0% resistencia, IRAM 1512 / 1622)."}
 
     # --- Gruesos: Los Ángeles ---
     la_ini = require_positive(_pick_first(data, "laInitialG", "laInitial", "laInicialG"), "Masa inicial Los Ángeles (M_ini)", errors)

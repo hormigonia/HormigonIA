@@ -1,7 +1,7 @@
 # Capítulo 2 — Laboratorio de Áridos: Caracterización, Homogeneidad y Mezclas de Fuller
 
 **Pestaña en la aplicación:** `2. Laboratorio de Áridos`  
-**Normativa de referencia:** `CIRSOC 200-24 (Cap. 3 y Anexo A2-2)` · `IRAM 1505 / 1512 / 1520 / 1525 / 1532 / 1533 / 1540 / 1622 / 1674 / 1682 / 1687-1 / 1687-2 / 1700` · `ASTM C29 / C33 / C127 / C128 / C131 / C136 / D2419` · `UNE-EN 933 / 1097 / 12620 / 1744-1` · `UNE 7104`
+**Normativa de referencia:** `CIRSOC 200-24 (Cap. 3 y Anexo A2-2)` · `IRAM 1505 / 1512 / 1520 / 1525 / 1531 / 1532 / 1533 / 1540 / 1548 / 1622 / 1627 / 1647 / 1674 / 1682 / 1687-1 / 1687-2 / 1700 / 1887` · `ASTM C29 / C33 / C87 / C117 / C127 / C128 / C131 / C136 / C566 / D2419` · `UNE-EN 933 (933-1 / 933-2 / 933-3 / 933-4 / 933-8) / 1097 / 12620 / 1744-1` · `UNE 7238`
 
 > [!NOTE]
 > Entre el **65 % y el 80 % del volumen absoluto** de un hormigón estructural está ocupado por áridos (arenas y gravas). En consecuencia, casi cualquier error de dosificación en obra nace en el acopio: medir arena esponjada por volumen sin corregir la humedad del día, ignorar el polvo adherido que impide pegar a la pasta, o combinar fracciones sin conocer sus huecos y su granulometría real. Este capítulo recorre de punta a punta las **8 áreas técnicas** de `2. Laboratorio de Áridos`, incluyendo el verificador normativo específico de **`CIRSOC 200-24 (Cap. 3 y Anexo A2-2)`** en perfil `AR` (oculto dinámicamente en `ES` y `US`) y manteniendo intactos los criterios `UNE-EN` (`ES`) y `ASTM C33` (`US`).
@@ -13,11 +13,11 @@
 | Sección | Bloque en la Interfaz | Normativa / Alcance | Qué Resuelve | Qué Sincroniza con Hormigón |
 | :-: | :--- | :--- | :--- | :--- |
 | **2.1** | **Árido Activo, Registro de Lotes e Iteraciones** | Gestión de Calidad | Trazabilidad por lote individual (`#0001`), estados (*En curso / Activo / Archivado*), 5 estimadores estadísticos y semáforo de homogeneidad (`CV`, $s(MF)$) | Bloqueo de lotes incompletos y selección independiente por columna (`arena`, `gravilla`, `grava`, `grava2`) |
-| **2.2** | **Física → Módulos 1 y 2** | `IRAM 1533 / 1548 / ASTM C29` | $\rho_{\text{conj}}$, $\rho_{\text{rel}}$, oquedad $O(\%)$, coeficiente de aporte $C_a$, $V_{\text{conj}}$ y demanda mínima de pasta $V_{\text{pasta}}$ | Densidad aparente (`kg/m³`) y coeficiente de aporte $C_a$ (incluidos áridos livianos y pesados) |
-| **2.3** | **Física → Módulo 3** | `IRAM 1520 / ASTM C128` | Humedad superficial $H(\%)$, parábola de esponjamiento $K_{\text{ent}}$, volumen corregido $V_{\text{obra}}$, $H_{\text{eq}}$ e historial diario de humedad | Humedad equivalente en masa (`kg/m³`) para corregir el agua y los pesos de pastón |
+| **2.2** | **Física → Módulos 1 y 2** | `IRAM 1520 / 1533 / 1548` · `ASTM C29 / C127 / C128` | $\rho_{\text{conj}}$, $\rho_{\text{rel}}$, oquedad $O(\%)$, coeficiente de aporte $C_a$, $V_{\text{conj}}$ y demanda mínima de pasta $V_{\text{pasta}}$ | Densidad aparente (`kg/m³`) y coeficiente de aporte $C_a$ (incluidos áridos livianos y pesados) |
+| **2.3** | **Física → Módulo 3** | `IRAM 1887 / 1520` · `ASTM C566 / C128` | Humedad superficial $H(\%)$, parábola de esponjamiento $K_{\text{ent}}$, volumen corregido $V_{\text{obra}}$, $H_{\text{eq}}$ e historial diario de humedad | Humedad equivalente en masa (`kg/m³`) para corregir el agua y los pesos de pastón |
 | **2.4** | **Física → Módulo 5** | `IRAM 1520 / 1533 / ASTM C127–128` | Ensayo Saturado y Superficie Seca (`SSS`), coeficiente de absorción $Ab(\%)$ y dictamen diferenciador *Natural vs. Reciclado (`RCD`)* | Porcentaje de absorción $Ab(\%)$ en la tabla de componentes para el balance neto de agua |
-| **2.5** | **Mecánica / Geométrica → Módulos 4 y 6** | `IRAM 1532 / 1687 / 1525` | Desgaste Los Ángeles (`LA`), Índice de Lajas ($I_{\text{lajas}}$), Coeficiente de Forma ($C_f$) con Asistente Pie de Rey, Sanidad (`IRAM 1525`) y Mortero (`IRAM 1622`) | Verificación de aptitud mecánica y advertencias reológicas en *Asesor Técnico de Materiales* |
-| **2.6** | **Química / Calidad → Módulos 4 y 7** | `IRAM 1540 / 1647 / 1674` · `ASTM D2419 / C117` · `UNE-EN 933-1 / 933-8` | Finos por lavado ($< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`), $\text{Cl}^-$, $\text{SO}_3$, `RAS` y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
+| **2.5** | **Mecánica / Geométrica → Módulos 4 y 6** | `IRAM 1532 / 1687-1 / 1687-2 / 1525 / 1512 / 1622` · `UNE-EN 933-3 / 933-4` | Desgaste Los Ángeles (`LA`), Índice de Lajas ($I_{\text{lajas}}$), Coeficiente de Forma ($C_f$) con Asistente Pie de Rey, Sanidad (`IRAM 1525`) y Mortero (`IRAM 1512 / 1622`) | Verificación de aptitud mecánica y advertencias reológicas en *Asesor Técnico de Materiales* |
+| **2.6** | **Química / Calidad → Módulos 4 y 7** | `IRAM 1540 / 1647 / 1674 / 1682` · `ASTM D2419 / C117` · `UNE-EN 933-1 / 933-8` | Finos por lavado (`IRAM 1540`, $< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`, `IRAM 1682`), $\text{Cl}^-$, $\text{SO}_3$ (`IRAM 1647`), `RAS` (`IRAM 1674`) y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
 | **2.7** | **Granulometría y Mezclador de Fuller** | `IRAM 1505 / ASTM C136 / UNE-EN 933-2` | Curva pasante (`ASTM/IRAM` vs. `UNE/ISO`), $MF$, $MG$, fracción $d/D$, huso de arena y dosificación óptima de 2, 3 o 4 áridos contra $100\sqrt{d/D}$ | Pesos retenidos por tamiz, determinación automática de $D_{\max}$ y cálculo de compacidad |
 | **2.8** | **Verificador CIRSOC 200-24 y RAS** *(solo `AR`)* | `CIRSOC 200-24 Cap. 3 / Anexo A2-2` | Compensación de finos `LFAG` (art. 3.2.4.3.c), husos Tablas 3.3 y 3.5, no monogranularidad ($\le 45\%$), forma/abrasión (Tabla 3.7) y evaluador `RAS` Anexo A2-2 ($R0$–$R3$, $S1$–$S4$, $V$–$ZZ$) | Auditoría de pliego argentino `CIRSOC 200-24` y prescripción de tope de $\text{Na}_2\text{O}_{\text{eq}}$ / adiciones minerales |
 
@@ -320,7 +320,7 @@ Comparemos el mismo ensayo de arena natural frente a una grava reciclada por tri
 Un esqueleto de piedra puede tener una granulometría perfecta y aún así hacer fracasar el hormigón si las partículas son **blandas**, se **rompen** durante el mezclado, o tienen forma de **laja o aguja**:
 
 - En **áridos gruesos (`gravilla`, `grava`, `grava2`)**, el **Desgaste de Los Ángeles** golpea la piedra dentro de un tambor de acero con bolas metálicas para simular abrasión y trituración; el **Índice de Lajas** y el **Coeficiente de Forma ($C_f$)** miden cuántas piedras chatas o alargadas hay, ya que las partículas planas se orientan horizontalmente, atrapan agua de exudación debajo, traban las bombas de hormigón y se quiebran bajo carga.
-- En **árido fino (`arena`)**, la sub-pestaña cambia dinámicamente para mostrar los dos ensayos específicos de finos: **Sanidad por Sulfatos (`IRAM 1525`)** (simula cristales expansivos dentro del grano) y **Resistencia en Mortero (`IRAM 1622`)** (verifica que la arena ensayada no debilite el mortero frente a una arena patrón normalizada).
+- En **árido fino (`arena`)**, la sub-pestaña cambia dinámicamente para mostrar los dos ensayos específicos de finos: **Sanidad por Sulfatos (`IRAM 1525`)** (simula cristales expansivos dentro del grano) y **Resistencia en Mortero (`IRAM 1512 / IRAM 1622`, equiv. `ASTM C87`)** (verifica que la arena ensayada no debilite el mortero frente a una arena patrón normalizada).
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -344,9 +344,9 @@ $$I_{\text{lajas}}(\%) = \frac{M_{\text{pasa barras}}}{M_{\text{total mallas}}} 
 - **Dictamen:** $I_{\text{lajas}} \le 35.0\% \to$ **`apto`**; $I_{\text{lajas}} > 35.0\% \to$ **`rechazo`**.
 - **Validación física:** $M_{\text{total mallas}} > 0$ y $0 \le M_{\text{pasa barras}} \le M_{\text{total mallas}}$.
 
-#### C. Coeficiente de Forma ($C_f$, `UNE 7104`) y Asistente Digital Pie de Rey
+#### C. Coeficiente de Forma ($C_f$, `UNE-EN 933-4` / método volumétrico `UNE 7238`) y Asistente Digital Pie de Rey
 
-El coeficiente de forma compara el volumen real de 20 partículas frente a la suma de los cubos de sus longitudes máximas $L_i$ medidas en centímetros (una esfera perfecta tendría $C_f = 1.0$, porque $\frac{6}{\pi} \cdot \frac{\pi d^3 / 6}{d^3} = 1$):
+El coeficiente de forma compara el volumen real de 20 partículas frente a la suma de los cubos de sus longitudes máximas $L_i$ medidas en centímetros (una esfera perfecta tendría $C_f = 1.0$, porque $\frac{6}{\pi} \cdot \frac{\pi d^3 / 6}{d^3} = 1$). Esta expresión volumétrica proviene del método clásico **`UNE 7238`** (integrada en el marco europeo vigente de caracterización geométrica **`UNE-EN 933-4`**, complementario a **`UNE-EN 933-3`** para índice de lajas):
 
 $$C_f = \frac{6 \cdot V_{\text{granos},20}}{\pi \sum_{i=1}^{20} L_{i,\text{cm}}^3}$$
 
@@ -357,16 +357,16 @@ $$L_{i,\text{cm}} = \frac{L_{i,\text{mm}}}{10}, \qquad V_{\text{granos},20} = V_
 - **Dictamen:** $C_f \ge 0.20 \to$ **`apto`** (*forma excelente / cúbica*); $0.15 \le C_f < 0.20 \to$ **`advertencia`** (*forma aceptable normativa*); $C_f < 0.15 \to$ **`rechazo`** (*inadecuado / acicular*: el *Asesor Técnico* sugiere aumentar plastificante `+0.15 %` o recalibrar el cono/mandíbula de trituración).
 - **Validación física:** $N \in [1, 100]$, cada $L_{i,\text{mm}} > 0$, $V_{\text{muestra}} > 0$ y $\sum L^3 > 0$.
 
-#### D. Ensayos Mecánicos de Arena (`IRAM 1525` e `IRAM 1622`)
+#### D. Ensayos Mecánicos de Arena (`IRAM 1525` e `IRAM 1512 / IRAM 1622`)
 
 - **Sanidad en sulfato de sodio (`IRAM 1525`):** pérdida por desintegración $\in [0, 100]\%$; $\le 10.0\% \to$ **`apto`**, $> 10.0\% \to$ **`rechazo`**.
-- **Resistencia en mortero a 28 d (`IRAM 1622`):** relación compresiva frente a arena patrón $> 0$ ($\le 300\%$); $\ge 95.0\% \to$ **`apto`**, $< 95.0\% \to$ **`rechazo`**.
+- **Resistencia en mortero a 28 d (`IRAM 1512 / IRAM 1622`, equiv. `ASTM C87`):** relación compresiva frente a arena patrón $> 0$ ($\le 300\%$); $\ge 95.0\% \to$ **`apto`**, $< 95.0\% \to$ **`rechazo`**.
 
 ### 3. Paso a paso en la app
 
 1. Pasá a la sub-pestaña **`Mecánica / Geométrica`**: el tablero adapta sus tarjetas según hayas elegido `Arena` o un árido grueso en la cabecera.
 2. Si ensayás grava o gravilla, cargá `M_ini` y `M_fin` en **Los Ángeles**, `Masa Total Mallas` y `Masa Pasa Barras` en **Índice de Lajas**, y en **Coeficiente de Forma** ingresá directamente $V_{20}$ y $\sum L_i^3$ o desplegá el **`Asistente Pie de Rey`**, elegí `Muestra N` (`5, 10, 15 o 20`), ingresá cada calibre $L_i$ en `mm` + `Vol. Muestra [cm³]` y tocá **`⚡ Inyectar Resultados al Laboratorio`**.
-3. Si ensayás `Arena`, cargá la pérdida por sulfatos (`IRAM 1525`) y la resistencia relativa del mortero (`IRAM 1622`).
+3. Si ensayás `Arena`, cargá la pérdida por sulfatos (`IRAM 1525`) y la resistencia relativa del mortero (`IRAM 1512 / IRAM 1622`).
 
 ### 4. Caso práctico resuelto (Verificado en la plataforma)
 
@@ -376,7 +376,7 @@ $$L_{i,\text{cm}} = \frac{L_{i,\text{mm}}}{10}, \qquad V_{\text{granos},20} = V_
 - **Índice de Lajas:** $M_{\text{total}} = 1000\text{ g}$, $M_{\text{pasa barras}} = 250\text{ g} \implies I_{\text{lajas}} =$ **`25.0 %`** $\to$ **`apto`** ($\le 35\%$).
 - **Coeficiente de Forma (carga directa `evaluacionGrava`):** $V_{\text{granos},20} = 35.0\text{ cm}^3$, $\sum L^3 = 350.0\text{ cm}^3 \implies C_f = \frac{6 \times 35.0}{\pi \times 350.0} =$ **`0.191`** $\to$ **`advertencia`** (*"Forma aceptable normativa"*).
 - **Coeficiente de Forma vía Asistente Pie de Rey ($N = 5$ granos):** longitudes medidas $[24.0, 26.0, 25.0, 28.0, 27.0]\text{ mm}$ y $V_{\text{muestra}} = 8.75\text{ cm}^3$. El motor escala $\times 4$: `caliperAvgLMm` = **`26.0 mm`**, `vGranos20Cm3` = **`35.0 cm³`**, `sumL3Cm3` = **`354.64 cm³`**, $C_f =$ **`0.1885`** $\to$ **`advertencia`** (*aceptable*).
-- **Arena (`evaluacionArena`):** pérdida `IRAM 1525` = **`4.5 %`** (`apto`) y resistencia `IRAM 1622` = **`98.0 %`** (`apto`).
+- **Arena (`evaluacionArena`):** pérdida `IRAM 1525` = **`4.5 %`** (`apto`) y resistencia `IRAM 1512 / IRAM 1622` = **`98.0 %`** (`apto`).
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
@@ -568,7 +568,7 @@ Con muestra total de `1000.0 g` (`4.75`: `25 g`, `2.36`: `115 g`, `1.18`: `240 g
 
 Cuando el proyecto está configurado en perfil **`AR` (`CIRSOC 200-24 / 201-25`)**, se habilita al pie de `2. Laboratorio de Áridos` un módulo específico (oculto dinámicamente en `ES` y `US`) que responde dos problemas críticos de planta y obra en Argentina:
 
-1. **¿Puedo aceptar una piedra partida con algo más de polvo si mi arena viene muy limpia? ¿Cumple mi mezcla con los husos argentinos, el desgaste Los Ángeles y la no monogranularidad?** El Capítulo 3 del **`CIRSOC 200-24`** permite compensar numéricamente el fino pasante por tamiz `N° 200` (`0,075 mm`) entre arena y agregado grueso (`LFAG`) y fija límites precisos de forma (`IRAM 1687`), abrasión (`IRAM 1532`) y continuidad granulométrica.
+1. **¿Puedo aceptar una piedra partida con algo más de polvo si mi arena viene muy limpia? ¿Cumple mi mezcla con los husos argentinos, el desgaste Los Ángeles y la no monogranularidad?** El Capítulo 3 del **`CIRSOC 200-24`** permite compensar numéricamente el fino pasante por tamiz `N° 200` (`0,075 mm`) entre arena y agregado grueso (`LFAG`) y fija límites precisos de forma (`IRAM 1687-1 / 1687-2`), abrasión (`IRAM 1532`) y continuidad granulométrica.
 2. **¿Puede explotar internamente mi hormigón en 5 o 15 años por Reacción Álcali-Sílice (`RAS`)?** Si una grava volcánica patagónica o cuyana, o un granito deformado bonaerense, entra en contacto con humedad y álcalis del cemento sin prevención, el gel expansivo fisura toda la estructura. El **Anexo A2-2** sistematiza el nivel de reactividad ($R0$–$R3$), el riesgo (`1`–`5`), la importancia de la obra ($S1$–$S4$) y dicta el nivel de prevención exacto ($V$–$ZZ$) con el tope de $\text{Na}_2\text{O}_{\text{eq}}$ o el porcentaje mínimo de adición mineral activa.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)

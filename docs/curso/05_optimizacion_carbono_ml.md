@@ -289,7 +289,7 @@ Dada la resistencia característica objetivo $f'_c$, el perfil normativo y las c
    - Relaciones $a/b$ desde `0,34` hasta $(a/c)_{\max}$ normativo con paso `0,02`.
    - Ligante total desde $\max(220,\, C_{\min})$ hasta $\min(500,\, C_{\max})$ con paso `20 kg/m³`.
    - Hasta **10 estrategias determinísticas de ligante:** `Solo Cemento`, `Escoria 15/25/35 %`, `Ceniza 10/20/30 %` y tres ternarias (`15+10 %`, `20+15 %`, `25+15 %`), filtradas según las adiciones habilitadas y el tope porcentual elegido.
-3. **Filtros de realizabilidad física:** exige agua $\in [130,\, 215]\;\text{kg/m}^3$ (calculando superplastificante automático cuando agua $< 165\text{ L/m}^3$, respetando el tope `5 %` del cemento en `CódE-21`), volumen de agregados en $[450,\, 820]\;\text{L/m}^3$ (balance `42 %` fino `2,63` / `58 %` grueso `2,68` sobre `1.000 L` en `CIRSOC 200-24 / 201-25` o `1.025 L` en `CódE-21`), $f'_{cm,28} \ge f'_{cm,\text{req}}$ y techos opcionales de costo y carbono.
+3. **Filtros de realizabilidad física:** exige agua $\in [130,\, 215]\;\text{kg/m}^3$ (calculando superplastificante automático cuando agua $< 165\text{ L/m}^3$, respetando el tope `5 %` del cemento en `CódE-21`), volumen de agregados en $[450,\, 820]\;\text{L/m}^3$ (balance `42 %` fino `2,63` / `58 %` grueso `2,68` sobre cierre volumétrico exacto `1.000,0 L/m³` en todas las normas), $f'_{cm,28} \ge f'_{cm,\text{req}}$ y techos opcionales de costo y carbono.
 
 #### B) Definición exacta de No-Dominancia de Pareto
 
@@ -336,7 +336,7 @@ Cuanto más alto $C_i^*$, mejor equilibra la mezcla el perfil elegido: **`Equili
 
 Observá la lógica física transparente detrás del gráfico: para bajar la huella a `186,0 kg CO₂/m³` (**Bajo Carbono**), el algoritmo recorta el ligante al mínimo normativo de referencia (`300 kg/m³`) y agrega `5,42 kg` de superplastificante para sostener `132 L` de agua; en cambio, **Económico** sube a `380 kg/m³` de ligante (`167,2 L` de agua) para **eliminar por completo el costo del superplastificante** (`0,00 kg`), ahorrando `ARS 5.048,8/m³` a costa de emitir `+25,4 kg CO₂/m³`. Todas cumplen $f'_{c} \ge 36{,}8\text{ MPa}$ y todas quedan muy por debajo del umbral `H-30 P20 (279,0 kg CO₂/m³)`.
 
-![Frente Multiobjetivo de Pareto y Selección TOPSIS (H-30, Exposición Q2, CIRSOC 201)](assets/cap05_frente_pareto_topsis.png)
+![Frente Multiobjetivo de Pareto y Selección TOPSIS (H-30, Exposición Q2, CIRSOC 200-24 / 201-25)](assets/cap05_frente_pareto_topsis.png)
 
 ### 5. Claves operativas y buenas prácticas de mejora
 

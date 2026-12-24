@@ -180,7 +180,7 @@ def optimizar_pareto(params: dict[str, Any]) -> dict[str, Any]:
     max_wc_norm = float(norm_reqs["maxWc"])
     min_cement_norm = float(norm_reqs["minCementKgM3"])
     max_cement_norm = float(norm_reqs["maxCementKgM3"]) if norm_reqs.get("maxCementKgM3") else 520.0
-    vol_base_l = 1025.0 if norma == "CODE_21_UNE" else 1000.0
+    vol_base_l = 1000.0
 
     # Código Estructural 2021 limita adiciones a 20%
     add_cap_pct = float(max_adicion_pct)

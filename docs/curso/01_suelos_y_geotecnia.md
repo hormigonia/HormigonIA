@@ -1,7 +1,7 @@
 # Capítulo 1 — Suelos, Geotecnia y Control de Compactación
 
 **Pestaña en la aplicación:** `1. Suelos y Geotecnia`  
-**Normativa de referencia:** `CIRSOC 401` · `CTE DB-SE-C` · `IBC Table 1806.2` · `IRAM 10501 / 10503 / 10507 / 10509 / 10511 / 10517 / 10519 / 10536` · `ASTM D698 / D1556 / D1557 / D1586 / D2216 / D2487 / D4318 / D6913 / D6951 / D854` · `AASHTO M 145` · `UNE 103500 / 103501 / 103503` · `UNE-EN ISO 17892-1 / -3 / -4 / -12` · `UNE-EN ISO 22476-3`
+**Normativa de referencia:** `CIRSOC 401` · `CTE DB-SE-C` · `IBC Table 1806.2` · `IRAM 10501 (ex 10502) / 10503 / 10507 / 10509 / 10511 / 10517 / 10519 / 10536` · `ASTM D698 / D1556 / D1557 / D1586 / D2216 / D2487 / D4318 / D6913 / D6951 / D854` · `AASHTO M 145` · `UNE 103500 / 103501 / 103503` · `UNE-EN ISO 17892-1 / -3 / -4 / -12` · `UNE-EN ISO 22476-3`
 
 > [!NOTE]
 > Todo proyecto estructural empieza bajo la cota cero. Este capítulo recorre `1. Suelos y Geotecnia` siguiendo el orden natural de una investigación geotécnica real: comienza con la **Ubicación Unificada de Obra y Pre-diagnóstico Regional** (panorama orientativo previo al trabajo de campo) y continúa con la evaluación de capacidad portante y presiones admisibles según el perfil normativo activo (**`CIRSOC 401`** en `AR`, **`CTE DB-SE-C`** en `ES` e **`IBC Table 1806.2`** en `US`, con **ocultamiento dinámico limpio** de las sub-pestañas exclusivas de otros países y redirección automática al módulo equivalente al cambiar de norma), modelo trifásico, límites de Atterberg, granulometría, campaña de campo (`SPT`, `DCP`), ensayo Proctor en las tres normas y control *in situ* por Cono de Arena.
@@ -17,7 +17,7 @@
 | **1.1b** | **Capacidad Portante (`CIRSOC 401`)** *(solo `AR`)* | — | `CIRSOC 401` (Cap. 5 · Terzaghi / SPT) | Falla por corte general de Terzaghi (`c, φ, γ, Df, B, FS`) y correlación orientativa `SPT (N60)` |
 | **1.1c** | **Load-Bearing Values (`IBC 1806.2`)** *(solo `US`)* | — | `IBC Table 1806.2` · `ASTM D1586` | Valores presuntivos en `psf / ksf / kPa` (5 clases de suelo/roca) y verificación orientativa `SPT` |
 | **1.2** | **Propiedades Físicas** | `FIS` | `IRAM 10519` (humedad) / `10503` (peso esp.) · `ASTM D2216 / D854` · `UNE-EN ISO 17892-1 / 17892-3` | Modelo trifásico completo ($\gamma_d, \gamma, \gamma_{\text{sat}}, \gamma', n, e, w, S_r$) |
-| **1.3** | **Atterberg & Casagrande** | `ATT` | `IRAM 10501` (LL y LP) · `ASTM D4318` · `UNE-EN ISO 17892-12` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
+| **1.3** | **Atterberg & Casagrande** | `ATT` | `IRAM 10501` (LL y LP; ex `IRAM 10502`) · `ASTM D4318` · `UNE-EN ISO 17892-12` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
 | **1.4** | **Granulometría (`SUCS/IRAM` · `UNE` · `ASTM`)** | `GRA` | `IRAM 10507 / 1501` (tamices) · `ASTM D6913 / D2487` · `UNE-EN ISO 17892-4 / ISO 14688-1` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM/IRAM` vs. `UNE`) y detección de finos $> 50\%$ |
 | **1.5** | **Reconocimiento CTE** *(solo `ES`)* | `REC` | `CTE DB-SE-C` (Cuadros 3.1–3.4) · `UNE-EN 1997-2` | Tipología `C0–C4`, puntos mínimos, distancia $d_{\max}$, profundidad y selector Calicata vs. Sondeo |
 | **1.6** | **Ensayo SPT** | `SPT` | `IRAM 10517` · `ASTM D1586` · `UNE-EN ISO 22476-3` | Cómputo de $N_{\text{SPT}}$, descarte del tramo de asiento, regla de rechazo `"R"` y perfil geotécnico |
@@ -351,7 +351,7 @@ La granulometría separa un suelo en familias de tamaño haciendo pasar una mues
 
 La plataforma soporta dos series normativas independientes:
 - **Serie `ASTM / USCS`:** corte Grava/Arena en **Nº 4 (`4.75 mm`)** y corte Arena/Finos en **Nº 200 (`0.075 mm`)**.
-- **Serie `UNE / CTE`:** corte Grava/Arena en **`2.0 mm`** y corte Arena/Finos en **`0.08 mm`**.
+- **Serie `UNE / CTE`:** corte Grava/Arena en **`2,0 mm`** y corte Arena/Finos en **`0,08 mm`** (criterio clásico `UNE 103101 / CTE` aplicado por el motor de clasificación; la tabla oficial de tamices incluye además el tamiz vigente `0,063 mm` de `UNE-EN ISO 17892-4 / ISO 14688-1`).
 
 **Fracciones y diámetros característicos:**  
 A partir de los porcentajes pasantes en la curva, el cálculo interpola en escala **logarítmica** los diámetros $D_{10}$ (diámetro efectivo de Hazen), $D_{30}$ y $D_{60}$ (siempre dentro del rango medido, sin extrapolar):

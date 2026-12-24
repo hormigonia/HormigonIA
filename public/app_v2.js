@@ -1833,7 +1833,7 @@ function saveActiveDraft() {
             lab: historyManager.lab.getState(),
             norma: getActiveNorma(),
             clasesExposicionCode21: Array.from(document.querySelectorAll(".code21-exp-chk:checked")).map(c => c.value),
-            compensarMermaFresco: Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? true),
+            compensarMermaFresco: Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? false),
             structuralElement: document.getElementById("selectStructuralElement")?.value || "",
             exposureClass: document.getElementById("selectExposureClass")?.value || "",
             batchVolume: document.getElementById("inputBatchVolume")?.value || "80",
@@ -4587,7 +4587,7 @@ function calculateDosificacionLocal(p) {
     const rawBatchVol = p.batchVolume !== undefined ? Number(p.batchVolume) : 80.0;
     const volM3 = (p.batch_volume_unit === "L") ? (rawBatchVol / 1000.0) : rawBatchVol;
     const isCode21 = p.norma === "CODE_21_UNE";
-    const freshBaseFactor = (isCode21 && p.compensar_merma_fresco !== false) ? 1.025 : 1.0;
+    const freshBaseFactor = 1.0;
     const effectiveVolM3 = volM3 * freshBaseFactor;
     const cementWeightBatch = cementBaseM3 * volM3;
     const targetWaterBatch = waterTargetM3 * volM3;
@@ -4900,7 +4900,7 @@ async function calculateAndUpdate() {
     const rawSlumpTarget = parseOptionalNum(document.getElementById("inputSlumpTarget")?.value);
     const slumpTargetPayload = (rawSlumpTarget !== null && rawSlumpTarget > 0 && rawSlumpTarget <= 30) ? rawSlumpTarget : null;
     const compensarMermaFresco = activeNorma === "CODE_21_UNE"
-        ? Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? true)
+        ? Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? false)
         : false;
 
     const payload = {
@@ -5566,6 +5566,10 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
             datasets: datasets
         };
 
+        if (typeof Chart !== "undefined" && typeof Chart.getChart === "function") {
+            const existing = Chart.getChart(ctx?.canvas || ctx);
+            if (existing) existing.destroy();
+        }
         chartInstance = new Chart(ctx, {
             type: "line",
             data: chartData,
@@ -5662,6 +5666,10 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
             ]
         };
 
+        if (typeof Chart !== "undefined" && typeof Chart.getChart === "function") {
+            const existing = Chart.getChart(ctx?.canvas || ctx);
+            if (existing) existing.destroy();
+        }
         chartInstance = new Chart(ctx, {
             type: "line",
             data: chartData,
@@ -7592,7 +7600,7 @@ async function saveCurrentMix(onSaveSuccess) {
         currentClassIndex: currentClassIndex,
         norma: normaVal,
         clasesExposicionCode21: Array.from(document.querySelectorAll(".code21-exp-chk:checked")).map(c => c.value),
-        compensarMermaFresco: Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? true),
+        compensarMermaFresco: Boolean(document.getElementById("chkCompensarMermaFresco")?.checked ?? false),
         sieveStandard: sieveStdVal,
         selectedMixLots: (typeof aridosLotsStore !== "undefined" && aridosLotsStore.selectedMixLots)
             ? { ...aridosLotsStore.selectedMixLots }
@@ -7704,7 +7712,7 @@ function resetAppFields() {
                 applyNormaUI("CIRSOC_201", { switchSieveSeries: true });
                 setCode21ExposureClasses(["X0"]);
                 if (document.getElementById("chkCompensarMermaFresco")) {
-                    document.getElementById("chkCompensarMermaFresco").checked = true;
+                    document.getElementById("chkCompensarMermaFresco").checked = false;
                 }
                 document.getElementById("selectStructuralElement").value = "";
                 document.getElementById("selectExposureClass").value = "ninguna";
@@ -11459,7 +11467,7 @@ function calculateAridosLab() {
                         rheologyFormaImpact.append(
                             "ℹ️ ",
                             aridosEl("strong", { text: "Docilidad Normal:" }),
-                            " Cumple los requisitos estándar de la norma UNE 7104."
+                            " Cumple los requisitos estándar de forma (UNE-EN 933-4 / método volumétrico UNE 7238)."
                         );
                     }
                 } else {
