@@ -16,6 +16,8 @@ import {
   initWorkspaceManager,
   refreshWorkspaceAuthState
 } from "../../lib/workspaceManager.js";
+import { initUxAccessibility } from "../../lib/uxAccessibility.js";
+import { initPrintManager } from "../../lib/printManager.js";
 import { applyNormativeThemeAndIsolation } from "./normativeUi.js";
 import {
   applyGuestSaveGuards,
@@ -32,6 +34,8 @@ import { closeWelcomeOverlay, maybeShowInitialWelcome } from "./welcomeOverlay.j
 let lastAppliedConfig = null;
 
 function initProjectContext() {
+  initUxAccessibility();
+  initPrintManager();
   mountProjectContextBar();
   bindInnerNormSelectors();
 

@@ -176,10 +176,11 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
       },
       [
         el("div", {}, [
+          el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · construyendofacil.com" }),
           el("h1", { text: "Informe Técnico de Huella de Carbono (EPD), Predicción y Optimización" }),
           el("p", {
             className: "soil-report-sub",
-            text: `Obra / Referencia: ${proyecto} · ${normMetaOpt?.badgeLabel || "CIRSOC 200-24 / 201-25 · IRAM"} · HormigónIA`
+            text: `Obra / Referencia: ${proyecto} · ${normMetaOpt?.badgeLabel || "CIRSOC 200-24 / 201-25 · IRAM"}`
           }),
           el("p", {
             className: "soil-report-sub",
@@ -187,6 +188,7 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
           })
         ]),
         el("div", { className: "soil-report-header-meta" }, [
+          el("div", { text: "construyendofacil.com" }),
           el("div", { text: `Fecha: ${nowStr}` }),
           el("div", { text: `Norma activa: ${normMetaOpt?.badgeLabel || norm.norma || snapshot?.formPayload?.norma || "CIRSOC_201"}` }),
           el("div", {
@@ -519,8 +521,10 @@ export async function printOptimizacionReport() {
   await waitImagesDecoded(printArea);
 
   window.__printingGeotechReport = true;
+  document.body.classList.add("printing-dedicated-report");
   const clearFlag = () => {
     window.__printingGeotechReport = false;
+    document.body.classList.remove("printing-dedicated-report");
   };
   window.addEventListener("afterprint", clearFlag, { once: true });
   setTimeout(clearFlag, 2500);

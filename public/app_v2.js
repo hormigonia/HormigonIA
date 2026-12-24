@@ -3387,13 +3387,19 @@ function setupEventListeners() {
         });
     }
     // Custom parameters input changes update calculations
-    const onCustomCementChange = () => {
+    const isIntermediateDecimal = (raw) => {
+        const s = String(raw ?? "").trim();
+        return s === "" || s.endsWith(",") || s.endsWith(".") || s === "-";
+    };
+    const onCustomCementChange = (e) => {
+        if (e && e.type === "input" && isIntermediateDecimal(e.target?.value)) return;
         if (!window.__suppressAutoCarbonHook) window.__activeParetoScmContext = null;
         isManualCementOverride = true;
         lastStrengthGoverningReason = "";
         calculateAndUpdate();
     };
-    const onCustomWCChange = () => {
+    const onCustomWCChange = (e) => {
+        if (e && e.type === "input" && isIntermediateDecimal(e.target?.value)) return;
         if (!window.__suppressAutoCarbonHook) window.__activeParetoScmContext = null;
         isManualCementOverride = false;
         lastStrengthGoverningReason = "";
@@ -3475,12 +3481,18 @@ function setupEventListeners() {
             }
             window.__printingGeotechReport = false;
             document.body.classList.add("printing-active");
+            document.body.classList.add("printing-dedicated-report");
             updatePrintCalcMemory(safeTitle);
+            const printArea = document.getElementById("printCalcMemory");
+            if (window.HormigonPrintManager?.waitImagesDecoded && printArea) {
+                await window.HormigonPrintManager.waitImagesDecoded(printArea);
+            }
             const originalTitle = document.title;
             document.title = safeTitle;
             window.print();
             setTimeout(() => {
                 document.body.classList.remove("printing-active");
+                document.body.classList.remove("printing-dedicated-report");
                 document.title = originalTitle;
             }, 4000);
         };
@@ -3490,6 +3502,7 @@ function setupEventListeners() {
     });
     window.addEventListener("afterprint", () => {
         document.body.classList.remove("printing-active");
+        document.body.classList.remove("printing-dedicated-report");
     });
     
     const btnAddAdditive = document.getElementById("btnAddAdditive");
@@ -3829,6 +3842,7 @@ function renderAdditivesList() {
         const selectEl = aridosEl("select", {
             className: "form-input add-select-in",
             dataset: { id: add.id },
+            "aria-label": "Tipo de aditivo químico",
             style: { fontSize: "0.8rem", height: "28px", padding: "4px", borderRadius: "4px" }
         });
         Object.keys(PREDEFINED_ADDITIVES).forEach(key => {
@@ -3866,6 +3880,8 @@ function renderAdditivesList() {
         const doseInput = aridosEl("input", {
             type: "text",
             inputmode: "decimal",
+            autocomplete: "off",
+            "aria-label": `Dosis de aditivo (${basisLabel})`,
             placeholder: "ej. 0,80",
             value: String(add.dosage ?? 0),
             step: "0.05",
@@ -5018,15 +5034,19 @@ async function calculateAndUpdate() {
         const admixtureRecipes = data.admixtureRecipes;
         lastCalculatedPackingPoints = data.packingPoints;
         
-        // Sync UI cement / effective w/c with real backend response
+        // Sync UI cement / effective w/c with real backend response (never overwrite while typing)
         if (!isManualCementOverride && cementBaseM3) {
             const elCementIn = document.getElementById("inputCustomCement");
-            if (elCementIn) elCementIn.value = Math.round(cementBaseM3);
+            if (elCementIn && document.activeElement !== elCementIn) {
+                elCementIn.value = Math.round(cementBaseM3);
+            }
         }
         const effectiveWC = data.effectiveWC || data.targetWC || targetWC;
         if (!isManualCementOverride && data.effectiveWC) {
             const elWcIn = document.getElementById("inputCustomWC");
-            if (elWcIn) elWcIn.value = Number(effectiveWC).toFixed(2);
+            if (elWcIn && document.activeElement !== elWcIn) {
+                elWcIn.value = Number(effectiveWC).toFixed(2);
+            }
         }
 
         // Calculate and display theoretical strength achieved
@@ -7974,16 +7994,17 @@ function updatePrintCalcMemory(customName = null) {
 
     clearDomNode(calcDiv);
 
+    calcDiv.appendChild(aridosEl("div", { className: "soil-report-brand", style: { textAlign: "center", fontSize: "0.82rem", fontWeight: "700", letterSpacing: "0.02em", color: "#334155", marginBottom: "4px" }, text: "HormigonIA — Hormigón Inteligente · construyendofacil.com" }));
     calcDiv.appendChild(aridosEl("h1", {
         className: "calc-mem-title",
         text: "Memoria de Cálculo de Dosificación de Hormigón"
     }));
     calcDiv.appendChild(buildMemoryParagraphWithLines([
-        [aridosEl("strong", { text: "HormigónIA - Software de Ingeniería de Mezclas" })],
+        [aridosEl("strong", { text: `${normProfileLabel} · Clase ${classLabel}` })],
         [`Fecha del Reporte: ${new Date().toLocaleString("es-AR")} | ID de Simulación: ${simId}`]
     ], {
         className: "",
-        style: { fontSize: "0.85rem", color: "#555", marginBottom: "25px", borderBottom: "2px solid #333", paddingBottom: "10px", textAlign: "center" }
+        style: { fontSize: "0.85rem", color: "#475569", marginBottom: "22px", borderBottom: "2px solid #0f172a", paddingBottom: "10px", textAlign: "center" }
     }));
 
     // Sección 1
@@ -8182,6 +8203,23 @@ function updatePrintCalcMemory(customName = null) {
             ["* Soporte al Usuario: ", aridosEl("strong", { text: "hormixia@gmail.com" })]
         ], { style: { fontSize: "0.8rem", marginTop: "15px", color: "#555" } })
     ]));
+
+    // Snapshot PNG de la Curva Granulométrica / Compacidad (#sieveChart)
+    const sieveCanvasMem = document.getElementById("sieveChart");
+    if (sieveCanvasMem && sieveCanvasMem.width > 0 && sieveCanvasMem.height > 0) {
+        const sieveImgUrl = window.HormigonPrintManager?.snapshotChartForPrint?.(sieveCanvasMem)
+            || window.HormigonPrintManager?.canvasToWhitePngDataUrl?.(sieveCanvasMem);
+        if (sieveImgUrl) {
+            calcDiv.appendChild(aridosEl("figure", { className: "soil-report-figure opt-print-keep-together" }, [
+                aridosEl("figcaption", { text: `Curva Granulométrica / Compacidad de la Mezcla (${methodNice} — ${normProfileLabel})` }),
+                aridosEl("img", {
+                    src: sieveImgUrl,
+                    alt: "Curva granulométrica de la mezcla de hormigón",
+                    className: "soil-report-chart-img"
+                })
+            ]));
+        }
+    }
 
     // Sección 6: Trazabilidad Huella de Carbono (GWP A1-A3) y Posicionamiento EPD
     const carbonEval = window.HormigonCarbonCard?.getLastEvaluation?.() || null;
@@ -11135,6 +11173,8 @@ function renderCaliperParticleGrid(n) {
             aridosEl("input", {
                 type: "text",
                 inputmode: "decimal",
+                autocomplete: "off",
+                "aria-label": `Dimensión máxima Grano #${i + 1} (mm)`,
                 placeholder: "ej. 26,0",
                 className: "caliper-particle-input form-input",
                 dataset: { index: i },

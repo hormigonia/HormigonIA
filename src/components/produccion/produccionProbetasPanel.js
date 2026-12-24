@@ -156,6 +156,8 @@ function renderAmasadasDraft() {
           el("input", {
             type: "text",
             inputmode: "decimal",
+            autocomplete: "off",
+            "aria-label": `Diámetro probeta #${pIdx + 1} amasada ${aIdx + 1} (mm)`,
             className: "form-input probeta-diametro",
             placeholder: "d ej. 150",
             value: prob.diametro_mm ?? "",
@@ -167,6 +169,8 @@ function renderAmasadasDraft() {
           el("input", {
             type: "text",
             inputmode: "decimal",
+            autocomplete: "off",
+            "aria-label": `Altura probeta #${pIdx + 1} amasada ${aIdx + 1} (mm)`,
             className: "form-input probeta-altura",
             placeholder: "h ej. 300",
             value: prob.altura_mm ?? "",
@@ -182,6 +186,7 @@ function renderAmasadasDraft() {
         "select",
         {
           className: "form-select probeta-molde",
+          "aria-label": `Tipo de molde probeta #${pIdx + 1} amasada ${aIdx + 1}`,
           style: { width: "145px", height: "30px", fontSize: "0.75rem" },
           onChange: (e) => {
             amasadasDraft[aIdx].probetas[pIdx].molde = e.target.value;
@@ -221,6 +226,8 @@ function renderAmasadasDraft() {
           el("input", {
             type: "text",
             inputmode: "decimal",
+            autocomplete: "off",
+            "aria-label": `Carga de rotura probeta #${pIdx + 1} amasada ${aIdx + 1} (kN)`,
             className: "form-input probeta-carga-kn",
             placeholder: "ej. 500,0",
             value: prob.carga_kn ?? "",
@@ -271,6 +278,9 @@ function renderAmasadasDraft() {
               el("strong", { style: { fontSize: "0.78rem", color: "var(--accent)" }, text: `Amasada #${aIdx + 1}` }),
               el("input", {
                 type: "text",
+                inputmode: "text",
+                autocomplete: "off",
+                "aria-label": `Identificador de amasada #${aIdx + 1}`,
                 className: "form-input probeta-amasada-id",
                 value: ama.id_amasada,
                 style: { width: "120px", height: "28px", fontSize: "0.76rem", fontWeight: "600" },
@@ -282,6 +292,8 @@ function renderAmasadasDraft() {
               el("input", {
                 type: "text",
                 inputmode: "numeric",
+                autocomplete: "off",
+                "aria-label": `Edad de ensayo amasada #${aIdx + 1} (días)`,
                 placeholder: "1–365",
                 className: "form-input probeta-amasada-edad",
                 value: String(ama.edad_dias ?? "28"),

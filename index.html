@@ -174,7 +174,7 @@
                                 </div>
                                 
                                 <div class="chat-input-bar">
-                                    <textarea id="chatInput" placeholder="Escribe un prompt para el asistente de dosificación..." rows="1"></textarea>
+                                    <textarea id="chatInput" aria-label="Consulta para el asistente de dosificación de hormigón" placeholder="Escribe un prompt para el asistente de dosificación..." rows="1"></textarea>
                                     <button id="btnSendChat" class="btn btn-primary" style="height: 36px; gap: 6px;">
                                         <span>Enviar</span>
                                         <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" height="14" width="14" xmlns="http://www.w3.org/2000/svg">
@@ -1467,11 +1467,12 @@
                                 <h2>Selección de Árido Activo y Lote Individual</h2>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <select id="selectOpenExistingLot" class="form-select" style="height: 30px; font-size: 0.76rem; padding: 2px 8px; min-width: 210px;">
+                                <select id="selectOpenExistingLot" aria-label="Abrir lote guardado de áridos" class="form-select" style="height: 30px; font-size: 0.76rem; padding: 2px 8px; min-width: 210px;">
                                     <option value="">📂 Abrir lote guardado...</option>
                                 </select>
                                 <button type="button" id="btnStartBlankLot" class="btn btn-secondary btn-xs" style="height: 30px; padding: 0 10px; font-size: 0.75rem; cursor: pointer;">➕ Nuevo lote en blanco</button>
                                 <button type="button" id="btnLoadExampleLab" class="btn btn-secondary btn-xs" style="height: 30px; padding: 0 10px; font-size: 0.75rem; cursor: pointer;" title="Rellena el borrador actual con valores orientativos de prueba">🧪 Cargar ejemplo</button>
+                                <button type="button" id="btnPrintAridosReport" class="btn btn-secondary btn-xs" style="height: 30px; padding: 0 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer; border-color: var(--accent); color: var(--accent);">🖨️ Imprimir Informe de Áridos</button>
                             </div>
                         </div>
                         <div class="panel-body">
@@ -3485,6 +3486,7 @@
     <script type="module" src="/src/components/aridos/aridosCharts.js"></script>
     <script type="module" src="/src/components/aridos/aridosFullerPanel.js"></script>
     <script type="module" src="/src/components/aridos/aridosCirsoc200_24Panel.js"></script>
+    <script type="module" src="/src/components/aridos/aridosReport.js"></script>
     <script type="module" src="/src/components/suelos/suelosController.js"></script>
     <script type="module" src="/src/components/common/projectContextInit.js"></script>
     <!-- PRINTABLE CALCULATION MEMORY (HIDDEN ON SCREEN) -->

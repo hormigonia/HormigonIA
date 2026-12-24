@@ -256,8 +256,8 @@ function renderDcpTable() {
         const tr = document.createElement("tr");
         tr.innerHTML = `
             <td><strong>#${i + 1}</strong></td>
-            <td><input type="text" inputmode="numeric" class="table-input dcp-row-blows" data-idx="${i}" value="${curr.blows}" style="width: 70px; text-align: center;"></td>
-            <td><input type="text" inputmode="decimal" class="table-input dcp-row-pen" data-idx="${i}" value="${curr.penetration_mm}" style="width: 80px; text-align: center; color: var(--accent); font-weight: bold;"></td>
+            <td><input type="text" inputmode="numeric" autocomplete="off" aria-label="Golpes lectura DCP #${i + 1}" class="table-input dcp-row-blows" data-idx="${i}" value="${curr.blows}" style="width: 70px; text-align: center;"></td>
+            <td><input type="text" inputmode="decimal" autocomplete="off" aria-label="Penetración lectura DCP #${i + 1} (mm)" class="table-input dcp-row-pen" data-idx="${i}" value="${curr.penetration_mm}" style="width: 80px; text-align: center; color: var(--accent); font-weight: bold;"></td>
             <td>${deltaBlows}</td>
             <td>${deltaPen}</td>
             <td style="color: var(--primary); font-weight: bold;">${dpi}</td>
@@ -1288,81 +1288,112 @@ function printGeotechnicalReport() {
     const operator = document.getElementById("inputDcpOperator")?.value || "Operador Local";
     const todayStr = new Date().toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" });
 
-    const dcpSectionHtml = lastDcpResult
-        ? `<table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 0.85rem; text-align: center;">
-                <tr style="background: #e8e8e8; font-weight: bold;">
-                    <td style="padding: 6px; border: 1px solid #000;">Profundidad de Exploración</td>
-                    <td style="padding: 6px; border: 1px solid #000;">Índice CBR In Situ</td>
-                    <td style="padding: 6px; border: 1px solid #000;">Tensión Admisible Estimada (σ_adm)</td>
-                    <td style="padding: 6px; border: 1px solid #000;">Módulo Balasto k30</td>
-                </tr>
-                <tr>
-                    <td style="padding: 8px; border: 1px solid #000;">${lastDcpResult.resumen.profundidad_total_m.toFixed(2)} metros</td>
-                    <td style="padding: 8px; border: 1px solid #000; font-weight: bold;">${lastDcpResult.resumen.cbr_medio_pct.toFixed(1)}%</td>
-                    <td style="padding: 8px; border: 1px solid #000; font-weight: bold;">${lastDcpResult.resumen.sigma_adm_medio_kg_cm2.toFixed(2)} kg/cm² (Fs ≥ 3)</td>
-                    <td style="padding: 8px; border: 1px solid #000;">${(1.2 * Math.pow(lastDcpResult.resumen.cbr_medio_pct, 0.77)).toFixed(2)} kg/cm³</td>
-                </tr>
-            </table>`
-        : `<p style="font-size: 0.85rem; color: #555; margin-bottom: 20px;"><em>Ensayo DCP no ejecutado en este protocolo.</em></p>`;
+    const makeNode = (tag, attrs = {}, children = []) => {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+            if (v === undefined || v === null || v === false) continue;
+            if (k === "className") node.className = String(v);
+            else if (k === "text") node.textContent = String(v);
+            else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
+            else node.setAttribute(k, String(v));
+        }
+        (Array.isArray(children) ? children : [children]).forEach((ch) => {
+            if (ch === undefined || ch === null || ch === false) return;
+            node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+        });
+        return node;
+    };
 
-    const soilSectionHtml = lastSoilResult
-        ? `<p style="font-size: 0.85rem; margin-bottom: 20px;">
-                El estrato ensayado corresponde según USCS (ASTM D2487) a:
-                <br>
-                <strong style="font-size: 1.05rem;">${lastSoilResult.clasificacion.uscs.simbolo}</strong> &mdash; <em>${lastSoilResult.clasificacion.uscs.descripcion}</em>
-                (AASHTO: <strong>${lastSoilResult.clasificacion.aashto.simbolo}</strong>).
-            </p>`
-        : `<p style="font-size: 0.85rem; color: #555; margin-bottom: 20px;"><em>Clasificación USCS/AASHTO no ejecutada en este protocolo.</em></p>`;
+    while (printArea.firstChild) printArea.removeChild(printArea.firstChild);
 
-    printArea.innerHTML = `
-        <div style="font-family: Arial, sans-serif; color: #000; padding: 25px; line-height: 1.5;">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px;">
-                <div>
-                    <h1 style="font-size: 1.3rem; margin: 0; text-transform: uppercase;">Suelos y Geotecnia</h1>
-                    <span style="font-size: 0.85rem; color: #444;">HormigónIA V2</span>
-                </div>
-                <div style="text-align: right; font-size: 0.8rem;">
-                    <strong>Registro:</strong> ${lastSavedDcpCode || lastSavedSoilCode || "BORRADOR"}<br>
-                    <strong>Fecha:</strong> ${todayStr}
-                </div>
-            </div>
-            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 0.85rem;">
-                <tr>
-                    <td style="padding: 5px; border: 1px solid #ccc; width: 25%; font-weight: bold;">Proyecto / Obra:</td>
-                    <td style="padding: 5px; border: 1px solid #ccc;">${projName}</td>
-                    <td style="padding: 5px; border: 1px solid #ccc; width: 20%; font-weight: bold;">Punto / Sondeo:</td>
-                    <td style="padding: 5px; border: 1px solid #ccc; width: 20%;">${pointCode}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 5px; border: 1px solid #ccc; font-weight: bold;">Responsable:</td>
-                    <td style="padding: 5px; border: 1px solid #ccc;">${operator}</td>
-                    <td style="padding: 5px; border: 1px solid #ccc; font-weight: bold;">Normativas:</td>
-                    <td style="padding: 5px; border: 1px solid #ccc;">ASTM D6951 / IRAM 10507 / 10505</td>
-                </tr>
-            </table>
-            <h3 style="font-size: 0.95rem; margin-bottom: 8px; border-bottom: 1px solid #000; padding-bottom: 3px;">1. Parámetros Geotécnicos In Situ (DCP)</h3>
-            ${dcpSectionHtml}
-            <h3 style="font-size: 0.95rem; margin-bottom: 8px; border-bottom: 1px solid #000; padding-bottom: 3px;">2. Clasificación del Suelo</h3>
-            ${soilSectionHtml}
-        </div>
-    `;
+    const root = makeNode("div", { className: "soil-report-root" }, [
+        makeNode("header", { className: "soil-report-header" }, [
+            makeNode("div", {}, [
+                makeNode("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · construyendofacil.com" }),
+                makeNode("h1", { text: "Informe Técnico de Suelos y Geotecnia" }),
+                makeNode("p", { className: "soil-report-sub", text: `Registro: ${lastSavedDcpCode || lastSavedSoilCode || "BORRADOR"}` })
+            ]),
+            makeNode("div", { className: "soil-report-header-meta" }, [
+                makeNode("div", { text: "construyendofacil.com" }),
+                makeNode("div", { text: `Fecha: ${todayStr}` }),
+                makeNode("div", { text: "Normativas: ASTM D6951 / IRAM 10507 / 10505" })
+            ])
+        ]),
+        makeNode("table", { className: "soil-report-table" }, [
+            makeNode("tbody", {}, [
+                makeNode("tr", {}, [
+                    makeNode("th", { text: "Proyecto / Obra" }),
+                    makeNode("td", { text: projName }),
+                    makeNode("th", { text: "Punto / Sondeo" }),
+                    makeNode("td", { text: pointCode })
+                ]),
+                makeNode("tr", {}, [
+                    makeNode("th", { text: "Responsable" }),
+                    makeNode("td", { text: operator }),
+                    makeNode("th", { text: "Normativas" }),
+                    makeNode("td", { text: "ASTM D6951 / IRAM 10507 / 10505" })
+                ])
+            ])
+        ]),
+        makeNode("section", { className: "soil-report-section" }, [
+            makeNode("h2", { className: "soil-report-h2", text: "1. Parámetros Geotécnicos In Situ (DCP)" }),
+            lastDcpResult
+                ? makeNode("table", { className: "soil-report-table" }, [
+                    makeNode("thead", {}, [
+                        makeNode("tr", {}, [
+                            makeNode("th", { text: "Profundidad de Exploración" }),
+                            makeNode("th", { text: "Índice CBR In Situ" }),
+                            makeNode("th", { text: "Tensión Admisible Estimada (σ_adm)" }),
+                            makeNode("th", { text: "Módulo Balasto k30" })
+                        ])
+                    ]),
+                    makeNode("tbody", {}, [
+                        makeNode("tr", {}, [
+                            makeNode("td", { text: `${lastDcpResult.resumen.profundidad_total_m.toFixed(2)} m` }),
+                            makeNode("td", { text: `${lastDcpResult.resumen.cbr_medio_pct.toFixed(1)} %`, style: { fontWeight: "700" } }),
+                            makeNode("td", { text: `${lastDcpResult.resumen.sigma_adm_medio_kg_cm2.toFixed(2)} kg/cm² (Fs ≥ 3)`, style: { fontWeight: "700" } }),
+                            makeNode("td", { text: `${(1.2 * Math.pow(lastDcpResult.resumen.cbr_medio_pct, 0.77)).toFixed(2)} kg/cm³` })
+                        ])
+                    ])
+                ])
+                : makeNode("p", { className: "soil-report-assay-meta", text: "Ensayo DCP no ejecutado en este protocolo." })
+        ]),
+        makeNode("section", { className: "soil-report-section" }, [
+            makeNode("h2", { className: "soil-report-h2", text: "2. Clasificación del Suelo" }),
+            lastSoilResult
+                ? makeNode("p", {
+                    text: `El estrato ensayado corresponde según USCS (ASTM D2487) a: ${lastSoilResult.clasificacion.uscs.simbolo} — ${lastSoilResult.clasificacion.uscs.descripcion} (AASHTO: ${lastSoilResult.clasificacion.aashto.simbolo}).`
+                })
+                : makeNode("p", { className: "soil-report-assay-meta", text: "Clasificación USCS/AASHTO no ejecutada en este protocolo." })
+        ])
+    ]);
 
-    const geotechDisclaimer = document.createElement("footer");
-    geotechDisclaimer.className = "print-validation-disclaimer";
-    const geotechDisclaimerTitle = document.createElement("strong");
-    geotechDisclaimerTitle.textContent = "Aviso técnico y validación obligatoria: ";
-    geotechDisclaimer.appendChild(geotechDisclaimerTitle);
-    geotechDisclaimer.appendChild(
-        document.createTextNode(
-            "HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra."
-        )
-    );
-    printArea.firstElementChild?.appendChild(geotechDisclaimer);
+    const dcpCanvas = document.getElementById("chartDcpProfile");
+    if (dcpCanvas && dcpCanvas.width > 0 && dcpCanvas.height > 0 && lastDcpResult) {
+        const dcpUrl = window.HormigonPrintManager?.snapshotChartForPrint?.(dcpCanvas);
+        if (dcpUrl) {
+            root.appendChild(makeNode("figure", { className: "soil-report-figure" }, [
+                makeNode("figcaption", { text: "Perfil de Penetración DCP In Situ" }),
+                makeNode("img", { src: dcpUrl, alt: "Perfil de penetración DCP", className: "soil-report-chart-img" })
+            ]));
+        }
+    }
+
+    const geotechDisclaimer = makeNode("footer", { className: "print-validation-disclaimer" }, [
+        makeNode("strong", { text: "Aviso técnico y validación obligatoria: " }),
+        "HormigonIA — Hormigón Inteligente (construyendofacil.com) es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra."
+    ]);
+    root.appendChild(geotechDisclaimer);
+    printArea.appendChild(root);
 
     window.__printingGeotechReport = true;
-    const clearFlag = () => { window.__printingGeotechReport = false; };
+    document.body.classList.add("printing-dedicated-report");
+    const clearFlag = () => {
+        window.__printingGeotechReport = false;
+        document.body.classList.remove("printing-dedicated-report");
+    };
     window.addEventListener("afterprint", clearFlag, { once: true });
-    setTimeout(clearFlag, 1500);
+    setTimeout(clearFlag, 2000);
     window.print();
 }
 

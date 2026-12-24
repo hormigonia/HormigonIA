@@ -1166,17 +1166,13 @@ label {
     }
 }
 
-/* PRINT MEDIA (FOR PDF REPORT GENERATION) */
+/* PRINT MEDIA (FOR PDF REPORT GENERATION - DUAL MODE MANAGED AT END OF FILE) */
 @media print {
     body {
         background-color: white !important;
-        color: black !important;
+        color: #111827 !important;
         overflow: visible !important;
         font-family: 'Inter', sans-serif;
-    }
-    
-    .app-container {
-        display: none !important;
     }
 }
 
@@ -5057,6 +5053,389 @@ button.guest-save-disabled {
     font-size: 0.7rem;
     padding: 3px 8px;
     cursor: pointer;
+}
+
+/* =====================================================================
+   BLOQUE 1: FOCO VISIBLE DE ALTO CONTRASTE Y TOOLTIPS TÁCTILES/TECLADO
+   ===================================================================== */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible,
+.nav-tab:focus-visible,
+.sub-tab-btn:focus-visible,
+.subtab-geo-btn:focus-visible,
+.modal-close:focus-visible,
+.welcome-close-btn:focus-visible,
+[data-tooltip][tabindex]:focus-visible {
+    outline: 2.5px solid #38bdf8 !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.28) !important;
+}
+
+:root.light-mode input:focus-visible,
+:root.light-mode select:focus-visible,
+:root.light-mode textarea:focus-visible,
+:root.light-mode button:focus-visible,
+:root.light-mode a:focus-visible,
+:root.light-mode .nav-tab:focus-visible,
+:root.light-mode .sub-tab-btn:focus-visible,
+:root.light-mode .subtab-geo-btn:focus-visible,
+:root.light-mode .modal-close:focus-visible,
+:root.light-mode .welcome-close-btn:focus-visible,
+:root.light-mode [data-tooltip][tabindex]:focus-visible {
+    outline-color: #1d4ed8 !important;
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.22) !important;
+}
+
+.hm-floating-tooltip {
+    position: fixed;
+    z-index: 9999;
+    display: none;
+    max-width: min(300px, calc(100vw - 16px));
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #38bdf8;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+}
+
+:root.light-mode .hm-floating-tooltip {
+    background: #1e293b;
+    color: #f8fafc;
+    border-color: #1d4ed8;
+}
+
+.hm-floating-tooltip.is-open {
+    display: block;
+}
+
+.live-print-header {
+    display: none;
+}
+
+.soil-report-brand {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #334155;
+    margin-bottom: 3px;
+}
+
+.print-canvas-snapshot {
+    display: none;
+}
+
+/* =====================================================================
+   BLOQUE 2: HOJA EDITORIAL DE IMPRESIÓN PDF A4 (5 PESTAÑAS)
+   ===================================================================== */
+@page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+}
+
+@media print {
+    html,
+    body {
+        width: 100% !important;
+        max-width: 100% !important;
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #111827 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        font-size: 10pt !important;
+    }
+
+    /* Control Dual-Mode: Reporte dedicado vs Impresión directa de pestaña activa */
+    body.printing-dedicated-report .app-container,
+    body.printing-active .app-container {
+        display: none !important;
+    }
+
+    body.printing-dedicated-report #printCalcMemory,
+    body.printing-active #printCalcMemory {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+
+    body:not(.printing-dedicated-report):not(.printing-active) #printCalcMemory {
+        display: none !important;
+    }
+
+    body:not(.printing-dedicated-report):not(.printing-active) .app-container {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+    }
+
+    body:not(.printing-dedicated-report):not(.printing-active) .live-print-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+        background: #f8fafc !important;
+        color: #111827 !important;
+        padding: 8px 10px;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .live-print-header-left,
+    .live-print-header-right {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 8.5pt;
+        color: #111827 !important;
+    }
+
+    .live-print-header-left strong {
+        font-size: 11pt;
+        color: #0f172a !important;
+    }
+
+    .live-print-header-right {
+        text-align: right;
+        color: #334155 !important;
+    }
+
+    /* Ocultar 100% de chrome de interfaz */
+    .app-header,
+    .project-context-bar,
+    .app-nav,
+    .sub-tabs,
+    .subtabs-geo,
+    .nav-beta-pill,
+    .dropdown-manuales,
+    .history-controls,
+    .panel-chat,
+    .chat-quick-prompts,
+    .chat-input-bar,
+    .suelos-sync-bar,
+    #globalServerErrorBanner,
+    #hormigonFloatingTooltip,
+    .modal,
+    .modal-overlay,
+    .ws-modal-overlay,
+    .welcome-overlay,
+    .profile-welcome-overlay,
+    .toast-container,
+    #toastContainer,
+    button,
+    .btn,
+    .btn-icon,
+    input[type="file"],
+    .leaflet-control-container,
+    .norm-locked-badge,
+    .norm-subtab-lock-tag,
+    .ctx-ws-group,
+    .ctx-history-group,
+    [data-tooltip-icon] {
+        display: none !important;
+    }
+
+    /* Solo la pestaña y sub-pestaña activas */
+    .tab-content:not(.active),
+    .sub-tab-content:not(.active) {
+        display: none !important;
+    }
+
+    .tab-content.active {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+    }
+
+    /* Paleta editorial de papel */
+    .app-main,
+    .panel,
+    .panel-body,
+    .card,
+    .result-card,
+    .kpi-card,
+    .sub-panel,
+    .geo-card-surface,
+    .soil-report-root {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #111827 !important;
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+    }
+
+    .panel {
+        border: 1px solid #cbd5e1 !important;
+        margin-bottom: 10px !important;
+    }
+
+    .panel-header {
+        background: #f8fafc !important;
+        color: #111827 !important;
+        border-bottom: 1.5px solid #cbd5e1 !important;
+        padding: 7px 10px !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .panel-body {
+        padding: 8px 10px !important;
+    }
+
+    input,
+    select,
+    textarea {
+        background: #ffffff !important;
+        color: #111827 !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        font-size: 8.5pt !important;
+    }
+
+    p, span, label, li, td, th, div {
+        color: #111827;
+    }
+
+    .soil-report-header,
+    .soil-report-table th,
+    .opt-print-bw-verdict,
+    .badge-container,
+    .soil-report-alert,
+    .print-validation-disclaimer {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    /* Grillas colapsadas y sin recorte horizontal en A4 (182 mm útiles) */
+    .workspace-grid,
+    .floor-params-config,
+    .lab-grid {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-top: 0 !important;
+        overflow: visible !important;
+    }
+
+    .table-responsive,
+    .form-grid-2,
+    .form-grid-3 {
+        overflow: visible !important;
+        max-width: 100% !important;
+    }
+
+    table,
+    .data-table,
+    .soil-report-table {
+        width: 100% !important;
+        max-width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 8pt !important;
+        table-layout: auto !important;
+    }
+
+    thead {
+        display: table-header-group !important;
+    }
+
+    tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    th,
+    td {
+        border: 1px solid #cbd5e1 !important;
+        padding: 3px 5px !important;
+        word-break: break-word !important;
+    }
+
+    /* Paginación limpia: no cortar encabezados ni bloques compactos */
+    h1, h2, h3, h4,
+    .calc-mem-subtitle,
+    .soil-report-h2 {
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+        color: #111827 !important;
+    }
+
+    .result-card,
+    .kpi-card,
+    .calc-mem-section,
+    .calc-mem-equation,
+    .katex-display,
+    .soil-report-assay,
+    .soil-report-figure,
+    .opt-print-keep-together,
+    .print-validation-disclaimer {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    /* Gráficos nítidos y sin lienzos vacíos */
+    canvas,
+    img,
+    svg,
+    .soil-report-chart-img {
+        max-width: 100% !important;
+        height: auto !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    .print-replaced-canvas {
+        display: none !important;
+    }
+
+    .print-canvas-snapshot {
+        display: block !important;
+        max-width: 100% !important;
+        height: auto !important;
+        margin: 6px auto !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 4px;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    #curingMap,
+    .leaflet-container {
+        max-width: 100% !important;
+        overflow: hidden !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    .print-validation-disclaimer {
+        margin-top: 14px !important;
+        padding: 8px 10px !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #f8fafc !important;
+        color: #334155 !important;
+        font-size: 7.5pt !important;
+        line-height: 1.35 !important;
+    }
 }
 
 

@@ -143,13 +143,15 @@ export function buildConsolidatedReportNode(records = []) {
   root.appendChild(
     el("div", { className: "soil-report-header" }, [
       el("div", {}, [
+        el("div", { className: "soil-report-brand", text: "HormigonIA — Hormigón Inteligente · construyendofacil.com" }),
         el("h1", { text: "Informe Técnico de Suelos y Geotecnia" }),
         el("p", {
-          text: `HormigónIA — Laboratorio de Suelos (${normMetaSuelos?.badgeLabel || "IRAM / ASTM / CTE"})`,
+          text: `Laboratorio de Suelos (${normMetaSuelos?.badgeLabel || "IRAM / ASTM / CTE"})`,
           className: "soil-report-sub"
         })
       ]),
       el("div", { className: "soil-report-header-meta" }, [
+        el("div", { text: "construyendofacil.com" }),
         el("div", { text: `Obra / Proyecto: ${proyectos.join(" · ") || "Estudio Geotécnico"}` }),
         el("div", { text: `Fecha de emisión: ${fechaStr}` }),
         el("div", { text: `Ensayos incluidos (${ordered.length}): ${ordered.map((r) => r.id).join(", ")}` })
@@ -346,8 +348,10 @@ export async function printConsolidatedSoilReport(records = []) {
   await waitForReportImages(printArea);
 
   window.__printingGeotechReport = true;
+  document.body.classList.add("printing-dedicated-report");
   const clearFlag = () => {
     window.__printingGeotechReport = false;
+    document.body.classList.remove("printing-dedicated-report");
   };
   window.addEventListener("afterprint", clearFlag, { once: true });
   setTimeout(clearFlag, 2500);
