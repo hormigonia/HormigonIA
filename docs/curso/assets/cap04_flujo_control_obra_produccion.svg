@@ -3,7 +3,7 @@
 
   <!-- Título -->
   <text x="470" y="26" text-anchor="middle" font-size="15.5" font-weight="700" fill="#0f172a">
-    Circuito Cerrado de Control en Obra: 4. Producción y Curado (FastAPI + Pydantic)
+    Circuito Cerrado de Control en Obra: 4. Producción y Curado
   </text>
   <text x="470" y="45" text-anchor="middle" font-size="11" fill="#475569">
     Integración desde 3. Laboratorio de Hormigón → Control Fresco, Reología, Clima y Probetas → 5. Optimización y Carbono
@@ -39,7 +39,7 @@
   <!-- Bloque 2: Reología Roussel + Arrhenius -->
   <rect x="474" y="64" width="222" height="122" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
   <text x="585" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">2. Reología y Corrección Piloto</text>
-  <text x="585" y="99" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0f766e">/api/produccion/reologia/*</text>
+  <text x="585" y="99" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0f766e">Reología y Ajuste Seguro</text>
   <line x1="486" y1="106" x2="684" y2="106" stroke="#e2e8f0" stroke-width="1"/>
   <text x="486" y="122" font-size="9.3" fill="#334155">• Bingham–Roussel: τ₀ ↔ Cono de Abrams</text>
   <text x="486" y="138" font-size="9.3" fill="#334155">• Arrhenius t_e + pérdida agua Menzel</text>
@@ -53,9 +53,9 @@
   <!-- Bloque 3: Clima & Curado Menzel -->
   <rect x="732" y="64" width="188" height="122" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.3"/>
   <text x="826" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#713f12">3. Clima y Curado Menzel</text>
-  <text x="826" y="99" text-anchor="middle" font-size="9.3" font-weight="700" fill="#a16207">/api/produccion/clima</text>
+  <text x="826" y="99" text-anchor="middle" font-size="9.3" font-weight="700" fill="#a16207">ACI 305R / 306R</text>
   <line x1="744" y1="106" x2="908" y2="106" stroke="#fde047" stroke-width="1"/>
-  <text x="744" y="122" font-size="9.3" fill="#334155">• Mapa GPS + Open-Meteo 72 h</text>
+  <text x="744" y="122" font-size="9.3" fill="#334155">• Fecha/hora confirmada · 72 h</text>
   <text x="744" y="138" font-size="9.3" fill="#334155">• Umbrales E: 0,5 y 1,0 kg/m²/h</text>
   <text x="744" y="154" font-size="9.3" fill="#334155">• Riego: cada 3 / 6 / 8 / 12 h</text>
   <text x="744" y="170" font-size="9.3" fill="#334155">• Días: 7–14 d según T°, HR y LC3</text>
@@ -70,7 +70,7 @@
   <!-- Bloque 4: Recepción en Obra Piso 8 -->
   <rect x="20" y="236" width="320" height="114" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
   <text x="180" y="256" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">4. Recepción Hormigón Fresco (Piso 8)</text>
-  <text x="180" y="271" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0369a1">/api/produccion/recepcion</text>
+  <text x="180" y="271" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0369a1">IRAM 1666 / UNE-EN 206</text>
   <line x1="34" y1="278" x2="326" y2="278" stroke="#e2e8f0" stroke-width="1"/>
   <text x="34" y="295" font-size="9.3" fill="#334155">• IRAM 1666 (±1 / ±2 / ±3 cm) o CódE-21 (Seca–Líquida)</text>
   <text x="34" y="311" font-size="9.3" fill="#334155">• Ventana térmica: 10–32 °C (CIRSOC) / 5–35 °C (CódE-21)</text>
@@ -84,7 +84,7 @@
   <!-- Bloque 5: Probetas y Conformidad Piso 9 -->
   <rect x="382" y="236" width="328" height="114" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.3"/>
   <text x="546" y="256" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">5. Control de Probetas y Lote (Piso 9)</text>
-  <text x="546" y="271" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0f766e">/api/produccion/probetas</text>
+  <text x="546" y="271" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0f766e">IRAM 1546 / UNE-EN 12390-3</text>
   <line x1="396" y1="278" x2="696" y2="278" stroke="#e2e8f0" stroke-width="1"/>
   <text x="396" y="295" font-size="9.3" fill="#334155">• Moldes 100×200, 150×300 o h/d (esbeltez 0,87–1,00)</text>
   <text x="396" y="311" font-size="9.3" fill="#334155">• Filtro recorrido: ≤ 15/17 % (CIRSOC) · ≤ 13/20 % (CódE-21)</text>
@@ -99,7 +99,7 @@
   <rect x="750" y="236" width="170" height="114" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
   <text x="835" y="257" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Trazabilidad y Cierre</text>
   <line x1="762" y1="265" x2="908" y2="265" stroke="#a7f3d0" stroke-width="1"/>
-  <text x="835" y="283" text-anchor="middle" font-size="9.3" fill="#1e293b">Supabase lab_records</text>
+  <text x="835" y="283" text-anchor="middle" font-size="9.3" fill="#1e293b">Historial de Obra y Nube</text>
   <text x="835" y="299" text-anchor="middle" font-size="9.3" fill="#1e293b">+ Respaldo .json (≤ 5 MB)</text>
   <text x="835" y="315" text-anchor="middle" font-size="9.3" fill="#1e293b">Reporte Imprimible Obra</text>
   <text x="835" y="335" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">→ 5. Optimización (OLS)</text>

@@ -447,9 +447,13 @@ def run_block_4_e2e_carbon_pareto_print(page: Any) -> tuple[BlockResult, dict[st
             res.errors.append(f"Se esperaban >= 2 filas Pareto, hubo {pareto_rows}")
 
         t_app = time.perf_counter()
+        page.locator('#optParetoTableBody tr button:has-text("Validar y habilitar")').first.click()
+        page.wait_for_timeout(150)
+        page.click("#btnOptGoToTab3FromValidated")
+        page.wait_for_timeout(150)
         with page.expect_response(lambda r: "/api/hormigon/dosificar" in r.url and r.status == 200, timeout=20000):
             with page.expect_response(lambda r: "/api/optimizacion/carbono" in r.url and r.status == 200, timeout=20000):
-                page.locator('#optParetoTableBody tr button:has-text("Aplicar mezcla elegida")').first.click()
+                page.click("#btnApplyValidatedOptMixTab3")
         latencies["aplicar_mezcla_ms"] = (time.perf_counter() - t_app) * 1000.0
         page.wait_for_timeout(300)
 

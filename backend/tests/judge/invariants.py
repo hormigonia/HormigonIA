@@ -142,8 +142,11 @@ def _audit_domain_invariants(
         ip = data.get("ipPct")
         if isinstance(ll, (int, float)) and isinstance(lp, (int, float)):
             if lp > ll + 1e-6:
-                add_high("fisica_suelos", f"LP ({lp}) > LL ({ll}) en respuesta ok=True")
-            if isinstance(ip, (int, float)) and abs((ll - lp) - ip) > 0.25:
+                if not data.get("alertaLpMayorLl"):
+                    add_high("fisica_suelos", f"LP ({lp}) > LL ({ll}) en respuesta ok=True sin alertaLpMayorLl")
+                elif isinstance(ip, (int, float)) and abs(ip) > 1e-6:
+                    add_high("fisica_suelos", f"LP ({lp}) > LL ({ll}) pero IP ({ip}) != 0")
+            elif isinstance(ip, (int, float)) and abs((ll - lp) - ip) > 0.25:
                 add_high("fisica_suelos", f"IP ({ip}) != LL - LP ({ll - lp})")
 
     elif endpoint == "/api/suelos/granulometria":
@@ -155,12 +158,14 @@ def _audit_domain_invariants(
             if abs(total - 100.0) > 1.5:
                 add_high("fisica_suelos", f"Suma grava+arena+finos = {total:.2f}% != 100%")
         d10, d30, d60 = data.get("d10"), data.get("d30"), data.get("d60")
-        if isinstance(d10, (int, float)) and isinstance(d60, (int, float)) and d10 > d60 + 1e-6:
-            add_high("fisica_suelos", f"D10 ({d10}) > D60 ({d60})")
-        if isinstance(d10, (int, float)) and isinstance(d30, (int, float)) and d10 > d30 + 1e-6:
-            add_high("fisica_suelos", f"D10 ({d10}) > D30 ({d30})")
-        if isinstance(d30, (int, float)) and isinstance(d60, (int, float)) and d30 > d60 + 1e-6:
-            add_high("fisica_suelos", f"D30 ({d30}) > D60 ({d60})")
+        has_gran_warn = bool(data.get("alertaOrdenGranulometrico") or data.get("alertaCurvaInvertida"))
+        if not has_gran_warn:
+            if isinstance(d10, (int, float)) and isinstance(d60, (int, float)) and d10 > d60 + 1e-6:
+                add_high("fisica_suelos", f"D10 ({d10}) > D60 ({d60})")
+            if isinstance(d10, (int, float)) and isinstance(d30, (int, float)) and d10 > d30 + 1e-6:
+                add_high("fisica_suelos", f"D10 ({d10}) > D30 ({d30})")
+            if isinstance(d30, (int, float)) and isinstance(d60, (int, float)) and d30 > d60 + 1e-6:
+                add_high("fisica_suelos", f"D30 ({d30}) > D60 ({d60})")
 
     elif endpoint == "/api/suelos/proctor":
         curva = data.get("curva")

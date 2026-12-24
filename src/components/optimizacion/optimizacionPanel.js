@@ -17,6 +17,11 @@ import {
   subscribeSiteLocation
 } from "../../lib/siteLocation.js";
 import {
+  getValidatedOptimizedMix,
+  setValidatedOptimizedMix,
+  subscribeValidatedOptimizedMix
+} from "../../lib/optimizedMixBridge.js";
+import {
   ACTIVE_CALIBRATION_EVENT,
   buildOptimizacionBackupPayload,
   deleteOptimizacionRecordAsync,
@@ -144,8 +149,8 @@ function initOptimizacionPanel() {
   let lastCalWarnings = [];
   let currentRecords = [];
   let calibrationRows = [
-    { etiqueta: "M-1", wc: "0.42", fcm_28d: "42.5", aire_pct: "1.5" },
-    { etiqueta: "M-2", wc: "0.52", fcm_28d: "31.0", aire_pct: "1.5" }
+    { etiqueta: "M-1", wc: "0.42", edad_dias: "28", fcm_28d: "42.5", aire_pct: "1.5" },
+    { etiqueta: "M-2", wc: "0.52", edad_dias: "28", fcm_28d: "31.0", aire_pct: "1.5" }
   ];
 
   let ageChart = null;
@@ -444,6 +449,19 @@ function initOptimizacionPanel() {
     }
   }
 
+  function renderValidatedMixBanner(staged = getValidatedOptimizedMix()) {
+    const bar = getEl("optValidatedMixStatusBar");
+    const txt = getEl("optValidatedMixStatusText");
+    if (!bar || !txt) return;
+    if (!staged || !staged.candidate) {
+      bar.style.display = "none";
+      return;
+    }
+    const c = staged.candidate;
+    txt.textContent = `✓ Mezcla validada para Diseño: ${c.estrategia || "Pareto"} · ${Math.round(c.ligante_total_kg || c.cemento_kg || 0)} kg/m³ · a/c ${Number(c.wc || 0).toFixed(2)} · ${Number(c.gwp_kg_co2_m3 || 0).toFixed(1)} kg CO₂/m³. Habilitada en 3. Lab. Hormigón.`;
+    bar.style.display = "flex";
+  }
+
   async function runParetoOptimization() {
     const btn = getEl("btnOptPareto");
     const warnBox = getEl("optParetoWarningsBox");
@@ -522,19 +540,27 @@ function initOptimizacionPanel() {
     if (tbody) {
       clearEl(tbody);
       res.data.topsis_ranking.forEach((cand) => {
-        const applyBtn = domEl("button", {
+        const validateBtn = domEl("button", {
           type: "button",
           className: "btn btn-primary btn-xs",
+          "data-action": "validate-opt-mix",
           style: { fontSize: "0.7rem", padding: "3px 8px", cursor: "pointer" },
-          text: "Aplicar mezcla elegida en 3. Lab. Hormigón",
+          text: "✓ Validar y habilitar para Diseño",
           onClick: () => {
-            window.applyOptimizedMixToHormigon?.(cand, {
-              norma: payload.norma,
-              cement_category: payload.cement_category,
-              tipo_cemento: payload.tipo_cemento,
-              factor_custom: payload.factor_custom,
-              perfil_transporte: payload.perfil_transporte
+            const staged = setValidatedOptimizedMix({
+              candidate: cand,
+              meta: {
+                norma: payload.norma,
+                cement_category: payload.cement_category,
+                tipo_cemento: payload.tipo_cemento,
+                factor_custom: payload.factor_custom,
+                perfil_transporte: payload.perfil_transporte
+              }
             });
+            renderValidatedMixBanner(staged);
+            showStatusNotice(
+              `Mezcla "${cand.estrategia}" validada y habilitada. Pasá a 3. Laboratorio de Hormigón para aplicarla directamente al diseño activo.`
+            );
           }
         });
 
@@ -547,7 +573,7 @@ function initOptimizacionPanel() {
             domEl("td", { text: `${Number(cand.gwp_kg_co2_m3).toFixed(1)} kg` }),
             domEl("td", { text: `$${Math.round(cand.costo_m3).toLocaleString("es-AR")}` }),
             domEl("td", { text: `${Math.round(Number(cand.topsis_score) * 100)}%` }),
-            domEl("td", {}, [applyBtn])
+            domEl("td", {}, [validateBtn])
           ])
         );
       });
@@ -625,10 +651,30 @@ function initOptimizacionPanel() {
         }
       });
 
+      const ageSelect = domEl(
+        "select",
+        {
+          className: "form-select",
+          style: { height: "26px", fontSize: "0.72rem", padding: "1px 4px", minWidth: "56px" },
+          onChange: (e) => {
+            calibrationRows[idx].edad_dias = e.target.value;
+          }
+        },
+        [
+          domEl("option", { value: "28", text: "28 d" }),
+          domEl("option", { value: "14", text: "14 d" }),
+          domEl("option", { value: "7", text: "7 d" })
+        ]
+      );
+      ageSelect.value = ["7", "14", "28"].includes(String(row.edad_dias || "28"))
+        ? String(row.edad_dias || "28")
+        : "28";
+
       tbody.appendChild(
         domEl("tr", {}, [
           domEl("td", {}, [makeCellInput("etiqueta")]),
           domEl("td", {}, [makeCellInput("wc")]),
+          domEl("td", {}, [ageSelect]),
           domEl("td", {}, [makeCellInput("fcm_28d")]),
           domEl("td", {}, [makeCellInput("aire_pct")]),
           domEl("td", {}, [delBtn])
@@ -644,6 +690,7 @@ function initOptimizacionPanel() {
       .map((r, i) => ({
         etiqueta: String(r.etiqueta || `M-${i + 1}`).trim(),
         wc: parseDec(r.wc, null),
+        edad_dias: parseDec(r.edad_dias, 28) ?? 28,
         fcm_28d: parseDec(r.fcm_28d, null),
         aire_pct: parseDec(r.aire_pct, 1.5)
       }))
@@ -796,6 +843,7 @@ function initOptimizacionPanel() {
             calibrationRows = rec.inputs.muestras.map((m, idx) => ({
               etiqueta: String(m.etiqueta || `M-${idx + 1}`),
               wc: String(m.wc ?? ""),
+              edad_dias: String(m.edad_dias ?? "28"),
               fcm_28d: String(m.fcm_28d ?? ""),
               aire_pct: String(m.aire_pct ?? "1.5")
             }));
@@ -943,6 +991,7 @@ function initOptimizacionPanel() {
     calibrationRows.push({
       etiqueta: `M-${calibrationRows.length + 1}`,
       wc: "0.48",
+      edad_dias: "28",
       fcm_28d: "35.0",
       aire_pct: "1.5"
     });
@@ -951,13 +1000,13 @@ function initOptimizacionPanel() {
 
   getEl("btnOptCalExample")?.addEventListener("click", () => {
     calibrationRows = [
-      { etiqueta: "E-1", wc: "0.40", fcm_28d: "48.6", aire_pct: "1.5" },
-      { etiqueta: "E-2", wc: "0.44", fcm_28d: "44.5", aire_pct: "1.6" },
-      { etiqueta: "E-3", wc: "0.48", fcm_28d: "40.9", aire_pct: "1.5" },
-      { etiqueta: "E-4", wc: "0.50", fcm_28d: "39.1", aire_pct: "1.4" },
-      { etiqueta: "E-5", wc: "0.54", fcm_28d: "36.0", aire_pct: "1.5" },
-      { etiqueta: "E-6", wc: "0.58", fcm_28d: "32.9", aire_pct: "1.7" },
-      { etiqueta: "E-7", wc: "0.62", fcm_28d: "30.2", aire_pct: "1.5" }
+      { etiqueta: "E-1", wc: "0.40", edad_dias: "28", fcm_28d: "48.6", aire_pct: "1.5" },
+      { etiqueta: "E-2", wc: "0.44", edad_dias: "14", fcm_28d: "39.2", aire_pct: "1.6" },
+      { etiqueta: "E-3", wc: "0.48", edad_dias: "7", fcm_28d: "28.6", aire_pct: "1.5" },
+      { etiqueta: "E-4", wc: "0.50", edad_dias: "28", fcm_28d: "39.1", aire_pct: "1.4" },
+      { etiqueta: "E-5", wc: "0.54", edad_dias: "14", fcm_28d: "31.7", aire_pct: "1.5" },
+      { etiqueta: "E-6", wc: "0.58", edad_dias: "7", fcm_28d: "23.0", aire_pct: "1.7" },
+      { etiqueta: "E-7", wc: "0.62", edad_dias: "28", fcm_28d: "30.2", aire_pct: "1.5" }
     ];
     renderCalSamplesTable();
     runCalibrationOLS();
@@ -972,6 +1021,7 @@ function initOptimizacionPanel() {
     calibrationRows = imported.map((s) => ({
       etiqueta: s.etiqueta,
       wc: String(s.wc),
+      edad_dias: String(s.edad_dias ?? 28),
       fcm_28d: String(s.fcm_28d),
       aire_pct: String(s.aire_pct)
     }));
@@ -1112,9 +1162,17 @@ function initOptimizacionPanel() {
     })
   };
 
+  getEl("btnOptGoToTab3FromValidated")?.addEventListener("click", () => {
+    const tabHormigon = document.querySelector('.nav-tab[data-tab="laboratorio-hormigon"]');
+    if (tabHormigon) tabHormigon.click();
+  });
+
+  subscribeValidatedOptimizedMix((staged) => renderValidatedMixBanner(staged));
+
   populateExposuresForNorma("CIRSOC_201", "A1");
   renderCalSamplesTable();
   syncActiveCalCheckboxUI();
+  renderValidatedMixBanner();
   refreshHistory();
 }
 

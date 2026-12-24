@@ -17,8 +17,8 @@
 | **2.3** | **Física → Módulo 3** | `IRAM 1520 / ASTM C128` | Humedad superficial $H(\%)$, parábola de esponjamiento $K_{\text{ent}}$, volumen corregido $V_{\text{obra}}$, $H_{\text{eq}}$ e historial diario de humedad | Humedad equivalente en masa (`kg/m³`) para corregir el agua y los pesos de pastón |
 | **2.4** | **Física → Módulo 5** | `IRAM 1520 / 1533 / ASTM C127–128` | Ensayo Saturado y Superficie Seca (`SSS`), coeficiente de absorción $Ab(\%)$ y dictamen diferenciador *Natural vs. Reciclado (`RCD`)* | Porcentaje de absorción $Ab(\%)$ en la tabla de componentes para el balance neto de agua |
 | **2.5** | **Mecánica / Geométrica → Módulos 4 y 6** | `IRAM 1532 / 1687 / 1525` | Desgaste Los Ángeles (`LA`), Índice de Lajas ($I_{\text{lajas}}$), Coeficiente de Forma ($C_f$) con Asistente Pie de Rey, Sanidad (`IRAM 1525`) y Mortero (`IRAM 1622`) | Verificación de aptitud mecánica y advertencias reológicas en *Asesor Técnico de Materiales* |
-| **2.6** | **Química / Calidad → Módulos 4 y 7** | `IRAM 1540 / ASTM D2419 / UNE` | Finos por lavado ($< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`), $\text{Cl}^-$, $\text{SO}_3$, `RAS` y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
-| **2.7** | **Granulometría y Mezclador de Fuller** | `IRAM 1505 / ASTM C136 / UNE 933-2` | Curva pasante (`ASTM/IRAM` vs. `UNE/ISO`), $MF$, $MG$, fracción $d/D$, huso de arena y dosificación óptima de 2, 3 o 4 áridos contra $100\sqrt{d/D}$ | Pesos retenidos por tamiz, determinación automática de $D_{\max}$ y cálculo de compacidad |
+| **2.6** | **Química / Calidad → Módulos 4 y 7** | `IRAM 1540 / 1647 / 1674` · `ASTM D2419 / C117` · `UNE-EN 933-1 / 933-8` | Finos por lavado ($< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`), $\text{Cl}^-$, $\text{SO}_3$, `RAS` y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
+| **2.7** | **Granulometría y Mezclador de Fuller** | `IRAM 1505 / ASTM C136 / UNE-EN 933-2` | Curva pasante (`ASTM/IRAM` vs. `UNE/ISO`), $MF$, $MG$, fracción $d/D$, huso de arena y dosificación óptima de 2, 3 o 4 áridos contra $100\sqrt{d/D}$ | Pesos retenidos por tamiz, determinación automática de $D_{\max}$ y cálculo de compacidad |
 | **2.8** | **Verificador CIRSOC 200-24 y RAS** *(solo `AR`)* | `CIRSOC 200-24 Cap. 3 / Anexo A2-2` | Compensación de finos `LFAG` (art. 3.2.4.3.c), husos Tablas 3.3 y 3.5, no monogranularidad ($\le 45\%$), forma/abrasión (Tabla 3.7) y evaluador `RAS` Anexo A2-2 ($R0$–$R3$, $S1$–$S4$, $V$–$ZZ$) | Auditoría de pliego argentino `CIRSOC 200-24` y prescripción de tope de $\text{Na}_2\text{O}_{\text{eq}}$ / adiciones minerales |
 
 ---
@@ -668,7 +668,7 @@ El algoritmo encadena las cuatro matrices oficiales del **Anexo A2-2**:
 | **`Z`** | $\le 1{,}8$ *(+ adición)* | `25 %` | `50 %` | `10 %` | **Tope $\le 1{,}8\text{ kg/m}^3$ + adición mineral obligatoria** |
 | **`ZZ`** | $\le 1{,}8$ *(+ adición)* | `30 %` | `60 %` | `12 %` | **Doble barrera o reemplazo de agregado reactivo obligatorio** |
 
-Cuando el cemento tiene bajos álcalis (`< 0,70%`), las dosis mínimas de ceniza, escoria y humo de sílice se reducen en `-5% / -5% / -2%` (pisos `10% / 20% / 4%`); si posee altos álcalis (`1,00–1,25%`), se incrementan en `+5% / +10% / +2%`.
+Cuando el cemento tiene bajos álcalis (`< 0,70%`), las dosis mínimas de ceniza, escoria y humo de sílice se reducen en `5% / 5% / 2%` (pisos `10% / 20% / 4%`); si posee altos álcalis (`1,00–1,25%`), se incrementan en `5% / 10% / 2%`.
 
 ### 3. Paso a paso en la app
 

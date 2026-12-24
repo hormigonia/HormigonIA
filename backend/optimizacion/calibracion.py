@@ -8,6 +8,32 @@ from typing import Any
 from .validators import is_valid_number, make_result
 
 
+# Factores de madurez relativa respecto a 28 días (ACI 209 / fib)
+_MATURITY_POINTS: list[tuple[float, float]] = [
+    (3.0, 0.46),
+    (7.0, 0.70),
+    (14.0, 0.88),
+    (28.0, 1.00),
+    (56.0, 1.08),
+    (90.0, 1.13),
+]
+
+
+def _factor_madurez_28d(edad_dias: float) -> float:
+    """Interpola el factor de madurez f(t)/f(28) acotado en [0.30, 1.20]."""
+    if edad_dias <= _MATURITY_POINTS[0][0]:
+        return max(0.30, _MATURITY_POINTS[0][1] * (edad_dias / _MATURITY_POINTS[0][0]))
+    if edad_dias >= _MATURITY_POINTS[-1][0]:
+        return min(1.20, _MATURITY_POINTS[-1][1])
+    for i in range(len(_MATURITY_POINTS) - 1):
+        d0, f0 = _MATURITY_POINTS[i]
+        d1, f1 = _MATURITY_POINTS[i + 1]
+        if d0 <= edad_dias <= d1:
+            t = (edad_dias - d0) / (d1 - d0)
+            return max(0.30, min(1.20, f0 + t * (f1 - f0)))
+    return 1.0
+
+
 def _fit_abrams_ols_ridge(
     wcs: list[float],
     ys_log: list[float],
@@ -46,28 +72,47 @@ def calibrar_curva_planta(params: dict[str, Any]) -> dict[str, Any]:
         return make_result(False, None, ["ridge_lambda debe ser un número >= 0."])
 
     valid_samples: list[dict[str, Any]] = []
+    n_muestras_tempranas = 0
     for idx, item in enumerate(raw_muestras):
         wc = item.get("wc")
         fcm = item.get("fcm_28d")
+        edad_raw = item.get("edad_dias", 28.0)
+        edad = 28.0 if edad_raw is None else edad_raw
         aire = item.get("aire_pct", 1.5)
         if not is_valid_number(wc) or float(wc) <= 0.0 or float(wc) > 1.5:
             return make_result(False, None, [f"Muestra #{idx + 1}: relación a/c inválida (0 < wc <= 1.5)."])
         if not is_valid_number(fcm) or float(fcm) <= 0.0 or float(fcm) > 150.0:
-            return make_result(False, None, [f"Muestra #{idx + 1}: fcm_28d inválida (0 < fcm <= 150 MPa)."])
+            return make_result(False, None, [f"Muestra #{idx + 1}: fcm inválida (0 < fcm <= 150 MPa)."])
+        if not is_valid_number(edad) or float(edad) < 1.0 or float(edad) > 365.0:
+            return make_result(False, None, [f"Muestra #{idx + 1}: edad_dias inválida (1 <= edad_dias <= 365)."])
         if not is_valid_number(aire) or float(aire) < 0.0 or float(aire) > 25.0:
             return make_result(False, None, [f"Muestra #{idx + 1}: aire_pct inválido (0 <= aire <= 25%)."])
+
+        edad_f = float(edad)
+        f_edad = _factor_madurez_28d(edad_f)
+        fcm_medida = float(fcm)
+        fcm_eq_28d = min(150.0, fcm_medida / f_edad)
+        if abs(edad_f - 28.0) > 0.5:
+            n_muestras_tempranas += 1
 
         aire_f = float(aire)
         air_corr = max(0.40, 1.0 - 0.05 * max(0.0, aire_f - 1.5))
         valid_samples.append({
             "wc": float(wc),
-            "fcm_28d": float(fcm),
+            "fcm_medida": fcm_medida,
+            "fcm_28d": fcm_eq_28d,
+            "edad_dias": edad_f,
             "aire_pct": aire_f,
             "air_corr": air_corr,
-            "y_log": math.log(float(fcm) / air_corr),
+            "y_log": math.log(fcm_eq_28d / air_corr),
             "cemento_kg": item.get("cemento_kg"),
             "etiqueta": item.get("etiqueta") or f"M-{idx + 1}",
         })
+
+    if n_muestras_tempranas > 0:
+        warnings.append(
+            f"Se incluyeron {n_muestras_tempranas} rotura(s) a edad distinta de 28 días proyectadas a 28 d mediante factores de madurez ACI 209 / fib (7 d ÷ 0,70; 14 d ÷ 0,88) para agilizar la iteración en obra sin esperar los 28 días."
+        )
 
     n = len(valid_samples)
     distinct_wcs = {round(s["wc"], 3) for s in valid_samples}
@@ -90,6 +135,7 @@ def calibrar_curva_planta(params: dict[str, Any]) -> dict[str, Any]:
             {
                 "calibrado": False,
                 "n_muestras": n,
+                "n_muestras_tempranas": n_muestras_tempranas,
                 "n_wc_distintos": len(distinct_wcs),
                 "wc_min": round(min((s["wc"] for s in valid_samples), default=0.0), 3),
                 "wc_max": round(max((s["wc"] for s in valid_samples), default=0.0), 3),
@@ -121,6 +167,7 @@ def calibrar_curva_planta(params: dict[str, Any]) -> dict[str, Any]:
             {
                 "calibrado": False,
                 "n_muestras": n,
+                "n_muestras_tempranas": n_muestras_tempranas,
                 "n_wc_distintos": len(distinct_wcs),
                 "wc_min": round(min(wcs), 3),
                 "wc_max": round(max(wcs), 3),
@@ -153,6 +200,8 @@ def calibrar_curva_planta(params: dict[str, Any]) -> dict[str, Any]:
         residuos_detalle.append({
             "etiqueta": s["etiqueta"],
             "wc": round(s["wc"], 3),
+            "edad_dias": round(s["edad_dias"], 1),
+            "fcm_medida_mpa": round(s["fcm_medida"], 2),
             "fcm_observada_mpa": round(s["fcm_28d"], 2),
             "fcm_ajustada_mpa": round(pred, 2),
             "residuo_mpa": round(err, 2),
@@ -220,6 +269,7 @@ def calibrar_curva_planta(params: dict[str, Any]) -> dict[str, Any]:
         "metodo": "Ridge_OLS" if ridge_lambda > 0.0 else "OLS",
         "ridge_lambda": round(ridge_lambda, 4),
         "n_muestras": n,
+        "n_muestras_tempranas": n_muestras_tempranas,
         "n_wc_distintos": len(distinct_wcs),
         "wc_min": round(min(wcs), 3),
         "wc_max": round(max(wcs), 3),

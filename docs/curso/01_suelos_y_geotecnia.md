@@ -1,7 +1,7 @@
 # Capítulo 1 — Suelos, Geotecnia y Control de Compactación
 
 **Pestaña en la aplicación:** `1. Suelos y Geotecnia`  
-**Normativa de referencia:** `CIRSOC 401` · `CTE DB-SE-C` · `IBC Table 1806.2` · `ASTM D2487 / D4318 / D698 / D1557 / D6951` · `AASHTO M 145` · `UNE 103500 / 103501` · `UNE-EN ISO 22476-3` · `IRAM 10511 / 10536`
+**Normativa de referencia:** `CIRSOC 401` · `CTE DB-SE-C` · `IBC Table 1806.2` · `IRAM 10501 / 10503 / 10507 / 10509 / 10511 / 10517 / 10519 / 10536` · `ASTM D698 / D1556 / D1557 / D1586 / D2216 / D2487 / D4318 / D6913 / D6951 / D854` · `AASHTO M 145` · `UNE 103500 / 103501 / 103503` · `UNE-EN ISO 17892-1 / -3 / -4 / -12` · `UNE-EN ISO 22476-3`
 
 > [!NOTE]
 > Todo proyecto estructural empieza bajo la cota cero. Este capítulo recorre `1. Suelos y Geotecnia` siguiendo el orden natural de una investigación geotécnica real: comienza con la **Ubicación Unificada de Obra y Pre-diagnóstico Regional** (panorama orientativo previo al trabajo de campo) y continúa con la evaluación de capacidad portante y presiones admisibles según el perfil normativo activo (**`CIRSOC 401`** en `AR`, **`CTE DB-SE-C`** en `ES` e **`IBC Table 1806.2`** en `US`, con **ocultamiento dinámico limpio** de las sub-pestañas exclusivas de otros países y redirección automática al módulo equivalente al cambiar de norma), modelo trifásico, límites de Atterberg, granulometría, campaña de campo (`SPT`, `DCP`), ensayo Proctor en las tres normas y control *in situ* por Cono de Arena.
@@ -12,20 +12,20 @@
 
 | Orden | Sub-pestaña en la Interfaz | Prefijo de Historial | Normativa / Alcance | Qué Resuelve |
 | :-: | :--- | :---: | :--- | :--- |
-| **1.0** | **Ubicación de Obra y Pre-diagnóstico Regional** | — | ISRIC SoilGrids 2.0 · Macrostrat | Ubicación unificada de obra/planta, ajuste orientativo de norma, perfil edáfico 0–2 m, litología regional y alertas tempranas de campaña |
-| **1.1** | **Clasificación CTE & Presiones** *(solo `ES`)* | `CTE` | `CTE DB-SE-C` | Grupo `T1/T2/T3`, tabla orientativa de presiones `CTE` y detección de suelo agresivo hacia Hormigón |
-| **1.1b** | **Capacidad Portante (`CIRSOC 401`)** *(solo `AR`)* | — | `CIRSOC 401` | Falla por corte general de Terzaghi (`c, φ, γ, Df, B, FS`) y correlación orientativa `SPT (N60)` |
-| **1.1c** | **Load-Bearing Values (`IBC 1806.2`)** *(solo `US`)* | — | `IBC Table 1806.2` | Valores presuntivos en `psf / ksf / kPa` (5 clases de suelo/roca) y verificación orientativa `SPT` |
-| **1.2** | **Propiedades Físicas** | `FIS` | Mecánica de Suelos | Modelo trifásico completo ($\gamma_d, \gamma, \gamma_{\text{sat}}, \gamma', n, e, w, S_r$) |
-| **1.3** | **Atterberg & Casagrande** | `ATT` | `ASTM D4318 / UNE` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
-| **1.4** | **Granulometría (`SUCS/IRAM` · `UNE` · `ASTM`)** | `GRA` | `IRAM / UNE / ASTM` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM/IRAM` vs. `UNE`) y detección de finos $> 50\%$ |
-| **1.5** | **Reconocimiento CTE** *(solo `ES`)* | `REC` | `CTE DB-SE-C` | Tipología `C0–C4`, puntos mínimos, distancia $d_{\max}$, profundidad y selector Calicata vs. Sondeo |
-| **1.6** | **Ensayo SPT** | `SPT` | `ASTM D1586 / ISO 22476-3` | Cómputo de $N_{\text{SPT}}$, descarte del tramo de asiento, regla de rechazo `"R"` y perfil geotécnico |
-| **1.7** | **Proctor & Control de Obra** *(`AR/ES/US`)* | `PRO` | `IRAM / UNE / ASTM` | Parábola Proctor (`IRAM 10511` / `UNE 103500–103501` / `ASTM D698–D1557`), $\gamma_{d,\max}$, $w_{\text{opt}}$, `ZAV` y $GC\%$ |
-| **1.8a** | **Sondeo Dinámico (DCP)** | `DCP` | `ASTM D6951` | Penetrómetro dinámico (`ASTM D6951`), $\text{DPI}$, $\text{CBR}\%$, $k_{30}$, $\sigma_{\text{adm}}$ y estratos |
-| **1.8b** | **USCS / AASHTO (Vial)** *(`AR/US`)* | `SUELO` | `ASTM D2487 / AASHTO M 145` | Clasificación conjunta `USCS` + `AASHTO` con Índice de Grupo (`GI`) para subrasantes viales |
-| **1.8c** | **Cono de Arena (IRAM)** | `CONO` | `IRAM 10536` | Densidad seca en terraplén y verificación frente a exigencia `IRAM 10536` |
-| **1.9** | **Historial & Reportes** | Todos | Dispositivo / Nube | Trazabilidad unificada, respaldo portable `.json` y memoria geotécnica imprimible |
+| **1.0** | **Ubicación de Obra y Pre-diagnóstico Regional** | — | `ISRIC SoilGrids 2.0` (`250 m`) · `Macrostrat` | Ubicación unificada de obra/planta, ajuste orientativo de norma, perfil edáfico 0–2 m, litología regional y alertas tempranas de campaña |
+| **1.1** | **Clasificación CTE & Presiones** *(solo `ES`)* | `CTE` | `CTE DB-SE-C` (Cap. 3 y Tabla D.25) | Grupo `T1/T2/T3`, tabla orientativa de presiones `CTE` y detección de suelo agresivo hacia Hormigón |
+| **1.1b** | **Capacidad Portante (`CIRSOC 401`)** *(solo `AR`)* | — | `CIRSOC 401` (Cap. 5 · Terzaghi / SPT) | Falla por corte general de Terzaghi (`c, φ, γ, Df, B, FS`) y correlación orientativa `SPT (N60)` |
+| **1.1c** | **Load-Bearing Values (`IBC 1806.2`)** *(solo `US`)* | — | `IBC Table 1806.2` · `ASTM D1586` | Valores presuntivos en `psf / ksf / kPa` (5 clases de suelo/roca) y verificación orientativa `SPT` |
+| **1.2** | **Propiedades Físicas** | `FIS` | `IRAM 10519` (humedad) / `10503` (peso esp.) · `ASTM D2216 / D854` · `UNE-EN ISO 17892-1 / 17892-3` | Modelo trifásico completo ($\gamma_d, \gamma, \gamma_{\text{sat}}, \gamma', n, e, w, S_r$) |
+| **1.3** | **Atterberg & Casagrande** | `ATT` | `IRAM 10501` (LL y LP) · `ASTM D4318` · `UNE-EN ISO 17892-12` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
+| **1.4** | **Granulometría (`SUCS/IRAM` · `UNE` · `ASTM`)** | `GRA` | `IRAM 10507 / 1501` (tamices) · `ASTM D6913 / D2487` · `UNE-EN ISO 17892-4 / ISO 14688-1` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM/IRAM` vs. `UNE`) y detección de finos $> 50\%$ |
+| **1.5** | **Reconocimiento CTE** *(solo `ES`)* | `REC` | `CTE DB-SE-C` (Cuadros 3.1–3.4) · `UNE-EN 1997-2` | Tipología `C0–C4`, puntos mínimos, distancia $d_{\max}$, profundidad y selector Calicata vs. Sondeo |
+| **1.6** | **Ensayo SPT** | `SPT` | `IRAM 10517` · `ASTM D1586` · `UNE-EN ISO 22476-3` | Cómputo de $N_{\text{SPT}}$, descarte del tramo de asiento, regla de rechazo `"R"` y perfil geotécnico |
+| **1.7** | **Proctor & Control de Obra** *(`AR/ES/US`)* | `PRO` | `IRAM 10511` · `ASTM D698 / D1557` · `UNE 103500 / 103501` | Parábola Proctor (`Normal / Estándar / Modificado`), $\gamma_{d,\max}$, $w_{\text{opt}}$, `ZAV` y $GC\%$ |
+| **1.8a** | **Sondeo Dinámico (DCP)** | `DCP` | `ASTM D6951` | Penetrómetro dinámico, $\text{DPI}$, $\text{CBR}\%$, $k_{30}$, $\sigma_{\text{adm}}$ y estratos |
+| **1.8b** | **USCS / AASHTO (Vial)** *(`AR/US`)* | `SUELO` | `IRAM 10509` (SUCS) · `ASTM D2487 / D3282` · `AASHTO M 145` | Clasificación conjunta `USCS` + `AASHTO` con Índice de Grupo (`GI`) para subrasantes viales |
+| **1.8c** | **Cono de Arena** | `CONO` | `IRAM 10536` · `ASTM D1556` · `UNE 103503` | Densidad seca en terraplén y verificación de compactación en sitio |
+| **1.9** | **Historial & Reportes** | Todos | Trazabilidad de obra y respaldo portátil | Archivo unificado, exportación/importación `.json` y memoria geotécnica imprimible |
 
 ---
 
@@ -293,7 +293,7 @@ La plataforma calcula el **Límite Líquido** simultáneamente por las tres form
 2. **Método `UNE` (log-log):** ajusta $\log_{10}(w_i) = a + b \cdot \log_{10}(N_i)$ y evalúa $LL_{\text{UNE}} = 10^{a + b\cdot \log_{10}(25)}$.
 3. **Método `Lineal`:** ajusta $w_i = a + b \cdot N_i$ directo y evalúa en $N = 25$.
 
-Para el **Límite Plástico (`LP`)**, promedia las determinaciones válidas (por peso directo en `%` o desde pesadas de recipiente húmedo/seco/tara), calcula $IP = LL - LP$ y bloquea el cálculo (`alertaLpMayorLl`) si resulta **$LP > LL$** ($IP < 0$, físicamente inválido).
+Para el **Límite Plástico (`LP`)**, promedia las determinaciones válidas (por peso directo en `%` o desde pesadas de recipiente húmedo/seco/tara) y calcula $IP = \max(0,\, LL - LP)$. Si resulta **$LP > LL$**, el sistema **emite una advertencia orientativa** (sin bloquear la carga) para que el operador verifique el ensayo o decida si conservar el registro, adoptando $IP = 0\,\%$ (no plástico) para la clasificación orientativa.
 
 **Carta de Plasticidad de Casagrande:**
 - **Línea A:** $\text{IP}_{\text{A}} = 0.73\,(LL - 20)$. Separa arcillas inorgánicas (por encima) de limos y suelos orgánicos (por debajo).
@@ -369,7 +369,7 @@ $$C_u = \frac{D_{60}}{D_{10}}, \qquad C_c = \frac{D_{30}^2}{D_{10} \cdot D_{60}}
   - **Grava bien graduada (`GW`):** $C_u > 4.0$ y $1.0 \le C_c \le 3.0$; de lo contrario **`GP`** (*pobremente graduada*).
   - **Arena bien graduada (`SW`):** $C_u > 6.0$ y $1.0 \le C_c \le 3.0$; de lo contrario **`SP`**.
 
-**Bloqueo por inconsistencia física:** el sistema detiene el cálculo ante curvas donde un tamiz más fino tenga un `% pasante` mayor que el tamiz superior inmediato (curva invertida), tamices con abertura duplicada, pesos retenidos negativos, suma de retenidos superior a la masa total o relaciones $D_{10} > D_{30} > D_{60}$.
+**Validación física y advertencias orientativas:** el sistema detiene el cálculo ante tamices con abertura duplicada, pesos retenidos negativos o suma de retenidos superior a la masa total. En cambio, ante curvas donde un tamiz más fino presenta mayor `% pasante` que el tamiz superior inmediato (curva no monotónica) o relaciones $D_{10} > D_{30} > D_{60}$, emite una **advertencia orientativa** permitiendo que el operador revise el tamizado y decida si conservar la carga.
 
 ### 3. Paso a paso en la app
 

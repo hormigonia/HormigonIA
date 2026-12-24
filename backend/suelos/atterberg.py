@@ -409,14 +409,10 @@ def evaluar_atterberg(payload: Optional[dict[str, Any]] = None) -> dict[str, Any
 
     assert ll_pct is not None and lp_pct is not None
 
-    if lp_pct > ll_pct:
-        return make_result(
-            False,
-            None,
-            [
-                f"Alerta crítica: LP ({round_safe(lp_pct, 2)}%) supera a LL ({round_safe(ll_pct, 2)}%). El Índice de Plasticidad (IP) no puede ser negativo; verifique los ensayos."
-            ],
-            warnings,
+    alerta_lp_mayor_ll = lp_pct > ll_pct
+    if alerta_lp_mayor_ll:
+        warnings.append(
+            f"Advertencia orientativa: LP ({round_safe(lp_pct, 2)}%) supera a LL ({round_safe(ll_pct, 2)}%). Verifique los ensayos o decida si conservar esta carga; se adopta IP = 0% (no plástico) para la clasificación orientativa."
         )
 
     ip_pct = max(0.0, ll_pct - lp_pct)
@@ -443,7 +439,7 @@ def evaluar_atterberg(payload: Optional[dict[str, Any]] = None) -> dict[str, Any
             "consistencia": consistencia,
             "detalleLL": ll_res["data"] if ll_res else None,
             "detalleLP": lp_res["data"] if lp_res else None,
-            "alertaLpMayorLl": False,
+            "alertaLpMayorLl": alerta_lp_mayor_ll,
         },
         [],
         warnings,

@@ -96,15 +96,20 @@ def clasificar_granulometria_desde_parametros(params: Optional[dict[str, Any]] =
     if finos_pct is None or finos_pct < 0 or finos_pct > 100:
         return make_result(False, None, ["El porcentaje de finos debe estar entre 0% y 100%."])
 
+    warnings: list[str] = []
+    alerta_orden_granulometrico = False
     for label_d, val_d in (("D10", d10), ("D30", d30), ("D60", d60)):
         if val_d is not None and (val_d <= 0.0 or val_d > 500.0):
             return make_result(False, None, [f"{label_d} debe estar entre > 0 y 500 mm."])
-    if d10 is not None and d30 is not None and d10 > d30 + 1e-6:
-        return make_result(False, None, ["Curva granulométrica inconsistente: D10 no puede ser mayor que D30."])
-    if d30 is not None and d60 is not None and d30 > d60 + 1e-6:
-        return make_result(False, None, ["Curva granulométrica inconsistente: D30 no puede ser mayor que D60."])
-    if d10 is not None and d60 is not None and d10 > d60 + 1e-6:
-        return make_result(False, None, ["Curva granulométrica inconsistente: D10 no puede ser mayor que D60."])
+    if (
+        (d10 is not None and d30 is not None and d10 > d30 + 1e-6)
+        or (d30 is not None and d60 is not None and d30 > d60 + 1e-6)
+        or (d10 is not None and d60 is not None and d10 > d60 + 1e-6)
+    ):
+        alerta_orden_granulometrico = True
+        warnings.append(
+            "Advertencia orientativa: orden granulométrico invertido (D10/D30/D60 no creciente). Revise los diámetros o confirme si desea conservar esta carga; Cu y Cc se informan a título orientativo."
+        )
 
     fraccion_gruesa_pct = max(0.0, 100.0 - finos_pct)
     grava_total_pct = grava_input
@@ -121,7 +126,6 @@ def clasificar_granulometria_desde_parametros(params: Optional[dict[str, Any]] =
     if grava_total_pct < 0 or arena_total_pct < 0 or (grava_total_pct + arena_total_pct + finos_pct) > 100.5:
         return make_result(False, None, ["Las fracciones de grava, arena y finos superan el 100% o son negativas."])
 
-    warnings: list[str] = []
     requiere_sedimentacion = finos_pct > 10.0
     if requiere_sedimentacion:
         warnings.append(
@@ -161,6 +165,7 @@ def clasificar_granulometria_desde_parametros(params: Optional[dict[str, Any]] =
                 "esSueloFino": True,
                 "requiereAtterberg": True,
                 "requiereSedimentacion": requiere_sedimentacion,
+                "alertaOrdenGranulometrico": alerta_orden_granulometrico,
                 "simbolo": "FINO (Ir a Atterberg)",
                 "descripcion": "Suelo de grano fino (> 50% finos). Definir CL / CH / ML / MH en Módulo 2.",
             },
@@ -202,6 +207,7 @@ def clasificar_granulometria_desde_parametros(params: Optional[dict[str, Any]] =
             "esSueloFino": False,
             "requiereAtterberg": False,
             "requiereSedimentacion": requiere_sedimentacion,
+            "alertaOrdenGranulometrico": alerta_orden_granulometrico,
             "simbolo": simbolo,
             "descripcion": descripcion,
         },
@@ -274,16 +280,14 @@ def analizar_granulometria(payload: Optional[dict[str, Any]] = None) -> dict[str
         if errors:
             return make_result(False, None, errors, warnings)
         tabla.sort(key=lambda r: r["aberturaMm"], reverse=True)
+        alerta_curva_invertida = False
         for idx_t in range(len(tabla) - 1):
             if abs(tabla[idx_t]["aberturaMm"] - tabla[idx_t + 1]["aberturaMm"]) <= 1e-9:
                 return make_result(False, None, [f"Tamiz duplicado en abertura {tabla[idx_t]['aberturaMm']} mm."])
             if tabla[idx_t + 1]["pasantePct"] > tabla[idx_t]["pasantePct"] + 0.2:
-                return make_result(
-                    False,
-                    None,
-                    [
-                        f"Curva granulométrica invertida: en tamiz {tabla[idx_t + 1]['aberturaMm']} mm ({tabla[idx_t + 1]['pasantePct']}%) pasa más material que en {tabla[idx_t]['aberturaMm']} mm ({tabla[idx_t]['pasantePct']}%)."
-                    ],
+                alerta_curva_invertida = True
+                warnings.append(
+                    f"Advertencia orientativa: curva granulométrica no monotónica entre tamiz {tabla[idx_t + 1]['aberturaMm']} mm ({tabla[idx_t + 1]['pasantePct']}%) y {tabla[idx_t]['aberturaMm']} mm ({tabla[idx_t]['pasantePct']}%). Revise el tamizado o decida si conservar la carga."
                 )
     else:
         fondo_g = to_finite_float(safe.get("fondoG"), 0.0)
@@ -369,12 +373,14 @@ def analizar_granulometria(payload: Optional[dict[str, Any]] = None) -> dict[str
     if not clasif["ok"]:
         return make_result(False, None, clasif["errors"], [*warnings, *clasif["warnings"]])
 
+    alerta_curva_invertida = locals().get("alerta_curva_invertida", False)
     return make_result(
         True,
         {
             **clasif["data"],
             "masaTotalG": round_safe(masa_total_g, 2) if masa_total_g is not None else None,
             "tablaTamices": tabla,
+            "alertaCurvaInvertida": alerta_curva_invertida,
         },
         [],
         [*warnings, *clasif["warnings"]],

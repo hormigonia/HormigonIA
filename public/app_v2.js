@@ -11800,10 +11800,12 @@ function renderIterationHistoryTable() {
 function reformulateMixForIdealPaston() {
     const inputSlump = document.getElementById("inputSlumpMeasured");
     const input7d = document.getElementById("inputQualityStrength7d");
+    const input14d = document.getElementById("inputQualityStrength14d");
     const input28d = document.getElementById("inputQualityStrength28d");
 
     const slumpMeasured = parseOptionalNum(inputSlump?.value);
     const strength7d = parseOptionalNum(input7d?.value);
+    const strength14d = parseOptionalNum(input14d?.value);
     let strength28d = parseOptionalNum(input28d?.value);
 
     if (slumpMeasured === null || slumpMeasured < 0) {
@@ -11811,13 +11813,13 @@ function reformulateMixForIdealPaston() {
         return;
     }
 
-    if (strength7d === null && strength28d === null) {
-        showToast("Por favor, ingrese al menos uno de los valores de resistencia (7 días o 28 días).", "warning");
+    if (strength7d === null && strength14d === null && strength28d === null) {
+        showToast("Por favor, ingrese al menos un valor de resistencia (7, 14 o 28 días).", "warning");
         return;
     }
 
     if (strength28d === null) {
-        strength28d = strength7d / 0.70;
+        strength28d = strength14d !== null ? (strength14d / 0.88) : (strength7d / 0.70);
         if (input28d) input28d.value = strength28d.toFixed(1);
     }
 
@@ -12323,6 +12325,55 @@ window.applyOptimizedMixToHormigon = async function(candidate, meta = {}) {
     showToast(`Mezcla "${candidate.estrategia || "Pareto"}" aplicada en 3. Lab. Hormigón y huella GWP actualizada.`, "success");
     return true;
 };
+
+function syncValidatedOptMixBarTab3(stagedArg = undefined) {
+    const bar = document.getElementById("optimizedMixApplyBar");
+    const lbl = document.getElementById("lblValidatedOptMixSummary");
+    if (!bar || !lbl) return;
+    const staged = stagedArg !== undefined
+        ? stagedArg
+        : (window.HormigonOptimizedMixBridge?.getValidatedOptimizedMix?.() || null);
+    if (!staged || !staged.candidate) {
+        bar.style.display = "none";
+        return;
+    }
+    const c = staged.candidate;
+    lbl.textContent = `Mezcla validada desde Optimización: ${c.estrategia || "Pareto"} · ${Math.round(c.ligante_total_kg || c.cemento_kg || 0)} kg/m³ · a/c ${Number(c.wc || 0).toFixed(2)} · ${Number(c.gwp_kg_co2_m3 || 0).toFixed(1)} kg CO₂/m³`;
+    bar.style.display = "flex";
+}
+
+function initSymmetricOptMixBridgeUI() {
+    const applyBtn = document.getElementById("btnApplyValidatedOptMixTab3");
+    const dismissBtn = document.getElementById("btnDismissValidatedOptMixTab3");
+
+    if (applyBtn && !applyBtn.dataset.boundOptBridge) {
+        applyBtn.dataset.boundOptBridge = "1";
+        applyBtn.addEventListener("click", async () => {
+            const staged = window.HormigonOptimizedMixBridge?.getValidatedOptimizedMix?.();
+            if (!staged || !staged.candidate) {
+                showToast("No hay ninguna mezcla optimizada validada en 5. Optimización y Carbono.", "warning");
+                return;
+            }
+            await window.applyOptimizedMixToHormigon(staged.candidate, staged.meta || {});
+        });
+    }
+    if (dismissBtn && !dismissBtn.dataset.boundOptBridge) {
+        dismissBtn.dataset.boundOptBridge = "1";
+        dismissBtn.addEventListener("click", () => {
+            window.HormigonOptimizedMixBridge?.clearValidatedOptimizedMix?.();
+        });
+    }
+    window.addEventListener("hormigonia:optimized-mix-validated", (ev) => {
+        syncValidatedOptMixBarTab3(ev?.detail ?? null);
+    });
+    syncValidatedOptMixBarTab3();
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSymmetricOptMixBridgeUI);
+} else {
+    initSymmetricOptMixBridgeUI();
+}
 
 window.aridosLabData = aridosLabData;
 window.renderLabActiveSieves = renderLabActiveSieves;

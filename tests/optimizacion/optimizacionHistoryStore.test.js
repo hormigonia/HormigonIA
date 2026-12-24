@@ -84,6 +84,7 @@ describe("optimizacionHistoryStore", () => {
     expect(samples[0]).toEqual({
       etiqueta: "PR-0001-A1",
       wc: 0.45,
+      edad_dias: 28,
       fcm_28d: 34.8,
       aire_pct: 2.0
     });

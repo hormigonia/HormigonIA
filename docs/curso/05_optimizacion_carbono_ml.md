@@ -15,8 +15,8 @@
 | **5.0** | **Alcance, Fuentes y Límites `BETA`** | `35.755 EPD` · `IRAM 50000` · UCI Yeh | Transparencia de datos de referencia, dominio experimental y ciclo de validación | Auditoría abierta de supuestos, dominio y ciclo de validación |
 | **5.1** | **Huella de Carbono `GWP A1–A3` + Transporte `A4` y Tarjeta en Pestaña 3** | `ISO 14040 / EN 15804` · `EPD` | Cálculo `A1–A3` por kg/m³, transporte en mixer a obra (`Etapa A4`), intensidad $\text{kg CO}_2/\text{MPa}$, percentiles `P20/P50/P80` y semáforo `EPD` | Tarjeta reactiva en `3. Lab. Hormigón` e informe |
 | **5.2** | **Predictor Dual de Resistencia y Sensibilidad** | Abrams ($B_{\text{ef}}$) vs. `Gradient Boosting` | Ley física de Abrams vs. `Gradient Boosting` (`300` árboles), curva `3–90 d` y derivadas $\Delta\text{MPa}$ | Aviso referencial (`LC3`/sílice) y control de dominio |
-| **5.3** | **Optimizador Multiobjetivo `Pareto + TOPSIS`** | Barrido determinístico normativo | Frente no dominado `(Costo, GWP, f'cm)` y ranking multicriterio `TOPSIS` | Botón *"Aplicar mezcla elegida en 3. Lab. Hormigón"* |
-| **5.4** | **Calibración Estadística Real de Planta** | Regresión `OLS / Ridge` + `LOO-CV` | Regresión logarítmica corregida por aire, $S_{\text{planta}}$ y validación cruzada `LOO-CV` | Parámetros reales $(K_{\text{obra}},\, b_{\text{obra}})$ e importación de probetas |
+| **5.3** | **Optimizador Multiobjetivo `Pareto + TOPSIS`** | Barrido determinístico normativo | Frente no dominado `(Costo, GWP, f'cm)` y ranking multicriterio `TOPSIS` | Validación para Diseño y aplicación directa en `3. Lab. Hormigón` |
+| **5.4** | **Calibración Estadística Real de Planta** | Regresión `OLS / Ridge` + `LOO-CV` | Regresión logarítmica corregida por aire con edades `7 / 14 / 28 d`, $S_{\text{planta}}$ y `LOO-CV` | Parámetros reales $(K_{\text{obra}},\, b_{\text{obra}})$ e importación de probetas |
 | **5.5** | **Historial, Respaldo `.json` y Reporte B&N** | Trazabilidad por código | Registros `GWP`, `PAR`, `CAL`, calibración activa y reporte monocromo | Historial trazable, respaldo `<= 5 MB` e impresión legible en B&N |
 
 ---
@@ -63,8 +63,8 @@ La pestaña `5. Optimización y Carbono (BETA)` nunca trabaja aislada; forma par
 
 ```mermaid
 flowchart LR
-    A["5. Optimización y Carbono (BETA)<br/>Pre-diseño GWP + Pareto/TOPSIS"] -->|"Aplicar mezcla elegida"| B["3. Laboratorio de Hormigón<br/>Ajuste granulométrico y agua libre"]
-    B -->|"Receta de obra"| C["4. Producción y Curado<br/>Pastón piloto, Slump y roturas 28 d"]
+    A["5. Optimización y Carbono (BETA)<br/>Pre-diseño GWP + Pareto/TOPSIS"] -->|"Validar y habilitar -> Aplicar en Tab 3"| B["3. Laboratorio de Hormigón<br/>Ajuste granulométrico y agua libre"]
+    B -->|"Receta de obra"| C["4. Producción y Curado<br/>Pastón piloto, Slump y roturas 7 / 14 / 28 d"]
     C -->|"Importar ensayos válidos"| D["Calibración Real OLS / Ridge<br/>Ajuste de K_obra, b_obra y LOO-CV"]
     D -->|"Curva real de planta"| A
 ```
@@ -136,7 +136,7 @@ Para un mixer estándar de **`8 m³`**, esto representa **`0,25 kg CO₂-eq/(m³
 
 *(Observá la caída continua de la intensidad específica $\text{kg CO}_2/\text{MPa}$ desde `17,58` en `H-17` hasta `6,11` en `H-50+`, y recordá el límite ajustado en `30,5 MPa` para que un hormigón `H-30` exacto de $30{,}0\text{ MPa}$ quede comparado contra las `10.686` mezclas de su propia clase).*
 
-Además, el catálogo cuantifica el impacto real de las adiciones minerales sobre la banda de `4.000 psi` ($\approx 28\text{ MPa}$): frente a mezclas **`Solo OPC / PLC`** (`P50 = 394,0 kg CO₂/m³`, $N=4.724$), las mezclas **`Con Ceniza Volante`** ($N=5.163$) y **`Con Escoria`** ($N=649$) bajan ambas a `P50 = 319,0` (**`-19,0 %`**), y las mezclas **`Ternario (Escoria + Ceniza)`** ($N=111$) alcanzan `P50 = 235,0` (**`-40,4 %`**).
+Además, el catálogo cuantifica el impacto real de las adiciones minerales sobre la banda de `4.000 psi` ($\approx 28\text{ MPa}$): frente a mezclas **`Solo OPC / PLC`** (`P50 = 394,0 kg CO₂/m³`, $N=4.724$), las mezclas **`Con Ceniza Volante`** ($N=5.163$) y **`Con Escoria`** ($N=649$) alcanzan ambas `P50 = 319,0` (una **reducción del `19,0 %`**), y las mezclas **`Ternario (Escoria + Ceniza)`** ($N=111$) alcanzan `P50 = 235,0` (una **reducción del `40,4 %`**).
 
 **Reglas del semáforo e intensidad:**
 - `GWP <= P20` → **Bajo carbono (`<= P20`)** *(verde)*.
@@ -317,7 +317,7 @@ Cuanto más alto $C_i^*$, mejor equilibra la mezcla el perfil elegido: **`Equili
 1. En `5. Optimización y Carbono (BETA)` → bloque **Optimizador Multiobjetivo (Pareto + TOPSIS)**, definí la resistencia característica objetivo, norma, clases de exposición, cemento base, aire, desvío `s` y habilitación de escoria/ceniza con su porcentaje máximo.
 2. Ajustá los **costos unitarios** de tu planta (en ARS o tu moneda local por kg: por defecto cemento `210`, escoria `95`, ceniza `75`, agua `1,5`, superplastificante `2.800`, grueso `24`, fino `22`) y elegí el perfil `TOPSIS` (`Equilibrado`, `Bajo Carbono`, `Económico` o `Personalizado`).
 3. Ejecutá el optimizador, revisá el gráfico de dispersión **Costo vs. $\text{CO}_2$** y el ranking de las mejores `10` mezclas no dominadas.
-4. Seleccioná una fila del ranking y pulsá **"Aplicar mezcla elegida en 3. Lab. Hormigón"**: la app copia cemento, agua, adiciones y relación $a/c$ hacia la Pestaña 3 y actualiza el `GWP` vivo de la mezcla importada (sincronización unidireccional sin alterar tus lotes de áridos guardados).
+4. Seleccioná una fila del ranking y pulsá **`✓ Validar y habilitar para Diseño`**: la plataforma deja la mezcla validada y habilitada en un flujo simétrico. Luego, al pasar a **`3. Laboratorio de Hormigón`** (o mediante el acceso directo **`Ir a 3. Lab. Hormigón →`**), pulsá **`⚡ Aplicar mezcla optimizada al diseño activo`** para incorporar cemento, agua, adiciones, aire y relación $a/c$ sobre la receta vigente y recalcular su `GWP` vivo (sin alterar tus lotes de áridos guardados).
 
 ### 4. Caso práctico resuelto (Valores exactos del motor)
 
@@ -352,7 +352,7 @@ Observá la lógica física transparente detrás del gráfico: para bajar la hue
 
 Las constantes genéricas de fábrica ($K = 96$, $b = 2{,}1401$ para `CPC40`) describen el comportamiento promedio de cementos ensayados con arenas silíceas normalizadas. En una planta real, la resistencia efectiva a igual $a/c$ cambia según la trituración de la piedra local, la limpieza de los finos, el cemento de la región y la energía de amasado del mixer.
 
-En la Pestaña `5`, el módulo de **Calibración Real de Planta** toma tus propias roturas históricas a 28 días (ingresadas manualmente o importadas desde `4. Producción y Curado`), corrige el efecto del aire incorporado y ajusta mediante **Mínimos Cuadrados Ordinarios (`OLS`)** o **Regresión Ridge (`L2`)** la curva exponencial propia de tu hormigonera $(K_{\text{obra}},\, b_{\text{obra}})$ junto con su desvío típico residual real **$S_{\text{planta}}$** y su error fuera de muestra **`LOO-CV`**.
+En la Pestaña `5`, el módulo de **Calibración Real de Planta** toma tus roturas a **7, 14 o 28 días** (ingresadas manualmente o importadas desde `4. Producción y Curado`). Cuando se cargan ensayos a edades tempranas (`7` o `14 días`), los proyecta a 28 días mediante factores de madurez (`7 d ÷ 0,70`; `14 d ÷ 0,88`) para agilizar decisiones en obra sin paralizar el ajuste esperando los 28 días. Luego corrige el efecto del aire incorporado y ajusta mediante **Mínimos Cuadrados Ordinarios (`OLS`)** o **Regresión Ridge (`L2`)** la curva exponencial propia de tu hormigonera $(K_{\text{obra}},\, b_{\text{obra}})$ junto con su desvío típico residual real **$S_{\text{planta}}$** y su error fuera de muestra **`LOO-CV`**.
 
 ### 2. Fundamento matemático, regularización `Ridge` y guardas anti-sobreajuste
 
@@ -378,7 +378,7 @@ La aplicación **evita calibrar** y emite una advertencia técnica explicativa s
 
 ### 3. Cómo usar la aplicación paso a paso
 
-1. En `5. Optimización y Carbono (BETA)` → bloque **Calibración Estadística de Planta**, ingresá tus campañas históricas de rotura a 28 días (etiqueta, relación $a/c$, resistencia media a 28 d y contenido de aire) **o pulsá el botón de importación directa desde `4. Producción y Curado`** para traer automáticamente lotes válidos de probetas.
+1. En `5. Optimización y Carbono (BETA)` → bloque **Calibración Estadística de Planta**, ingresá tus ensayos de rotura (etiqueta, relación $a/c$, **edad `7`, `14` o `28 d`**, resistencia medida y contenido de aire) **o pulsá el botón de importación directa desde `4. Producción y Curado`** para traer automáticamente lotes válidos de probetas.
 2. Mantené el parámetro de regularización en `0,0` (`OLS` clásico) cuando tengas al menos `8` ensayos bien distribuidos en $a/c$, o aplicá una regularización suave (`0,001–0,01`) si tus muestras tienen mucho ruido en un rango estrecho de $a/c$.
 3. Analizá la recta calibrada, los residuos individuales por remito y el error `LOO-CV`. Si la calibración te convence, guardala (`CAL-XXXX`) y quedarán activados `(K_obra, b_obra)` para el **Predictor Dual** y el **Optimizador Pareto** (pudiendo desactivar la calibración activa cuando quieras volver a la curva normativa estándar).
 

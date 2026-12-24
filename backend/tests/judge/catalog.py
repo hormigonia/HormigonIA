@@ -240,7 +240,8 @@ def build_catalog() -> list[EndpointSpec]:
                 AbsurdCase(
                     "lp_mayor_ll",
                     {"llPct": 25.0, "lpPct": 40.0, "humedadNaturalPct": 20.0},
-                    "Límite plástico mayor que límite líquido (IP negativo).",
+                    "Límite plástico mayor que límite líquido (advertencia orientativa, IP=0).",
+                    expect_reject=False,
                 ),
                 AbsurdCase(
                     "golpes_cero",
@@ -318,7 +319,8 @@ def build_catalog() -> list[EndpointSpec]:
                 AbsurdCase(
                     "d10_mayor_d60",
                     {"norma": "UNE", "d10": 10.0, "d30": 5.0, "d60": 1.0, "gravaTotalPct": 50.0, "arenaTotalPct": 45.0, "finosPct": 5.0},
-                    "Orden imposible D10 > D30 > D60.",
+                    "Orden invertido D10 > D30 > D60 (advertencia orientativa).",
+                    expect_reject=False,
                 ),
                 AbsurdCase(
                     "curva_no_monotona_tamices",

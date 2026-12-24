@@ -433,6 +433,9 @@ export function extractProbetasSamplesForCalibration(storageArg = null) {
       samples.push({
         etiqueta: `${r.code || "PR"}-A${am.indice ?? idx + 1}`,
         wc: Number.isFinite(wcGuess) && wcGuess > 0 && wcGuess <= 1.5 ? wcGuess : 0.48,
+        edad_dias: Number.isFinite(Number(r?.inputs?.edad_dias)) && Number(r?.inputs?.edad_dias) >= 1 && Number(r?.inputs?.edad_dias) <= 365
+          ? Number(r.inputs.edad_dias)
+          : 28,
         fcm_28d: Math.round(media * 100) / 100,
         aire_pct: Number.isFinite(aireGuess) && aireGuess >= 0 && aireGuess <= 25 ? aireGuess : 1.5
       });

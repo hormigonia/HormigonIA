@@ -3,7 +3,7 @@
 **De la Mecánica de Suelos al Hormigón Estructural, el Control de Calidad en Obra y la Huella de Carbono EPD**
 
 > [!NOTE]
-> Este libro-curso combina teoría física, criterio normativo comparado (**Argentina `CIRSOC 200-24 / 201-25` + `CIRSOC 401` + `IRAM`**, **España/Europa `Código Estructural E-21` + `UNE-EN` + `CTE DB-SE-C`** y **EE. UU./Internacional `ASTM` + `ACI 211.1 / 318` + `IBC 1806.2`**) y operación práctica sobre la plataforma **HormigónIA**. Todas las ecuaciones, tolerancias, criterios de validación física automática y casos resueltos reflejan exactamente los cálculos vigentes de la plataforma.
+> Este libro-curso combina teoría física, criterio normativo comparado en **tres marcos regulatorios internacionales** (Argentina, España/Europa y EE. UU./Internacional) y operación práctica sobre la plataforma **HormigónIA**. Los códigos exactos y requisitos específicos de cada norma se detallan dentro de sus respectivos capítulos de ensayo y diseño, así como en las tablas comparativas del Capítulo 6.
 
 ---
 
@@ -15,7 +15,7 @@
 | [**Cap. 1**](01_suelos_y_geotecnia.md) | 1. Suelos y Geotecnia | Ubicación de obra y pre-diagnóstico regional (ISRIC SoilGrids 2.0 + Macrostrat), CTE T1/T2/T3 (ES), CIRSOC 401 Terzaghi/SPT (AR), IBC 1806.2 (US), modelo trifásico, Atterberg, granulometría, campañas, SPT, Proctor tri-norma (IRAM / UNE / ASTM), DCP, AASHTO y Cono de Arena | Diagnosticar un terreno, calcular capacidad portante, detectar agresividad química y controlar compactación |
 | [**Cap. 2**](02_aridos.md) | 2. Laboratorio de Áridos | Lotes individuales, iteraciones estadísticas, $\rho_{\text{conj}}, \rho_{\text{rel}}$, oquedad, esponjamiento, absorción, Los Ángeles, Lajas / $C_f$, finos, EA, química, mezcla Fuller (2–4 áridos) y verificador CIRSOC 200-24 Cap. 3 + RAS Anexo A2-2 (AR) | Auditar y combinar arenas y piedras con precisión y trazabilidad, verificando finos y reactividad RAS |
 | [**Cap. 3**](03_laboratorio_hormigon.md) | 3. Laboratorio de Hormigón | Perfiles CIRSOC 200-24 / 201-25, CódE-21 y ACI 318, Abrams + aire, $D_{\max}$, 6 métodos (Bolomey, Fuller, De la Peña, ACI, De Larrard MPT/MFP, Manual), balance $1.000\text{ L/m}^3$, clima/durabilidad/HAC (AR) y huella de carbono (GWP A1–A3 y transporte A4 en pie de obra) | Diseñar una fórmula en kg/m³ por volumen absoluto y durabilidad |
-| [**Cap. 4**](04_produccion_reologia_curado.md) | 4. Producción y Curado | Escalado de pastón/bolsas, reología y pastón piloto, densidad real y rendimiento $R_y$, dos modos explícitos (Pastón de Prueba / Laboratorio y Control de Obra y Curado con fecha/hora confirmada), trayecto Planta → Obra, recepción, probetas y control de planta, lotes, testigos, madurez, curado y recubrimientos CIRSOC 200-24 (AR) | Ajustar un pastón en obra preservando la relación $a/c$ y validar lotes, curado y vida útil |
+| [**Cap. 4**](04_produccion_reologia_curado.md) | 4. Producción y Curado | Escalado en volumen y peso por $\text{m}^3$, reología y pastón piloto, densidad real y rendimiento $R_y$, dos modos explícitos (Pastón de Prueba / Laboratorio y Control de Obra y Curado con fecha/hora confirmada), trayecto Planta → Obra, recepción, probetas y control de planta, lotes, testigos, madurez, curado y recubrimientos | Ajustar un pastón en obra preservando la relación $a/c$ y validar lotes, curado y vida útil |
 | [**Cap. 5**](05_optimizacion_carbono_ml.md) | 5. Optimización y Carbono (BETA) | Alcance y fuentes, huella de carbono ambiental (A1–A3 y transporte A4), referencias internacionales por clase de resistencia, predicción dual, optimización multicriterio y calibración con ensayos propios | Reducir costo y $\text{CO}_2$ con rigor técnico y calibrar tu planta |
 | [**Cap. 6**](06_apendices_y_glosario.md) | Referencia Rápida | Glosario A–Z, tabla maestra de cotas físicas y validación automática, diagnóstico rápido de alertas, equivalencias tri-norma, caso transversal y referencias APA 7 | Consulta inmediata en el mesón del laboratorio o en el obrador |
 
@@ -37,9 +37,11 @@ El propósito de este libro-curso es potenciar esa integración. **HormigónIA**
 
 La plataforma separa de forma explícita **tres perfiles normativos independientes** para que nunca se mezclen criterios, series de tamices ni clases de exposición incompatibles entre países:
 
-- **Perfil Argentina (`AR` — `CIRSOC 200-24 / 201-25` + `CIRSOC 401` + Normas `IRAM`):** capacidad portante analítica de Terzaghi y correlaciones `SPT` (`CIRSOC 401`); Proctor `IRAM 10511`; verificador Cap. 3 y `RAS` Anexo A2-2 en Áridos; clases de hormigón `H-15` a `H-110` y exposición `A1–A3`, `CL1–CL2`, `M1–M3`, `C1–C2`, `Q1–Q4` junto con cementos `IRAM 50000` (`CPN`, `CPF`, `CPC`, `CPE`, `CPP`, `CAH`) y `LC3`; calculadora de clima/evaporación/durabilidad/`HAC`; recepción `IRAM 1666`, compresión `IRAM 1546` y control de planta/lotes/testigos/madurez/curado/recubrimientos `CIRSOC 200-24`.
-- **Perfil España / Europa (`ES` — `Código Estructural E-21` + `UNE-EN` + `CTE DB-SE-C`):** clasificación geotécnica `T1/T2/T3`, campaña de reconocimiento (`C0–C4`) y presiones del Código Técnico de la Edificación (`CTE DB-SE-C`); Proctor Normal/Modificado `UNE 103500 / 103501`; granulometrías en serie `UNE/ISO` (`63 mm` hasta `0,063 mm`); clases combinables de exposición (`X0`, `XC1–XC4`, `XD1–XD3`, `XS1–XS3`, `XF1–XF4`, `XA1–XA3`, `XM1–XM3`); cementos `UNE-EN 197-1`; consistencias `UNE-EN 206` y control estadístico `Caso 3` o `Control al 100 %`.
-- **Perfil EE. UU. / Internacional (`US` — `ASTM` + `ACI 211.1 / 318` + `IBC Table 1806.2`):** valores presuntivos de carga portante `IBC 1806.2` en `psf`/`ksf`/`kPa` con verificación `SPT`; Proctor `ASTM D698 / D1557`; tamices `ASTM C33 / E11`; diseño `ACI 211.1 / 318` en `psi` y cementos `ASTM C150/C595` (`Type I/II`, `Type IL`, `Type IS`, etc.); recepción `ASTM C94 / ACI 301` y ensayos `ASTM C39 / ACI 318`.
+- **Perfil Argentina (`AR`):** orientado a la práctica y reglamentación nacional vigente para estudios geotécnicos, áridos, tecnología y estructuras de hormigón, y control en obra.
+- **Perfil España / Europa (`ES`):** alineado con la normativa europea e ibérica de geotecnia, edificación, áridos y hormigón estructural.
+- **Perfil EE. UU. / Internacional (`US`):** basado en los estándares internacionales y estadounidenses de mecánica de suelos, agregados, diseño volumétrico y control de calidad.
+
+*(El detalle exacto de cada código normativo, tabla y ensayo se desarrolla en el capítulo correspondiente y se consolida en el [`Capítulo 6`](06_apendices_y_glosario.md).)*
 
 **Ubicación unificada de obra y planta + perfil normativo orientativo:**  
 Al fijar la ubicación de la obra desde `1. Suelos y Geotecnia` o desde `4. Producción y Curado`, la plataforma comparte esas coordenadas con todos los módulos y realiza una detección geográfica orientativa del país del predio para seleccionar el perfil normativo correspondiente (`Argentina → AR`, `España / Unión Europea → ES`, `EE. UU. / Internacional → US`). El selector superior permanece siempre habilitado y editable en cualquier momento, permitiendo estudiar o comparar reglamentos sin alterar la ubicación registrada. La ubicación de la planta de hormigón es opcional, editable y removible en todo momento.
@@ -113,9 +115,9 @@ flowchart TD
     T1 -->|"Suelo salino o acido -> Aviso Q2, a/c <= 0.45"| T3
     T2 -->|"Lotes completos: densidades, humedad, absorcion y tamices -> Dmax"| T3
     T3 -->|"Receta 1 m3 (cemento, agua, aridos, f'c) -> Huella de carbono"| T5
-    T3 -->|"Mezcla base -> Paston piloto, bolsas y asentamiento objetivo"| T4
-    T4 -->|"Roturas a 28 d (Control de Probetas) -> Calibracion de planta"| T5
-    T5 -->|"Curva calibrada y mezcla elegida"| T3
+    T3 -->|"Mezcla base (kg/m3, L/m3) -> Paston piloto y asentamiento"| T4
+    T4 -->|"Roturas a 7, 14 y 28 d -> Calibracion temprana de planta"| T5
+    T5 -->|"Validar mezcla -> Aplicar en 3. Lab. Hormigon"| T3
 ```
 
 ### Los 6 puentes operativos reales en HormigónIA
@@ -129,11 +131,11 @@ flowchart TD
 4. **Puente Hormigón → Carbono en Vivo y Producción:**
    Cada vez que `3. Laboratorio de Hormigón` resuelve el cierre en $1.000\text{ L/m}^3$, actualiza de inmediato dos destinos:
    - La **Tarjeta Viva de Huella de Carbono**, que evalúa la familia de cemento seleccionada (`CPN`, `CPF`, `CPC`, `CPE`, `CPP`, `LC3`, `CAH` o `CUSTOM`), ubica la mezcla frente a las referencias ambientales de su clase resistente y suma la `Etapa A4` cuando hay planta definida.
-   - La pestaña **`4. Producción y Curado`**, que recibe la receta seca/húmeda por $\text{m}^3$, el asentamiento objetivo y la densidad teórica para escalar pastones, calcular equivalencia en bolsas y evaluar ajustes reológicos en obra sin volver a cargar los materiales.
-5. **Puente Producción → Optimización (Del Remito y la Prensa a la Curva Real de Planta):**
-   En `4. Producción y Curado`, las roturas de probetas validan la dispersión interna y la conformidad del lote. Esos mismos resultados a 28 días pueden trasladarse directamente a la sección de **Calibración de Planta** de la Pestaña 5 (`5. Optimización y Carbono`) para ajustar la curva real $\ln(f'_{cm}) = \ln(K_{\text{obra}}) - b_{\text{obra}} \cdot (a/c)$ con los materiales propios de la obra.
-6. **Puente Optimización → Hormigón (Retorno de la Mezcla Elegida):**
-   Una vez comparadas las alternativas óptimas en la Pestaña 5, el botón **`Aplicar mezcla elegida en 3. Lab. Hormigón`** transfiere cemento, adiciones (cuando aplica), relación $a/c$ y dosificación de diseño hacia `3. Laboratorio de Hormigón`, refrescando toda la receta y su indicador de huella de carbono en un solo paso.
+   - La pestaña **`4. Producción y Curado`**, que recibe la receta seca/húmeda en peso y volumen por $\text{m}^3$ ($\text{kg/m}^3$, $\text{L/m}^3$), el asentamiento objetivo y la densidad teórica para escalar pastones por volumen (`L` o $\text{m}^3$) y evaluar ajustes reológicos en obra sin volver a cargar los materiales.
+5. **Puente Producción → Optimización (Iteración Temprana a 7 y 14 días y Curva de Planta):**
+   En `4. Producción y Curado`, las roturas de probetas validan la dispersión interna y la conformidad del lote. Los resultados a **7, 14 y 28 días** pueden trasladarse directamente a la sección de **Calibración de Planta** de la Pestaña 5 (`5. Optimización y Carbono`), proyectando las edades tempranas mediante factores de madurez para evaluar tendencias y ajustar la curva real $\ln(f'_{cm}) = \ln(K_{\text{obra}}) - b_{\text{obra}} \cdot (a/c)$ sin paralizar la obra esperando los 28 días.
+6. **Puente Simétrico Optimización ↔ Hormigón (Validación y Aplicación Directa):**
+   El traspaso funciona de manera explícita en ambos sentidos: en **`5. Optimización y Carbono`** se pulsa **`Validar y habilitar para Diseño`** para revisar y dejar lista la alternativa elegida, y en **`3. Laboratorio de Hormigón`** aparece el botón directo **`Aplicar mezcla optimizada al diseño activo`**, que incorpora esos parámetros (cemento, adiciones cuando aplica, relación $a/c$ y aire) al diseño activo y refresca su huella de carbono.
 
 ---
 
@@ -151,8 +153,8 @@ Además, el sistema distingue con claridad entre una **advertencia técnica** (u
 | Nivel de Respuesta | Color / Estado | Qué significa físicamente | Ejemplos reales en laboratorio y obra |
 | :--- | :--- | :--- | :--- |
 | **Validación física aprobada** | Verde | Respeta las leyes de conservación y cumple las cotas normativas del perfil elegido. | Suelo `T1`, arena con `EA = 82%`, mezcla con $a/c = 0.45$, lote de probetas conforme. |
-| **Advertencia técnica** | Ámbar | El ensayo o diseño es físicamente coherente, pero sugiere precaución de obra, ensayo complementario o lectura criteriosa. | Finos de suelo $> 10\%$ (requiere hidrómetro); $EA \in [70, 75)\%$; evaporación de Menzel $\in (0.5, 1.0]\text{ kg/m}^2/\text{h}$; estimación referencial al usar cemento `LC3`. |
-| **Bloqueo por inconsistencia física** | Rojo | Los datos contradicen una relación geométrica, gravimétrica, termodinámica o normativa base; el cálculo se detiene para que puedas revisar la lectura. | $\rho_{\text{conj}} > \rho_{\text{rel}}$ en áridos; densidad seca Proctor mayor a la curva de saturación `ZAV`; `LP > LL` en Atterberg; curva granulométrica donde un tamiz más fino tiene mayor `% pasante` que uno más grueso; adición de agua $\Delta W > 50\%$ del pastón piloto en reología. |
+| **Advertencia técnica / orientativa** | Ámbar | El ensayo o diseño continúa disponible, pero presenta un umbral de precaución o una anomalía de ensayo que el operador decide revisar o conservar. | Finos de suelo $> 10\%$; `LP > LL` en Atterberg; curva granulométrica donde un tamiz más fino presenta mayor `% pasante` que uno más grueso; $EA \in [70, 75)\%$; evaporación de Menzel $\in (0.5, 1.0]\text{ kg/m}^2/\text{h}$; estimación referencial al usar cemento `LC3`. |
+| **Bloqueo por inconsistencia física** | Rojo | Los datos contradicen una relación de conservación o rango numérico básico; el cálculo se detiene para que puedas revisar la lectura. | $\rho_{\text{conj}} > \rho_{\text{rel}}$ en áridos; densidad seca Proctor mayor a la curva de saturación `ZAV`; adición de agua $\Delta W > 50\%$ del pastón piloto en reología. |
 
 ### 0.4.2 Trabajo sin conexión y equipos multidisciplinarios sincronizados
 
@@ -167,7 +169,7 @@ La estructura de equipo distingue **5 roles explícitos** con permisos diferenci
 | :--- | :--- | :--- |
 | **`admin`** | Dirección técnica / Jefatura de obra o laboratorio | Gestiona la obra, administra miembros y roles, crea, edita y puede eliminar cualquier registro de la obra. |
 | **`geologo`** | Responsable geotécnico | Crea y actualiza campañas, clasificaciones `CTE`, `SPT`, Atterberg, Proctor y alertas de suelo agresivo. |
-| **`estructural`** | Ingeniería estructural / Especificación | Crea y actualiza dosificaciones, perfiles de durabilidad, optimizaciones y calibraciones de planta. |
+| **`tecnología del hormigón`** | Tecnología del Hormigón | Crea y actualiza dosificaciones, perfiles de durabilidad, optimizaciones y calibraciones de planta. |
 | **`laboratorista`** | Laboratorio de materiales / Control en obra | Crea y actualiza lotes de áridos, humedades diarias, recepciones de remitos, reología y rotura de probetas. |
 | **`lector`** | Auditoría / Inspección externa / Cliente | Consulta e imprime todos los registros y reportes de la obra, sin capacidad de modificar ni borrar datos. |
 
@@ -252,7 +254,7 @@ Con exactamente esos insumos por metro cúbico ($453.4108\text{ kg}$ de cemento,
 | **`CAH`** (Alto Horno) | `0.42` | `190.4` | `10.8 + 35.0` | **`236.3`** | `7.88` | `-31.5 %` | Verde — *Bajo carbono (<= P20)* |
 
 > [!TIP]
-> Observá el valor ingenieril de cruzar las disciplinas: en un terreno sulfatado (`Q2`), pasar de un `CPN` a un cemento con escoria (`CPE`) o de alto horno (`CAH`) no solo mejora la resistencia química frente a los sulfatos, sino que además recorta la huella de carbono en **$-113.4\text{ a }-185.9\text{ kg CO}_2/\text{m}^3$** manteniendo idéntica relación $a/c = 0.45$. Si además reducimos el contenido unitario de cemento utilizando aditivos plastificantes o empaquetamiento optimizado en el Capítulo 5, el ahorro se multiplica.
+> Observá el valor ingenieril de cruzar las disciplinas: en un terreno sulfatado (`Q2`), pasar de un `CPN` a un cemento con escoria (`CPE`) o de alto horno (`CAH`) no solo mejora la resistencia química frente a los sulfatos, sino que además logra una **reducción de entre $113{,}4$ y $185{,}9\text{ kg CO}_2/\text{m}^3$** (un ahorro de hasta $185{,}9\text{ kg CO}_2/\text{m}^3$) manteniendo idéntica relación $a/c = 0.45$. Si además reducimos el contenido unitario de cemento utilizando aditivos plastificantes o empaquetamiento optimizado en el Capítulo 5, el ahorro se multiplica.
 
 ### Etapa 5 — `4. Producción y Curado`: Control estadístico de probetas a 28 días
 

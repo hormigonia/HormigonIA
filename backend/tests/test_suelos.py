@@ -210,9 +210,11 @@ def test_atterberg_astm_lineal_y_regla_lp_mayor_ll():
     assert lp_rec["ok"] is True
     assert lp_rec["data"]["lpPct"] == pytest.approx(22.0, abs=0.05)
 
-    bloqueo = evaluar_atterberg({"llPct": 22.0, "lpPct": 28.0})
-    assert bloqueo["ok"] is False
-    assert "LP" in bloqueo["errors"][0]
+    aviso_lp = evaluar_atterberg({"llPct": 22.0, "lpPct": 28.0})
+    assert aviso_lp["ok"] is True
+    assert aviso_lp["data"]["alertaLpMayorLl"] is True
+    assert aviso_lp["data"]["ipPct"] == 0.0
+    assert any("LP" in w for w in aviso_lp["warnings"])
 
     ic_zero = calcular_indice_consistencia(20, 0, 15)
     assert ic_zero["ok"] is True
@@ -517,15 +519,17 @@ def test_ola2_suelos_http_422_y_granulometria_invertida():
     assert r_empty.status_code == 422
     assert r_empty.json()["ok"] is False
 
-    # Granulometría con D10 > D30 > D60 rechazada con 422
+    # Granulometría con D10 > D30 > D60 devuelve 200 con advertencia orientativa (no bloqueo estricto)
     r_d_inv = client.post(
         "/api/suelos/granulometria",
         json={"finosPct": 10.0, "gravaTotalPct": 40.0, "d10": 5.0, "d30": 2.0, "d60": 1.0},
     )
-    assert r_d_inv.status_code == 422
-    assert r_d_inv.json()["ok"] is False
+    assert r_d_inv.status_code == 200
+    assert r_d_inv.json()["ok"] is True
+    assert r_d_inv.json()["data"]["alertaOrdenGranulometrico"] is True
+    assert len(r_d_inv.json()["warnings"]) > 0
 
-    # Curva granulométrica por tamices invertida rechazada con 422
+    # Curva granulométrica por tamices no monotónica devuelve 200 con advertencia orientativa
     r_curva_inv = client.post(
         "/api/suelos/granulometria",
         json={
@@ -536,8 +540,10 @@ def test_ola2_suelos_http_422_y_granulometria_invertida():
             ]
         },
     )
-    assert r_curva_inv.status_code == 422
-    assert r_curva_inv.json()["ok"] is False
+    assert r_curva_inv.status_code == 200
+    assert r_curva_inv.json()["ok"] is True
+    assert r_curva_inv.json()["data"]["alertaCurvaInvertida"] is True
+    assert len(r_curva_inv.json()["warnings"]) > 0
 
     # Reconocimiento y Atterberg con cotas estrictas
     assert client.post("/api/suelos/reconocimiento", json={"grupoTerreno": "T1", "superficiePlantaM2": 1e9}).status_code == 422

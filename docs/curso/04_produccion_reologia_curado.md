@@ -14,7 +14,7 @@
 | :-: | :--- | :--- | :--- | :--- |
 | **4.1** | **Receta de Pastón (`Piso 6`) y Gravimetría (`Piso 7`)** | `IRAM 1562` · `ASTM C138` | Escalado de `80 L–12 m³`, densidad libre de aire $T$, rendimiento relativo $R_y$ y aire gravimétrico | Cargas corregidas de balanza y alerta si $R_y \notin [0{,}98,\, 1{,}02]$ |
 | **4.2** | **Simulación Reológica (`Slump Loss` 120 min)** | Bingham–Roussel · Arrhenius · Menzel | Temperatura calorimétrica $T_c$, relación $\tau_0 \leftrightarrow s$, edad equivalente $t_e$ y evaporación superficial | Curva de asentamiento $s(t)$ y fluencia $\tau_0(t)$ cada `10 min` |
-| **4.3** | **Corrección del Pastón Piloto y Reformulación 7/28 d** | Compensación sin alterar $a/c$ | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero) y re-escalado a $1\text{ m}^3$ | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
+| **4.3** | **Corrección del Pastón Piloto y Reformulación 7 / 14 / 28 d** | Compensación sin alterar $a/c$ | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero), re-escalado a $1\text{ m}^3$ y proyección temprana (`7 d` / `14 d`) | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
 | **4.4** | **Control de Obra: Clima Confirmado, Trayecto `Planta → Obra` y Curado** | `ACI 305R / 306R` · Menzel · `EN 15804 (A4)` | Ubicación compartida de obra y planta, ruta vial con respaldo geométrico, alertas de viaje (`60 / 90 min`), pronóstico a `72 h` tras confirmar fecha/hora y plan de curado | Tiempo sugerido hacia recepción (`Piso 8`), huella `A4`, alertas y riego (`3–12 h`) |
 | **4.5** | **Recepción de Hormigón Fresco (`Piso 8`)** | `IRAM 1666` · `CódE-21` / `UNE-EN 206` | Tolerancias (`±1/±2/±3 cm`) vs. clases `CódE-21`, ventana térmica, límite `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
 | **4.6** | **Control de Probetas y Conformidad (`Piso 9`)** | `CIRSOC 200-24 / 201-25` · `CódE-21` | Tensión `kN -> MPa` (`100×200` factor `0,95` mín. 3 probetas, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1` ($\le 35$ / $> 35\text{ MPa}$) / `Modo 2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
@@ -189,9 +189,9 @@ Sumando las adiciones físicas ($\Delta W, \Delta C, \Delta\text{Arena}$) al pas
 
 **Validación física automática (bloqueo por inconsistencia física):** rechaza inmediatamente adiciones físicamente absurdas: $\Delta W > 0{,}50\,V_{\text{pastón}}$ (`> 50 %` del volumen del pastón), $\Delta C > 1{,}50\,V_{\text{pastón}}$, $\Delta\text{Arena} > 2{,}50\,V_{\text{pastón}}$, o si $(a/c)_{\text{final}} \notin [0{,}15,\, 1{,}50]$.
 
-#### E. Reformulación iterativa por resistencia
+#### E. Reformulación iterativa por resistencia a edades tempranas (`7`, `14` y `28 días`)
 
-Cuando se carga la resistencia a `7 d` sin tener la de `28 d`, estima $f'_{c,28} = f'_{c,7} / 0{,}70$; corrige el agua con $\Delta W = \text{clip}_{[-25, 25]}(2{,}0 \cdot (s_{\text{obj}} - s_{\text{med}}))$ y la relación $a/c$ con $\Delta(a/c) = \text{clip}_{[-0{,}10, 0{,}10]}(-0{,}05 \cdot (f'_{cm,\text{obj}} - f'_{28}) / 10)$, acotado siempre por $(a/c)_{\max}$ y cemento mínimo de la norma activa.
+Para evitar que la obra quede paralizada esperando los 28 días, cuando se carga una rotura temprana sin contar todavía con la de `28 d`, el módulo proyecta la resistencia equivalente mediante factores de madurez (`14 d`: $f'_{c,28} = f'_{c,14} / 0{,}88$; `7 d`: $f'_{c,28} = f'_{c,7} / 0{,}70$); corrige el agua con $\Delta W = \text{clip}_{[-25, 25]}(2{,}0 \cdot (s_{\text{obj}} - s_{\text{med}}))$ y la relación $a/c$ con $\Delta(a/c) = \text{clip}_{[-0{,}10, 0{,}10]}(-0{,}05 \cdot (f'_{cm,\text{obj}} - f'_{28}) / 10)$, acotado siempre por $(a/c)_{\max}$ y cemento mínimo de la norma activa.
 
 ![Pérdida de asentamiento en 120 minutos e impacto en a/c según método de corrección](assets/cap04_reologia_paston_piloto.png)
 
@@ -199,7 +199,7 @@ Cuando se carga la resistencia a `7 d` sin tener la de `28 d`, estima $f'_{c,28}
 
 1. Dentro del modo **`1. Pastón de Prueba / Laboratorio`** del **Piso 7**, ingresá el `Asentamiento Medido (cm)`, `Tiempo t1 (min)` y `Pastón Piloto (L)` y pulsá **`Calcular Ajuste Reológico`**.
 2. Si aparece `⚠️ SE REQUIERE CORRECCIÓN`, revisá la opción recomendada (en mezcla seca: `SP` o `Agua + Cemento`) y hacé clic en **`Validar y Re-escalar`** para recalcular la fórmula a $1\text{ m}^3$, aplicarla en la receta activa y guardar el registro `REO-0001`.
-3. Cuando recibas las roturas de probetas a 7 o 28 días, pasá a la sub-pestaña **`📈 Reformulación de Resistencia`**, ingresá `Resistencia 7d` / `28d` y ejecutá **`🧪 Reformular por Resistencia`**.
+3. Cuando recibas las roturas de probetas a **7, 14 o 28 días**, pasá a la sub-pestaña **`📈 Reformulación de Resistencia`**, ingresá `Resistencia 7d`, `14d` o `28d` y ejecutá **`🧪 Reformular por Resistencia`**.
 
 ### 4. Casos prácticos resueltos (Verificados con el motor de cálculo)
 

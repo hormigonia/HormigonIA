@@ -194,6 +194,23 @@ def test_calibracion_ols_loocv_y_minimos():
     assert r_inv.json()["data"]["calibrado"] is False
     assert any("invertida" in w for w in r_inv.json()["warnings"])
 
+    # Edades tempranas (7 y 14 días) proyectadas a 28 días mediante factores de madurez ACI 209 / fib
+    muestras_tempranas = [
+        {"wc": 0.40, "fcm_28d": round(k_true * math.exp(-b_true * 0.40) * 0.70, 2), "edad_dias": 7, "aire_pct": 1.5},
+        {"wc": 0.44, "fcm_28d": round(k_true * math.exp(-b_true * 0.44) * 0.88, 2), "edad_dias": 14, "aire_pct": 1.5},
+        {"wc": 0.48, "fcm_28d": round(k_true * math.exp(-b_true * 0.48) * 1.00, 2), "edad_dias": 28, "aire_pct": 1.5},
+        {"wc": 0.52, "fcm_28d": round(k_true * math.exp(-b_true * 0.52) * 0.70, 2), "edad_dias": 7, "aire_pct": 1.5},
+        {"wc": 0.56, "fcm_28d": round(k_true * math.exp(-b_true * 0.56) * 0.88, 2), "edad_dias": 14, "aire_pct": 1.5},
+    ]
+    r_temp = client.post("/api/optimizacion/calibrar", json={"muestras": muestras_tempranas})
+    assert r_temp.status_code == 200
+    b_temp = r_temp.json()
+    assert b_temp["data"]["calibrado"] is True
+    assert b_temp["data"]["n_muestras_tempranas"] == 4
+    assert abs(b_temp["data"]["k_obra"] - k_true) < 0.8
+    assert abs(b_temp["data"]["b_obra"] - b_true) < 0.02
+    assert any("madurez" in w.lower() for w in b_temp["warnings"])
+
 
 def test_pareto_deterministico_normas_y_factibilidad():
     req_cirsoc = {

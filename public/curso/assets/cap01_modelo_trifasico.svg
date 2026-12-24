@@ -76,7 +76,7 @@
 
   <!-- Recuadro inferior de relaciones -->
   <rect x="40" y="328" width="740" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="410" y="350" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Relaciones Adimensionales e Invariantes Físicos Exigidos por el Motor (HTTP 422 si se violan)</text>
+  <text x="410" y="350" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Relaciones Adimensionales e Invariantes Físicos de Control Automático</text>
   <text x="65" y="376" font-size="12" fill="#1e293b">• Porosidad: n = (Vp / Vt) · 100   [0 &lt; n &lt; 99%]</text>
   <text x="430" y="376" font-size="12" fill="#1e293b">• Índice de poros: e = Vp / Vs = n / (1 − n)</text>
   <text x="65" y="400" font-size="12" fill="#1e293b">• Humedad: w = (Pw / Ps) · 100   [Pt ≥ Ps]</text>

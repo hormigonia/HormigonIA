@@ -77,6 +77,7 @@ class PredictorRequest(StrictSchema):
 class MuestraCalibracionIn(StrictSchema):
     wc: StrictFloat | StrictInt = Field(gt=0.0, le=1.5)
     fcm_28d: StrictFloat | StrictInt = Field(gt=0.0, le=150.0)
+    edad_dias: StrictFloat | StrictInt = Field(default=28.0, ge=1.0, le=365.0)
     aire_pct: StrictFloat | StrictInt = Field(default=1.5, ge=0.0, le=25.0)
     cemento_kg: Optional[StrictFloat | StrictInt] = Field(default=None, gt=0.0, le=1200.0)
     etiqueta: Optional[StrictStr] = Field(default=None, max_length=64)

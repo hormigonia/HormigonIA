@@ -442,6 +442,15 @@
                                 <button type="button" id="btnResetAutoMixMode" class="btn btn-secondary btn-xs" style="display: none; padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">↺ Volver a cálculo automático</button>
                             </div>
 
+                            <!-- Mezcla Optimizada Validada (Puente Simétrico desde Pestaña 5) -->
+                            <div id="optimizedMixApplyBar" style="display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: rgba(16, 185, 129, 0.10); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 0.78rem;">
+                                <span id="lblValidatedOptMixSummary" style="font-weight: 600; color: var(--text); flex: 1; min-width: 180px;">Mezcla optimizada lista para aplicar.</span>
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <button type="button" id="btnApplyValidatedOptMixTab3" class="btn btn-primary btn-xs" style="padding: 4px 10px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">⚡ Aplicar mezcla optimizada al diseño activo</button>
+                                    <button type="button" id="btnDismissValidatedOptMixTab3" class="btn btn-secondary btn-xs" title="Descartar aviso" style="padding: 3px 8px; font-size: 0.74rem; cursor: pointer;">×</button>
+                                </div>
+                            </div>
+
                             <!-- Cemento y Resistencia Especificada -->
                             <div class="form-group">
                                 <label for="selectCementCategory">Categoría de Cemento</label>
@@ -1195,10 +1204,14 @@
                                             </div>
                                         </div>
 
-                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px dashed var(--border-color); padding-top: 8px; margin-top: 2px;">
+                                        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-top: 1px dashed var(--border-color); padding-top: 8px; margin-top: 2px;">
                                             <div class="form-group">
                                                 <label for="inputQualityStrength7d">Resistencia 7d (MPa)</label>
                                                 <input type="text" inputmode="decimal" id="inputQualityStrength7d" placeholder="ej. 16,5" class="form-input" style="height: 30px; font-size: 0.8rem;">
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="inputQualityStrength14d">Resistencia 14d (MPa)</label>
+                                                <input type="text" inputmode="decimal" id="inputQualityStrength14d" placeholder="ej. 22,0" class="form-input" style="height: 30px; font-size: 0.8rem;">
                                             </div>
                                             <div class="form-group">
                                                 <label for="inputQualityStrength28d">Resistencia 28d (MPa)</label>
@@ -1257,7 +1270,7 @@
                                             <!-- Contenido Pestaña 2: Reformulación de Resistencia -->
                                             <div id="tabContentStrength" class="tab-content" style="display: none; flex-direction: column; gap: 8px;">
                                                 <p style="font-size: 0.7rem; color: var(--text-muted); line-height: 1.35; margin: 2px 0;">
-                                                    Ajusta de forma iterativa el cemento y la relación a/c en base al desvío de resistencia mecánica a 7/28 días.
+                                                    Ajusta de forma iterativa el cemento y la relación a/c en base al desvío de resistencia mecánica a 7, 14 o 28 días.
                                                 </p>
                                                 
                                                 <button type="button" id="btnReformulateMix" class="btn btn-primary" style="height: 32px; font-size: 0.8rem; font-weight: bold; background-color: var(--accent); border-color: var(--accent); color: #000; cursor: pointer; margin-top: 4px;">🧪 Reformular por Resistencia</button>
@@ -2487,6 +2500,10 @@
                                 <div id="optParetoWarningsBox" style="display: none; flex-direction: column; gap: 6px;"></div>
 
                                 <div id="optParetoResultCard" style="display: none; flex-direction: column; gap: 10px;">
+                                    <div id="optValidatedMixStatusBar" style="display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.10); font-size: 0.76rem;">
+                                        <span id="optValidatedMixStatusText" style="font-weight: 600; color: var(--text); flex: 1; min-width: 180px;"></span>
+                                        <button type="button" id="btnOptGoToTab3FromValidated" class="btn btn-primary btn-xs" style="padding: 4px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Ir a 3. Lab. Hormigón →</button>
+                                    </div>
                                     <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; height: 190px; position: relative;">
                                         <canvas id="optParetoScatterChart"></canvas>
                                     </div>
@@ -2541,7 +2558,8 @@
                                             <tr>
                                                 <th>Etiqueta</th>
                                                 <th>Relación a/c</th>
-                                                <th>f'cm 28d (MPa)</th>
+                                                <th>Edad (d)</th>
+                                                <th>f'cm medida (MPa)</th>
                                                 <th>Aire (%)</th>
                                                 <th>Quitar</th>
                                             </tr>
@@ -3260,7 +3278,7 @@
                     <div class="form-group">
                         <label for="selectUserProfileRole">Perfil / Rol Profesional:</label>
                         <select id="selectUserProfileRole" class="form-input" style="background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 12px; font-weight: bold;">
-                            <option value="completo">👷 Ingeniero Civil / Arquitecto / Hormigonera</option>
+                            <option value="completo">👷 Tecnología del Hormigón / Ing. Civil / Hormigonera</option>
                             <option value="proveedor-materiales">🏭 Proveedor de Materiales</option>
                             <option value="proveedor-servicios">🛠️ Proveedor de Servicios</option>
                             <option value="operador">🚜 Constructor / Albañil (Producción)</option>
@@ -3278,7 +3296,7 @@
                     
                     <div class="form-group" style="margin-bottom: 15px;">
                         <select id="selectUnifiedRole" class="form-input" style="background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 12px; font-weight: bold;">
-                            <option value="completo">👷 Ingeniero Civil / Arquitecto / Hormigonera</option>
+                            <option value="completo">👷 Tecnología del Hormigón / Ing. Civil / Hormigonera</option>
                             <option value="proveedor-materiales">🏭 Proveedor de Materiales</option>
                             <option value="proveedor-servicios">🛠️ Proveedor de Servicios</option>
                             <option value="operador">🚜 Constructor / Albañil (Producción)</option>
@@ -3312,7 +3330,7 @@
                         <div class="form-group" id="groupAuthRole" style="display: none;">
                             <label for="selectAuthRole">Rol / Perfil Profesional:</label>
                             <select id="selectAuthRole" class="form-input" style="background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px;">
-                                <option value="completo">👷 Ingeniero Civil / Arquitecto / Hormigonera</option>
+                                <option value="completo">👷 Tecnología del Hormigón / Ing. Civil / Hormigonera</option>
                                 <option value="proveedor-materiales">🏭 Proveedor de Materiales</option>
                                 <option value="proveedor-servicios">🛠️ Proveedor de Servicios</option>
                                 <option value="operador">🚜 Constructor / Albañil (Producción)</option>
@@ -3458,6 +3476,7 @@
     <script type="module" src="/src/components/produccion/produccionProbetasPanel.js"></script>
     <script type="module" src="/src/components/produccion/produccionCirsocObraPanel.js"></script>
     <script type="module" src="/src/components/produccion/produccionReport.js"></script>
+    <script type="module" src="/src/lib/optimizedMixBridge.js"></script>
     <script type="module" src="/src/components/optimizacion/optimizacionHistoryStore.js"></script>
     <script type="module" src="/src/components/optimizacion/hormigonCarbonCard.js"></script>
     <script type="module" src="/src/components/optimizacion/optimizacionPanel.js"></script>

@@ -538,7 +538,7 @@ Para un mixer estándar de `8 m³`, la contribución equivale a **`0,25 kg CO₂
 
 1. En la tarjeta **Huella de Carbono (GWP A1–A3)** dentro de `3. Laboratorio de Hormigón`, verificá o ajustá el **Tipo de Cemento `IRAM 50000`** y el **Perfil de Transporte (`A2–A3`)** para ver el cálculo al instante sin recargar la página.
 2. Si el proyecto tiene una **Planta de Hormigón definida**, revisá en la misma tarjeta el desglose de **`Etapa A4`** y el total **`A1–A4` en pie de obra**; al editar o quitar la planta, ese bloque se refleja o se oculta automáticamente.
-3. Si querés buscar alternativas más económicas o con adiciones minerales (`escoria` / `ceniza volante`), hacé clic en **`🌿 Optimizar en Pestaña 5`** para llevar la mezcla activa a `5. Optimización y Carbono`.
+3. Si querés buscar alternativas más económicas o con adiciones minerales (`escoria` / `ceniza volante`), hacé clic en **`🌿 Optimizar en Pestaña 5`** para llevar la mezcla activa a `5. Optimización y Carbono`. Cuando valides y habilites una alternativa allí, en esta pestaña aparece el botón directo **`Aplicar mezcla optimizada al diseño activo`** para incorporarla sobre la receta vigente.
 4. Guardá la dosificación en **`Mis Mezclas Guardadas`** (o exportá tu respaldo `.json`) y pulsá **`🖨️ Generar Memoria de Cálculo (PDF)`** cuando necesites imprimir el legajo técnico de las 6 secciones.
 
 ### 4. Caso práctico resuelto (Verificado con el motor de cálculo)
@@ -555,7 +555,7 @@ Manteniendo constante la receta `H-30 / Q2` del Caso Base `Bolomey` (`cemento = 
 | **`LC3`** (`45–55 %` clínker) | `0,50` | `203,2` | `15,6` | `35,0` | **`253,7`** | `8,46` | **`-26,5 %`** | **`Bajo carbono (<= P20)`** |
 | **`CAH`** (`25–65 %` clínker) | `0,42` | `170,7` | `15,6` | `35,0` | **`221,2`** | `7,37` | **`-35,9 %`** | **`Bajo carbono (<= P20)`** |
 
-Pasar de un `CPN` tradicional (`387,8 kg CO₂/m³`) a un `LC3` (`253,7 kg CO₂/m³`) con la misma dosis de cemento recorta **`134,1 kg de CO₂-eq por cada m³`** (`-34,6 %`), llevando el mismo hormigón `H-30` desde el cuarto superior hasta la franja de **bajo carbono (`<= P20`)**.
+Pasar de un `CPN` tradicional (`387,8 kg CO₂/m³`) a un `LC3` (`253,7 kg CO₂/m³`) con la misma dosis de cemento logra una **reducción de `134,1 kg de CO₂-eq por cada m³`** (un ahorro del **`34,6 %`**), llevando el mismo hormigón `H-30` desde el cuarto superior hasta la franja de **bajo carbono (`<= P20`)**.
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
