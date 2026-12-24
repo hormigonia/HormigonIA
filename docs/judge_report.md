@@ -6,7 +6,7 @@
 
 - **Endpoints cubiertos:** `25` (4 GET + 21 POST)
 - **Total de requests ejecutadas:** `4973`
-- **Tiempo de ejecución:** `38.1 s`
+- **Tiempo de ejecución:** `56.22 s`
 - **Hallazgos deduplicados:** `0` total (`0` **CRÍTICO**, `0` **ALTO**, `0` **MEDIO**)
 
 ## 2. Cobertura por Endpoint

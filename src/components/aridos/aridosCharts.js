@@ -89,6 +89,12 @@ function createChart(key, canvas, config) {
     return null;
   }
   destroyAridosChart(key);
+  if (typeof window.Chart.getChart === "function") {
+    const existing = window.Chart.getChart(canvas);
+    if (existing && typeof existing.destroy === "function") {
+      existing.destroy();
+    }
+  }
   const inst = new window.Chart(canvas, config);
   chartInstances.set(key, inst);
   return inst;
