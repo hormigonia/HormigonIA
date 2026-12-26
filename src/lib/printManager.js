@@ -27,10 +27,10 @@ function svgEl(tag, attrs = {}, text = null) {
   return node;
 }
 
-export function createPrintLogoSvg({ width = 188, height = 44 } = {}) {
+export function createPrintLogoSvg({ width = 224, height = 46 } = {}) {
   const svg = svgEl("svg", {
     xmlns: SVG_NS,
-    viewBox: "0 0 660 156",
+    viewBox: "0 0 640 132",
     width,
     height,
     class: "print-brand-logo-svg",
@@ -38,14 +38,34 @@ export function createPrintLogoSvg({ width = 188, height = 44 } = {}) {
     "aria-label": PRINT_BRAND_TITLE
   });
 
-  const g = svgEl("g", { transform: "translate(-5.4 -25.1) scale(0.42)" });
-  g.appendChild(svgEl("path", { fill: "#0F172A", "fill-rule": "evenodd", d: OFFICIAL_ISOTIPO_WHITE_D }));
-  g.appendChild(svgEl("path", { fill: "#0284C7", "fill-rule": "evenodd", d: OFFICIAL_ISOTIPO_CYAN_D }));
+  const g = svgEl("g", { transform: "translate(-4 -54) scale(0.45)" });
+  g.appendChild(
+    svgEl("path", {
+      fill: "#0F172A",
+      "fill-rule": "evenodd",
+      stroke: "#0F172A",
+      "stroke-width": "4.5",
+      "stroke-linejoin": "round",
+      "stroke-linecap": "round",
+      d: OFFICIAL_ISOTIPO_WHITE_D
+    })
+  );
+  g.appendChild(
+    svgEl("path", {
+      fill: "#0284C7",
+      "fill-rule": "evenodd",
+      stroke: "#0284C7",
+      "stroke-width": "4.5",
+      "stroke-linejoin": "round",
+      "stroke-linecap": "round",
+      d: OFFICIAL_ISOTIPO_CYAN_D
+    })
+  );
   svg.appendChild(g);
 
   const title = svgEl("text", {
-    x: "216",
-    y: "88",
+    x: "222",
+    y: "76",
     "font-family": "'Outfit','Inter',system-ui,-apple-system,sans-serif",
     "font-size": "68",
     "font-weight": "800",
@@ -59,8 +79,8 @@ export function createPrintLogoSvg({ width = 188, height = 44 } = {}) {
     svgEl(
       "text",
       {
-        x: "220",
-        y: "122",
+        x: "225",
+        y: "108",
         "font-family": "'Inter',system-ui,-apple-system,sans-serif",
         "font-size": "18.5",
         "font-weight": "600",
@@ -231,7 +251,7 @@ export function buildFormalReportHeader(titleText, subtitleParts = [], metaLines
 
   return domEl("header", { className: "soil-report-header opt-print-keep-together" }, [
     domEl("div", {}, [
-      createPrintLogoSvg({ width: 176, height: 42 }),
+      createPrintLogoSvg({ width: 224, height: 46 }),
       domEl("div", { className: "soil-report-brand", text: PRINT_BRAND_DOMAIN }),
       domEl("h1", { text: titleText }),
       ...subtitleParts
@@ -268,7 +288,7 @@ export function updateLivePrintHeader() {
   clearNode(header);
   header.appendChild(
     domEl("div", { className: "live-print-header-left" }, [
-      createPrintLogoSvg({ width: 168, height: 40 }),
+      createPrintLogoSvg({ width: 214, height: 44 }),
       domEl("span", { text: `${meta.tabTitle} · Proyecto: ${meta.projectName}` })
     ])
   );

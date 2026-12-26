@@ -95,7 +95,7 @@ export function buildProduccionReportNode(recordsInput = null) {
   const root = el("div", { className: "soil-report-root" }, [
     el("header", { className: "soil-report-header" }, [
       el("div", {}, [
-        createPrintLogoSvg({ width: 176, height: 42 }),
+        createPrintLogoSvg({ width: 224, height: 46 }),
         el("div", { className: "soil-report-brand", text: "hormigonia.com" }),
         el("h1", { text: "Informe Técnico de Control de Obra y Producción" }),
         el("p", { className: "soil-report-sub", text: `Obra / Mezcla Activa: ${mixName}` })

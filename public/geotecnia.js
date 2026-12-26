@@ -1306,7 +1306,7 @@ function printGeotechnicalReport() {
 
     while (printArea.firstChild) printArea.removeChild(printArea.firstChild);
 
-    const geoLogoNode = window.HormigonPrintManager?.createPrintLogoSvg?.({ width: 176, height: 42 });
+    const geoLogoNode = window.HormigonPrintManager?.createPrintLogoSvg?.({ width: 224, height: 46 });
     const root = makeNode("div", { className: "soil-report-root" }, [
         makeNode("header", { className: "soil-report-header" }, [
             makeNode("div", {}, [

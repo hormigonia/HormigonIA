@@ -1525,11 +1525,18 @@ def build_web_html_document(
       gap: 8px;
     }
     .topbar-logo-svg {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
+      width: 68px;
+      height: 38px;
+      border-radius: 7px;
       flex-shrink: 0;
       display: block;
+    }
+    @media (max-width: 480px) {
+      .topbar-logo-svg {
+        width: 54px;
+        height: 30px;
+        border-radius: 6px;
+      }
     }
     .offline-status-banner {
       position: fixed;
@@ -1699,9 +1706,9 @@ def build_web_html_document(
   <meta name="theme-color" content="#0F172A" />
   <link rel="canonical" href="https://hormigonia.com/curso/" />
   <link rel="manifest" href="../manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="HormigonIA" />
   <meta property="og:locale" content="es_AR" />
@@ -1744,12 +1751,12 @@ def build_web_html_document(
     <div class="topbar-left">
       <button type="button" id="btnCourseSidebarToggle" class="topbar-toggle" aria-label="Abrir índice del curso">☰ Índice</button>
       <span class="topbar-title">
-        <svg class="topbar-logo-svg" viewBox="0 0 512 512" width="28" height="28" aria-hidden="true">
-          <rect width="512" height="512" rx="96" fill="#0F172A"/>
-          <path fill="#FFFFFF" fill-rule="evenodd" d="{OFFICIAL_ISOTIPO_WHITE_D}"/>
-          <path fill="#38BDF8" fill-rule="evenodd" d="{OFFICIAL_ISOTIPO_CYAN_D}"/>
+        <svg class="topbar-logo-svg" viewBox="10 120 492 272" width="68" height="38" aria-hidden="true">
+          <rect x="10" y="120" width="492" height="272" rx="48" fill="#0F172A"/>
+          <path fill="#FFFFFF" fill-rule="evenodd" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="{OFFICIAL_ISOTIPO_WHITE_D}"/>
+          <path fill="#38BDF8" fill-rule="evenodd" stroke="#38BDF8" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="{OFFICIAL_ISOTIPO_CYAN_D}"/>
         </svg>
-        <span>HormigónIA — Curso Técnico Integral</span>
+        <span>HormigonIA — Curso Técnico Integral</span>
       </span>
     </div>
     <div class="topbar-actions">

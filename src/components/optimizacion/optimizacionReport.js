@@ -177,7 +177,7 @@ export function buildOptimizacionReportNode(snapshot = {}, records = []) {
       },
       [
         el("div", {}, [
-          createPrintLogoSvg({ width: 176, height: 42 }),
+          createPrintLogoSvg({ width: 224, height: 46 }),
           el("div", { className: "soil-report-brand", text: "hormigonia.com" }),
           el("h1", { text: "Informe Técnico de Huella de Carbono (EPD), Predicción y Optimización" }),
           el("p", {

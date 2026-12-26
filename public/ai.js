@@ -27,6 +27,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnClearChat = document.getElementById("btnClearChat");
     const aiTypingIndicator = document.getElementById("aiTypingIndicator");
 
+    hydrateInitialChatMarkdown(chatMessages);
+
     if (btnSendChat) {
         btnSendChat.addEventListener("click", handleUserMessage);
     }
@@ -468,7 +470,7 @@ function applyUIUpdates(updates) {
 
 // Append bubble helpers (construcción DOM segura sin innerHTML)
 function appendFormattedInlineMarkdown(parent, lineText) {
-    const tokenRegex = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g;
+    const tokenRegex = /(\*\*[^*\n]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
     let lastIndex = 0;
     let match;
     while ((match = tokenRegex.exec(lineText)) !== null) {
@@ -476,7 +478,7 @@ function appendFormattedInlineMarkdown(parent, lineText) {
             parent.appendChild(document.createTextNode(lineText.slice(lastIndex, match.index)));
         }
         const tok = match[0];
-        if (tok.startsWith("**") || tok.startsWith("__")) {
+        if (tok.startsWith("**") && tok.endsWith("**")) {
             const strong = document.createElement("strong");
             strong.textContent = tok.slice(2, -2);
             parent.appendChild(strong);
@@ -490,6 +492,21 @@ function appendFormattedInlineMarkdown(parent, lineText) {
     if (lastIndex < lineText.length) {
         parent.appendChild(document.createTextNode(lineText.slice(lastIndex)));
     }
+}
+
+function hydrateInitialChatMarkdown(chatMessages) {
+    if (!chatMessages) return;
+    chatMessages.querySelectorAll(".chat-bubble p").forEach((p) => {
+        if (p.children.length > 0) return;
+        const raw = p.textContent || "";
+        if (!raw.includes("*")) return;
+        p.textContent = "";
+        const lines = raw.split("\n");
+        lines.forEach((line, idx) => {
+            if (idx > 0) p.appendChild(document.createElement("br"));
+            appendFormattedInlineMarkdown(p, line);
+        });
+    });
 }
 
 function renderSafeMarkdownParagraph(text) {

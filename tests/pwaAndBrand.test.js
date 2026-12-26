@@ -31,6 +31,7 @@ function readJpegDimensions(buf) {
 describe("Identidad corporativa, SEO/OG, PWA y seguridad HTTP", () => {
   it("mantiene los SVGs maestros oficiales con trayectorias Bézier exactas y fill-rule evenodd", () => {
     const svgFiles = [
+      "hormigonia-badge.svg",
       "hormigonia-isotipo.svg",
       "favicon.svg",
       "hormigonia-logo-dark.svg",
@@ -43,9 +44,16 @@ describe("Identidad corporativa, SEO/OG, PWA y seguridad HTTP", () => {
       expect(content).toContain(OFFICIAL_ISOTIPO_CYAN_D);
       expect(content).toContain('fill-rule="evenodd"');
     }
+    const badge = fs.readFileSync(path.join(PUB, "hormigonia-badge.svg"), "utf8");
+    expect(badge).toContain('viewBox="10 120 492 272"');
+    expect(badge).toContain('stroke-width="5.5"');
+
     const iso = fs.readFileSync(path.join(PUB, "hormigonia-isotipo.svg"), "utf8");
     const fav = fs.readFileSync(path.join(PUB, "favicon.svg"), "utf8");
     expect(fav).toBe(iso);
+    expect(iso).toContain('viewBox="20 21 472 472"');
+    expect(iso).toContain('scale(1.06 1.22)');
+    expect(iso).toContain('stroke-width="9"');
   });
 
   it("public/og-hormigonia.jpg tiene 1200x630 exactos y pesa menos de 200 KB", () => {
@@ -75,15 +83,17 @@ describe("Identidad corporativa, SEO/OG, PWA y seguridad HTTP", () => {
       }
     };
     try {
-      const svg = createPrintLogoSvg({ width: 176, height: 42 });
+      const svg = createPrintLogoSvg({ width: 224, height: 46 });
       expect(svg.ns).toBe("http://www.w3.org/2000/svg");
       expect(svg.tag).toBe("svg");
-      expect(svg.attrs.viewBox).toBe("0 0 660 156");
+      expect(svg.attrs.viewBox).toBe("0 0 640 132");
       const g = svg.children[0];
       expect(g.tag).toBe("g");
       expect(g.children[0].attrs.d).toBe(OFFICIAL_ISOTIPO_WHITE_D);
       expect(g.children[1].attrs.d).toBe(OFFICIAL_ISOTIPO_CYAN_D);
       expect(g.children[0].attrs["fill-rule"]).toBe("evenodd");
+      expect(g.children[0].attrs["stroke-width"]).toBe("4.5");
+      expect(g.children[1].attrs["stroke-width"]).toBe("4.5");
     } finally {
       globalThis.document = prevDoc;
     }
@@ -120,6 +130,11 @@ describe("Identidad corporativa, SEO/OG, PWA y seguridad HTTP", () => {
     expect(buildPy).toContain(`HormigonIA_Curso_Tecnico.pdf${PDF_URL_VERSION}`);
     expect(indexHtml).toContain('property="og:image" content="https://hormigonia.com/og-hormigonia.jpg"');
     expect(indexHtml).toContain('rel="canonical" href="https://hormigonia.com/"');
+    expect(indexHtml).toContain('/hormigonia-badge.svg?v=2');
+    expect(indexHtml).toContain('Hormigon<span class="accent-text">IA</span>');
+    expect(indexHtml).toContain('<strong>HormigonIA</strong>');
+    expect(indexHtml).not.toContain('**HormigónIA**');
+    expect(indexHtml).not.toContain('**peso retenido en gramos**');
     expect(cursoHtml).toContain('rel="canonical" href="https://hormigonia.com/curso/"');
     expect(cursoHtml).toContain('"@type": "Course"');
   });

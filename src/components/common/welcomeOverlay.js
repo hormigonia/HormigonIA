@@ -306,9 +306,9 @@ function ensureOverlayMounted() {
   const card = dom("div", { className: "welcome-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "welcomeTitle" }, [
     btnClose,
     dom("div", { className: "welcome-header" }, [
-      dom("img", { src: "/hormigonia-isotipo.svg", alt: "HormigonIA", className: "welcome-logo", width: "48", height: "48", decoding: "async" }),
+      dom("img", { src: "/hormigonia-badge.svg?v=2", alt: "HormigonIA", className: "welcome-logo", width: "116", height: "64", decoding: "async" }),
       dom("div", {}, [
-        dom("h2", { id: "welcomeTitle", text: "Bienvenido a HormigónIA" }),
+        dom("h2", { id: "welcomeTitle", text: "Bienvenido a HormigonIA" }),
         dom("p", {
           id: "welcomeSubtitle",
           className: "welcome-subtitle",
@@ -392,7 +392,7 @@ export function openWelcomeOverlay({ mode = "welcome" } = {}) {
     if (wrapApplyAll) wrapApplyAll.style.display = "flex";
     if (chkApplyAll) chkApplyAll.checked = false;
   } else {
-    if (titleEl) titleEl.textContent = "Bienvenido a HormigónIA";
+    if (titleEl) titleEl.textContent = "Bienvenido a HormigonIA";
     if (subtitleEl) subtitleEl.textContent = "Configurá tu proyecto y el paquete normativo de trabajo antes de comenzar.";
     if (welcomeActions) welcomeActions.style.display = "flex";
     if (settingsActions) settingsActions.style.display = "none";

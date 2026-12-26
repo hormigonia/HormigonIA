@@ -8007,7 +8007,7 @@ function updatePrintCalcMemory(customName = null) {
 
     clearDomNode(calcDiv);
 
-    const printLogoNode = window.HormigonPrintManager?.createPrintLogoSvg?.({ width: 196, height: 46 });
+    const printLogoNode = window.HormigonPrintManager?.createPrintLogoSvg?.({ width: 232, height: 48 });
     if (printLogoNode) {
         calcDiv.appendChild(aridosEl("div", { style: { display: "flex", justifyContent: "center", marginBottom: "6px" } }, [printLogoNode]));
     }

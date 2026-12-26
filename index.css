@@ -102,6 +102,27 @@ body {
     gap: 15px;
 }
 
+.header-brand-badge {
+    width: 116px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #0F172A;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.header-brand-badge-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+}
+
 .logo-icon {
     font-size: 2.2rem;
 }
@@ -114,6 +135,14 @@ body {
 
 .accent-text {
     color: var(--accent);
+}
+
+.header-logo .logo-text .accent-text {
+    color: #38BDF8;
+}
+
+:root.light-mode .header-logo .logo-text .accent-text {
+    color: #0284C7;
 }
 
 .logo-text p {
@@ -1127,6 +1156,12 @@ label {
         flex-direction: column;
         align-items: center;
         text-align: center;
+        gap: 10px;
+    }
+    .header-brand-badge {
+        width: 96px;
+        height: 53px;
+        border-radius: 10px;
     }
     .header-actions {
         width: 100%;
@@ -2734,12 +2769,13 @@ button.guest-save-disabled {
 }
 
 .welcome-logo {
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
-    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    width: 116px;
+    height: 64px;
+    border-radius: 11px;
+    aspect-ratio: 492 / 272;
+    object-fit: contain;
+    background-color: #0F172A;
+    border: 1px solid rgba(56, 189, 248, 0.45);
     flex-shrink: 0;
 }
 
@@ -3708,12 +3744,13 @@ button.guest-save-disabled {
 }
 
 .welcome-logo {
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
-    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    width: 116px;
+    height: 64px;
+    border-radius: 11px;
+    aspect-ratio: 492 / 272;
+    object-fit: contain;
+    background-color: #0F172A;
+    border: 1px solid rgba(56, 189, 248, 0.45);
     flex-shrink: 0;
 }
 
@@ -5137,11 +5174,25 @@ a:focus-visible,
 
 .print-brand-logo-svg {
     display: block;
-    max-width: 196px;
-    height: auto;
-    margin-bottom: 3px;
+    height: 46px;
+    width: auto;
+    max-width: 240px;
+    margin-bottom: 4px;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+}
+
+@media (max-width: 480px) {
+    .header-brand-badge {
+        width: 76px;
+        height: 42px;
+        border-radius: 8px;
+    }
+    .welcome-logo {
+        width: 88px;
+        height: 48px;
+        border-radius: 9px;
+    }
 }
 
 .offline-status-banner {

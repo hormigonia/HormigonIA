@@ -6,8 +6,8 @@
  * ni URLs con parámetros de autenticación (#access_token, #refresh_token, ?code=).
  */
 
-const STATIC_CACHE = "hormigonia-static-v1-20261224";
-const CURSO_CACHE = "hormigonia-curso-v1-20261224";
+const STATIC_CACHE = "hormigonia-static-v2-20261226";
+const CURSO_CACHE = "hormigonia-curso-v2-20261226";
 const ACTIVE_CACHES = [STATIC_CACHE, CURSO_CACHE];
 
 const STATIC_PRECACHE_URLS = [
@@ -17,6 +17,7 @@ const STATIC_PRECACHE_URLS = [
   "/apple-touch-icon.png",
   "/icon-192.png",
   "/icon-512.png",
+  "/hormigonia-badge.svg",
   "/hormigonia-isotipo.svg",
   "/hormigonia-logo-dark.svg",
   "/hormigonia-logo-light.svg"
