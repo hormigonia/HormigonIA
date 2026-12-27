@@ -22,7 +22,8 @@ def call_groq_api(messages: List[Dict[str, str]]) -> str:
     payload = {
         "model": GROQ_MODEL,
         "messages": messages,
-        "temperature": 0.3
+        "temperature": 0.3,
+        "max_tokens": 1800,
     }
     
     res = requests.post(url, json=payload, headers=headers, timeout=30)
@@ -61,15 +62,17 @@ def call_gemini_api(messages: List[Dict[str, str]]) -> str:
                 "parts": [{"text": content}]
             })
             
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
     payload = {
-        "contents": contents
+        "contents": contents,
+        "generationConfig": {"maxOutputTokens": 1800},
     }
     if system_instruction:
         payload["systemInstruction"] = system_instruction
-        
+
     headers = {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY,
     }
     
     res = requests.post(url, json=payload, headers=headers, timeout=30)
@@ -92,15 +95,15 @@ def call_ai_api(messages: List[Dict[str, str]]) -> str:
     if GROQ_API_KEY and "placeholder" not in GROQ_API_KEY.lower() and GROQ_API_KEY.strip() != "":
         try:
             return call_groq_api(messages)
-        except Exception as e:
-            raise RuntimeError(f"Error al llamar a la API de Groq: {str(e)}")
-            
+        except Exception:
+            raise RuntimeError("Error temporal al consultar el proveedor de IA principal.")
+
     # 2. Fallback to Gemini if key exists and is not a placeholder
     if GEMINI_API_KEY and "placeholder" not in GEMINI_API_KEY.lower() and GEMINI_API_KEY.strip() != "":
         try:
             return call_gemini_api(messages)
-        except Exception as e:
-            raise RuntimeError(f"Error al llamar a la API de Gemini: {str(e)}")
+        except Exception:
+            raise RuntimeError("Error temporal al consultar el proveedor de IA de respaldo.")
             
     # 3. No keys configured
     raise ValueError(

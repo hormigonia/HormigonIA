@@ -17,12 +17,13 @@ load_dotenv(os.path.join(root_dir, ".env.local"))
 load_dotenv(os.path.join(root_dir, ".env"))
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import List, Dict, Any, Optional, Literal
 
 from backend.dosificador import dosificar_mezcla, calcular_reologia_y_perdida, calcular_correcciones_reologia, recalcular_formula_validada
 from backend.clima import fetch_weather_and_curing
 from backend.ai_client import call_ai_api
+from backend.security import MaxBodySizeMiddleware, RateLimitMiddleware
 from backend.geotecnia import (
     procesar_ensayo_dcp,
     calcular_limites_atterberg,
@@ -97,7 +98,11 @@ async def global_exception_handler(request: Request, exc: Exception):
         },
     )
 
-# Enable CORS for trusted frontend origins
+# Security middlewares (CORSMiddleware registrado al final para envolver 413/429 con headers CORS)
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(MaxBodySizeMiddleware)
+
+# Enable CORS strictly for trusted frontend origins (no wildcard * on vercel.app)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -108,10 +113,10 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ],
-    allow_origin_regex=r"^https://([a-z0-9-]+\.)?(hormigonia\.com|vercel\.app)$",
+    allow_origin_regex=r"^https://([a-z0-9-]+\.)?hormigonia\.com$|^https://hormigon[a-z0-9-]*\.vercel\.app$|^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 app.include_router(suelos_router)
@@ -124,18 +129,18 @@ app.include_router(optimizacion_router)
 class DosificacionRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
 
-    sieveSizes: List[float]
-    sandPassing: List[float]
-    gravillaPassing: List[float]
-    gravaPassing: List[float]
+    sieveSizes: List[float] = Field(min_length=1, max_length=30)
+    sandPassing: List[float] = Field(min_length=1, max_length=30)
+    gravillaPassing: List[float] = Field(min_length=1, max_length=30)
+    gravaPassing: List[float] = Field(max_length=30)
     numAggregates: int
-    designMethod: str
+    designMethod: str = Field(max_length=32)
     splitSieveSize: float
     maxSieveSizeD: float
     bolomeyA: float
     gravillaRatio: float
     gravaRatio: float
-    concreteClass: str
+    concreteClass: str = Field(max_length=32)
     batchVolume: float
     batch_volume_unit: Optional[Literal["L", "m3"]] = "m3"
     targetWC: float
@@ -155,25 +160,25 @@ class DosificacionRequest(BaseModel):
     moistGrava: float
     absGrava: float
     customCement: float
-    additives: List[Dict[str, Any]]
-    grava2Passing: Optional[List[float]] = None
+    additives: List[Dict[str, Any]] = Field(default_factory=list, max_length=25)
+    grava2Passing: Optional[List[float]] = Field(default=None, max_length=30)
     grava2Ratio: Optional[float] = 0.20
     densGrava2: Optional[float] = 1600.0
     coefGrava2: Optional[float] = 0.51
     moistGrava2: Optional[float] = 0.0
     absGrava2: Optional[float] = 0.5
-    sandAATHType: Optional[str] = "rodado_rio"
-    gravillaAATHType: Optional[str] = "triturado_granitico"
-    gravaAATHType: Optional[str] = "triturado_granitico"
-    grava2AATHType: Optional[str] = "triturado_granitico"
+    sandAATHType: Optional[str] = Field(default="rodado_rio", max_length=60)
+    gravillaAATHType: Optional[str] = Field(default="triturado_granitico", max_length=60)
+    gravaAATHType: Optional[str] = Field(default="triturado_granitico", max_length=60)
+    grava2AATHType: Optional[str] = Field(default="triturado_granitico", max_length=60)
     useCustomCement: Optional[bool] = False
     allowBelowMinCement: Optional[bool] = False
     slumpTarget: Optional[float] = None
-    sieveStandard: Optional[str] = None
+    sieveStandard: Optional[str] = Field(default=None, max_length=20)
     norma: Optional[Literal["CIRSOC_201", "CODE_21_UNE"]] = "CIRSOC_201"
-    clasesExposicion: Optional[List[str]] = None
-    exposureClass: Optional[str] = None
-    cementCategory: Optional[str] = "CPC40"
+    clasesExposicion: Optional[List[str]] = Field(default=None, max_length=12)
+    exposureClass: Optional[str] = Field(default=None, max_length=32)
+    cementCategory: Optional[str] = Field(default="CPC40", max_length=20)
 
 class WeatherRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
@@ -183,14 +188,31 @@ class WeatherRequest(BaseModel):
     date: str = Field(min_length=8, max_length=16)
     time: str = Field(min_length=4, max_length=10)
 
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["system", "user", "assistant", "model"]
+    content: str = Field(min_length=1, max_length=16000)
+
 class ChatRequest(BaseModel):
-    messages: List[Dict[str, str]]
+    model_config = ConfigDict(extra="forbid")
+
+    messages: List[ChatMessage] = Field(min_length=1, max_length=16)
+
+    @model_validator(mode="after")
+    def _check_total_chars(self) -> "ChatRequest":
+        total_chars = sum(len(m.content) for m in self.messages)
+        if total_chars > 48000:
+            raise ValueError("El historial de chat excede el límite máximo de 48.000 caracteres.")
+        return self
 
 class SupportRequest(BaseModel):
-    email: str
-    subject: str
-    message: str
-    ticket_id: str
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=160)
+    subject: str = Field(min_length=1, max_length=200)
+    message: str = Field(min_length=1, max_length=4000)
+    ticket_id: str = Field(min_length=1, max_length=64)
 
 @app.get("/api/config")
 def api_get_config():
@@ -253,10 +275,21 @@ def api_weather(payload: WeatherRequest):
 @app.post("/api/chat")
 def api_chat(payload: ChatRequest):
     try:
-        result = call_ai_api(payload.messages)
+        clean_messages = [m.model_dump() for m in payload.messages]
+        result = call_ai_api(clean_messages)
         return {"response": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except ValueError:
+        logger.warning("Servicio de IA sin API key configurada.")
+        raise HTTPException(
+            status_code=503,
+            detail="El asistente de IA no está disponible en este momento.",
+        )
+    except Exception:
+        logger.exception("Error inesperado en POST /api/chat")
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno al consultar el asistente de IA.",
+        )
 
 # Helper functions for tickets JSON persistence
 TICKETS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tickets.json")
@@ -279,8 +312,10 @@ def save_tickets(tickets: list):
         print(f"Error saving tickets: {e}")
 
 class UpdateStatusRequest(BaseModel):
-    ticket_id: str
-    status: str
+    model_config = ConfigDict(extra="forbid")
+
+    ticket_id: str = Field(min_length=1, max_length=64)
+    status: str = Field(min_length=1, max_length=40)
 
 @app.post("/api/support")
 def api_support(payload: SupportRequest):
@@ -327,10 +362,10 @@ def api_support(payload: SupportRequest):
             server.sendmail(smtp_user, ["hormixia@gmail.com"], msg.as_string())
             
         return {"status": "sent", "message": "Email de soporte enviado y guardado en servidor.", "ticket_id": payload.ticket_id}
-    except Exception as e:
-        print(f"Error handling support ticket: {str(e)}")
+    except Exception:
+        logger.exception("Error al gestionar ticket de soporte %s", payload.ticket_id)
         # Even if SMTP fails, return logged because we saved it in the JSON file
-        return {"status": "logged_fallback", "message": f"Registrado en el servidor. Error de envío SMTP: {str(e)}", "ticket_id": payload.ticket_id}
+        return {"status": "logged_fallback", "message": "Ticket registrado en el servidor. No se pudo enviar la notificación por correo.", "ticket_id": payload.ticket_id}
 
 def require_support_admin(authorization: Optional[str] = Header(default=None)):
     expected_token = os.environ.get("SUPPORT_ADMIN_TOKEN", "")
@@ -346,8 +381,9 @@ def require_support_admin(authorization: Optional[str] = Header(default=None)):
 def api_support_list(_: None = Depends(require_support_admin)):
     try:
         return load_tickets()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        logger.exception("Error inesperado en GET /api/support/list")
+        raise HTTPException(status_code=500, detail="Error interno al listar tickets de soporte.")
 
 @app.post("/api/support/update_status")
 def api_support_update_status(payload: UpdateStatusRequest, _: None = Depends(require_support_admin)):
@@ -363,10 +399,11 @@ def api_support_update_status(payload: UpdateStatusRequest, _: None = Depends(re
             raise HTTPException(status_code=404, detail="Ticket no encontrado")
         save_tickets(tickets)
         return {"status": "success", "message": f"Estado del ticket {payload.ticket_id} actualizado a {payload.status}"}
-    except Exception as e:
-        if isinstance(e, HTTPException):
-            raise e
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error inesperado en POST /api/support/update_status")
+        raise HTTPException(status_code=500, detail="Error interno al actualizar el ticket de soporte.")
 
 def _legacy_produccion_response(res: Dict[str, Any], endpoint_label: str) -> Response:
     if not res.get("ok"):
@@ -537,27 +574,37 @@ def api_optimizar_mezcla_ia(payload: LegacyIaOptimizeRequest):
 # ==============================================================================
 
 class DcpCalculateRequest(BaseModel):
-    readings: List[Dict[str, Any]]
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    readings: List[Dict[str, Any]] = Field(min_length=1, max_length=200)
     hammer_mass_kg: Optional[float] = 8.0
-    soil_type: Optional[str] = "general"
+    soil_type: Optional[str] = Field(default="general", max_length=40)
 
 class AtterbergCalculateRequest(BaseModel):
-    puntos_casagrande: List[Dict[str, Any]]
-    puntos_limite_plastico: List[Dict[str, Any]]
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    puntos_casagrande: List[Dict[str, Any]] = Field(max_length=200)
+    puntos_limite_plastico: List[Dict[str, Any]] = Field(max_length=200)
 
 class SoilClassificationRequest(BaseModel):
-    tamices: List[Dict[str, Any]]
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    tamices: List[Dict[str, Any]] = Field(min_length=1, max_length=200)
     total_dry_mass_g: float
-    puntos_casagrande: Optional[List[Dict[str, Any]]] = None
-    puntos_limite_plastico: Optional[List[Dict[str, Any]]] = None
+    puntos_casagrande: Optional[List[Dict[str, Any]]] = Field(default=None, max_length=200)
+    puntos_limite_plastico: Optional[List[Dict[str, Any]]] = Field(default=None, max_length=200)
     liquid_limit: Optional[float] = None
     plastic_limit: Optional[float] = None
 
 class ProctorAdjustRequest(BaseModel):
-    puntos: List[Dict[str, float]]
-    tipo_ensayo: Optional[str] = "MODIFICADO"
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    puntos: List[Dict[str, float]] = Field(min_length=1, max_length=200)
+    tipo_ensayo: Optional[str] = Field(default="MODIFICADO", max_length=32)
 
 class SandConeCalculateRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     arena_patron_densidad_g_cm3: float
     constante_cono_g: float
     arena_inicial_g: float
@@ -570,15 +617,15 @@ class SandConeCalculateRequest(BaseModel):
 class FreshConcreteEvaluateRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
 
-    remito_numero: str
-    clase_especificada: str
+    remito_numero: str = Field(max_length=60)
+    clase_especificada: str = Field(max_length=40)
     asentamiento_medido_cm: float
     asentamiento_nominal_cm: Optional[float] = 10.0
     tolerancia_cm: Optional[float] = 2.0
     temp_ambiente_c: Optional[float] = 20.0
     temp_hormigon_c: Optional[float] = 22.0
     agua_agregada_litros: Optional[float] = 0.0
-    aditivo_en_obra: Optional[str] = None
+    aditivo_en_obra: Optional[str] = Field(default=None, max_length=120)
     probetas_moldeadas: Optional[int] = 4
 
 @app.post("/api/geotecnia/dcp/calcular")
@@ -586,16 +633,22 @@ def api_calcular_dcp(req: DcpCalculateRequest):
     try:
         resultado = procesar_ensayo_dcp(req.readings, req.hammer_mass_kg, req.soil_type)
         return {"status": "success", "data": resultado}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)[:300])
+    except Exception:
+        logger.exception("Error inesperado en POST /api/geotecnia/dcp/calcular")
+        raise HTTPException(status_code=500, detail="Error interno en el cálculo geotécnico.")
 
 @app.post("/api/geotecnia/atterberg/calcular")
 def api_calcular_atterberg(req: AtterbergCalculateRequest):
     try:
         resultado = calcular_limites_atterberg(req.puntos_casagrande, req.puntos_limite_plastico)
         return {"status": "success", "data": resultado}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)[:300])
+    except Exception:
+        logger.exception("Error inesperado en POST /api/geotecnia/atterberg/calcular")
+        raise HTTPException(status_code=500, detail="Error interno en el cálculo geotécnico.")
 
 @app.post("/api/geotecnia/suelos/clasificar")
 def api_clasificar_suelo(req: SoilClassificationRequest):
@@ -625,16 +678,22 @@ def api_clasificar_suelo(req: SoilClassificationRequest):
             "atterberg": atterberg,
             "clasificacion": clasif
         }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)[:300])
+    except Exception:
+        logger.exception("Error inesperado en POST /api/geotecnia/suelos/clasificar")
+        raise HTTPException(status_code=500, detail="Error interno en el cálculo geotécnico.")
 
 @app.post("/api/geotecnia/proctor/ajustar")
 def api_ajustar_proctor(req: ProctorAdjustRequest):
     try:
         resultado = ajustar_curva_proctor(req.puntos, req.tipo_ensayo)
         return {"status": "success", "data": resultado}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)[:300])
+    except Exception:
+        logger.exception("Error inesperado en POST /api/geotecnia/proctor/ajustar")
+        raise HTTPException(status_code=500, detail="Error interno en el cálculo geotécnico.")
 
 @app.post("/api/geotecnia/cono-arena/calcular")
 def api_calcular_cono_arena(req: SandConeCalculateRequest):
@@ -650,8 +709,11 @@ def api_calcular_cono_arena(req: SandConeCalculateRequest):
             exigencia_compactacion_pct=req.exigencia_compactacion_pct
         )
         return {"status": "success", "data": resultado}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)[:300])
+    except Exception:
+        logger.exception("Error inesperado en POST /api/geotecnia/cono-arena/calcular")
+        raise HTTPException(status_code=500, detail="Error interno en el cálculo geotécnico.")
 
 @app.post("/api/geotecnia/hormigon-fresco/evaluar")
 def api_evaluar_hormigon_fresco(req: FreshConcreteEvaluateRequest):
@@ -669,8 +731,11 @@ def api_evaluar_hormigon_fresco(req: FreshConcreteEvaluateRequest):
             probetas_moldeadas=req.probetas_moldeadas
         )
         return {"status": "success", "data": resultado}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)[:300])
+    except Exception:
+        logger.exception("Error inesperado en POST /api/geotecnia/hormigon-fresco/evaluar")
+        raise HTTPException(status_code=500, detail="Error interno en el cálculo geotécnico.")
 
 # Serve static frontend files (only when running locally as main script)
 if __name__ == "__main__":
