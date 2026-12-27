@@ -24,8 +24,8 @@
     --purple: #8b5cf6;
     --purple-hover: #7c3aed;
 
-    --font-sans: 'Inter', sans-serif;
-    --font-logo: 'Outfit', sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-logo: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
     --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
@@ -5535,6 +5535,63 @@ a:focus-visible,
         color: #334155 !important;
         font-size: 7.5pt !important;
         line-height: 1.35 !important;
+    }
+
+    .panel,
+    .results-panel,
+    .chart-panel,
+    .history-panel,
+    .tab-content.active .panel,
+    #tab-laboratorio-hormigon .workspace-grid > * {
+        content-visibility: visible !important;
+        contain: none !important;
+        contain-intrinsic-size: none !important;
+    }
+
+    #projectContextBar {
+        min-height: 0 !important;
+    }
+}
+
+/* Reserva de altura estable para evitar CLS al hidratar la barra de contexto */
+#projectContextBar {
+    min-height: 54px;
+}
+
+@media screen and (max-width: 768px) {
+    #projectContextBar {
+        min-height: 156px;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    #projectContextBar {
+        min-height: 280px;
+    }
+}
+
+/* Optimización de layout y pintura solo para paneles debajo del pliegue */
+@media screen {
+    #tab-laboratorio-hormigon .workspace-grid > :nth-child(n+4),
+    #tab-laboratorio-hormigon .panel:not(.panel-chat),
+    #tab-laboratorio-hormigon .results-panel,
+    #tab-laboratorio-hormigon .chart-panel,
+    #tab-laboratorio-hormigon .history-panel {
+        content-visibility: auto;
+        contain: layout style paint;
+        contain-intrinsic-size: 0 420px;
+    }
+}
+
+@media screen and (max-width: 768px) {
+    .panel,
+    .welcome-overlay,
+    .modal {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    .welcome-overlay {
+        background: rgba(15, 23, 42, 0.86);
     }
 }
 

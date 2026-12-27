@@ -54,10 +54,29 @@ const CLASS_ARIA_LABELS = [
 let wheelGuardInstalled = false;
 let tooltipsInstalled = false;
 let observerInstance = null;
-let pendingScanRaf = null;
+let pendingObserverTimer = null;
+let pendingObserverNodes = new Set();
+let pendingUxTimer = null;
+let pendingUxQueue = [];
+let enhancedControls = new WeakSet();
+let upgradedTooltipNodes = new WeakSet();
 let tooltipEl = null;
 let activeTooltipTrigger = null;
 let touchInfoPinned = false;
+
+function buildLabelForSet(doc = typeof document !== "undefined" ? document : null) {
+  const set = new Set();
+  if (!doc || typeof doc.querySelectorAll !== "function") return set;
+  try {
+    doc.querySelectorAll("label[for]").forEach((lbl) => {
+      const f = lbl.getAttribute("for");
+      if (f && cleanText(lbl.textContent)) set.add(f);
+    });
+  } catch {
+    // entornos de test mínimos
+  }
+  return set;
+}
 
 function cleanText(raw, maxLen = 110) {
   if (!raw) return "";
@@ -65,20 +84,24 @@ function cleanText(raw, maxLen = 110) {
   return txt.length > maxLen ? txt.slice(0, maxLen).trim() : txt;
 }
 
-function hasAccessibleName(el) {
+function hasAccessibleName(el, labelForSet = null) {
   if (!el || typeof el.getAttribute !== "function") return true;
   if (cleanText(el.getAttribute("aria-label"))) return true;
   if (cleanText(el.getAttribute("aria-labelledby"))) return true;
-  if (el.id && typeof document !== "undefined") {
-    try {
-      const escaped =
-        typeof CSS !== "undefined" && typeof CSS.escape === "function"
-          ? CSS.escape(el.id)
-          : el.id.replace(/["\\]/g, "\\$&");
-      const lbl = document.querySelector(`label[for="${escaped}"]`);
-      if (lbl && cleanText(lbl.textContent)) return true;
-    } catch {
-      // continuar con respaldo
+  if (el.id) {
+    if (labelForSet) {
+      if (labelForSet.has(el.id)) return true;
+    } else if (typeof document !== "undefined") {
+      try {
+        const escaped =
+          typeof CSS !== "undefined" && typeof CSS.escape === "function"
+            ? CSS.escape(el.id)
+            : el.id.replace(/["\\]/g, "\\$&");
+        const lbl = document.querySelector(`label[for="${escaped}"]`);
+        if (lbl && cleanText(lbl.textContent)) return true;
+      } catch {
+        // continuar con respaldo
+      }
     }
   }
   const wrap = typeof el.closest === "function" ? el.closest("label") : null;
@@ -229,29 +252,43 @@ export function installWheelGuard(targetDoc = document) {
   );
 }
 
-export function enhanceControlAccessibility(root = document) {
+function enhanceSingleControl(el, labelForSet) {
+  if (!el || enhancedControls.has(el)) return 0;
+  const tag = el.tagName;
+  const type = tag === "INPUT" ? (el.getAttribute("type") || "text").toLowerCase() : tag.toLowerCase();
+  if (["hidden", "submit", "button", "reset", "image"].includes(type)) {
+    enhancedControls.add(el);
+    return 0;
+  }
+
+  enhancedControls.add(el);
+  applyAutocompleteAttr(el);
+
+  if (el.id === "inputGpsCoords" || el.id === "inputProdPlantCoords") {
+    if (!el.getAttribute("inputmode")) el.setAttribute("inputmode", "text");
+  }
+
+  if (type !== "file" && !hasAccessibleName(el, labelForSet)) {
+    const label = inferContextualAriaLabel(el);
+    if (label) {
+      el.setAttribute("aria-label", label);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+export function enhanceControlAccessibility(root = document, labelForSet = null) {
   if (!root || typeof root.querySelectorAll !== "function") return 0;
+  const labels = labelForSet || buildLabelForSet(root.ownerDocument || (typeof document !== "undefined" ? document : null));
   let fixedLabels = 0;
 
+  if (root.matches?.("input, select, textarea")) {
+    fixedLabels += enhanceSingleControl(root, labels);
+  }
   const controls = root.querySelectorAll("input, select, textarea");
   controls.forEach((el) => {
-    const tag = el.tagName;
-    const type = tag === "INPUT" ? (el.getAttribute("type") || "text").toLowerCase() : tag.toLowerCase();
-    if (["hidden", "submit", "button", "reset", "image"].includes(type)) return;
-
-    applyAutocompleteAttr(el);
-
-    if (el.id === "inputGpsCoords" || el.id === "inputProdPlantCoords") {
-      if (!el.getAttribute("inputmode")) el.setAttribute("inputmode", "text");
-    }
-
-    if (type !== "file" && !hasAccessibleName(el)) {
-      const label = inferContextualAriaLabel(el);
-      if (label) {
-        el.setAttribute("aria-label", label);
-        fixedLabels += 1;
-      }
-    }
+    fixedLabels += enhanceSingleControl(el, labels);
   });
 
   return fixedLabels;
@@ -340,35 +377,49 @@ function positionAndShowTooltip(trigger, pinnedByTouch = false) {
   tip.style.top = `${Math.round(top)}px`;
 }
 
+function upgradeSingleTooltip(el) {
+  if (!el || upgradedTooltipNodes.has(el)) return 0;
+  const tag = el.tagName;
+  if (tag === "IFRAME" || tag === "SVG") {
+    upgradedTooltipNodes.add(el);
+    return 0;
+  }
+  const text = cleanText(el.getAttribute("title"), 400);
+  if (!text) return 0;
+
+  upgradedTooltipNodes.add(el);
+  el.dataset.tooltip = text;
+  el.dataset.hasTooltip = "1";
+  el.removeAttribute("title");
+
+  if (isInformativeTrigger(el) && !el.hasAttribute("tabindex")) {
+    el.setAttribute("tabindex", "0");
+  }
+  return 1;
+}
+
 export function upgradeTooltips(root = document) {
   if (!root || typeof root.querySelectorAll !== "function") return 0;
   let upgraded = 0;
 
+  if (root.hasAttribute?.("title")) {
+    upgraded += upgradeSingleTooltip(root);
+  }
   root.querySelectorAll("[title]").forEach((el) => {
-    const tag = el.tagName;
-    if (tag === "IFRAME" || tag === "SVG") return;
-    const text = cleanText(el.getAttribute("title"), 400);
-    if (!text) return;
-
-    el.dataset.tooltip = text;
-    el.dataset.hasTooltip = "1";
-    el.removeAttribute("title");
-
-    if (isInformativeTrigger(el) && !el.hasAttribute("tabindex")) {
-      el.setAttribute("tabindex", "0");
-    }
-    upgraded += 1;
+    upgraded += upgradeSingleTooltip(el);
   });
 
   return upgraded;
 }
 
-export function initAccessibleTooltips(targetDoc = document) {
+export function initAccessibleTooltips(targetDoc = document, { skipInitialScan = false } = {}) {
   if (tooltipsInstalled || !targetDoc) return;
   tooltipsInstalled = true;
 
   ensureTooltipElement();
-  upgradeTooltips(targetDoc);
+  if (!skipInitialScan) {
+    upgradeTooltips(targetDoc);
+  }
 
   targetDoc.addEventListener(
     "mouseenter",
@@ -458,6 +509,82 @@ export function initAccessibleTooltips(targetDoc = document) {
   }
 }
 
+function processRootChunked(root, labelForSet) {
+  if (!root || typeof root.querySelectorAll !== "function") return;
+  enhanceControlAccessibility(root, labelForSet);
+  upgradeTooltips(root);
+}
+
+function enqueueDeferredUxWork() {
+  if (typeof document === "undefined") return;
+  const hiddenRoots = [
+    ...Array.from(document.querySelectorAll(".tab-content:not(.active)")),
+    ...Array.from(document.querySelectorAll(".modal, .ws-modal-card"))
+  ];
+  const labelForSet = buildLabelForSet(document);
+
+  for (const root of hiddenRoots) {
+    const controls = Array.from(root.querySelectorAll("input, select, textarea"));
+    for (let i = 0; i < controls.length; i += 40) {
+      const slice = controls.slice(i, i + 40);
+      pendingUxQueue.push({ type: "controls", root, slice, labelForSet });
+    }
+    const tips = Array.from(root.querySelectorAll("[title]"));
+    for (let i = 0; i < tips.length; i += 40) {
+      const slice = tips.slice(i, i + 40);
+      pendingUxQueue.push({ type: "tips", root, slice });
+    }
+  }
+
+  scheduleNextUxChunk();
+}
+
+function runUxChunkItem(item) {
+  if (!item) return;
+  if (item.type === "controls") {
+    const labels = item.labelForSet || buildLabelForSet(typeof document !== "undefined" ? document : null);
+    for (const el of item.slice) enhanceSingleControl(el, labels);
+  } else if (item.type === "tips") {
+    for (const el of item.slice) upgradeSingleTooltip(el);
+  }
+}
+
+function scheduleNextUxChunk() {
+  if (pendingUxTimer !== null || pendingUxQueue.length === 0) return;
+  pendingUxTimer = setTimeout(() => {
+    pendingUxTimer = null;
+    const item = pendingUxQueue.shift();
+    if (item) runUxChunkItem(item);
+    if (pendingUxQueue.length > 0) scheduleNextUxChunk();
+  }, 0);
+}
+
+/**
+ * Ejecuta síncronamente el escaneo UX/accesibilidad pendiente para una pestaña concreta
+ * (o para todo el documento si no se indica `specificRoot`).
+ */
+export function flushPendingUxInit(specificRoot = null) {
+  if (typeof document === "undefined") return;
+  const labels = buildLabelForSet(document);
+
+  if (specificRoot) {
+    processRootChunked(specificRoot, labels);
+    pendingUxQueue = pendingUxQueue.filter((item) => item.root !== specificRoot);
+    return;
+  }
+
+  if (pendingUxTimer !== null) {
+    clearTimeout(pendingUxTimer);
+    pendingUxTimer = null;
+  }
+  while (pendingUxQueue.length > 0) {
+    const item = pendingUxQueue.shift();
+    runUxChunkItem(item);
+  }
+  enhanceControlAccessibility(document, labels);
+  upgradeTooltips(document);
+}
+
 export function initUxAccessibility() {
   if (typeof document === "undefined") return;
   if (document.documentElement?.dataset?.[ENHANCED_FLAG] === "1") return;
@@ -466,21 +593,49 @@ export function initUxAccessibility() {
   }
 
   installWheelGuard(document);
-  enhanceControlAccessibility(document);
-  initAccessibleTooltips(document);
+  initAccessibleTooltips(document, { skipInitialScan: true });
+
+  // Escaneo inicial síncrono SOLO de la zona visible (header, barra contexto, bienvenida, pestaña activa)
+  const labelForSet = buildLabelForSet(document);
+  const initialRoots = [
+    document.querySelector(".app-header"),
+    document.getElementById("projectContextBar"),
+    document.getElementById("welcomeOverlay"),
+    document.querySelector(".tab-content.active")
+  ].filter(Boolean);
+
+  if (initialRoots.length > 0) {
+    for (const root of initialRoots) {
+      processRootChunked(root, labelForSet);
+    }
+    enqueueDeferredUxWork();
+  } else {
+    enhanceControlAccessibility(document, labelForSet);
+    upgradeTooltips(document);
+  }
 
   if (typeof MutationObserver === "function" && document.body) {
-    observerInstance = new MutationObserver(() => {
-      if (pendingScanRaf !== null) return;
-      const schedule =
-        typeof window !== "undefined" && typeof window.requestAnimationFrame === "function"
-          ? window.requestAnimationFrame
-          : (cb) => setTimeout(cb, 32);
-      pendingScanRaf = schedule(() => {
-        pendingScanRaf = null;
-        enhanceControlAccessibility(document);
-        upgradeTooltips(document);
-      });
+    observerInstance = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (!m.addedNodes || m.addedNodes.length === 0) continue;
+        for (const node of m.addedNodes) {
+          if (!node || node.nodeType !== 1) continue;
+          if (node.id === FLOATING_TOOLTIP_ID) continue;
+          pendingObserverNodes.add(node);
+        }
+      }
+      if (pendingObserverNodes.size === 0 || pendingObserverTimer !== null) return;
+      pendingObserverTimer = setTimeout(() => {
+        pendingObserverTimer = null;
+        const nodes = Array.from(pendingObserverNodes);
+        pendingObserverNodes.clear();
+        const labels = buildLabelForSet(document);
+        for (const node of nodes) {
+          if (node && node.isConnected !== false) {
+            processRootChunked(node, labels);
+          }
+        }
+      }, 40);
     });
     observerInstance.observe(document.body, { childList: true, subtree: true });
   }
@@ -490,6 +645,7 @@ export function initUxAccessibility() {
       enhanceControlAccessibility,
       upgradeTooltips,
       installWheelGuard,
+      flushPendingUxInit,
       hideTooltip,
       showTooltipFor: positionAndShowTooltip
     };
@@ -503,6 +659,18 @@ export function resetUxAccessibilityForTests() {
     observerInstance.disconnect();
     observerInstance = null;
   }
+  if (pendingObserverTimer !== null) {
+    clearTimeout(pendingObserverTimer);
+    pendingObserverTimer = null;
+  }
+  if (pendingUxTimer !== null) {
+    clearTimeout(pendingUxTimer);
+    pendingUxTimer = null;
+  }
+  pendingObserverNodes.clear();
+  pendingUxQueue = [];
+  enhancedControls = new WeakSet();
+  upgradedTooltipNodes = new WeakSet();
   activeTooltipTrigger = null;
   touchInfoPinned = false;
   tooltipEl = null;

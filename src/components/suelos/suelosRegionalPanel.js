@@ -904,7 +904,15 @@ export function mountSuelosRegionalPanel(container) {
   }
 
   function initMapIfNeeded() {
-    if (typeof window === "undefined" || typeof window.L === "undefined") {
+    if (typeof window === "undefined") return;
+    if (typeof window.L === "undefined") {
+      if (window.HormigonLazyInit?.ensureLeafletLoaded) {
+        window.HormigonLazyInit.ensureLeafletLoaded().then((L) => {
+          if (L && mapContainer.offsetWidth > 0) {
+            initMapIfNeeded();
+          }
+        });
+      }
       return;
     }
     const loc = getSiteLocation();
@@ -1078,7 +1086,10 @@ export function mountSuelosRegionalPanel(container) {
 
   renderIdle();
   renderRouteSummary(initialRoute);
-  setTimeout(() => initMapIfNeeded(), 200);
+  // Si la pestaña Geotecnia ya está activa y visible, inicializar el mapa ahora (si no, al abrirla)
+  if (isExpanded && mapContainer.offsetWidth > 0 && mapContainer.offsetHeight > 0) {
+    setTimeout(() => initMapIfNeeded(), 60);
+  }
 
   return {
     getLastResult: () => lastResultData,

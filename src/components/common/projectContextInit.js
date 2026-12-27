@@ -19,6 +19,8 @@ import {
 import { initUxAccessibility } from "../../lib/uxAccessibility.js";
 import { initPrintManager } from "../../lib/printManager.js";
 import { initPwaManager } from "../../lib/pwaManager.js";
+import { scheduleBackgroundTabWarmup } from "../../lib/lazyInit.js";
+import { initAggressiveSoilBanner } from "../suelos/aggressiveSoilBanner.js";
 import { applyNormativeThemeAndIsolation } from "./normativeUi.js";
 import {
   applyGuestSaveGuards,
@@ -38,6 +40,7 @@ function initProjectContext() {
   initUxAccessibility();
   initPrintManager();
   initPwaManager();
+  initAggressiveSoilBanner();
   mountProjectContextBar();
   bindInnerNormSelectors();
 
@@ -67,6 +70,13 @@ function initProjectContext() {
     if (domTab) setActiveTabFromDom(domTab);
   });
 
+  window.addEventListener("hormigonia:tab-initialized", () => {
+    const cfg = getProjectConfig();
+    applyNormativeThemeAndIsolation(cfg, lastAppliedConfig);
+    lastAppliedConfig = cfg;
+    applyGuestSaveGuards(isGuestMode());
+  });
+
   // Respaldo por si el cambio de pestaña ocurrió antes de registrar el listener o por click directo
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -90,7 +100,7 @@ function initProjectContext() {
     applyGuestSaveGuards(isGuestMode());
   });
 
-  // Aplicar perfil inicial en los selectores montados y mostrar bienvenida si corresponde
+  // Desdoblar inicialización en dos micro-fases para evitar Long Tasks en CPU 4×
   setTimeout(() => {
     resolveActiveTabKey();
     const cfg = getProjectConfig();
@@ -99,9 +109,26 @@ function initProjectContext() {
     lastAppliedConfig = cfg;
     syncAllTabsStandardsToUI(cfg);
     applyGuestSaveGuards(isGuestMode());
+  }, 120);
+
+  setTimeout(() => {
     initWorkspaceManager();
     renderWorkspaceBarControls();
-  }, 150);
+  }, 380);
+
+  // Calentar chunks/tareas de pestañas ocultas según velocidad de red (no competir en 4G)
+  const startWarmup = () => {
+    const conn = typeof navigator !== "undefined" ? navigator.connection : null;
+    const isSlowNet = Boolean(
+      conn && (conn.rtt >= 100 || (conn.downlink > 0 && conn.downlink <= 5))
+    );
+    scheduleBackgroundTabWarmup(isSlowNet ? 2800 : 200);
+  };
+  if (document.readyState === "complete") {
+    startWarmup();
+  } else {
+    window.addEventListener("load", startWarmup, { once: true });
+  }
 
   maybeShowInitialWelcome();
 }

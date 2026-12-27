@@ -50,10 +50,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link id="linkGoogleFontsCss" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600;700&display=optional" rel="stylesheet" media="print" data-async-css="1">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600;700&display=optional" rel="stylesheet"></noscript>
+    <!-- Chart.js y geotecnia.js se cargan bajo demanda vía src/lib/lazyInit.js -->
     <!-- Import Map for local ES Modules resolution -->
     <script type="importmap">
       {
@@ -66,15 +65,9 @@
       window.VITE_SUPABASE_URL = "%VITE_SUPABASE_URL%";
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
-    <script type="module" src="/supabase-client.js?v=1.0.10"></script>
+    <script type="module" src="/supabase-client.js?v=1.0.11"></script>
     <link rel="stylesheet" href="index.css?v=1.0.6">
-    <!-- KaTeX CDN for mathematical formatting in printing -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-    <!-- Leaflet CSS & JS for interactive map -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- KaTeX y Leaflet se cargan bajo demanda vía src/lib/lazyInit.js -->
 </head>
 <body>
     <div class="app-container">
@@ -82,7 +75,7 @@
         <header class="app-header">
             <div class="header-logo">
                 <div class="header-brand-badge">
-                    <img src="/hormigonia-badge.svg?v=2" alt="Isotipo HormigonIA" width="116" height="64" decoding="async" class="header-brand-badge-img">
+                    <img src="/hormigonia-badge.svg?v=2" alt="Isotipo HormigonIA" width="116" height="64" decoding="async" fetchpriority="high" class="header-brand-badge-img">
                 </div>
                 <div class="logo-text">
                     <h1>Hormigon<span class="accent-text">IA</span></h1>
@@ -3499,29 +3492,14 @@
         </div>
     </div>
 
-    <script src="/ai.js?v=3.5.0"></script>
+    <script type="module" src="/src/lib/lazyInit.js"></script>
+    <script type="module" src="/src/lib/lazyTabModules.js"></script>
+    <script defer src="/ai.js?v=3.5.1"></script>
     <script type="module" src="/src/lib/siteLocation.js"></script>
-    <script src="/app_v2.js?v=3.8.2"></script>
-    <script src="/geotecnia.js?v=1.2.1"></script>
-    <script type="module" src="/src/components/aridos/aridosHistoryStore.js"></script>
+    <script defer src="/app_v2.js?v=3.8.3"></script>
     <script type="module" src="/src/components/hormigon/hormigonHistoryStore.js"></script>
-    <script type="module" src="/src/components/hormigon/hormigonCirsocClimaHacPanel.js"></script>
-    <script type="module" src="/src/lib/produccionApi.js"></script>
-    <script type="module" src="/src/components/produccion/produccionHistoryStore.js"></script>
-    <script type="module" src="/src/components/produccion/produccionRecepcionPanel.js"></script>
-    <script type="module" src="/src/components/produccion/produccionProbetasPanel.js"></script>
-    <script type="module" src="/src/components/produccion/produccionCirsocObraPanel.js"></script>
-    <script type="module" src="/src/components/produccion/produccionReport.js"></script>
     <script type="module" src="/src/lib/optimizedMixBridge.js"></script>
-    <script type="module" src="/src/components/optimizacion/optimizacionHistoryStore.js"></script>
     <script type="module" src="/src/components/optimizacion/hormigonCarbonCard.js"></script>
-    <script type="module" src="/src/components/optimizacion/optimizacionPanel.js"></script>
-    <script type="module" src="/src/components/optimizacion/optimizacionReport.js"></script>
-    <script type="module" src="/src/components/aridos/aridosCharts.js"></script>
-    <script type="module" src="/src/components/aridos/aridosFullerPanel.js"></script>
-    <script type="module" src="/src/components/aridos/aridosCirsoc200_24Panel.js"></script>
-    <script type="module" src="/src/components/aridos/aridosReport.js"></script>
-    <script type="module" src="/src/components/suelos/suelosController.js"></script>
     <script type="module" src="/src/components/common/projectContextInit.js"></script>
     <!-- PRINTABLE CALCULATION MEMORY (HIDDEN ON SCREEN) -->
     <div id="printCalcMemory" class="print-only"></div>

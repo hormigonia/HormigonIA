@@ -5,6 +5,7 @@
  * de public/geotecnia.js, y gestiona el banner desacoplado de agresividad en Hormigón.
  */
 
+import { ensureTabInitialized, registerTabInit } from "../../lib/lazyInit.js";
 import { obtenerEjemplosSuelos } from "../../lib/suelosApi.js";
 import { initAggressiveSoilBanner } from "./aggressiveSoilBanner.js";
 import { resizeChartsByKeys } from "./charts.js";
@@ -81,76 +82,98 @@ function setupSuelosSubtabNavigation() {
 }
 
 export function initSuelosSuite() {
+  ensureTabInitialized("geotecnia");
+}
+
+function registerSuelosTasks() {
   if (isInitialized) return;
   isInitialized = true;
 
   initAggressiveSoilBanner();
-  mountSuelosRegionalPanel(document.getElementById("suelosRegionalLocationMount"));
-  setupSuelosSubtabNavigation();
 
-  const recHandle = mountReconocimientoPanel(
-    document.getElementById("subtab-content-suelos-reconocimiento"),
-    { getEjemplos: getEjemplosCached }
-  );
+  const handles = {
+    base_cte: null,
+    fisicas: null,
+    atterberg: null,
+    granulometria: null,
+    reconocimiento: null,
+    spt: null,
+    proctor: null
+  };
 
-  const baseCteHandle = mountBaseCtePanel(
-    document.getElementById("subtab-content-suelos-base-cte"),
-    {
-      getEjemplos: getEjemplosCached,
-      onTerrainGroupUpdated: (grupo) => recHandle.setGrupoTerreno(grupo)
+  registerTabInit("geotecnia", [
+    () => {
+      mountSuelosRegionalPanel(document.getElementById("suelosRegionalLocationMount"));
+      setupSuelosSubtabNavigation();
+    },
+    () => {
+      handles.reconocimiento = mountReconocimientoPanel(
+        document.getElementById("subtab-content-suelos-reconocimiento"),
+        { getEjemplos: getEjemplosCached }
+      );
+    },
+    () => {
+      handles.base_cte = mountBaseCtePanel(
+        document.getElementById("subtab-content-suelos-base-cte"),
+        {
+          getEjemplos: getEjemplosCached,
+          onTerrainGroupUpdated: (grupo) => handles.reconocimiento?.setGrupoTerreno(grupo)
+        }
+      );
+    },
+    () => {
+      mountCirsoc401Panel(document.getElementById("subtab-content-suelos-cirsoc401"));
+    },
+    () => {
+      mountIbc1806Panel(document.getElementById("subtab-content-suelos-ibc1806"));
+    },
+    () => {
+      handles.fisicas = mountFisicasPanel(
+        document.getElementById("subtab-content-suelos-fisicas"),
+        { getEjemplos: getEjemplosCached }
+      );
+    },
+    () => {
+      handles.atterberg = mountAtterbergPanel(
+        document.getElementById("subtab-content-suelos-atterberg"),
+        { getEjemplos: getEjemplosCached }
+      );
+    },
+    () => {
+      handles.granulometria = mountGranulometriaPanel(
+        document.getElementById("subtab-content-suelos-granulometria"),
+        {
+          getEjemplos: getEjemplosCached,
+          onNavigateAtterberg: () => activateSuelosSubtab("btnSubtabSuelosAtterberg")
+        }
+      );
+    },
+    () => {
+      handles.spt = mountSptPanel(
+        document.getElementById("subtab-content-suelos-spt"),
+        { getEjemplos: getEjemplosCached }
+      );
+    },
+    () => {
+      handles.proctor = mountProctorPanel(
+        document.getElementById("subtab-content-suelos-proctor"),
+        { getEjemplos: getEjemplosCached }
+      );
+    },
+    () => {
+      mountSuelosHistoryPanel(
+        document.getElementById("suelosUnifiedHistoryMount"),
+        {
+          panelHandles: handles,
+          activateSubtab: activateSuelosSubtab
+        }
+      );
     }
-  );
-
-  mountCirsoc401Panel(document.getElementById("subtab-content-suelos-cirsoc401"));
-  mountIbc1806Panel(document.getElementById("subtab-content-suelos-ibc1806"));
-
-  const fisicasHandle = mountFisicasPanel(
-    document.getElementById("subtab-content-suelos-fisicas"),
-    { getEjemplos: getEjemplosCached }
-  );
-
-  const atterbergHandle = mountAtterbergPanel(
-    document.getElementById("subtab-content-suelos-atterberg"),
-    { getEjemplos: getEjemplosCached }
-  );
-
-  const granHandle = mountGranulometriaPanel(
-    document.getElementById("subtab-content-suelos-granulometria"),
-    {
-      getEjemplos: getEjemplosCached,
-      onNavigateAtterberg: () => activateSuelosSubtab("btnSubtabSuelosAtterberg")
-    }
-  );
-
-  const sptHandle = mountSptPanel(
-    document.getElementById("subtab-content-suelos-spt"),
-    { getEjemplos: getEjemplosCached }
-  );
-
-  const proctorHandle = mountProctorPanel(
-    document.getElementById("subtab-content-suelos-proctor"),
-    { getEjemplos: getEjemplosCached }
-  );
-
-  mountSuelosHistoryPanel(
-    document.getElementById("suelosUnifiedHistoryMount"),
-    {
-      panelHandles: {
-        base_cte: baseCteHandle,
-        fisicas: fisicasHandle,
-        atterberg: atterbergHandle,
-        granulometria: granHandle,
-        reconocimiento: recHandle,
-        spt: sptHandle,
-        proctor: proctorHandle
-      },
-      activateSubtab: activateSuelosSubtab
-    }
-  );
+  ]);
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initSuelosSuite);
+  document.addEventListener("DOMContentLoaded", registerSuelosTasks);
 } else {
-  initSuelosSuite();
+  registerSuelosTasks();
 }

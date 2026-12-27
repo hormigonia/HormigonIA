@@ -6,6 +6,7 @@
  * Construcción DOM segura exclusivamente con createElement / textContent / addEventListener.
  */
 
+import { registerTabInit } from "../../lib/lazyInit.js";
 import { evaluarProbetasLote } from "../../lib/produccionApi.js";
 import {
   fetchProduccionRecordsAsync,
@@ -958,10 +959,11 @@ if (typeof window !== "undefined") {
   };
 
   if (typeof document !== "undefined") {
+    const register = () => registerTabInit("produccion", [initProduccionProbetasPanel]);
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initProduccionProbetasPanel);
+      document.addEventListener("DOMContentLoaded", register);
     } else {
-      initProduccionProbetasPanel();
+      register();
     }
   }
 }

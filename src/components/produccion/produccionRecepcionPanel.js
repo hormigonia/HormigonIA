@@ -7,6 +7,7 @@
  * - Construcción DOM 100% segura (cero innerHTML, cero alert())
  */
 
+import { registerTabInit } from "../../lib/lazyInit.js";
 import { evaluarRecepcionHormigon } from "../../lib/produccionApi.js";
 import {
   buildProduccionBackupPayload,
@@ -609,10 +610,11 @@ if (typeof window !== "undefined") {
   window.renderProduccionCloudSyncBar = renderProduccionCloudSyncBar;
 
   if (typeof document !== "undefined") {
+    const register = () => registerTabInit("produccion", [initProduccionRecepcionPanel]);
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initProduccionRecepcionPanel);
+      document.addEventListener("DOMContentLoaded", register);
     } else {
-      initProduccionRecepcionPanel();
+      register();
     }
   }
 }

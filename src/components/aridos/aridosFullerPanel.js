@@ -6,6 +6,7 @@
  */
 
 import { calcularMezclaFuller, obtenerEjemplosAridos } from "../../lib/aridosApi.js";
+import { registerTabInit } from "../../lib/lazyInit.js";
 import { clearNode, el, renderFullerMixerChart, resizeAridosCharts } from "./aridosCharts.js";
 
 const ARIDOS_LOTS_STORAGE_KEY = "hormigonmix_aridos_lotes_v1";
@@ -704,17 +705,19 @@ function initAridosFullerPanel() {
   if (typeof document === "undefined") return;
   const mount = () => {
     const node = document.getElementById("aridosFullerPanelMount");
-    if (node) {
+    if (node && !node.dataset.fullerMounted) {
+      node.dataset.fullerMounted = "1";
       const api = mountAridosFullerPanel(node);
       if (typeof window !== "undefined") {
         window.AridosFuller = api;
       }
     }
   };
+  const register = () => registerTabInit("laboratorio-aridos", [mount]);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mount);
+    document.addEventListener("DOMContentLoaded", register);
   } else {
-    mount();
+    register();
   }
 }
 

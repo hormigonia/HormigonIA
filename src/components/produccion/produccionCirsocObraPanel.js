@@ -5,6 +5,7 @@
  * Seguridad: Cero innerHTML y cero <input type="number"> (solo DOM API + inputmode="decimal").
  */
 
+import { registerTabInit } from "../../lib/lazyInit.js";
 import {
   calcularFactorAjusteSnCirsoc,
   calcularMadurezCirsoc,
@@ -724,9 +725,10 @@ export function initProduccionCirsocObra() {
 }
 
 if (typeof document !== "undefined") {
+  const register = () => registerTabInit("produccion", [initProduccionCirsocObra]);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initProduccionCirsocObra);
+    document.addEventListener("DOMContentLoaded", register);
   } else {
-    initProduccionCirsocObra();
+    register();
   }
 }

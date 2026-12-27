@@ -1,5 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
-
 // Retrieve environment variables with fallback support for static local files
 let supabaseUrl = '';
 let supabaseAnonKey = '';
@@ -129,6 +127,29 @@ export function scrubOAuthCallbackUrl(win = (hasWindow ? window : null)) {
     return true;
 }
 
+/**
+ * Detecta si existe una sesión de Supabase guardada en localStorage sin descargar el SDK.
+ */
+export function hasStoredSupabaseSession(storage = (hasStorage ? localStorage : null)) {
+    if (!storage || typeof storage.length !== 'number' || typeof storage.key !== 'function') {
+        return false;
+    }
+    try {
+        for (let i = 0; i < storage.length; i++) {
+            const k = storage.key(i);
+            if (k && /^sb-[a-z0-9-]+-auth-token$/i.test(k)) {
+                const val = storage.getItem(k);
+                if (val && val !== 'null' && val !== '{}') {
+                    return true;
+                }
+            }
+        }
+    } catch {
+        return false;
+    }
+    return false;
+}
+
 // 2. Fallback to window globals or localStorage for build-free local testing
 if (!supabaseUrl) {
     supabaseUrl = (hasWindow ? window.VITE_SUPABASE_URL : '') || (hasStorage ? localStorage.getItem("VITE_SUPABASE_URL") : '') || '';
@@ -137,8 +158,20 @@ if (!supabaseAnonKey) {
     supabaseAnonKey = (hasWindow ? window.VITE_SUPABASE_ANON_KEY : '') || (hasStorage ? localStorage.getItem("VITE_SUPABASE_ANON_KEY") : '') || '';
 }
 
-// Validate and clean config URL helper
-function createSupabaseClient(url, key) {
+let createClientFnPromise = null;
+function loadCreateClient() {
+    if (!createClientFnPromise) {
+        createClientFnPromise = import('@supabase/supabase-js')
+            .then((mod) => mod.createClient)
+            .catch((err) => {
+                createClientFnPromise = null;
+                throw err;
+            });
+    }
+    return createClientFnPromise;
+}
+
+function cleanSupabaseConfig(url, key) {
     if (url && key && !url.startsWith("%") && !key.startsWith("%")) {
         let cleanUrl = url.trim();
         if (cleanUrl.endsWith('/')) {
@@ -147,46 +180,91 @@ function createSupabaseClient(url, key) {
         if (cleanUrl.endsWith('/rest/v1')) {
             cleanUrl = cleanUrl.substring(0, cleanUrl.length - 8);
         }
-        return createClient(cleanUrl, key, {
-            auth: {
-                detectSessionInUrl: true,
-                persistSession: true,
-                autoRefreshToken: true
-            }
-        });
+        return { url: cleanUrl, key };
     }
     return null;
 }
 
-let client = createSupabaseClient(supabaseUrl, supabaseAnonKey);
-let configReadyPromise = null;
-
-// 3. Asynchronous fallback fetch from backend API if not yet initialized
-function initConfigAsync() {
-    if (client || typeof window === 'undefined') return Promise.resolve(client);
-    if (configReadyPromise) return configReadyPromise;
-    configReadyPromise = fetch('/api/config')
-        .then(res => res.ok ? res.json() : null)
-        .then(config => {
-            if (config && config.supabaseUrl && config.supabaseAnonKey) {
-                const asyncClient = createSupabaseClient(config.supabaseUrl, config.supabaseAnonKey);
-                if (asyncClient) {
-                    supabase = asyncClient;
-                    window.supabase = asyncClient;
-                    return asyncClient;
-                }
-            }
-            return supabase;
-        })
-        .catch(err => {
-            console.warn("Could not fetch runtime config from API:", err);
-            return supabase;
-        });
-    return configReadyPromise;
+async function createSupabaseClientAsync(url, key) {
+    const cleaned = cleanSupabaseConfig(url, key);
+    if (!cleaned) return null;
+    const createClient = await loadCreateClient();
+    return createClient(cleaned.url, cleaned.key, {
+        auth: {
+            detectSessionInUrl: true,
+            persistSession: true,
+            autoRefreshToken: true
+        }
+    });
 }
 
-if (!client && typeof window !== 'undefined') {
-    initConfigAsync();
+let configReadyPromise = null;
+const pendingAuthCallbacks = [];
+
+function flushPendingAuthCallbacks(activeClient) {
+    if (!activeClient || pendingAuthCallbacks.length === 0) return;
+    while (pendingAuthCallbacks.length > 0) {
+        const entry = pendingAuthCallbacks.shift();
+        if (entry.cancelled) continue;
+        const { data: { subscription } } = activeClient.auth.onAuthStateChange((event, session) => {
+            if ((session?.access_token || session?.user) && hasOAuthCallbackParams()) {
+                scrubOAuthCallbackUrl();
+            }
+            entry.callback(event, session);
+        });
+        entry.subscription = subscription;
+    }
+}
+
+function notifySupabaseReady(activeClient) {
+    if (!activeClient) return;
+    supabase = activeClient;
+    if (hasWindow) {
+        window.supabase = activeClient;
+    }
+    flushPendingAuthCallbacks(activeClient);
+    if (hasWindow && typeof window.dispatchEvent === 'function') {
+        try {
+            window.dispatchEvent(new CustomEvent('hormigonia:supabase-ready', { detail: { ready: true } }));
+        } catch {
+            // ignorar en entornos sin CustomEvent
+        }
+    }
+}
+
+// 3. Asynchronous lazy loader: fetches @supabase/supabase-js (and /api/config if needed) on demand
+function initConfigAsync() {
+    if (supabase || !hasWindow) return Promise.resolve(supabase);
+    if (configReadyPromise) return configReadyPromise;
+
+    configReadyPromise = (async () => {
+        try {
+            let created = await createSupabaseClientAsync(supabaseUrl, supabaseAnonKey);
+            if (!created) {
+                const res = await fetch('/api/config');
+                const config = res.ok ? await res.json() : null;
+                if (config && config.supabaseUrl && config.supabaseAnonKey) {
+                    supabaseUrl = config.supabaseUrl;
+                    supabaseAnonKey = config.supabaseAnonKey;
+                    created = await createSupabaseClientAsync(supabaseUrl, supabaseAnonKey);
+                }
+            }
+            if (created) {
+                notifySupabaseReady(created);
+                return created;
+            }
+            return supabase;
+        } catch (err) {
+            console.warn("Could not initialize Supabase client lazily:", err);
+            return supabase;
+        } finally {
+            if (!supabase) {
+                configReadyPromise = null;
+            }
+        }
+    })();
+
+    return configReadyPromise;
 }
 
 export async function ensureSupabaseReady() {
@@ -194,7 +272,12 @@ export async function ensureSupabaseReady() {
     return await initConfigAsync();
 }
 
-export let supabase = client;
+export let supabase = null;
+
+// Carga inmediata SOLO si hay retorno OAuth o sesión guardada; en visita anónima fría se difiere.
+if (hasWindow && (hasOAuthCallbackParams() || hasStoredSupabaseSession())) {
+    initConfigAsync();
+}
 
 /**
  * Registra un nuevo usuario en Supabase
@@ -202,6 +285,7 @@ export let supabase = client;
  * @param {string} password 
  */
 export async function signUp(email, password, role) {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
     const emailRedirectTo = resolveOAuthRedirectUrl();
     const options = {};
@@ -222,6 +306,7 @@ export async function signUp(email, password, role) {
  * @param {string} password 
  */
 export async function signIn(email, password) {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
     const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -235,6 +320,7 @@ export async function signIn(email, password) {
  * Inicia sesión usando Google (OAuth)
  */
 export async function signInWithGoogle() {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
     const redirectTo = resolveOAuthRedirectUrl();
     const options = redirectTo ? { redirectTo } : undefined;
@@ -251,6 +337,7 @@ export async function signInWithGoogle() {
  * @param {string} email
  */
 export async function resetPasswordForEmail(email) {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
     const redirectTo = resolveOAuthRedirectUrl();
     const options = redirectTo ? { redirectTo } : undefined;
@@ -264,15 +351,20 @@ export async function resetPasswordForEmail(email) {
  * Cierra la sesión activa
  */
 export async function signOut() {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
 }
 
 /**
- * Obtiene la sesión actual
+ * Obtiene la sesión actual (sin descargar el SDK en visitas anónimas frías).
  */
 export async function getSession() {
+    if (!supabase && !hasOAuthCallbackParams() && !hasStoredSupabaseSession()) {
+        return null;
+    }
+    await ensureSupabaseReady();
     if (!supabase) return null;
     const { data, error } = await supabase.auth.getSession();
     if (error) return null;
@@ -287,7 +379,14 @@ export async function getSession() {
  * @param {function} callback 
  */
 export function onAuthStateChange(callback) {
-    if (!supabase) return () => {};
+    if (!supabase) {
+        const entry = { callback, cancelled: false, subscription: null };
+        pendingAuthCallbacks.push(entry);
+        return () => {
+            entry.cancelled = true;
+            if (entry.subscription) entry.subscription.unsubscribe();
+        };
+    }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
         if ((session?.access_token || session?.user) && hasOAuthCallbackParams()) {
             scrubOAuthCallbackUrl();
@@ -302,6 +401,7 @@ export function onAuthStateChange(callback) {
  * @param {Object} mixData 
  */
 export async function saveConcreteMix(mixData) {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
     
     // Check authenticated user
@@ -335,6 +435,7 @@ export async function saveConcreteMix(mixData) {
  * Obtiene todas las mezclas del usuario autenticado
  */
 export async function getUserMixes() {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
     
     const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -354,6 +455,7 @@ export async function getUserMixes() {
  * @param {string} mixId 
  */
 export async function deleteMix(mixId) {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
 
     const { error } = await supabase
@@ -369,6 +471,7 @@ export async function deleteMix(mixId) {
  * @param {string} mixId 
  */
 export async function getMixById(mixId) {
+    await ensureSupabaseReady();
     if (!supabase) throw new Error("Supabase client is not initialized.");
 
     const { data, error } = await supabase
@@ -385,6 +488,7 @@ export async function getMixById(mixId) {
 if (hasWindow) {
     window.supabase = supabase;
     window.ensureSupabaseReady = ensureSupabaseReady;
+    window.hasStoredSupabaseSession = hasStoredSupabaseSession;
     window.resolveOAuthRedirectUrl = resolveOAuthRedirectUrl;
     window.hasOAuthCallbackParams = hasOAuthCallbackParams;
     window.scrubOAuthCallbackUrl = scrubOAuthCallbackUrl;

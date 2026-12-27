@@ -531,24 +531,58 @@ function initLoginSystem() {
         }
     };
 
-    // Poll until window.supabase is loaded
-    let attempts = 0;
-    const checkSupabaseWithFallback = () => {
-        if (window.supabase) {
-            setupAuthListeners();
-        } else if (attempts < 60) { // 3 seconds max
-            attempts++;
-            setTimeout(checkSupabaseWithFallback, 50);
-        } else {
-            console.warn("Supabase not detected, initializing local fallback auth.");
-            setupAuthListeners();
-        }
+    let authListenersBound = false;
+    const bindAuthListeners = () => {
+        if (authListenersBound) return;
+        authListenersBound = true;
+        setupAuthListeners();
     };
-    checkSupabaseWithFallback();
+
+    const shouldEagerInitAuth = Boolean(
+        window.hasOAuthCallbackParams?.() ||
+        window.hasStoredSupabaseSession?.() ||
+        localStorage.getItem("hormigonmix_active_user")
+    );
+
+    if (window.supabase) {
+        bindAuthListeners();
+    } else if (!shouldEagerInitAuth) {
+        // Visita anónima fría: no esperar ni descargar @supabase/supabase-js hasta que el usuario abra login
+        activeUser = null;
+        const guestRole = localStorage.getItem("hormigonia_user_role_guest") || "completo";
+        if (document.getElementById("selectUnifiedRole")) {
+            document.getElementById("selectUnifiedRole").value = guestRole;
+        }
+        applyUserProfileFilter(guestRole);
+        if (btnAuthModal) btnAuthModal.style.display = "inline-flex";
+        if (userProfileWidget) userProfileWidget.style.display = "none";
+        LOCAL_STORAGE_MIXES_KEY = "hormigonmix_saved_mixes";
+        const profileDetails = document.getElementById("userProfileDetailsContainer");
+        const authOfflineAndForms = document.getElementById("authOfflineAndFormsContainer");
+        if (profileDetails) profileDetails.style.display = "none";
+        if (authOfflineAndForms) authOfflineAndForms.style.display = "block";
+        window.addEventListener("hormigonia:supabase-ready", () => bindAuthListeners(), { once: true });
+        window.dispatchEvent(new CustomEvent("hormigonia:auth-changed", { detail: { session: null, activeUser: null } }));
+    } else {
+        let attempts = 0;
+        const checkSupabaseWithFallback = () => {
+            if (window.supabase) {
+                bindAuthListeners();
+            } else if (attempts < 60) { // 3 seconds max
+                attempts++;
+                setTimeout(checkSupabaseWithFallback, 50);
+            } else {
+                console.warn("Supabase not detected, initializing local fallback auth.");
+                bindAuthListeners();
+            }
+        };
+        checkSupabaseWithFallback();
+    }
 
     // Modal triggers
     if (btnAuthModal) {
         btnAuthModal.addEventListener("click", () => {
+            window.ensureSupabaseReady?.();
             if (authModal) {
                 authModal.open = true;
                 authModal.classList.add("open");
@@ -1965,13 +1999,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (typeof window.initProduccionModeAndLocation === "function") {
         window.initProduccionModeAndLocation();
     }
-    // Initialize map cleanly if Production QC container exists
-    setTimeout(() => {
-        const curingSec = document.getElementById("prodSectionSiteCuring");
-        if (typeof initOrUpdateMap === "function" && (!curingSec || curingSec.style.display !== "none")) {
-            initOrUpdateMap();
-        }
-    }, 150);
+    // El mapa Leaflet de Tab 4 se inicializa bajo demanda al entrar a Producción (ver switchTab)
 
     // Setup Profile Role Selectors (inside authModal)
     const selectUserProfileRole = document.getElementById("selectUserProfileRole");
@@ -2164,9 +2192,38 @@ document.addEventListener("DOMContentLoaded", () => {
     updateCounterUI();
     updateSieveTableLabels();
     
-    // Load and render saved mixes
-    loadSavedMixes();
-    renderSavedMixesTable();
+    // Load mixes and run initial heavy calculation in next macrotask so DOMContentLoaded stays fast
+    const hasSharedUrl = /[?&](?:compartir|mix|mixId|mix_id)=/.test(String(window.location?.search || ""));
+    const runDeferredBootCalc = () => {
+        loadSavedMixes();
+        renderSavedMixesTable();
+        try {
+            loadCalibratedCementK();
+            const hasDraft = loadActiveDraft();
+            if (!hasDraft && typeof autoAdjustCustomParamsFromStrength === "function") {
+                autoAdjustCustomParamsFromStrength();
+            }
+            calculateAndUpdate();
+            updateActiveLotStatusBar();
+        } catch (e) {
+            console.error("Error al cargar borrador o calcular inicial:", e);
+            calculateAndUpdate();
+        } finally {
+            isInitializingApp = false;
+        }
+        if (!hasSharedUrl) {
+            importSharedMixFromUrl();
+        }
+    };
+    if (hasSharedUrl) {
+        loadSavedMixes();
+        renderSavedMixesTable();
+        loadCalibratedCementK();
+        isInitializingApp = false;
+        importSharedMixFromUrl();
+    } else {
+        setTimeout(runDeferredBootCalc, 0);
+    }
     
     // Saved mixes & global action listeners
     document.getElementById("btnSaveCurrentMix")?.addEventListener("click", saveCurrentMix);
@@ -2199,8 +2256,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Initialize Laboratorio de Áridos
-    initAridosLab();
+    // Initialize Laboratorio de Áridos lazily (or on background warmup)
+    if (window.HormigonLazyInit?.registerTabInit) {
+        window.HormigonLazyInit.registerTabInit("laboratorio-aridos", [initAridosLab]);
+    } else {
+        initAridosLab();
+    }
 
     // Collapsible Accordion for Control de Calidad, Ajuste Reológico y Curado
     const btnToggleQCAccordion = document.getElementById("btnToggleQCAccordion");
@@ -2260,20 +2321,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnStartProduction.addEventListener("click", handleStartProductionClick);
     }
 
-    try {
-        loadCalibratedCementK();
-        const hasDraft = loadActiveDraft();
-        if (!hasDraft && typeof autoAdjustCustomParamsFromStrength === "function") {
-            autoAdjustCustomParamsFromStrength();
-        }
-        calculateAndUpdate();
-        updateActiveLotStatusBar();
-    } catch (e) {
-        console.error("Error al cargar borrador o calcular inicial:", e);
-        calculateAndUpdate();
-    } finally {
-        isInitializingApp = false;
-    }
+    // (Cálculo inicial, borrador y mezclas se ejecutan en runDeferredBootCalc para evitar Long Task en DCL)
 
     // Auto-save draft on any input or change event on the page
     document.body.addEventListener("input", saveActiveDraft);
@@ -2293,8 +2341,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Initial tab visibility update based on restored user session
     updateTabVisibility();
     
-    // Import shared mix from URL if present
-    importSharedMixFromUrl();
+    // (importSharedMixFromUrl se ejecuta en runDeferredBootCalc o inmediato si hay ?compartir=)
     
     // Setup Share Modal (close and copy only, triggers are inside saved mixes list)
     const shareModal = document.getElementById("shareModal");
@@ -2330,6 +2377,10 @@ document.addEventListener("DOMContentLoaded", () => {
 function switchTab(tabName) {
     const tab = document.querySelector(`.nav-tab[data-tab="${tabName}"]`);
     if (!tab || tab.classList.contains("disabled")) return;
+
+    if (window.HormigonLazyInit?.ensureTabInitialized) {
+        window.HormigonLazyInit.ensureTabInitialized(tabName);
+    }
     
     document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
     tab.classList.add("active");
@@ -2341,26 +2392,44 @@ function switchTab(tabName) {
     const activeContent = document.getElementById(`tab-${tabName}`);
     if (activeContent) {
         activeContent.classList.add("active");
+        window.HormigonUxA11y?.flushPendingUxInit?.(activeContent);
+    }
+
+    const triggerTabRedraw = () => {
+        if (tabName === "laboratorio-hormigon") {
+            calculateAndUpdate();
+        } else if (tabName === "laboratorio-aridos") {
+            if (typeof renderLabActiveSieves === "function") renderLabActiveSieves();
+            if (typeof renderAggregateLotsTable === "function") renderAggregateLotsTable();
+        } else if (tabName === "geotecnia") {
+            if (typeof initGeotecniaModule === "function") initGeotecniaModule();
+        } else if (tabName === "produccion") {
+            if (typeof window.syncFreshConcreteFromActiveMix === "function") {
+                window.syncFreshConcreteFromActiveMix(true);
+            }
+            if (typeof window.renderFreshConcreteHistory === "function") {
+                window.renderFreshConcreteHistory();
+            }
+        }
+    };
+
+    if (
+        window.HormigonLazyInit?.ensureTabLoadedAsync &&
+        !window.HormigonLazyInit.isTabInitialized?.(tabName)
+    ) {
+        window.HormigonLazyInit.ensureTabLoadedAsync(tabName).then(() => {
+            if (activeContent) {
+                window.HormigonUxA11y?.flushPendingUxInit?.(activeContent);
+            }
+            triggerTabRedraw();
+        });
+    } else {
+        triggerTabRedraw();
     }
     
-    // Redraw chart if entering Laboratorio de Hormigón
-    if (tabName === "laboratorio-hormigon") {
-        calculateAndUpdate();
-    } else if (tabName === "laboratorio-aridos") {
-        if (typeof renderLabActiveSieves === "function") renderLabActiveSieves();
-        if (typeof renderAggregateLotsTable === "function") renderAggregateLotsTable();
-    } else if (tabName === "geotecnia") {
-        if (typeof initGeotecniaModule === "function") initGeotecniaModule();
-    }
-    
+    // Redraw chart / sync legacy (si el chunk ya está disponible se actualiza inmediato)
     // Invalidate map size or initialize map if entering Producción tab to fix Leaflet layout
     if (tabName === "produccion") {
-        if (typeof window.syncFreshConcreteFromActiveMix === "function") {
-            window.syncFreshConcreteFromActiveMix(true);
-        }
-        if (typeof window.renderFreshConcreteHistory === "function") {
-            window.renderFreshConcreteHistory();
-        }
         setTimeout(() => {
             const curingSec = document.getElementById("prodSectionSiteCuring");
             const isCuringVisible = !curingSec || curingSec.style.display !== "none";
@@ -3625,7 +3694,7 @@ function setupEventListeners() {
             const originalTitle = document.title;
             document.title = safeTitle;
             window.print();
-            setTimeout(() => {
+        setTimeout(() => {
                 document.body.classList.remove("printing-active");
                 document.body.classList.remove("printing-dedicated-report");
                 document.title = originalTitle;
@@ -5533,32 +5602,38 @@ async function calculateAndUpdate() {
             }
         }
         
-        updateChart(combinedSievePassing, sandPassing, gravillaPassing, gravaPassing, lastCalculatedPassingGrava2, fullerIdealPassing, bolomeyIdealPassing, delapenaIdealPassing);
-        updateCounterUI();
-        
-        if (typeof isRestoringHistory !== "undefined" && !isRestoringHistory) {
-            saveHistoryState("config");
-            saveHistoryState("additives");
-            saveHistoryState("lab");
-            updateHistoryButtonsUI();
-        }
-        
-        saveActiveDraft();
+        // Particionar chart + persistencia en macrotasks separados para evitar Long Task en CPU 4×
+        setTimeout(() => {
+            if (requestSeq !== latestDosificarSeq) return;
+            updateChart(combinedSievePassing, sandPassing, gravillaPassing, gravaPassing, lastCalculatedPassingGrava2, fullerIdealPassing, bolomeyIdealPassing, delapenaIdealPassing);
+            updateCounterUI();
+        }, 0);
 
-        // Update active mix name and active aggregate lots badge in Producción
-        const activeMixNameDisplay = document.getElementById("activeMixNameDisplay");
-        if (activeMixNameDisplay) {
-            activeMixNameDisplay.innerText = activeSharedMixName || `Dosificación Estándar: ${concreteClass}`;
-        }
-        if (typeof updateProdActiveLotsBadge === "function") {
-            updateProdActiveLotsBadge();
-        }
+        setTimeout(() => {
+            if (requestSeq !== latestDosificarSeq) return;
+            if (typeof isRestoringHistory !== "undefined" && !isRestoringHistory) {
+                saveHistoryState("config");
+                saveHistoryState("additives");
+                saveHistoryState("lab");
+                updateHistoryButtonsUI();
+            }
+            saveActiveDraft();
 
-        if (typeof window.getHormigonActiveMixSnapshot === "function") {
-            window.dispatchEvent(new CustomEvent("hormigon:dosificacion-actualizada", {
-                detail: window.getHormigonActiveMixSnapshot()
-            }));
-        }
+            // Update active mix name and active aggregate lots badge in Producción
+            const activeMixNameDisplay = document.getElementById("activeMixNameDisplay");
+            if (activeMixNameDisplay) {
+                activeMixNameDisplay.innerText = activeSharedMixName || `Dosificación Estándar: ${concreteClass}`;
+            }
+            if (typeof updateProdActiveLotsBadge === "function") {
+                updateProdActiveLotsBadge();
+            }
+
+            if (typeof window.getHormigonActiveMixSnapshot === "function") {
+                window.dispatchEvent(new CustomEvent("hormigon:dosificacion-actualizada", {
+                    detail: window.getHormigonActiveMixSnapshot()
+                }));
+            }
+        }, 0);
     } catch (err) {
         console.error("Error de comunicaciÃ³n con el servidor:", err);
         hideServerErrorOverlay();
@@ -5566,8 +5641,13 @@ async function calculateAndUpdate() {
 }
 
 
+let lastSieveChartArgs = null;
+let sieveChartObserverAttached = false;
+
 function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolomeyIdeal, delapenaIdeal) {
-    const ctx = document.getElementById("sieveChart").getContext("2d");
+    lastSieveChartArgs = [combined, sand, gravilla, grava, grava2, fullerIdeal, bolomeyIdeal, delapenaIdeal];
+    const canvas = document.getElementById("sieveChart");
+    if (!canvas) return;
 
     const isLightMode = document.documentElement.classList.contains("light-mode");
     const chartTextColor = isLightMode ? "#0f172a" : "#f8fafc";
@@ -5599,7 +5679,11 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
             } else {
                 currentChartMode = 'sieves';
             }
-            calculateAndUpdate();
+            if (typeof Chart === "undefined" && window.HormigonLazyInit?.ensureChartJsLoaded) {
+                window.HormigonLazyInit.ensureChartJsLoaded().then(() => calculateAndUpdate());
+            } else {
+                calculateAndUpdate();
+            }
         });
     }
     
@@ -5609,6 +5693,34 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
     } else {
         toggleBtn.innerText = "Ver Curvas Granulométricas";
     }
+
+    // Carga diferida de Chart.js: solo descarga cuando el canvas se acerca al viewport
+    if (typeof Chart === "undefined") {
+        if (!sieveChartObserverAttached && window.HormigonLazyInit?.ensureChartJsLoaded) {
+            sieveChartObserverAttached = true;
+            const loadAndRedraw = () => {
+                window.HormigonLazyInit.ensureChartJsLoaded().then((LoadedChart) => {
+                    if (LoadedChart && lastSieveChartArgs) {
+                        updateChart(...lastSieveChartArgs);
+                    }
+                });
+            };
+            if (typeof IntersectionObserver === "function") {
+                const io = new IntersectionObserver((entries) => {
+                    if (entries.some((e) => e.isIntersecting)) {
+                        io.disconnect();
+                        loadAndRedraw();
+                    }
+                }, { rootMargin: "160px" });
+                io.observe(canvas);
+            } else {
+                loadAndRedraw();
+            }
+        }
+        return;
+    }
+
+    const ctx = canvas.getContext("2d");
 
     if (chartInstance) {
         chartInstance.destroy();
@@ -5731,6 +5843,7 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: false,
                 plugins: {
                     legend: {
                         position: 'top',
@@ -5831,6 +5944,7 @@ function updateChart(combined, sand, gravilla, grava, grava2, fullerIdeal, bolom
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: false,
                 plugins: {
                     legend: {
                         position: 'top',
@@ -6731,7 +6845,11 @@ function initOrUpdateMap() {
     }
     
     if (typeof L === "undefined") {
-        console.warn("Leaflet map library is not loaded yet.");
+        if (window.HormigonLazyInit?.ensureLeafletLoaded) {
+            window.HormigonLazyInit.ensureLeafletLoaded().then((loadedL) => {
+                if (loadedL) initOrUpdateMap();
+            });
+        }
         return;
     }
     
@@ -8481,14 +8599,21 @@ function updatePrintCalcMemory(customName = null) {
         ])
     );
 
-    // Render mathematical formulas using KaTeX if available
+    // Render mathematical formulas using KaTeX (lazy-loaded if not yet present)
+    const katexOpts = {
+        delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+        ],
+        throwOnError: false
+    };
     if (window.renderMathInElement) {
-        window.renderMathInElement(calcDiv, {
-            delimiters: [
-                {left: '$$', right: '$$', display: true},
-                {left: '$', right: '$', display: false}
-            ],
-            throwOnError: false
+        window.renderMathInElement(calcDiv, katexOpts);
+    } else if (window.HormigonLazyInit?.ensureKatexLoaded) {
+        window.HormigonLazyInit.ensureKatexLoaded().then((renderFn) => {
+            if (typeof renderFn === "function") {
+                renderFn(calcDiv, katexOpts);
+            }
         });
     }
 }

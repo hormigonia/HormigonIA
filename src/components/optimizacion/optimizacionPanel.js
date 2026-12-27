@@ -6,6 +6,7 @@
  * - Persistencia en Supabase (lab_records, disciplina='hormigon') y respaldo JSON <= 5 MB.
  */
 
+import { registerTabInit } from "../../lib/lazyInit.js";
 import {
   calibrarCurvaPlanta,
   optimizarParetoMezcla,
@@ -1181,9 +1182,10 @@ function initOptimizacionPanel() {
 }
 
 if (typeof document !== "undefined") {
+  const register = () => registerTabInit("optimizacion-ia", [initOptimizacionPanel]);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initOptimizacionPanel);
+    document.addEventListener("DOMContentLoaded", register);
   } else {
-    initOptimizacionPanel();
+    register();
   }
 }

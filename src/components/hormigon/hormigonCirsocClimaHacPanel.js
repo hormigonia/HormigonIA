@@ -5,6 +5,7 @@
  * Seguridad: Cero innerHTML y cero <input type="number"> (solo DOM API + inputmode="decimal").
  */
 
+import { registerTabInit } from "../../lib/lazyInit.js";
 import {
   CIRSOC_CONSISTENCIA_TABLA_4_1_4_2,
   CIRSOC_HAC_EXTENDIDO_9_2,
@@ -477,9 +478,10 @@ export function initHormigonCirsocClimaHac() {
 }
 
 if (typeof document !== "undefined") {
+  const register = () => registerTabInit("laboratorio-hormigon", [initHormigonCirsocClimaHac]);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initHormigonCirsocClimaHac);
+    document.addEventListener("DOMContentLoaded", register);
   } else {
-    initHormigonCirsocClimaHac();
+    register();
   }
 }

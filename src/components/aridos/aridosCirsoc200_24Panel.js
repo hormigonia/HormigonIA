@@ -5,6 +5,7 @@
  * Seguridad: Cero innerHTML y cero <input type="number"> (solo DOM API + inputmode="decimal").
  */
 
+import { registerTabInit } from "../../lib/lazyInit.js";
 import {
   CIRSOC_RAS_REGIONES_A2_2_2,
   CIRSOC_TABLA_3_5_GRUESO,
@@ -431,9 +432,10 @@ export function initAridosCirsoc200_24Panels() {
 }
 
 if (typeof document !== "undefined") {
+  const register = () => registerTabInit("laboratorio-aridos", [initAridosCirsoc200_24Panels]);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAridosCirsoc200_24Panels);
+    document.addEventListener("DOMContentLoaded", register);
   } else {
-    initAridosCirsoc200_24Panels();
+    register();
   }
 }

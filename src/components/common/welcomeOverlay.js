@@ -441,6 +441,19 @@ export async function maybeShowInitialWelcome() {
 
   if (isWelcomeDismissed() && !isOAuthCallback) return;
 
+  const hasStoredAuth = Boolean(
+    window.hasStoredSupabaseSession?.() ||
+      localStorage.getItem("hormigonmix_active_user")
+  );
+
+  // Ruta rápida anónima fría: no esperar 1,05 s por Supabase cuando no hay sesión ni callback OAuth
+  if (!isOAuthCallback && !hasStoredAuth) {
+    if (isGuestMode() && !isWelcomeDismissed()) {
+      openWelcomeOverlay({ mode: "welcome" });
+    }
+    return;
+  }
+
   // Esperar a que Supabase resuelva la sesión (más margen cuando vuelve de callback OAuth)
   let activeSession = null;
   try {

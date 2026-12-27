@@ -352,6 +352,29 @@ export async function waitImagesDecoded(container, timeoutMs = 1800) {
 
 export async function runDedicatedPrintReport(printArea) {
   if (!printArea) return false;
+  await Promise.all([
+    window.HormigonLazyInit?.ensureChartJsLoaded?.(),
+    window.HormigonLazyInit?.ensureAllTabModulesLoaded
+      ? window.HormigonLazyInit.ensureAllTabModulesLoaded()
+      : Promise.resolve(window.HormigonLazyInit?.flushAllPendingInits?.())
+  ]);
+  window.HormigonUxA11y?.flushPendingUxInit?.();
+  if (printArea.id === "printCalcMemory" || (printArea.textContent || "").includes("$")) {
+    const renderFn = await window.HormigonLazyInit?.ensureKatexLoaded?.();
+    if (typeof renderFn === "function") {
+      try {
+        renderFn(printArea, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      } catch {
+        // continuar impresión aunque KaTeX falle
+      }
+    }
+  }
   cleanupLiveCanvasSnapshots();
   await waitImagesDecoded(printArea);
 
@@ -386,6 +409,8 @@ export function initPrintManager() {
   });
 
   window.addEventListener("beforeprint", () => {
+    window.HormigonLazyInit?.flushAllPendingInits?.();
+    window.HormigonUxA11y?.flushPendingUxInit?.();
     updateLivePrintHeader();
     injectLiveCanvasSnapshots();
   });
@@ -399,6 +424,8 @@ export function initPrintManager() {
     const mq = window.matchMedia("print");
     const onMqChange = (ev) => {
       if (ev.matches) {
+        window.HormigonLazyInit?.flushAllPendingInits?.();
+        window.HormigonUxA11y?.flushPendingUxInit?.();
         updateLivePrintHeader();
         injectLiveCanvasSnapshots();
       } else {

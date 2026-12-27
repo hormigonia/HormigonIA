@@ -376,7 +376,10 @@ export async function getSupabaseAuthContext() {
     return { client: null, user: null };
   }
   let client = window.supabase || null;
-  if (!client && typeof window.ensureSupabaseReady === "function") {
+  const shouldLoadAuth = Boolean(
+    window.hasOAuthCallbackParams?.() || window.hasStoredSupabaseSession?.()
+  );
+  if (!client && shouldLoadAuth && typeof window.ensureSupabaseReady === "function") {
     try {
       client = await window.ensureSupabaseReady();
     } catch {
@@ -417,12 +420,8 @@ export function subscribeHormigonAuthChanges(callback) {
 
   if (window.supabase) {
     attach(window.supabase);
-  } else if (typeof window.ensureSupabaseReady === "function") {
-    Promise.resolve(window.ensureSupabaseReady())
-      .then((c) => {
-        if (c) attach(c);
-      })
-      .catch(() => {});
+  } else if (typeof window.onAuthStateChange === "function") {
+    unsub = window.onAuthStateChange(() => callback());
   }
 
   return () => {

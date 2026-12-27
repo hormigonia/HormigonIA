@@ -312,7 +312,13 @@ export function describeControlAction(el, tabKey = "hormigon", doc = typeof docu
   return `${prefix} · Modificado ${fieldName}`;
 }
 
-export function captureWorkspaceSnapshot(doc = typeof document !== "undefined" ? document : null) {
+export function captureWorkspaceSnapshot(
+  doc = typeof document !== "undefined" ? document : null,
+  { flushLazy = true } = {}
+) {
+  if (flushLazy && typeof window !== "undefined") {
+    window.HormigonLazyInit?.flushAllPendingInits?.();
+  }
   const cfg = getProjectConfig();
   const snapshot = {
     version: 1,
@@ -485,6 +491,9 @@ function applyControlValue(ctrl, state, doc, shouldDispatch = true) {
 
 export function restoreWorkspaceSnapshot(snapshot, doc = typeof document !== "undefined" ? document : null) {
   if (!snapshot || typeof snapshot !== "object") return false;
+  if (typeof window !== "undefined") {
+    window.HormigonLazyInit?.flushAllPendingInits?.();
+  }
   if (pendingInputTimer) {
     clearTimeout(pendingInputTimer);
     pendingInputTimer = null;
@@ -1185,7 +1194,7 @@ export function initWorkspaceManager() {
 
   if (!initialized) {
     initialized = true;
-    const domSnap = captureWorkspaceSnapshot();
+    const domSnap = captureWorkspaceSnapshot(document, { flushLazy: false });
     const store = loadWorkspacesStore();
     if (!store.blankTemplate) {
       store.blankTemplate = safeClone(domSnap);
@@ -1198,7 +1207,7 @@ export function initWorkspaceManager() {
       const savedProj = store.projects[activeProjectId];
       restoreWorkspaceSnapshot(savedProj.snapshot);
       historyStack.init(
-        captureWorkspaceSnapshot(),
+        captureWorkspaceSnapshot(document, { flushLazy: false }),
         `Sesión restaurada: ${savedProj.name || "Proyecto"}`,
         savedProj.snapshot?.activeTab || resolveDomTabKey()
       );

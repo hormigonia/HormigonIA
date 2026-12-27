@@ -1411,5 +1411,9 @@ window.printGeotechnicalReport = printGeotechnicalReport;
 window.buildGeotechExportPayload = buildGeotechExportPayload;
 
 document.addEventListener("DOMContentLoaded", () => {
-    initGeotecniaModule();
+    if (window.HormigonLazyInit?.registerTabInit) {
+        window.HormigonLazyInit.registerTabInit("geotecnia", [initGeotecniaModule]);
+    } else {
+        initGeotecniaModule();
+    }
 });
