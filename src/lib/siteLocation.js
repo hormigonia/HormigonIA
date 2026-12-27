@@ -14,9 +14,15 @@ export const SITE_LOCATION_STORAGE_KEY = "hormigonia_ubicacion_obra";
 export const SITE_LOCATION_CHANGED_EVENT = "hormigonia:ubicacion-obra-cambio";
 export const SAME_SITE_THRESHOLD_KM = 0.05; // 50 m
 
+// Coordenadas del antiguo fallback hardcodeado (Obelisco, Buenos Aires)
+// solo se conservan como patrón de detección para migrar sesiones heredadas.
+const LEGACY_OBELISCO_LAT = -34.6037;
+const LEGACY_OBELISCO_LON = -58.3816;
+const LEGACY_OBELISCO_TOL = 0.002;
+
 export const DEFAULT_SITE_LOCATION = Object.freeze({
-  lat: -34.6037,
-  lon: -58.3816,
+  lat: null,
+  lon: null,
   label: "",
   referenciaSitio: "",
   direccionTexto: "",
@@ -28,6 +34,25 @@ export const DEFAULT_SITE_LOCATION = Object.freeze({
   plant: null,
   route: null
 });
+
+export function isLegacyObeliscoCoords(lat, lon) {
+  const latN = toFiniteCoord(lat);
+  const lonN = toFiniteCoord(lon);
+  if (latN === null || lonN === null) return false;
+  return (
+    Math.abs(latN - LEGACY_OBELISCO_LAT) < LEGACY_OBELISCO_TOL &&
+    Math.abs(lonN - LEGACY_OBELISCO_LON) < LEGACY_OBELISCO_TOL
+  );
+}
+
+export function hasValidSiteCoordinates(loc) {
+  if (!loc || typeof loc !== "object") return false;
+  return (
+    typeof loc.lat === "number" &&
+    typeof loc.lon === "number" &&
+    isValidLatLon(loc.lat, loc.lon)
+  );
+}
 
 const EUROPEAN_ISO_CODES = new Set([
   "es", "pt", "fr", "de", "it", "gb", "uk", "nl", "be", "at", "ch", "ie",
@@ -319,7 +344,7 @@ export function formatCoordinatesPair(lat, lon, decimals = 6) {
   const latN = toFiniteCoord(lat);
   const lonN = toFiniteCoord(lon);
   if (latN === null || lonN === null || !isValidLatLon(latN, lonN)) {
-    return `${DEFAULT_SITE_LOCATION.lat.toFixed(decimals)}, ${DEFAULT_SITE_LOCATION.lon.toFixed(decimals)}`;
+    return "";
   }
   return `${latN.toFixed(decimals)}, ${lonN.toFixed(decimals)}`;
 }
@@ -332,32 +357,51 @@ function readStoredLocation() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
-    const lat = toFiniteCoord(parsed.lat);
-    const lon = toFiniteCoord(parsed.lon);
-    if (lat === null || lon === null || !isValidLatLon(lat, lon)) return null;
+    let lat = toFiniteCoord(parsed.lat);
+    let lon = toFiniteCoord(parsed.lon);
+    let isUserSet = parsed.isUserSet !== undefined ? Boolean(parsed.isUserSet) : true;
+
+    const hasPair = lat !== null && lon !== null && isValidLatLon(lat, lon);
+    if (!hasPair) {
+      lat = null;
+      lon = null;
+      isUserSet = false;
+    } else if (isLegacyObeliscoCoords(lat, lon) && parsed.isUserSet !== true) {
+      // Descartar fallback heredado del Obelisco sin confirmación explícita del usuario
+      lat = null;
+      lon = null;
+      isUserSet = false;
+    } else {
+      lat = roundCoord(lat, 6);
+      lon = roundCoord(lon, 6);
+    }
+
     const refLabel = normStr(parsed.referenciaSitio ?? parsed.label ?? "", 140);
     const inSitu = Boolean(parsed.inSitu);
     let plant = sanitizePlant(parsed.plant);
     let route = sanitizeRoute(parsed.route);
     if (inSitu) {
-      plant = {
-        lat: roundCoord(lat, 6),
-        lon: roundCoord(lon, 6),
-        label: "Elaboración in situ (en obra)",
-        updatedAt: parsed.updatedAt || null
-      };
+      plant =
+        lat !== null && lon !== null
+          ? {
+              lat,
+              lon,
+              label: "Elaboración in situ (en obra)",
+              updatedAt: parsed.updatedAt || null
+            }
+          : null;
       route = buildInSituRoute(route?.mixerCapacityM3 ?? 8.0);
     }
     return {
-      lat: roundCoord(lat, 6),
-      lon: roundCoord(lon, 6),
+      lat,
+      lon,
       label: refLabel,
       referenciaSitio: refLabel,
       direccionTexto: normStr(parsed.direccionTexto, 240),
       localidadPais: normStr(parsed.localidadPais, 160),
       normaSugerida: formatNormaSugerida(parsed.normaSugerida),
       inSitu,
-      isUserSet: parsed.isUserSet !== undefined ? Boolean(parsed.isUserSet) : true,
+      isUserSet,
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
       plant,
       route
@@ -368,7 +412,8 @@ function readStoredLocation() {
 }
 
 export function hasStoredSiteLocation() {
-  return readStoredLocation() !== null;
+  const stored = readStoredLocation();
+  return hasValidSiteCoordinates(stored);
 }
 
 export function getSiteLocation() {
@@ -399,11 +444,25 @@ function recGeometryCopy(geom) {
 
 export function setSiteLocation(next = {}, { source = "manual", emit = true } = {}) {
   const current = readStoredLocation() || cloneRecord(DEFAULT_SITE_LOCATION);
-  const lat = next.lat !== undefined ? toFiniteCoord(next.lat) : current.lat;
-  const lon = next.lon !== undefined ? toFiniteCoord(next.lon) : current.lon;
 
-  if (lat === null || lon === null || !isValidLatLon(lat, lon)) {
-    return null;
+  const explicitClearCoords = next.lat === null && next.lon === null;
+  let latR = current.lat;
+  let lonR = current.lon;
+  let hasCoordsChange = false;
+
+  if (explicitClearCoords) {
+    latR = null;
+    lonR = null;
+    hasCoordsChange = true;
+  } else if (next.lat !== undefined || next.lon !== undefined) {
+    const lat = next.lat !== undefined ? toFiniteCoord(next.lat) : current.lat;
+    const lon = next.lon !== undefined ? toFiniteCoord(next.lon) : current.lon;
+    if (lat === null || lon === null || !isValidLatLon(lat, lon)) {
+      return null;
+    }
+    latR = roundCoord(lat, 6);
+    lonR = roundCoord(lon, 6);
+    hasCoordsChange = true;
   }
 
   const refInput = next.referenciaSitio !== undefined ? next.referenciaSitio : next.label;
@@ -417,21 +476,26 @@ export function setSiteLocation(next = {}, { source = "manual", emit = true } = 
       ? formatNormaSugerida(next.normaSugerida)
       : current.normaSugerida;
   const inSitu = next.inSitu !== undefined ? Boolean(next.inSitu) : Boolean(current.inSitu);
-  const isUserSet = next.isUserSet !== undefined ? Boolean(next.isUserSet) : true;
+  const isUserSet =
+    next.isUserSet !== undefined
+      ? Boolean(next.isUserSet)
+      : hasCoordsChange
+        ? latR !== null && lonR !== null
+        : Boolean(current.isUserSet);
 
   let plant = next.plant !== undefined ? sanitizePlant(next.plant) : current.plant;
   let route = next.route !== undefined ? sanitizeRoute(next.route) : current.route;
 
-  const latR = roundCoord(lat, 6);
-  const lonR = roundCoord(lon, 6);
-
   if (inSitu) {
-    plant = {
-      lat: latR,
-      lon: lonR,
-      label: "Elaboración in situ (en obra)",
-      updatedAt: new Date().toISOString()
-    };
+    plant =
+      latR !== null && lonR !== null
+        ? {
+            lat: latR,
+            lon: lonR,
+            label: "Elaboración in situ (en obra)",
+            updatedAt: new Date().toISOString()
+          }
+        : null;
     route = buildInSituRoute(route?.mixerCapacityM3 ?? 8.0);
   }
 
@@ -461,12 +525,14 @@ export function setInSituMode(enabled, { source = "proyecto", mixerCapacityM3, e
   let plant = current.plant;
   let route = current.route;
   if (flag) {
-    plant = {
-      lat: current.lat,
-      lon: current.lon,
-      label: "Elaboración in situ (en obra)",
-      updatedAt: new Date().toISOString()
-    };
+    plant = hasValidSiteCoordinates(current)
+      ? {
+          lat: current.lat,
+          lon: current.lon,
+          label: "Elaboración in situ (en obra)",
+          updatedAt: new Date().toISOString()
+        }
+      : null;
     route = buildInSituRoute(cap);
   } else {
     if (route?.method === "in_situ") {
@@ -717,11 +783,71 @@ export async function reverseGeocodeNominatim(lat, lon, { signal, timeoutMs = 60
 }
 
 export function formatSiteDisplaySummary(loc = getSiteLocation()) {
-  if (!loc) return "Sin ubicación";
+  if (!loc) return "Sin ubicación fijada";
   if (loc.localidadPais) return loc.localidadPais;
   if (loc.referenciaSitio) return loc.referenciaSitio;
   if (loc.direccionTexto) return loc.direccionTexto;
-  return formatCoordinatesPair(loc.lat, loc.lon, 4);
+  if (hasValidSiteCoordinates(loc)) {
+    return formatCoordinatesPair(loc.lat, loc.lon, 4);
+  }
+  return "Sin ubicación fijada";
+}
+
+let activeMigrationPromise = null;
+
+/**
+ * Migra automáticamente sesiones heredadas que tienen texto de ubicación en projectConfig
+ * (ej. "Rafael Calzada, Argentina") pero conservan coordenadas ausentes o el viejo fallback
+ * del Obelisco (-34.6037, -58.3816) sin isUserSet.
+ */
+export async function migrateLegacyLocationIfNeeded(projectCfg = null, { source = "migration", force = false } = {}) {
+  const cur = getSiteLocation();
+  const cfgLoc = projectCfg?.location || {};
+  const regionStr = normStr(cfgLoc.region, 160);
+  const countryStr = normStr(cfgLoc.country, 80);
+  const fallbackText =
+    regionStr ||
+    [regionStr, countryStr].filter(Boolean).join(", ") ||
+    cur.localidadPais ||
+    cur.direccionTexto ||
+    "";
+
+  if (!fallbackText || fallbackText.length < 3) return cur;
+
+  const explicitlyObelisco = /(obelisco|caba|ciudad aut[oó]noma de buenos aires)/i.test(fallbackText);
+  const needsMigration =
+    force ||
+    !hasValidSiteCoordinates(cur) ||
+    !cur.isUserSet ||
+    (isLegacyObeliscoCoords(cur.lat, cur.lon) && !explicitlyObelisco);
+
+  if (!needsMigration) return cur;
+  if (activeMigrationPromise) return activeMigrationPromise;
+
+  activeMigrationPromise = (async () => {
+    try {
+      const resp = await geocodeAddressNominatim(fallbackText, { limit: 1, timeoutMs: 8000 });
+      if (resp.ok && resp.results.length > 0) {
+        const place = resp.results[0];
+        return setSiteLocation(
+          {
+            lat: place.lat,
+            lon: place.lon,
+            direccionTexto: place.direccionTexto,
+            localidadPais: place.localidadPais || fallbackText,
+            normaSugerida: place.normaSugerida || projectCfg?.defaultStandard || "",
+            isUserSet: true
+          },
+          { source }
+        );
+      }
+      return cur;
+    } finally {
+      activeMigrationPromise = null;
+    }
+  })();
+
+  return activeMigrationPromise;
 }
 
 if (typeof window !== "undefined") {
@@ -730,6 +856,9 @@ if (typeof window !== "undefined") {
     SITE_LOCATION_CHANGED_EVENT,
     SAME_SITE_THRESHOLD_KM,
     DEFAULT_SITE_LOCATION,
+    isLegacyObeliscoCoords,
+    hasValidSiteCoordinates,
+    migrateLegacyLocationIfNeeded,
     haversineKm,
     buildInSituRoute,
     buildSameSiteRoute,

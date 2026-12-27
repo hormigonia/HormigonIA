@@ -146,10 +146,10 @@
 
         <!-- NAVIGATION TABS -->
         <nav class="app-nav">
-            <button class="nav-tab" data-tab="proyecto-obra">Proyecto y Obra</button>
+            <button class="nav-tab active" data-tab="proyecto-obra">Proyecto y Obra</button>
             <button class="nav-tab" data-tab="geotecnia">Estudio de Suelos</button>
             <button class="nav-tab" data-tab="laboratorio-aridos">Laboratorio de Áridos</button>
-            <button class="nav-tab active" data-tab="laboratorio-hormigon">Laboratorio de Hormigón</button>
+            <button class="nav-tab" data-tab="laboratorio-hormigon">Laboratorio de Hormigón</button>
             <button class="nav-tab" data-tab="produccion">Producción y Curado</button>
             <button class="nav-tab" data-tab="optimizacion-ia">Optimización y Carbono <span class="nav-beta-pill">BETA</span></button>
             <button class="nav-tab" data-tab="admin-soporte" id="tabNavAdminSoporte" style="display: none;">Adm. Soporte</button>
@@ -160,13 +160,41 @@
 
         <!-- MAIN LAYOUT -->
         <main class="app-main">
-            <!-- TAB CONTENT: PROYECTO Y OBRA (CENTRO DE CONFIGURACIÓN, UBICACIÓN, ORIGEN A4 Y PRE-DIAGNÓSTICO) -->
-            <div id="tab-proyecto-obra" class="tab-content">
+            <!-- TAB CONTENT: PROYECTO Y OBRA (PESTAÑA INICIAL POR DEFECTO) -->
+            <div id="tab-proyecto-obra" class="tab-content active">
+                <section id="proyectoActiveSummaryCard" class="proyecto-summary-hero" aria-label="Resumen del proyecto activo">
+                    <div class="proyecto-summary-head">
+                        <span class="proyecto-summary-kicker">Contexto de Proyecto Activo</span>
+                        <span class="proyecto-summary-hint">Sesión sincronizada en todos los módulos</span>
+                    </div>
+                    <div class="proyecto-summary-grid">
+                        <div class="proyecto-summary-item">
+                            <span class="proyecto-summary-lbl">Nombre del proyecto</span>
+                            <strong id="summaryProyectoNombre" class="proyecto-summary-val">Sin proyecto definido</strong>
+                        </div>
+                        <div class="proyecto-summary-item">
+                            <span class="proyecto-summary-lbl">Ubicación fijada</span>
+                            <strong id="summaryProyectoUbicacion" class="proyecto-summary-val">Sin ubicación fijada</strong>
+                        </div>
+                        <div class="proyecto-summary-item">
+                            <span class="proyecto-summary-lbl">Responsable técnico</span>
+                            <strong id="summaryProyectoResponsable" class="proyecto-summary-val">Sin responsable asignado</strong>
+                        </div>
+                        <div class="proyecto-summary-item">
+                            <span class="proyecto-summary-lbl">Normativa activa</span>
+                            <strong id="summaryProyectoNorma" class="proyecto-summary-val">AR · IRAM / CIRSOC 200-24 / 201-25</strong>
+                        </div>
+                        <div class="proyecto-summary-item">
+                            <span class="proyecto-summary-lbl">Origen del hormigón</span>
+                            <strong id="summaryProyectoOrigen" class="proyecto-summary-val">Planta externa (sin ruta)</strong>
+                        </div>
+                    </div>
+                </section>
                 <div id="proyectoObraMount" class="proyecto-obra-shell"></div>
             </div>
 
             <!-- TAB CONTENT: LABORATORIO DE HORMIGÓN (DISEÑO + LAB UNIFICADO) -->
-            <div id="tab-laboratorio-hormigon" class="tab-content active">
+            <div id="tab-laboratorio-hormigon" class="tab-content">
                 <div class="workspace-grid">
                     <!-- BARRA SUPERIOR DE LOTE ACTIVO -->
                     <div id="activeLotStatusBar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 10px 14px; font-size: 0.8rem;">
@@ -1124,7 +1152,7 @@
                                     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background-color: rgba(255, 255, 255, 0.02); padding: 10px 15px; border-radius: 8px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box;">
                                         <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px;">
                                             <label for="inputGpsCoords" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; white-space: nowrap;">Coordenadas (Lat, Lon):</label>
-                                            <input type="text" id="inputGpsCoords" value="-34.6037, -58.3816" class="form-input" placeholder="Pegar lat, lon o usar mapa" style="width: 100%; height: 32px; padding: 4px 10px; font-size: 0.8rem; text-align: center; border-radius: 6px;">
+                                            <input type="text" id="inputGpsCoords" value="" class="form-input" placeholder="Sin ubicación fijada (Lat, Lon)" style="width: 100%; height: 32px; padding: 4px 10px; font-size: 0.8rem; text-align: center; border-radius: 6px;">
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 6px; min-width: 130px;">
                                             <label for="inputForecastDate" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Fecha:</label>
@@ -3502,7 +3530,7 @@
     <script type="module" src="/src/lib/lazyTabModules.js"></script>
     <script defer src="/ai.js?v=3.5.2"></script>
     <script type="module" src="/src/lib/siteLocation.js"></script>
-    <script defer src="/app_v2.js?v=3.8.4"></script>
+    <script defer src="/app_v2.js?v=3.8.5"></script>
     <script type="module" src="/src/components/hormigon/hormigonHistoryStore.js"></script>
     <script type="module" src="/src/lib/optimizedMixBridge.js"></script>
     <script type="module" src="/src/components/optimizacion/hormigonCarbonCard.js"></script>

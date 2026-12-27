@@ -4,6 +4,7 @@
  */
 
 import {
+  migrateLegacyLocationIfNeeded,
   setSiteLocation
 } from "../../lib/siteLocation.js";
 import {
@@ -135,11 +136,11 @@ function ensureOverlayMounted() {
       setSiteLocation(
         {
           localidadPais: rawLocText,
-          normaSugerida: chosenStd,
-          isUserSet: true
+          normaSugerida: chosenStd
         },
         { source: "welcome" }
       );
+      migrateLegacyLocationIfNeeded({ location: locObj, defaultStandard: chosenStd }, { source: "welcome", force: true });
     }
     return {
       projectName: inProject.value.trim(),

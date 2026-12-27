@@ -24,6 +24,7 @@ import {
   getPlantLocation,
   getPlantRoute,
   getSiteLocation,
+  hasValidSiteCoordinates,
   haversineKm,
   parseCoordinatesPair,
   reverseGeocodeNominatim,
@@ -222,12 +223,13 @@ export function mountProyectoObraPanel(container) {
     style: { display: "none" }
   });
 
+  const initialHasCoords = hasValidSiteCoordinates(initialLoc);
   const coordsInput = el("input", {
     type: "text",
     id: "inputProyectoSiteCoords",
     className: "form-input",
-    placeholder: "ej. -34.603700, -58.381600",
-    value: formatCoordinatesPair(initialLoc.lat, initialLoc.lon, 6),
+    placeholder: "Sin ubicación fijada (Lat, Lon)",
+    value: initialHasCoords ? formatCoordinatesPair(initialLoc.lat, initialLoc.lon, 6) : "",
     autocomplete: "off",
     inputmode: "text"
   });
@@ -281,13 +283,13 @@ export function mountProyectoObraPanel(container) {
   });
 
   const siteCoordsChip = buildStatusChip(
-    formatCoordinatesPair(initialLoc.lat, initialLoc.lon, 4),
-    "neutral",
+    initialHasCoords ? formatCoordinatesPair(initialLoc.lat, initialLoc.lon, 4) : "Sin ubicación",
+    initialHasCoords ? "neutral" : "warn",
     "proyectoSiteCoordsChip"
   );
   const sitePlaceChip = buildStatusChip(
-    initialLoc.localidadPais || initialLoc.referenciaSitio || "Ubicación inicial (CABA)",
-    initialLoc.isUserSet ? "ok" : "warn",
+    initialLoc.localidadPais || initialLoc.referenciaSitio || (initialHasCoords ? "Ubicación fijada" : "Sin ubicación fijada"),
+    initialHasCoords ? "ok" : "warn",
     "proyectoSitePlaceChip"
   );
 
@@ -937,8 +939,9 @@ function renderRouteSummary(route) {
 
   function syncUiFromLocation(loc, { moveMap = true } = {}) {
     if (!loc) return;
-    const formattedFull = formatCoordinatesPair(loc.lat, loc.lon, 6);
-    const formattedShort = formatCoordinatesPair(loc.lat, loc.lon, 4);
+    const hasCoords = hasValidSiteCoordinates(loc);
+    const formattedFull = hasCoords ? formatCoordinatesPair(loc.lat, loc.lon, 6) : "";
+    const formattedShort = hasCoords ? formatCoordinatesPair(loc.lat, loc.lon, 4) : "Sin ubicación";
 
     if (document.activeElement !== coordsInput) {
       coordsInput.value = formattedFull;
@@ -951,8 +954,10 @@ function renderRouteSummary(route) {
       if (addrText) addressInput.value = addrText;
     }
     siteCoordsChip.textContent = formattedShort;
-    sitePlaceChip.textContent = loc.localidadPais || loc.referenciaSitio || "Ubicación inicial (CABA)";
-    sitePlaceChip.className = `proyecto-status-chip proyecto-chip-${loc.isUserSet ? "ok" : "warn"}`;
+    siteCoordsChip.className = `proyecto-status-chip proyecto-chip-${hasCoords ? "neutral" : "warn"}`;
+    sitePlaceChip.textContent =
+      loc.localidadPais || loc.referenciaSitio || (hasCoords ? "Ubicación fijada" : "Sin ubicación fijada");
+    sitePlaceChip.className = `proyecto-status-chip proyecto-chip-${hasCoords ? "ok" : "warn"}`;
 
     applyInSituUiState(loc.inSitu);
 
@@ -978,9 +983,24 @@ function renderRouteSummary(route) {
       routeSummaryBox.style.display = "none";
     }
 
-    if (moveMap && mapInstance && markerInstance) {
-      markerInstance.setLatLng([loc.lat, loc.lon]);
-      mapInstance.setView([loc.lat, loc.lon], mapInstance.getZoom());
+    if (moveMap && mapInstance && typeof window !== "undefined" && window.L) {
+      if (hasCoords) {
+        if (!markerInstance) {
+          markerInstance = window.L.marker([loc.lat, loc.lon], { draggable: true }).addTo(mapInstance);
+          markerInstance.on("dragend", () => {
+            const pos = markerInstance.getLatLng();
+            coordsInput.value = formatCoordinatesPair(pos.lat, pos.lng, 6);
+            applySiteCoordinates(pos.lat, pos.lng, { doReverse: true });
+          });
+        } else {
+          markerInstance.setLatLng([loc.lat, loc.lon]);
+        }
+        mapInstance.setView([loc.lat, loc.lon], 15);
+      } else if (markerInstance) {
+        mapInstance.removeLayer(markerInstance);
+        markerInstance = null;
+        mapInstance.setView([-25, -58], 3);
+      }
       ensurePlantMarkerAndPolyline(loc);
     }
   }
@@ -1256,6 +1276,14 @@ function renderRouteSummary(route) {
 
   async function runRegionalPrediagnosis() {
     const loc = getSiteLocation();
+    if (!hasValidSiteCoordinates(loc)) {
+      showMsg(
+        locationFeedback,
+        "Fijá primero la ubicación de la obra (dirección postal, GPS, coordenadas o clic en el mapa) antes de consultar el pre-diagnóstico regional.",
+        "warning"
+      );
+      return;
+    }
     if (activeAbort) {
       try { activeAbort.abort(); } catch { /* noop */ }
       activeAbort = null;
@@ -1311,10 +1339,14 @@ function renderRouteSummary(route) {
       return;
     }
     const loc = getSiteLocation();
+    const hasCoords = hasValidSiteCoordinates(loc);
     if (!mapInstance) {
       if (mapContainer.offsetWidth === 0 && mapContainer.offsetHeight === 0) return;
       const L = window.L;
-      mapInstance = L.map(mapContainer).setView([loc.lat, loc.lon], 12);
+      mapInstance = L.map(mapContainer).setView(
+        hasCoords ? [loc.lat, loc.lon] : [-25, -58],
+        hasCoords ? 15 : 3
+      );
 
       const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "&copy; OpenStreetMap contributors",
@@ -1328,12 +1360,14 @@ function renderRouteSummary(route) {
 
       L.control.layers({ Callejero: osmLayer, Satelital: satLayer }, null, { position: "topright" }).addTo(mapInstance);
 
-      markerInstance = L.marker([loc.lat, loc.lon], { draggable: true }).addTo(mapInstance);
-      markerInstance.on("dragend", () => {
-        const pos = markerInstance.getLatLng();
-        coordsInput.value = formatCoordinatesPair(pos.lat, pos.lng, 6);
-        applySiteCoordinates(pos.lat, pos.lng, { doReverse: true });
-      });
+      if (hasCoords) {
+        markerInstance = L.marker([loc.lat, loc.lon], { draggable: true }).addTo(mapInstance);
+        markerInstance.on("dragend", () => {
+          const pos = markerInstance.getLatLng();
+          coordsInput.value = formatCoordinatesPair(pos.lat, pos.lng, 6);
+          applySiteCoordinates(pos.lat, pos.lng, { doReverse: true });
+        });
+      }
 
       mapInstance.on("click", (ev) => {
         const { lat, lng } = ev.latlng;
@@ -1341,7 +1375,16 @@ function renderRouteSummary(route) {
           plantCoordsInput.value = formatCoordinatesPair(lat, lng, 6);
           runRouteCalculation(lat, lng);
         } else {
-          markerInstance.setLatLng([lat, lng]);
+          if (!markerInstance) {
+            markerInstance = L.marker([lat, lng], { draggable: true }).addTo(mapInstance);
+            markerInstance.on("dragend", () => {
+              const pos = markerInstance.getLatLng();
+              coordsInput.value = formatCoordinatesPair(pos.lat, pos.lng, 6);
+              applySiteCoordinates(pos.lat, pos.lng, { doReverse: true });
+            });
+          } else {
+            markerInstance.setLatLng([lat, lng]);
+          }
           coordsInput.value = formatCoordinatesPair(lat, lng, 6);
           applySiteCoordinates(lat, lng, { doReverse: true });
         }
@@ -1358,8 +1401,20 @@ function renderRouteSummary(route) {
         ro.observe(mapContainer);
       }
     } else {
-      mapInstance.setView([loc.lat, loc.lon]);
-      markerInstance.setLatLng([loc.lat, loc.lon]);
+      if (hasCoords) {
+        mapInstance.setView([loc.lat, loc.lon], 15);
+        if (!markerInstance) {
+          markerInstance = window.L.marker([loc.lat, loc.lon], { draggable: true }).addTo(mapInstance);
+        } else {
+          markerInstance.setLatLng([loc.lat, loc.lon]);
+        }
+      } else {
+        if (markerInstance) {
+          mapInstance.removeLayer(markerInstance);
+          markerInstance = null;
+        }
+        mapInstance.setView([-25, -58], 3);
+      }
       ensurePlantMarkerAndPolyline(loc);
       setTimeout(() => mapInstance?.invalidateSize(), 120);
     }
@@ -1419,7 +1474,7 @@ function renderRouteSummary(route) {
   btnApplyCoords.addEventListener("click", () => {
     const parsed = parseCoordinatesPair(coordsInput.value);
     if (!parsed) {
-      showMsg(locationFeedback, "Ingresá coordenadas válidas (ej. -34.6037, -58.3816).", "error");
+      showMsg(locationFeedback, "Ingresá coordenadas válidas en formato Lat, Lon (lat ∈ [-90, 90], lon ∈ [-180, 180]).", "error");
       return;
     }
     applySiteCoordinates(parsed.lat, parsed.lon, { label: labelInput.value, doReverse: true });
@@ -1529,8 +1584,30 @@ function renderRouteSummary(route) {
   syncUiFromConfig(initialCfg);
   syncUiFromLocation(initialLoc, { moveMap: false });
 
+  // Carga estrictamente diferida de Leaflet para proteger FCP/LCP/TBT en 4G inicial
+  let deferredMapScheduled = false;
+  const scheduleDeferredMapInit = () => {
+    if (deferredMapScheduled || mapInstance) return;
+    deferredMapScheduled = true;
+    const run = () => {
+      if (mapContainer.offsetWidth > 0 && mapContainer.offsetHeight > 0) {
+        initMapIfNeeded();
+      }
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(run, { timeout: 2200 });
+    } else {
+      setTimeout(run, 1600);
+    }
+  };
   if (mapContainer.offsetWidth > 0 && mapContainer.offsetHeight > 0) {
-    setTimeout(() => initMapIfNeeded(), 60);
+    if (document.readyState === "complete") {
+      setTimeout(scheduleDeferredMapInit, 1600);
+    } else {
+      window.addEventListener("load", () => setTimeout(scheduleDeferredMapInit, 1600), { once: true });
+    }
+    mapContainer.addEventListener("pointerdown", () => initMapIfNeeded(), { once: true });
+    mapContainer.addEventListener("focusin", () => initMapIfNeeded(), { once: true });
   }
 
   return {

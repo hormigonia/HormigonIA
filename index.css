@@ -5584,10 +5584,97 @@ a:focus-visible,
 }
 
 /* Proyecto y Obra layout */
+.proyecto-summary-hero {
+    max-width: 1400px;
+    margin: var(--space-2) auto 0 auto;
+    padding: var(--space-3);
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-top: 4px solid var(--primary);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 112px;
+    box-sizing: border-box;
+}
+
+.proyecto-summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: var(--space-1);
+}
+
+.proyecto-summary-kicker {
+    font-family: var(--font-logo);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--primary);
+}
+
+.proyecto-summary-hint {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.proyecto-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-2);
+    align-items: start;
+}
+
+.proyecto-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.proyecto-summary-lbl {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    line-height: 1.25;
+}
+
+.proyecto-summary-val {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
 .proyecto-obra-shell {
     max-width: 1400px;
     margin: var(--space-2) auto var(--space-4) auto;
     padding: 0;
+    min-height: 920px;
+}
+
+@media screen and (max-width: 1100px) {
+    .proyecto-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media screen and (max-width: 639px) {
+    .proyecto-summary-hero {
+        padding: var(--space-2);
+    }
+    .proyecto-summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .proyecto-layout {

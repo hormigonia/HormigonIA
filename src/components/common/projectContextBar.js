@@ -48,7 +48,7 @@ const SAVE_BUTTON_IDS = [
   "btnOptCalSaveActivate"
 ];
 
-let activeTabKey = "hormigon";
+let activeTabKey = "proyecto";
 let isSyncingNormUI = false;
 
 function dom(tag, attrs = {}, children = []) {

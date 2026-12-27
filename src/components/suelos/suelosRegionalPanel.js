@@ -67,8 +67,11 @@ export function mountSuelosRegionalPanel(container) {
     projectChip.textContent = `Proyecto: ${cfg.projectName || "Sin definir"}`;
     const place = formatSiteDisplaySummary(loc);
     const coordsShort = formatCoordinatesPair(loc.lat, loc.lon, 4);
-    locationChip.textContent =
-      place && place !== coordsShort ? `Obra: ${place} (${coordsShort})` : `Obra: ${coordsShort}`;
+    locationChip.textContent = coordsShort
+      ? place && place !== coordsShort
+        ? `Obra: ${place} (${coordsShort})`
+        : `Obra: ${coordsShort}`
+      : `Obra: ${place}`;
     originChip.textContent = loc.inSitu
       ? "Elaboración in situ · A4 = 0,00 kg CO₂/m³"
       : loc.route

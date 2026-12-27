@@ -12,7 +12,10 @@ import {
   getPlantRoute,
   getSiteLocation,
   hasStoredSiteLocation,
+  hasValidSiteCoordinates,
   haversineKm,
+  isLegacyObeliscoCoords,
+  migrateLegacyLocationIfNeeded,
   parseCoordinatesPair,
   setInSituMode,
   setPlantLocation,
@@ -59,12 +62,60 @@ describe("siteLocation (hormigonia_ubicacion_obra)", () => {
     };
   });
 
-  it("retorna ubicación por defecto cuando no hay nada persistido", () => {
+  it("retorna ubicación vacía (sin Obelisco) cuando no hay nada persistido", () => {
     expect(hasStoredSiteLocation()).toBe(false);
     const loc = getSiteLocation();
-    expect(loc.lat).toBe(DEFAULT_SITE_LOCATION.lat);
-    expect(loc.lon).toBe(DEFAULT_SITE_LOCATION.lon);
-    expect(loc.updatedAt).toBeNull();
+    expect(loc.lat).toBeNull();
+    expect(loc.lon).toBeNull();
+    expect(hasValidSiteCoordinates(loc)).toBe(false);
+    expect(DEFAULT_SITE_LOCATION.lat).toBeNull();
+    expect(DEFAULT_SITE_LOCATION.lon).toBeNull();
+    expect(formatCoordinatesPair(loc.lat, loc.lon)).toBe("");
+  });
+
+  it("descarta fallback heredado del Obelisco sin isUserSet y migra desde texto de proyecto", async () => {
+    globalThis.localStorage.setItem(
+      SITE_LOCATION_STORAGE_KEY,
+      JSON.stringify({ lat: -34.6037, lon: -58.3816, label: "" })
+    );
+    expect(isLegacyObeliscoCoords(-34.6037, -58.3816)).toBe(true);
+    expect(isLegacyObeliscoCoords(-34.7966, -58.3428)).toBe(false);
+
+    // Sin isUserSet: al persistir un registro legacy sin isUserSet explícito no se asume confirmado si ya viene marcado false
+    globalThis.localStorage.setItem(
+      SITE_LOCATION_STORAGE_KEY,
+      JSON.stringify({ lat: -34.6037, lon: -58.3816, label: "", isUserSet: false })
+    );
+    const readBack = getSiteLocation();
+    expect(readBack.lat).toBeNull();
+    expect(readBack.lon).toBeNull();
+    expect(readBack.isUserSet).toBe(false);
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [
+        {
+          lat: "-34.796600",
+          lon: "-58.342800",
+          display_name: "Rafael Calzada, Almirante Brown, Buenos Aires, Argentina",
+          address: { city: "Rafael Calzada", state: "Buenos Aires", country: "Argentina", country_code: "ar" }
+        }
+      ]
+    });
+    try {
+      const migrated = await migrateLegacyLocationIfNeeded({
+        projectName: "Casa-3684",
+        location: { region: "Rafael Calzada, Argentina", country: "Argentina" },
+        defaultStandard: "AR"
+      });
+      expect(migrated.lat).toBeCloseTo(-34.7966, 4);
+      expect(migrated.lon).toBeCloseTo(-58.3428, 4);
+      expect(migrated.localidadPais).toContain("Rafael Calzada");
+      expect(migrated.isUserSet).toBe(true);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 
   it("persiste en hormigonia_ubicacion_obra y notifica suscriptores con source", () => {
@@ -134,7 +185,8 @@ describe("siteLocation (hormigonia_ubicacion_obra)", () => {
 
     const cleared = clearSiteLocation();
     expect(hasStoredSiteLocation()).toBe(false);
-    expect(cleared.lat).toBe(DEFAULT_SITE_LOCATION.lat);
+    expect(cleared.lat).toBeNull();
+    expect(cleared.lon).toBeNull();
     expect(events[events.length - 1].source).toBe("clear");
   });
 
