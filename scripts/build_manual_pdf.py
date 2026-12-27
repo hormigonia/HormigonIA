@@ -1,5 +1,5 @@
 """
-Compilador editorial a PDF del Libro-Curso Técnico de HormigónIA.
+Compilador editorial a PDF del Libro-Curso Técnico de HormigonIA.
 
 Compila los capítulos Markdown (`docs/curso/00_*.md` a `06_*.md`) en un único
 libro PDF profesional A4 (`docs/curso/HormigonIA_Curso_Tecnico.pdf`) usando
@@ -35,7 +35,7 @@ OUTPUT_WEB_HTML = PUBLIC_CURSO_DIR / "index.html"
 OUTPUT_WEB_PDF = PUBLIC_CURSO_DIR / "HormigonIA_Curso_Tecnico.pdf"
 DEFAULT_COURSE_PDF_URL = (
     "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/"
-    "curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261224-142p"
+    "curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261227-142p"
 )
 COURSE_PDF_URL = os.environ.get("COURSE_PDF_URL", "").strip() or DEFAULT_COURSE_PDF_URL
 
@@ -501,35 +501,83 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
       break-after: page;
       page-break-after: always;
     }
-    .cover-kicker {
+    .cover-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6mm;
+      padding-bottom: 5.5mm;
+      margin-bottom: 5.5mm;
+      border-bottom: 1pt solid #cbd5e1;
+    }
+    .cover-brand-left {
+      display: flex;
+      align-items: center;
+      gap: 4.5mm;
+    }
+    .cover-brand-badge {
+      width: 31mm;
+      height: 17.1mm;
+      display: block;
+      flex-shrink: 0;
+    }
+    .cover-brand-wordmark {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7mm;
+    }
+    .cover-brand-name {
+      font-size: 20pt;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.02;
+      color: #0f172a;
+    }
+    .cover-brand-ia {
+      color: #0284c7;
+    }
+    .cover-brand-tagline {
+      font-size: 7.4pt;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: #475569;
+      text-transform: uppercase;
+    }
+    .cover-brand-domain {
       font-size: 8.6pt;
+      font-weight: 700;
+      color: #0284c7;
+      letter-spacing: 0.02em;
+    }
+    .cover-kicker {
+      font-size: 8.4pt;
       font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: #334155;
-      margin-bottom: 7mm;
+      margin-bottom: 4.5mm;
     }
     .cover-title {
-      font-size: 25.5pt;
-      line-height: 1.15;
+      font-size: 24.5pt;
+      line-height: 1.14;
       font-weight: 800;
       color: #0f172a;
-      margin: 0 0 4.5mm 0;
+      margin: 0 0 3.8mm 0;
       letter-spacing: -0.02em;
     }
     .cover-subtitle {
-      font-size: 12.8pt;
-      line-height: 1.38;
+      font-size: 12.2pt;
+      line-height: 1.36;
       font-weight: 500;
       color: #334155;
-      margin: 0 0 7mm 0;
+      margin: 0 0 5.5mm 0;
       max-width: 155mm;
     }
     .cover-rule {
       width: 48mm;
       height: 1.8pt;
-      background: #1e3a8a;
-      margin-bottom: 7mm;
+      background: #0284c7;
+      margin-bottom: 5.5mm;
     }
     .cover-meta-grid {
       display: table;
@@ -891,7 +939,7 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <title>HormigónIA — Curso Técnico Integral</title>
+  <title>HormigonIA — Curso Técnico Integral</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
@@ -900,8 +948,22 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
 <body>
   <section class="cover-page">
     <div>
+      <div class="cover-brand">
+        <div class="cover-brand-left">
+          <svg class="cover-brand-badge" viewBox="10 120 492 272" width="118" height="65" aria-label="HormigonIA">
+            <rect x="10" y="120" width="492" height="272" rx="48" fill="#0F172A"/>
+            <path fill="#FFFFFF" fill-rule="evenodd" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="{OFFICIAL_ISOTIPO_WHITE_D}"/>
+            <path fill="#38BDF8" fill-rule="evenodd" stroke="#38BDF8" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="{OFFICIAL_ISOTIPO_CYAN_D}"/>
+          </svg>
+          <div class="cover-brand-wordmark">
+            <div class="cover-brand-name">Hormigon<span class="cover-brand-ia">IA</span></div>
+            <div class="cover-brand-tagline">HORMIGÓN INTELIGENTE</div>
+          </div>
+        </div>
+        <div class="cover-brand-domain">hormigonia.com</div>
+      </div>
       <div class="cover-kicker">Manual Técnico y Curso Aplicado de Ingeniería Civil</div>
-      <h1 class="cover-title">HormigónIA — Curso Técnico Integral</h1>
+      <h1 class="cover-title">Hormigon<span style="color:#0284c7;">IA</span> — Curso Técnico Integral</h1>
       <p class="cover-subtitle">
         Geotecnia, Áridos, Dosificación, Producción, Curado y Optimización de Carbono
       </p>
@@ -946,7 +1008,7 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
 
     <div class="cover-disclaimer">
       <strong>Aviso obligatorio de validación técnica en laboratorio y obra</strong>
-      HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados,
+      HormigonIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados,
       dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante
       pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra.
     </div>
@@ -963,10 +1025,10 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
   {chapters_joined}
 
   <section class="colophon-box">
-    <h2>Colofón Técnico — HormigónIA (Edición 1.0)</h2>
+    <h2>Colofón Técnico — HormigonIA (Edición 1.0)</h2>
     <p>
       Este volumen corresponde a la <strong>Edición 1.0 — Diciembre 2026</strong> del
-      <em>Libro-Curso Técnico Integral de HormigónIA</em> (<strong>hormigonia.com</strong>), compilado
+      <em>Libro-Curso Técnico Integral de HormigonIA</em> (<strong>hormigonia.com</strong>), compilado
       directamente desde la documentación técnica verificada contra los procedimientos de cálculo vigentes de la plataforma.
       Todas las fórmulas, tablas normativas y casos resueltos reflejan el comportamiento vigente de
       la plataforma en producción.
@@ -1781,8 +1843,8 @@ def build_web_html_document(
 
     <main class="web-content">
       <section class="web-hero">
-        <div class="web-hero-kicker">Manual Técnico y Curso Aplicado de Ingeniería Civil · Edición 1.0 (Diciembre 2026)</div>
-        <h1>HormigónIA — Curso Técnico Integral</h1>
+        <div class="web-hero-kicker">HORMIGÓN INTELIGENTE · Manual Técnico y Curso Aplicado de Ingeniería Civil · Edición 1.0 (Diciembre 2026)</div>
+        <h1>HormigonIA — Curso Técnico Integral</h1>
         <p class="web-hero-sub">Geotecnia, Áridos, Dosificación, Producción, Curado y Optimización de Carbono</p>
         <div class="web-hero-meta">
           <strong>Marcos Normativos:</strong> CIRSOC 200-24 / 201-25 / 401 (AR) · Código Estructural E-21 / CTE DB-SE-C (ES) · ASTM / ACI 318 / IBC 1806.2 (US)
@@ -1795,14 +1857,14 @@ def build_web_html_document(
       <div class="callout callout-important">
         <div class="callout-title">Validación obligatoria en laboratorio y obra</div>
         <div class="callout-body">
-          <p>HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra.</p>
+          <p>HormigonIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra.</p>
         </div>
       </div>
 
       {web_chapters}
 
       <section class="colophon-box">
-        <h2>Colofón Técnico — HormigónIA (Edición 1.0)</h2>
+        <h2>Colofón Técnico — HormigonIA (Edición 1.0)</h2>
         <p>
           Edición web sincronizada con los capítulos técnicos del curso (<strong>hormigonia.com</strong>). También disponible en versión PDF paginada mediante el botón superior <strong>Descargar PDF</strong>.
         </p>
@@ -1885,13 +1947,18 @@ def compile_pdf(web_only: bool = False) -> int:
                 browser.close()
                 return 1
 
+            badge_path = ROOT_DIR / "public" / "hormigonia-badge.svg"
+            badge_b64 = _svg_to_b64(badge_path)
             margins = {"top": "20mm", "bottom": "20mm", "left": "18mm", "right": "18mm"}
             header_tpl = (
-                '<div style="width:100%;font-family:Segoe UI,Arial,sans-serif;font-size:7.5pt;'
-                'color:#475569;padding:0 18mm;display:flex;justify-content:space-between;'
-                'border-bottom:0.4pt solid #cbd5e1;padding-bottom:3px;">'
-                '<span><strong>HormigónIA</strong> — Curso Técnico Integral</span>'
-                '<span>Manual de Ingeniería y Laboratorio</span>'
+                '<div style="width:100%;font-family:Segoe UI,Arial,sans-serif;font-size:7.3pt;'
+                'color:#475569;padding:0 18mm;display:flex;justify-content:space-between;align-items:center;'
+                'border-bottom:0.5pt solid #cbd5e1;padding-bottom:3px;">'
+                '<span style="display:inline-flex;align-items:center;gap:6px;">'
+                f'<img src="{badge_b64}" style="height:12px;width:auto;display:block;" alt="" />'
+                '<span><strong style="color:#0f172a;">Hormigon<span style="color:#0284c7;">IA</span></strong> — Curso Técnico Integral</span>'
+                '</span>'
+                '<span>HORMIGÓN INTELIGENTE · Manual de Ingeniería y Laboratorio</span>'
                 "</div>"
             )
             footer_tpl = (

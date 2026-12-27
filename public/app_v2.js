@@ -2442,21 +2442,38 @@ function applyUserProfileFilter(role) {
     }
 }
 
+function normaToProjectStdCode(normaVal) {
+    if (normaVal === "CODE_21_UNE" || normaVal === "ES") return "ES";
+    if (normaVal === "ACI_318" || normaVal === "US") return "US";
+    return "AR";
+}
+
+function normalizeSharedNorma(normaVal) {
+    const raw = String(normaVal || "").trim().toUpperCase();
+    if (raw === "CODE_21_UNE" || raw === "ES") return "CODE_21_UNE";
+    if (raw === "ACI_318" || raw === "US") return "ACI_318";
+    return "CIRSOC_201";
+}
+
 function packState(state, name) {
+    const cfg = state?.config || {};
+    const lab = state?.lab || {};
+    const ads = Array.isArray(state?.additives) ? state.additives : [];
+    const batchLiters = state?.batchVolume ?? state?.batchVolL;
     const packed = {
-        _v: 2, // version indicator
+        _v: 2, // version indicator (retrocompatible con enlaces _v: 2 anteriores)
         n: name || "", // Saved mix name
         c: { // config
-            m: state.config.designMethod,
-            c: state.config.customCement,
-            w: state.config.customWC,
-            a: state.config.customBolomeyA,
-            ms: state.config.maxSieveSize,
-            ap: state.config.airPercentage,
-            s: state.config.manualStrength,
-            cc: state.config.cementCategory
+            m: cfg.designMethod,
+            c: cfg.customCement,
+            w: cfg.customWC,
+            a: cfg.customBolomeyA,
+            ms: cfg.maxSieveSize,
+            ap: cfg.airPercentage,
+            s: cfg.manualStrength,
+            cc: cfg.cementCategory
         },
-        ad: state.additives.map(a => ({
+        ad: ads.map(a => ({
             id: a.id,
             tk: a.typeKey,
             n: a.name,
@@ -2467,49 +2484,69 @@ function packState(state, name) {
             t: a.type
         })),
         l: { // lab
-            n: state.lab.numAggregates,
-            ss: state.lab.sandSieves,
-            gvs: state.lab.gravillaSieves,
-            gvs1: state.lab.gravaSieves,
-            gvs2: state.lab.grava2Sieves,
-            dc: state.lab.densCement,
-            cc: state.lab.coefCement,
-            ds: state.lab.densSand,
-            cs: state.lab.coefSand,
-            ms: state.lab.moistSand,
-            as: state.lab.absSand,
-            dg: state.lab.densGravilla,
-            cg: state.lab.coefGravilla,
-            mg: state.lab.moistGravilla,
-            ag: state.lab.absGravilla,
-            d1: state.lab.densGrava,
-            c1: state.lab.coefGrava,
-            m1: state.lab.moistGrava,
-            a1: state.lab.absGrava,
-            d2: state.lab.densGrava2,
-            c2: state.lab.coefGrava2,
-            m2: state.lab.moistGrava2,
-            a2: state.lab.absGrava2
+            n: lab.numAggregates,
+            ss: lab.sandSieves,
+            gvs: lab.gravillaSieves,
+            gvs1: lab.gravaSieves,
+            gvs2: lab.grava2Sieves,
+            dc: lab.densCement,
+            cc: lab.coefCement,
+            ds: lab.densSand,
+            cs: lab.coefSand,
+            ms: lab.moistSand,
+            as: lab.absSand,
+            dg: lab.densGravilla,
+            cg: lab.coefGravilla,
+            mg: lab.moistGravilla,
+            ag: lab.absGravilla,
+            d1: lab.densGrava,
+            c1: lab.coefGrava,
+            m1: lab.moistGrava,
+            a1: lab.absGrava,
+            d2: lab.densGrava2,
+            c2: lab.coefGrava2,
+            m2: lab.moistGrava2,
+            a2: lab.absGrava2
         }
     };
+    if (state?.norma) packed.nm = normalizeSharedNorma(state.norma);
+    if (state?.exposureClass !== undefined && state?.exposureClass !== null && state?.exposureClass !== "") {
+        packed.ex = String(state.exposureClass);
+    }
+    if (Array.isArray(state?.clasesExposicionCode21) && state.clasesExposicionCode21.length > 0) {
+        packed.ce = state.clasesExposicionCode21.map(x => String(x || "").trim().toUpperCase()).filter(Boolean);
+    }
+    if (batchLiters !== undefined && batchLiters !== null && String(batchLiters).trim() !== "") {
+        packed.bv = String(batchLiters);
+    }
+    if (state?.batchVolumeUnit === "m3" || state?.batchVolumeUnit === "L") {
+        packed.bu = state.batchVolumeUnit;
+    }
+    if (state?.structuralElement) packed.se = String(state.structuralElement);
+    if (state?.tipoHormigon) packed.th = String(state.tipoHormigon);
+    if (state?.sieveStandard) packed.ss = String(state.sieveStandard);
+    if (state?.compensarMermaFresco !== undefined) packed.cm = Boolean(state.compensarMermaFresco);
     return packed;
 }
 
 function unpackState(packed) {
-    if (packed._v === 2) {
-        return {
+    if (packed && packed._v === 2) {
+        const c = packed.c || {};
+        const l = packed.l || {};
+        const ad = Array.isArray(packed.ad) ? packed.ad : [];
+        const unpacked = {
             name: packed.n || "",
             config: {
-                designMethod: packed.c.m,
-                customCement: packed.c.c,
-                customWC: packed.c.w,
-                customBolomeyA: packed.c.a,
-                maxSieveSize: packed.c.ms,
-                airPercentage: packed.c.ap,
-                manualStrength: packed.c.s,
-                cementCategory: packed.c.cc
+                designMethod: c.m,
+                customCement: c.c,
+                customWC: c.w,
+                customBolomeyA: c.a,
+                maxSieveSize: c.ms,
+                airPercentage: c.ap,
+                manualStrength: c.s,
+                cementCategory: c.cc
             },
-            additives: packed.ad.map(a => ({
+            additives: ad.map(a => ({
                 id: a.id,
                 typeKey: a.tk,
                 name: a.n,
@@ -2520,33 +2557,112 @@ function unpackState(packed) {
                 type: a.t
             })),
             lab: {
-                numAggregates: packed.l.n,
-                sandSieves: packed.l.ss,
-                gravillaSieves: packed.l.gvs,
-                gravaSieves: packed.l.gvs1,
-                grava2Sieves: packed.l.gvs2,
-                densCement: packed.l.dc,
-                coefCement: packed.l.cc,
-                densSand: packed.l.ds,
-                coefSand: packed.l.cs,
-                moistSand: packed.l.ms,
-                absSand: packed.l.as,
-                densGravilla: packed.l.dg,
-                coefGravilla: packed.l.cg,
-                moistGravilla: packed.l.mg,
-                absGravilla: packed.l.ag,
-                densGrava: packed.l.d1,
-                coefGrava: packed.l.c1,
-                moistGrava: packed.l.m1,
-                absGrava: packed.l.a1,
-                densGrava2: packed.l.d2,
-                coefGrava2: packed.l.c2,
-                moistGrava2: packed.l.m2,
-                absGrava2: packed.l.a2
+                numAggregates: l.n,
+                sandSieves: l.ss,
+                gravillaSieves: l.gvs,
+                gravaSieves: l.gvs1,
+                grava2Sieves: l.gvs2,
+                densCement: l.dc,
+                coefCement: l.cc,
+                densSand: l.ds,
+                coefSand: l.cs,
+                moistSand: l.ms,
+                absSand: l.as,
+                densGravilla: l.dg,
+                coefGravilla: l.cg,
+                moistGravilla: l.mg,
+                absGravilla: l.ag,
+                densGrava: l.d1,
+                coefGrava: l.c1,
+                moistGrava: l.m1,
+                absGrava: l.a1,
+                densGrava2: l.d2,
+                coefGrava2: l.c2,
+                moistGrava2: l.m2,
+                absGrava2: l.a2
             }
         };
+        if (packed.nm) unpacked.norma = normalizeSharedNorma(packed.nm);
+        if (packed.ex !== undefined && packed.ex !== null && packed.ex !== "") {
+            unpacked.exposureClass = String(packed.ex);
+        }
+        if (Array.isArray(packed.ce)) {
+            unpacked.clasesExposicionCode21 = packed.ce.map(x => String(x || "").trim().toUpperCase()).filter(Boolean);
+        }
+        if (packed.bv !== undefined && packed.bv !== null && String(packed.bv).trim() !== "") {
+            unpacked.batchVolume = String(packed.bv);
+            unpacked.batchVolL = String(packed.bv);
+        }
+        if (packed.bu === "m3" || packed.bu === "L") {
+            unpacked.batchVolumeUnit = packed.bu;
+        }
+        if (packed.se) unpacked.structuralElement = String(packed.se);
+        if (packed.th) unpacked.tipoHormigon = String(packed.th);
+        if (packed.ss) unpacked.sieveStandard = String(packed.ss);
+        if (packed.cm !== undefined) unpacked.compensarMermaFresco = Boolean(packed.cm);
+        if (c.s !== undefined && c.s !== null && String(c.s).trim() !== "") {
+            unpacked.concreteClass = `H${parseInt(c.s, 10) || 21}`;
+        }
+        return unpacked;
     }
     return packed; // Fallback for old version
+}
+
+function buildCurrentMixStateForShare() {
+    const activeNorma = typeof getActiveNorma === "function"
+        ? normalizeSharedNorma(getActiveNorma())
+        : normalizeSharedNorma(document.getElementById("selectNorma")?.value || "CIRSOC_201");
+    const code21Checked = Array.from(document.querySelectorAll(".code21-exp-chk:checked"))
+        .map(chk => String(chk.value || "").trim().toUpperCase())
+        .filter(Boolean);
+    const batchVolRaw = document.getElementById("inputBatchVolume")?.value || "80";
+    const batchVolUnit = document.getElementById("selectBatchVolumeUnit")?.value === "m3" ? "m3" : "L";
+    const strengthVal = document.getElementById("inputTargetStrength")?.value || "21";
+    const configSnap = (typeof historyManager !== "undefined" && historyManager?.config?.getState)
+        ? historyManager.config.getState()
+        : {
+            designMethod: document.getElementById("selectDesignMethod")?.value || "bolomey",
+            customCement: document.getElementById("inputCustomCement")?.value || "",
+            customWC: document.getElementById("inputCustomWC")?.value || "",
+            customBolomeyA: document.getElementById("inputCustomBolomeyA")?.value || "",
+            maxSieveSize: document.getElementById("inputMaxSieveSize")?.value || "19",
+            airPercentage: document.getElementById("inputAirPercentage")?.value || "2",
+            manualStrength: String(strengthVal),
+            cementCategory: document.getElementById("selectCementCategory")?.value || "CPC40"
+        };
+    const labSnap = (typeof historyManager !== "undefined" && historyManager?.lab?.getState)
+        ? historyManager.lab.getState()
+        : {};
+    const addSnap = (typeof historyManager !== "undefined" && historyManager?.additives?.getState)
+        ? historyManager.additives.getState()
+        : (Array.isArray(additives) ? additives : []);
+
+    return {
+        norma: activeNorma,
+        structuralElement: document.getElementById("selectStructuralElement")?.value || "plate",
+        exposureClass: document.getElementById("selectExposureClass")?.value || "a1",
+        clasesExposicionCode21: code21Checked.length > 0 ? code21Checked : undefined,
+        tipoHormigon: document.getElementById("selectCirsocConcreteType")?.value || undefined,
+        compensarMermaFresco: Boolean(document.getElementById("chkCompensarMermaFresco")?.checked),
+        concreteClass: `H${parseInt(strengthVal, 10) || 21}`,
+        batchVolume: String(batchVolRaw),
+        batchVolL: String(batchVolRaw),
+        batchVolumeUnit: batchVolUnit,
+        sieveStandard: document.getElementById("selectSieveSeries")?.value || (activeNorma === "CODE_21_UNE" ? "UNE" : "ASTM"),
+        config: {
+            ...configSnap,
+            manualStrength: String(configSnap?.manualStrength ?? strengthVal)
+        },
+        additives: Array.isArray(addSnap) ? addSnap : [],
+        lab: labSnap || {}
+    };
+}
+
+function buildCompactShareUrlFromState(state, mixName) {
+    const packed = packState(state || buildCurrentMixStateForShare(), mixName || "Diseño HormigonIA");
+    const jsonString = JSON.stringify(packed);
+    const b64 = btoa(unescape(encodeURIComponent(jsonString)));
+    return window.location.origin + window.location.pathname + "?compartir=" + encodeURIComponent(b64);
 }
 
 
@@ -2581,7 +2697,7 @@ async function saveMixProgrammatically(name, importedState) {
         const storeApi = window.HormigonHistoryStore;
         let persistedMix = storeApi?.normalizeHormigonMix ? storeApi.normalizeHormigonMix(newMixRaw) : newMixRaw;
 
-        if (storeApi && typeof storeApi.saveMixToCloudAsync === "function") {
+        if (storeApi && typeof storeApi.saveMixToCloudAsync === "function" && lastKnownHormigonAuth) {
             const res = await storeApi.saveMixToCloudAsync(persistedMix);
             if (res && res.mix) persistedMix = res.mix;
         }
@@ -2708,7 +2824,13 @@ async function importSharedMixFromUrl() {
         }
         
         activeSharedMixName = importedName;
-        
+        window.__hormigoniaSharedMixImported = true;
+
+        // Suprimir overlay de bienvenida y llevar foco directo a 3. Laboratorio de Hormigón
+        const welcomeOverlay = document.getElementById("welcomeOverlay");
+        if (welcomeOverlay) welcomeOverlay.classList.remove("open");
+        if (typeof switchTab === "function") switchTab("laboratorio-hormigon");
+
         // Restore everything using restoreFullState
         restoreFullState(state);
         
@@ -7319,46 +7441,64 @@ function renderSavedMixesTable() {
     });
 }
 
-function shareSavedMixByIndex(index) {
-    const mix = savedMixes[index];
-    if (!mix) return;
-    
-    const shareId = mix.cloud_id || (mix.source === "saved_mixes" ? mix.id : null);
-    if (!shareId) {
-        showToast("Para poder compartir esta mezcla, debes estar conectado e iniciar sesión para que se guarde en tu perfil en la nube.", "warning");
-        return;
-    }
-    
-    const link = window.location.origin + window.location.pathname + "?mixId=" + shareId;
-    
-    activeSharedMixName = mix.name;
-    
+function openShareModalWithLink(mixName, link) {
+    activeSharedMixName = mixName || "Diseño HormigonIA";
+
     const shareModal = document.getElementById("shareModal");
     const inputShareLink = document.getElementById("inputShareLink");
     const btnShareWhatsApp = document.getElementById("btnShareWhatsApp");
     const btnShareEmail = document.getElementById("btnShareEmail");
-    
+
     if (inputShareLink) inputShareLink.value = link;
-    
+
     if (btnShareWhatsApp) {
         const text = encodeURIComponent(
-`👷 *HormigónIA - Diseño de Mezcla* 🧪\n` +
-`Te comparto la mezcla guardada: *${mix.name}*\n\n` +
+`👷 *HormigonIA - Diseño de Mezcla* 🧪\n` +
+`Te comparto la mezcla: *${activeSharedMixName}*\n\n` +
 `🔗 *Enlace para abrir e importar:* ${link}`
         );
         btnShareWhatsApp.href = `https://api.whatsapp.com/send?text=${text}`;
     }
-    
+
     if (btnShareEmail) {
-        const subject = encodeURIComponent(`Diseño de Mezcla: ${mix.name} - HormigónIA`);
-        const body = encodeURIComponent(`Te comparto la mezcla guardada "${mix.name}". Haz clic en el siguiente enlace para abrirla e importarla en la calculadora:\n\n${link}`);
+        const subject = encodeURIComponent(`Diseño de Mezcla: ${activeSharedMixName} - HormigonIA`);
+        const body = encodeURIComponent(`Te comparto la mezcla "${activeSharedMixName}". Haz clic en el siguiente enlace para abrirla e importarla en la calculadora:\n\n${link}`);
         btnShareEmail.href = `mailto:?subject=${subject}&body=${body}`;
     }
-    
+
     if (shareModal) {
         shareModal.open = true;
         shareModal.classList.add("open");
     }
+}
+
+function shareCurrentMixViaModal(customName) {
+    const state = buildCurrentMixStateForShare();
+    const label = customName || currentCustomName || activeSharedMixName || `Mezcla ${state.concreteClass || "H21"}`;
+    const link = buildCompactShareUrlFromState(state, label);
+    openShareModalWithLink(label, link);
+    return link;
+}
+
+window.buildCurrentMixStateForShare = buildCurrentMixStateForShare;
+window.shareCurrentMixViaModal = shareCurrentMixViaModal;
+
+function shareSavedMixByIndex(index) {
+    const mix = savedMixes[index];
+    if (!mix) return;
+
+    const shareId = mix.cloud_id || (mix.source === "saved_mixes" ? mix.id : null);
+    if (shareId) {
+        const link = window.location.origin + window.location.pathname + "?mixId=" + shareId;
+        openShareModalWithLink(mix.name, link);
+        return;
+    }
+
+    // Modo invitado o mezcla local sin nube: compartir directamente con ?compartir=<base64>
+    const stateToShare = mix.state || buildCurrentMixStateForShare();
+    const link = buildCompactShareUrlFromState(stateToShare, mix.name || "Mezcla Local");
+    openShareModalWithLink(mix.name || "Mezcla Local", link);
+    showToast("Enlace directo generado para compartir por WhatsApp (sin requerir inicio de sesión).", "info");
 }
 
 
@@ -7446,7 +7586,13 @@ function syncVolumeFields(liters) {
 
 function restoreFullState(state) {
     if (!state) return;
-    
+
+    const restoredNorma = normalizeSharedNorma(state.norma || "CIRSOC_201");
+    if (window.HormigonProjectConfig && typeof window.HormigonProjectConfig.setTabStandard === "function") {
+        window.HormigonProjectConfig.setTabStandard("hormigon", normaToProjectStdCode(restoredNorma));
+    }
+    applyNormaUI(restoredNorma, { switchSieveSeries: false });
+
     if (state.structuralElement && document.getElementById("selectStructuralElement")) {
         document.getElementById("selectStructuralElement").value = state.structuralElement;
     }
@@ -7456,30 +7602,33 @@ function restoreFullState(state) {
     if (state.tipoHormigon && document.getElementById("selectCirsocConcreteType")) {
         document.getElementById("selectCirsocConcreteType").value = state.tipoHormigon;
     }
-    
-    const targetStrengthInput = document.getElementById("inputTargetStrength");
-    if (targetStrengthInput && state.concreteClass) {
-        let val = state.concreteClass;
-        if (typeof val === "string" && val.startsWith("H")) {
-            val = CLASS_STRENGTHS[val] || 21;
-        }
-        targetStrengthInput.value = parseInt(val) || 21;
-    }
-    
-    if (state.batchVolume) {
-        syncVolumeFields(parseNumInput(state.batchVolume, 80));
-    }
-    
-    currentClassIndex = state.currentClassIndex !== undefined ? state.currentClassIndex : 0;
-    
-    const restoredNorma = state.norma === "CODE_21_UNE" ? "CODE_21_UNE" : "CIRSOC_201";
-    applyNormaUI(restoredNorma, { switchSieveSeries: false });
     if (Array.isArray(state.clasesExposicionCode21)) {
         setCode21ExposureClasses(state.clasesExposicionCode21);
     }
     if (state.compensarMermaFresco !== undefined && document.getElementById("chkCompensarMermaFresco")) {
         document.getElementById("chkCompensarMermaFresco").checked = Boolean(state.compensarMermaFresco);
     }
+
+    const targetStrengthInput = document.getElementById("inputTargetStrength");
+    const strengthSource = state.config?.manualStrength ?? state.concreteClass;
+    if (targetStrengthInput && strengthSource !== undefined && strengthSource !== null && String(strengthSource).trim() !== "") {
+        let val = strengthSource;
+        if (typeof val === "string" && val.startsWith("H")) {
+            val = CLASS_STRENGTHS[val] || parseInt(val.slice(1), 10) || 21;
+        }
+        targetStrengthInput.value = parseInt(val, 10) || 21;
+    }
+
+    const volSource = state.batchVolume ?? state.batchVolL;
+    if (volSource !== undefined && volSource !== null && String(volSource).trim() !== "") {
+        syncVolumeFields(parseNumInput(volSource, 80));
+        if (state.batchVolumeUnit && document.getElementById("selectBatchVolumeUnit")) {
+            document.getElementById("selectBatchVolumeUnit").value = state.batchVolumeUnit;
+        }
+    }
+
+    currentClassIndex = state.currentClassIndex !== undefined ? state.currentClassIndex : 0;
+
     if (state.config) historyManager.config.restoreState(state.config);
     if (state.additives) historyManager.additives.restoreState(state.additives);
     if (state.lab) historyManager.lab.restoreState(state.lab);

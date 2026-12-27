@@ -407,8 +407,32 @@ export function closeWelcomeOverlay() {
   if (overlay) overlay.classList.remove("open");
 }
 
+export function hasSharedMixParamInUrl(searchStr = "") {
+  try {
+    const raw =
+      searchStr ||
+      (typeof window !== "undefined" ? String(window.location?.search || "") : "");
+    if (!raw) return false;
+    const params = new URLSearchParams(raw);
+    return Boolean(
+      params.get("compartir") ||
+        params.get("mix") ||
+        params.get("mixId") ||
+        params.get("mix_id")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function maybeShowInitialWelcome() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  // Suprimir bienvenida cuando el usuario entra por enlace de mezcla compartida
+  if (hasSharedMixParamInUrl() || window.__hormigoniaSharedMixImported === true) {
+    closeWelcomeOverlay();
+    return;
+  }
 
   const isOAuthCallback = Boolean(
     window.hasOAuthCallbackParams?.() ||
