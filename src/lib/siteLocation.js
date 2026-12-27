@@ -1,23 +1,39 @@
 /**
- * Estado compartido de Ubicación Unificada de Obra (`hormigonia_ubicacion_obra`).
- * Incluye opcionalmente la ubicación de la Planta de Hormigón (`plant`) y el trayecto
- * calculado Planta → Obra (`route`, con emisión Etapa A4 EN 15804).
+ * Fuente única de verdad reactiva para la Ubicación Unificada de Obra (`hormigonia_ubicacion_obra`).
+ * Centraliza:
+ * - Coordenadas (`lat`, `lon`), `direccionTexto`, `localidadPais`, `referenciaSitio` (alias de `label`), `normaSugerida`
+ * - Modalidad de elaboración `inSitu` (cuando es true, fija distancia = 0,0 km, viaje = 0 min, A4 = 0,00 kg CO₂/m³)
+ * - Planta elaboradora externa (`plant`) y trayecto calculado (`route`, con Etapa A4 EN 15804)
+ * - Helpers de distancia Haversine y geocodificación / reverse-geocoding vía Nominatim (OSM)
  *
- * Sincroniza bidireccionalmente entre Suelos, Hormigón, Producción y Optimización
- * sin disparar cálculos climáticos ni bloquear la edición manual.
+ * Sincroniza bidireccionalmente entre Proyecto y Obra, Estudio de Suelos, Laboratorio de Hormigón,
+ * Producción y Curado, Optimización y Carbono y reportes imprimibles A4.
  */
 
 export const SITE_LOCATION_STORAGE_KEY = "hormigonia_ubicacion_obra";
 export const SITE_LOCATION_CHANGED_EVENT = "hormigonia:ubicacion-obra-cambio";
+export const SAME_SITE_THRESHOLD_KM = 0.05; // 50 m
 
 export const DEFAULT_SITE_LOCATION = Object.freeze({
   lat: -34.6037,
   lon: -58.3816,
   label: "",
+  referenciaSitio: "",
+  direccionTexto: "",
+  localidadPais: "",
+  normaSugerida: "",
+  inSitu: false,
+  isUserSet: false,
   updatedAt: null,
   plant: null,
   route: null
 });
+
+const EUROPEAN_ISO_CODES = new Set([
+  "es", "pt", "fr", "de", "it", "gb", "uk", "nl", "be", "at", "ch", "ie",
+  "se", "no", "dk", "fi", "pl", "cz", "gr", "ro", "hu", "bg", "hr", "sk", "si", "lu"
+]);
+const SOUTH_CONESUR_CODES = new Set(["ar", "uy", "py", "bo"]);
 
 function safeGetLocalStorage() {
   try {
@@ -56,6 +72,81 @@ function roundCoord(val, decimals = 6) {
   return rounded === 0 ? 0 : rounded;
 }
 
+function normStr(val, maxLen = 200) {
+  if (val === null || val === undefined) return "";
+  return String(val).trim().slice(0, maxLen);
+}
+
+function mapCountryCodeToNormLocal(cc) {
+  const code = String(cc || "").trim().toLowerCase();
+  if (!code) return "";
+  if (SOUTH_CONESUR_CODES.has(code)) return "AR";
+  if (EUROPEAN_ISO_CODES.has(code)) return "ES";
+  return "US";
+}
+
+function formatNormaSugerida(val) {
+  const u = String(val || "").trim().toUpperCase();
+  return u === "AR" || u === "ES" || u === "US" ? u : "";
+}
+
+export function haversineKm(lat1, lon1, lat2, lon2) {
+  const a1 = toFiniteCoord(lat1);
+  const o1 = toFiniteCoord(lon1);
+  const a2 = toFiniteCoord(lat2);
+  const o2 = toFiniteCoord(lon2);
+  if (a1 === null || o1 === null || a2 === null || o2 === null) return Infinity;
+  const R = 6371.0088;
+  const rad = Math.PI / 180;
+  const phi1 = a1 * rad;
+  const phi2 = a2 * rad;
+  const dphi = (a2 - a1) * rad;
+  const dlam = (o2 - o1) * rad;
+  const s =
+    Math.sin(dphi / 2) ** 2 +
+    Math.cos(phi1) * Math.cos(phi2) * Math.sin(dlam / 2) ** 2;
+  const c = 2 * Math.atan2(Math.sqrt(s), Math.sqrt(Math.max(0, 1 - s)));
+  return R * c;
+}
+
+export function buildInSituRoute(mixerCapacityM3 = 8.0) {
+  const cap = toFiniteCoord(mixerCapacityM3);
+  const clamped = cap !== null && cap >= 1 && cap <= 20 ? roundCoord(cap, 2) : 8.0;
+  return {
+    distanceKm: 0,
+    roundTripKm: 0,
+    durationMin: 0,
+    gwpA4KgCo2M3: 0,
+    mixerCapacityM3: clamped,
+    method: "in_situ",
+    methodLabel: "Elaboración in situ (en obra)",
+    geometry: [],
+    warnings: [],
+    transitAlertLevel: "ok",
+    updatedAt: new Date().toISOString()
+  };
+}
+
+export function buildSameSiteRoute(mixerCapacityM3 = 8.0) {
+  const cap = toFiniteCoord(mixerCapacityM3);
+  const clamped = cap !== null && cap >= 1 && cap <= 20 ? roundCoord(cap, 2) : 8.0;
+  return {
+    distanceKm: 0,
+    roundTripKm: 0,
+    durationMin: 0,
+    gwpA4KgCo2M3: 0,
+    mixerCapacityM3: clamped,
+    method: "same_site",
+    methodLabel: "Misma ubicación (< 50 m)",
+    geometry: [],
+    warnings: [
+      "La planta y la obra están a menos de 50 m en línea recta. Se fijó distancia = 0,0 km y Etapa A4 = 0,00 kg CO₂/m³ sin consultar ruteo vial; se sugiere activar «Elaboración in situ»."
+    ],
+    transitAlertLevel: "ok",
+    updatedAt: new Date().toISOString()
+  };
+}
+
 function sanitizePlant(raw) {
   if (!raw || typeof raw !== "object") return null;
   const lat = toFiniteCoord(raw.lat);
@@ -75,46 +166,79 @@ function sanitizeRoute(raw) {
   const durationMin = toFiniteCoord(raw.durationMin);
   const gwpA4 = toFiniteCoord(raw.gwpA4KgCo2M3);
   const mixerCap = toFiniteCoord(raw.mixerCapacityM3) ?? 8.0;
-  if (distanceKm === null || distanceKm < 0 || durationMin === null || durationMin < 0 || gwpA4 === null || gwpA4 < 0) {
+  if (
+    distanceKm === null ||
+    distanceKm < 0 ||
+    durationMin === null ||
+    durationMin < 0 ||
+    gwpA4 === null ||
+    gwpA4 < 0
+  ) {
     return null;
   }
   const roundTripKm = toFiniteCoord(raw.roundTripKm) ?? roundCoord(distanceKm * 2, 2);
-  const method = raw.method === "osrm" ? "osrm" : "haversine_fallback";
+  let method = "haversine_fallback";
+  if (raw.method === "osrm") method = "osrm";
+  else if (raw.method === "in_situ") method = "in_situ";
+  else if (raw.method === "same_site") method = "same_site";
+
   const geometry = Array.isArray(raw.geometry)
     ? raw.geometry
-        .filter((pt) => Array.isArray(pt) && pt.length >= 2 && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1])))
+        .filter(
+          (pt) =>
+            Array.isArray(pt) &&
+            pt.length >= 2 &&
+            Number.isFinite(Number(pt[0])) &&
+            Number.isFinite(Number(pt[1]))
+        )
         .slice(0, 500)
         .map((pt) => [roundCoord(Number(pt[0]), 5), roundCoord(Number(pt[1]), 5)])
     : [];
 
+  const defaultMethodLabel =
+    method === "in_situ"
+      ? "Elaboración in situ (en obra)"
+      : method === "same_site"
+        ? "Misma ubicación (< 50 m)"
+        : method === "osrm"
+          ? "Ruta vial (OSRM)"
+          : "Estimación aproximada (Haversine × 1,30 · 35 km/h)";
+
   return {
-    distanceKm: roundCoord(distanceKm, 2),
-    roundTripKm: roundCoord(roundTripKm, 2),
-    durationMin: roundCoord(durationMin, 1),
-    gwpA4KgCo2M3: roundCoord(gwpA4, 2),
+    distanceKm: method === "in_situ" || method === "same_site" ? 0 : roundCoord(distanceKm, 2),
+    roundTripKm: method === "in_situ" || method === "same_site" ? 0 : roundCoord(roundTripKm, 2),
+    durationMin: method === "in_situ" || method === "same_site" ? 0 : roundCoord(durationMin, 1),
+    gwpA4KgCo2M3: method === "in_situ" || method === "same_site" ? 0 : roundCoord(gwpA4, 2),
     mixerCapacityM3: roundCoord(Math.max(1, Math.min(20, mixerCap)), 2),
     method,
     methodLabel:
       typeof raw.methodLabel === "string" && raw.methodLabel.trim()
         ? raw.methodLabel.trim().slice(0, 120)
-        : method === "osrm"
-          ? "Ruta vial (OSRM)"
-          : "Estimación aproximada (Haversine × 1,30 · 35 km/h)",
+        : defaultMethodLabel,
     geometry,
     warnings: Array.isArray(raw.warnings) ? raw.warnings.slice(0, 5).map((w) => String(w)) : [],
     transitAlertLevel:
-      raw.transitAlertLevel === "critical" || raw.transitAlertLevel === "warning"
-        ? raw.transitAlertLevel
-        : "ok",
+      method === "in_situ" || method === "same_site"
+        ? "ok"
+        : raw.transitAlertLevel === "critical" || raw.transitAlertLevel === "warning"
+          ? raw.transitAlertLevel
+          : "ok",
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : null
   };
 }
 
 function cloneRecord(rec) {
+  const refLabel = rec.referenciaSitio || rec.label || "";
   return {
     lat: rec.lat,
     lon: rec.lon,
-    label: rec.label || "",
+    label: refLabel,
+    referenciaSitio: refLabel,
+    direccionTexto: rec.direccionTexto || "",
+    localidadPais: rec.localidadPais || "",
+    normaSugerida: formatNormaSugerida(rec.normaSugerida),
+    inSitu: Boolean(rec.inSitu),
+    isUserSet: Boolean(rec.isUserSet),
     updatedAt: rec.updatedAt || null,
     plant: rec.plant ? { ...rec.plant } : null,
     route: rec.route
@@ -165,7 +289,10 @@ export function parseCoordinatesPair(raw) {
   if (trimmed.includes(";")) {
     parts = trimmed.split(";");
   } else if (trimmed.includes(",")) {
-    const commaParts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
+    const commaParts = trimmed
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
     if (commaParts.length === 2) {
       parts = commaParts;
     } else if (commaParts.length === 4) {
@@ -192,7 +319,7 @@ export function formatCoordinatesPair(lat, lon, decimals = 6) {
   const latN = toFiniteCoord(lat);
   const lonN = toFiniteCoord(lon);
   if (latN === null || lonN === null || !isValidLatLon(latN, lonN)) {
-    return `${DEFAULT_SITE_LOCATION.lat.toFixed(4)}, ${DEFAULT_SITE_LOCATION.lon.toFixed(4)}`;
+    return `${DEFAULT_SITE_LOCATION.lat.toFixed(decimals)}, ${DEFAULT_SITE_LOCATION.lon.toFixed(decimals)}`;
   }
   return `${latN.toFixed(decimals)}, ${lonN.toFixed(decimals)}`;
 }
@@ -208,13 +335,32 @@ function readStoredLocation() {
     const lat = toFiniteCoord(parsed.lat);
     const lon = toFiniteCoord(parsed.lon);
     if (lat === null || lon === null || !isValidLatLon(lat, lon)) return null;
+    const refLabel = normStr(parsed.referenciaSitio ?? parsed.label ?? "", 140);
+    const inSitu = Boolean(parsed.inSitu);
+    let plant = sanitizePlant(parsed.plant);
+    let route = sanitizeRoute(parsed.route);
+    if (inSitu) {
+      plant = {
+        lat: roundCoord(lat, 6),
+        lon: roundCoord(lon, 6),
+        label: "Elaboración in situ (en obra)",
+        updatedAt: parsed.updatedAt || null
+      };
+      route = buildInSituRoute(route?.mixerCapacityM3 ?? 8.0);
+    }
     return {
       lat: roundCoord(lat, 6),
       lon: roundCoord(lon, 6),
-      label: typeof parsed.label === "string" ? parsed.label.slice(0, 140) : "",
+      label: refLabel,
+      referenciaSitio: refLabel,
+      direccionTexto: normStr(parsed.direccionTexto, 240),
+      localidadPais: normStr(parsed.localidadPais, 160),
+      normaSugerida: formatNormaSugerida(parsed.normaSugerida),
+      inSitu,
+      isUserSet: parsed.isUserSet !== undefined ? Boolean(parsed.isUserSet) : true,
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
-      plant: sanitizePlant(parsed.plant),
-      route: sanitizeRoute(parsed.route)
+      plant,
+      route
     };
   } catch {
     return null;
@@ -241,10 +387,14 @@ export function getPlantRoute() {
   return loc.route
     ? {
         ...loc.route,
-        geometry: Array.isArray(loc.route.geometry) ? loc.route.geometry.map((p) => [...p]) : [],
+        geometry: Array.isArray(loc.route.geometry) ? recGeometryCopy(loc.route.geometry) : [],
         warnings: Array.isArray(loc.route.warnings) ? [...loc.route.warnings] : []
       }
     : null;
+}
+
+function recGeometryCopy(geom) {
+  return geom.map((p) => [...p]);
 }
 
 export function setSiteLocation(next = {}, { source = "manual", emit = true } = {}) {
@@ -256,18 +406,78 @@ export function setSiteLocation(next = {}, { source = "manual", emit = true } = 
     return null;
   }
 
-  const label =
-    next.label !== undefined
-      ? String(next.label || "").trim().slice(0, 140)
-      : current.label;
+  const refInput = next.referenciaSitio !== undefined ? next.referenciaSitio : next.label;
+  const refLabel = refInput !== undefined ? normStr(refInput, 140) : current.label;
+  const direccionTexto =
+    next.direccionTexto !== undefined ? normStr(next.direccionTexto, 240) : current.direccionTexto;
+  const localidadPais =
+    next.localidadPais !== undefined ? normStr(next.localidadPais, 160) : current.localidadPais;
+  const normaSugerida =
+    next.normaSugerida !== undefined
+      ? formatNormaSugerida(next.normaSugerida)
+      : current.normaSugerida;
+  const inSitu = next.inSitu !== undefined ? Boolean(next.inSitu) : Boolean(current.inSitu);
+  const isUserSet = next.isUserSet !== undefined ? Boolean(next.isUserSet) : true;
 
-  const plant = next.plant !== undefined ? sanitizePlant(next.plant) : current.plant;
-  const route = next.route !== undefined ? sanitizeRoute(next.route) : current.route;
+  let plant = next.plant !== undefined ? sanitizePlant(next.plant) : current.plant;
+  let route = next.route !== undefined ? sanitizeRoute(next.route) : current.route;
+
+  const latR = roundCoord(lat, 6);
+  const lonR = roundCoord(lon, 6);
+
+  if (inSitu) {
+    plant = {
+      lat: latR,
+      lon: lonR,
+      label: "Elaboración in situ (en obra)",
+      updatedAt: new Date().toISOString()
+    };
+    route = buildInSituRoute(route?.mixerCapacityM3 ?? 8.0);
+  }
 
   const record = {
-    lat: roundCoord(lat, 6),
-    lon: roundCoord(lon, 6),
-    label,
+    lat: latR,
+    lon: lonR,
+    label: refLabel,
+    referenciaSitio: refLabel,
+    direccionTexto,
+    localidadPais,
+    normaSugerida,
+    inSitu,
+    isUserSet,
+    updatedAt: new Date().toISOString(),
+    plant,
+    route
+  };
+
+  return persistAndEmit(record, source, emit);
+}
+
+export function setInSituMode(enabled, { source = "proyecto", mixerCapacityM3, emit = true } = {}) {
+  const current = readStoredLocation() || cloneRecord(DEFAULT_SITE_LOCATION);
+  const flag = Boolean(enabled);
+  const cap = mixerCapacityM3 ?? current.route?.mixerCapacityM3 ?? 8.0;
+
+  let plant = current.plant;
+  let route = current.route;
+  if (flag) {
+    plant = {
+      lat: current.lat,
+      lon: current.lon,
+      label: "Elaboración in situ (en obra)",
+      updatedAt: new Date().toISOString()
+    };
+    route = buildInSituRoute(cap);
+  } else {
+    if (route?.method === "in_situ") {
+      plant = null;
+      route = null;
+    }
+  }
+
+  const record = {
+    ...current,
+    inSitu: flag,
     updatedAt: new Date().toISOString(),
     plant,
     route
@@ -287,11 +497,12 @@ export function setPlantLocation(plant = {}, { source = "manual", emit = true } 
 
   const label =
     plant.label !== undefined
-      ? String(plant.label || "").trim().slice(0, 140)
+      ? normStr(plant.label, 140)
       : current.plant?.label || "";
 
   const record = {
     ...current,
+    inSitu: false,
     plant: {
       lat: roundCoord(lat, 6),
       lon: roundCoord(lon, 6),
@@ -312,8 +523,10 @@ export function setPlantRoute(routeData = null, { source = "manual", emit = true
       })
     : null;
 
+  const isInSituRoute = sanitized?.method === "in_situ";
   const record = {
     ...current,
+    inSitu: isInSituRoute ? true : Boolean(current.inSitu && !sanitized),
     route: sanitized
   };
 
@@ -324,6 +537,7 @@ export function clearPlantLocation({ source = "manual", emit = true } = {}) {
   const current = readStoredLocation() || cloneRecord(DEFAULT_SITE_LOCATION);
   const record = {
     ...current,
+    inSitu: false,
     plant: null,
     route: null
   };
@@ -377,22 +591,163 @@ export function subscribeSiteLocation(listener) {
   };
 }
 
+function parseNominatimPlace(item) {
+  if (!item || typeof item !== "object") return null;
+  const lat = toFiniteCoord(item.lat);
+  const lon = toFiniteCoord(item.lon);
+  if (lat === null || lon === null || !isValidLatLon(lat, lon)) return null;
+  const addr = item.address && typeof item.address === "object" ? item.address : {};
+  const countryCode = String(addr.country_code || "").trim().toLowerCase();
+  const city =
+    addr.city ||
+    addr.town ||
+    addr.village ||
+    addr.suburb ||
+    addr.municipality ||
+    addr.county ||
+    addr.state ||
+    "";
+  const country = addr.country || "";
+  const region = addr.state || addr.region || "";
+  const localidadPais = [city, country].filter(Boolean).join(", ");
+  const direccionTexto = normStr(item.display_name || localidadPais || "", 240);
+  const normaSugerida = mapCountryCodeToNormLocal(countryCode);
+  return {
+    lat: roundCoord(lat, 6),
+    lon: roundCoord(lon, 6),
+    direccionTexto,
+    localidadPais: normStr(localidadPais || region || country, 160),
+    country: normStr(country, 80),
+    region: normStr(localidadPais || region, 120),
+    countryCode,
+    normaSugerida
+  };
+}
+
+/**
+ * Búsqueda de direcciones postales o localidades vía Nominatim (OpenStreetMap).
+ * Timeout acotado (8 s), abortable, sin lanzar excepciones hacia la UI.
+ */
+export async function geocodeAddressNominatim(query, { signal, limit = 5, timeoutMs = 8000 } = {}) {
+  const q = String(query || "").trim();
+  if (q.length < 3) return { ok: true, results: [], error: "" };
+
+  const ctrl = new AbortController();
+  let abortedExternally = false;
+  const onExtAbort = () => {
+    abortedExternally = true;
+    ctrl.abort();
+  };
+  if (signal) {
+    if (signal.aborted) return { ok: false, aborted: true, results: [], error: "" };
+    signal.addEventListener("abort", onExtAbort, { once: true });
+  }
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+
+  try {
+    const safeLimit = Math.max(1, Math.min(8, Number(limit) || 5));
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${safeLimit}&accept-language=es&q=${encodeURIComponent(q)}`;
+    const resp = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { Accept: "application/json" }
+    });
+    if (!resp.ok) {
+      return { ok: false, results: [], error: `El servicio de geocodificación respondió HTTP ${resp.status}.` };
+    }
+    const raw = await resp.json();
+    const list = Array.isArray(raw) ? raw.map(parseNominatimPlace).filter(Boolean) : [];
+    return { ok: true, results: list, error: "" };
+  } catch (err) {
+    if (abortedExternally) return { ok: false, aborted: true, results: [], error: "" };
+    const isTimeout = err?.name === "AbortError";
+    return {
+      ok: false,
+      results: [],
+      error: isTimeout
+        ? "La búsqueda de dirección excedió el tiempo de espera. Podés fijar el punto en el mapa."
+        : "No se pudo consultar el servicio de direcciones. Podés usar GPS o hacer clic en el mapa."
+    };
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onExtAbort);
+  }
+}
+
+/**
+ * Geocodificación inversa de coordenadas (Lat, Lon) vía Nominatim (OpenStreetMap).
+ */
+export async function reverseGeocodeNominatim(lat, lon, { signal, timeoutMs = 6000 } = {}) {
+  const latN = toFiniteCoord(lat);
+  const lonN = toFiniteCoord(lon);
+  if (latN === null || lonN === null || !isValidLatLon(latN, lonN)) {
+    return { ok: false, place: null, error: "Coordenadas inválidas." };
+  }
+
+  const ctrl = new AbortController();
+  let abortedExternally = false;
+  const onExtAbort = () => {
+    abortedExternally = true;
+    ctrl.abort();
+  };
+  if (signal) {
+    if (signal.aborted) return { ok: false, aborted: true, place: null, error: "" };
+    signal.addEventListener("abort", onExtAbort, { once: true });
+  }
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=es&lat=${encodeURIComponent(latN)}&lon=${encodeURIComponent(lonN)}`;
+    const resp = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { Accept: "application/json" }
+    });
+    if (!resp.ok) {
+      return { ok: false, place: null, error: `Error HTTP ${resp.status}` };
+    }
+    const raw = await resp.json();
+    const place = parseNominatimPlace({ ...raw, lat: raw?.lat ?? latN, lon: raw?.lon ?? lonN });
+    return { ok: Boolean(place), place, error: place ? "" : "Sin dirección encontrada." };
+  } catch (err) {
+    if (abortedExternally) return { ok: false, aborted: true, place: null, error: "" };
+    return { ok: false, place: null, error: "Sin respuesta de geocodificación inversa." };
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onExtAbort);
+  }
+}
+
+export function formatSiteDisplaySummary(loc = getSiteLocation()) {
+  if (!loc) return "Sin ubicación";
+  if (loc.localidadPais) return loc.localidadPais;
+  if (loc.referenciaSitio) return loc.referenciaSitio;
+  if (loc.direccionTexto) return loc.direccionTexto;
+  return formatCoordinatesPair(loc.lat, loc.lon, 4);
+}
+
 if (typeof window !== "undefined") {
   window.HormigonSiteLocation = {
     SITE_LOCATION_STORAGE_KEY,
     SITE_LOCATION_CHANGED_EVENT,
+    SAME_SITE_THRESHOLD_KM,
     DEFAULT_SITE_LOCATION,
+    haversineKm,
+    buildInSituRoute,
+    buildSameSiteRoute,
     parseCoordinatesPair,
     formatCoordinatesPair,
+    formatSiteDisplaySummary,
     hasStoredSiteLocation,
     getSiteLocation,
     getPlantLocation,
     getPlantRoute,
     setSiteLocation,
+    setInSituMode,
     setPlantLocation,
     setPlantRoute,
     clearPlantLocation,
     clearSiteLocation,
-    subscribeSiteLocation
+    subscribeSiteLocation,
+    geocodeAddressNominatim,
+    reverseGeocodeNominatim
   };
 }

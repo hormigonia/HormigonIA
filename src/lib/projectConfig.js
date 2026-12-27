@@ -9,6 +9,7 @@ export const WELCOME_DISMISSED_SESSION_KEY = "hormigonia_welcome_dismissed_v1";
 export const TAB_KEYS = ["suelos", "aridos", "hormigon", "produccion", "optimizacion"];
 
 export const TAB_DOM_TO_CONFIG_KEY = {
+  "proyecto-obra": "proyecto",
   geotecnia: "suelos",
   "laboratorio-aridos": "aridos",
   "laboratorio-hormigon": "hormigon",
@@ -16,12 +17,38 @@ export const TAB_DOM_TO_CONFIG_KEY = {
   "optimizacion-ia": "optimizacion"
 };
 
+export const LEGACY_TAB_ALIASES = Object.freeze({
+  tab0: "proyecto-obra",
+  tab1: "geotecnia",
+  tab2: "laboratorio-aridos",
+  tab3: "laboratorio-hormigon",
+  tab4: "produccion",
+  tab5: "optimizacion-ia",
+  "1": "geotecnia",
+  "2": "laboratorio-aridos",
+  "3": "laboratorio-hormigon",
+  "4": "produccion",
+  "5": "optimizacion-ia",
+  suelos: "geotecnia",
+  aridos: "laboratorio-aridos",
+  hormigon: "laboratorio-hormigon",
+  optimizacion: "optimizacion-ia",
+  proyecto: "proyecto-obra"
+});
+
+export function normalizeLegacyTabId(rawTab) {
+  const clean = String(rawTab || "").trim().toLowerCase();
+  if (!clean) return "";
+  return LEGACY_TAB_ALIASES[clean] || clean;
+}
+
 export const TAB_LABELS = {
-  suelos: "1. Suelos y Geotecnia",
-  aridos: "2. Lab. Áridos",
-  hormigon: "3. Lab. Hormigón",
-  produccion: "4. Producción y Curado",
-  optimizacion: "5. Optimización y Carbono"
+  proyecto: "Proyecto y Obra",
+  suelos: "Estudio de Suelos",
+  aridos: "Laboratorio de Áridos",
+  hormigon: "Laboratorio de Hormigón",
+  produccion: "Producción y Curado",
+  optimizacion: "Optimización y Carbono"
 };
 
 export const STANDARD_PROFILES = {
@@ -221,6 +248,7 @@ export function getStandardProfile(code) {
 }
 
 export function getTabStandard(tabKey) {
+  if (tabKey === "proyecto") return currentConfig.defaultStandard;
   if (!TAB_KEYS.includes(tabKey)) return currentConfig.defaultStandard;
   return normalizeStandardCode(currentConfig.tabStandards[tabKey], currentConfig.defaultStandard);
 }
@@ -295,6 +323,12 @@ export function updateProjectConfig(patch = {}, { syncCloud = true, emit = true 
 }
 
 export function setTabStandard(tabKey, standardCode, { syncCloud = true } = {}) {
+  if (tabKey === "proyecto") {
+    return updateProjectConfig(
+      { defaultStandard: standardCode, resetTabOverrides: true },
+      { syncCloud, emit: true }
+    );
+  }
   if (!TAB_KEYS.includes(tabKey)) return getProjectConfig();
   const nextStd = normalizeStandardCode(standardCode, currentConfig.defaultStandard);
   const next = cloneState(currentConfig);
@@ -462,6 +496,8 @@ if (typeof window !== "undefined") {
     STANDARD_PROFILES,
     TAB_KEYS,
     TAB_DOM_TO_CONFIG_KEY,
+    LEGACY_TAB_ALIASES,
+    normalizeLegacyTabId,
     TAB_LABELS,
     getProjectConfig,
     updateProjectConfig,

@@ -212,6 +212,7 @@ class TrayectoPlantaRequest(StrictSchema):
     plantaLat: FiniteNumber = Field(ge=-90.0, le=90.0)
     plantaLon: FiniteNumber = Field(ge=-180.0, le=180.0)
     mixerCapacityM3: FiniteNumber = Field(default=8.0, ge=1.0, le=20.0)
+    inSitu: StrictBool = False
 
 
 def _safe_json_response(payload: dict[str, Any], status_code: Optional[int] = None) -> Response:
@@ -346,6 +347,7 @@ def endpoint_trayecto_planta(req: TrayectoPlantaRequest) -> Response:
             float(req.plantaLat),
             float(req.plantaLon),
             float(req.mixerCapacityM3),
+            in_situ=bool(req.inSitu),
         )
     )
 

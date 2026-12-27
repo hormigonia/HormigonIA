@@ -5,7 +5,7 @@
  */
 
 import { evaluarCarbonoMezcla } from "../../lib/optimizacionApi.js";
-import { clearPlantLocation, getPlantRoute, subscribeSiteLocation } from "../../lib/siteLocation.js";
+import { clearPlantLocation, getPlantRoute, getSiteLocation, subscribeSiteLocation } from "../../lib/siteLocation.js";
 
 const DEBOUNCE_MS = 250;
 
@@ -183,20 +183,41 @@ function renderReadyState(data, warnings, snapshot) {
 function renderA4Extension(a1a3Value) {
   const block = getEl("carbonLiveA4Block");
   if (!block) return;
+  const loc = getSiteLocation();
   const route = getPlantRoute();
   const baseVal = Number(a1a3Value);
-  if (!route || !Number.isFinite(baseVal)) {
+  if (!Number.isFinite(baseVal)) {
     block.style.display = "none";
     return;
   }
-  const a4Val = Number(route.gwpA4KgCo2M3) || 0;
+  if (loc?.inSitu || route?.method === "in_situ") {
+    block.style.display = "flex";
+    setText(
+      "carbonLiveA4Label",
+      "Transporte a obra (A4 — Elaboración in situ en obra, 0,0 km · 0 min):"
+    );
+    setText("carbonLiveA4Value", "0,00 kg CO₂-eq/m³");
+    setText("carbonLiveA1A4Total", `${baseVal.toFixed(1)} kg CO₂-eq/m³`);
+    return;
+  }
+  if (!route) {
+    block.style.display = "none";
+    return;
+  }
+  const a4Val = route.method === "same_site" ? 0 : (Number(route.gwpA4KgCo2M3) || 0);
   const totalVal = baseVal + a4Val;
   block.style.display = "flex";
+  const methodLabel =
+    route.method === "same_site"
+      ? "Misma ubicación < 50 m"
+      : route.method === "osrm"
+        ? "OSRM"
+        : "Est. aprox.";
   setText(
     "carbonLiveA4Label",
-    `Transporte a obra (A4 — Planta → Obra, ${Number(route.distanceKm).toFixed(1)} km · ${route.method === "osrm" ? "OSRM" : "Est. aprox."}):`
+    `Transporte a obra (A4 — Planta → Obra, ${Number(route.distanceKm).toFixed(1)} km · ${methodLabel}):`
   );
-  setText("carbonLiveA4Value", `+${a4Val.toFixed(1)} kg CO₂-eq/m³`);
+  setText("carbonLiveA4Value", `${a4Val > 0 ? "+" : ""}${a4Val.toFixed(2)} kg CO₂-eq/m³`);
   setText("carbonLiveA1A4Total", `${totalVal.toFixed(1)} kg CO₂-eq/m³`);
 }
 

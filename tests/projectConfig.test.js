@@ -120,4 +120,18 @@ describe("projectConfig multi-norma y modo invitado", () => {
     mod.resetWelcomeDismissed();
     expect(mod.isWelcomeDismissed()).toBe(false);
   });
+
+  it("elimina prefijos numéricos en TAB_LABELS y mapea alias legacy tab0..tab5", async () => {
+    const mod = await import("../src/lib/projectConfig.js");
+    for (const label of Object.values(mod.TAB_LABELS)) {
+      expect(label).not.toMatch(/^\d+\./);
+    }
+    expect(mod.TAB_LABELS.proyecto).toBe("Proyecto y Obra");
+    expect(mod.TAB_LABELS.suelos).toBe("Estudio de Suelos");
+    expect(mod.normalizeLegacyTabId("tab1")).toBe("geotecnia");
+    expect(mod.normalizeLegacyTabId("tab3")).toBe("laboratorio-hormigon");
+    expect(mod.normalizeLegacyTabId("tab5")).toBe("optimizacion-ia");
+    expect(mod.normalizeLegacyTabId("proyecto")).toBe("proyecto-obra");
+    expect(mod.TAB_DOM_TO_CONFIG_KEY["proyecto-obra"]).toBe("proyecto");
+  });
 });

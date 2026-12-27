@@ -4,6 +4,9 @@
  */
 
 import {
+  setSiteLocation
+} from "../../lib/siteLocation.js";
+import {
   STANDARD_PROFILES,
   detectLocaleSuggestion,
   dismissWelcomeForSession,
@@ -101,7 +104,7 @@ function ensureOverlayMounted() {
     style: { display: "none" }
   }, [
     chkApplyAll,
-    dom("span", { text: "Aplicar esta normativa por defecto a las 5 pestañas (limpiar ajustes individuales)" })
+    dom("span", { text: "Aplicar esta normativa por defecto a todas las pestañas (limpiar ajustes individuales)" })
   ]);
 
   function collectFormPatch(extra = {}) {
@@ -116,6 +119,28 @@ function ensureOverlayMounted() {
           countryCode: chosenStd.toLowerCase(),
           source: rawLocText ? "manual" : "default"
         };
+    if (detectedLocationMeta && Number.isFinite(detectedLocationMeta.lat) && Number.isFinite(detectedLocationMeta.lon)) {
+      setSiteLocation(
+        {
+          lat: detectedLocationMeta.lat,
+          lon: detectedLocationMeta.lon,
+          direccionTexto: detectedLocationMeta.direccionTexto || rawLocText || "",
+          localidadPais: rawLocText || detectedLocationMeta.region || "",
+          normaSugerida: chosenStd,
+          isUserSet: true
+        },
+        { source: "welcome" }
+      );
+    } else if (rawLocText) {
+      setSiteLocation(
+        {
+          localidadPais: rawLocText,
+          normaSugerida: chosenStd,
+          isUserSet: true
+        },
+        { source: "welcome" }
+      );
+    }
     return {
       projectName: inProject.value.trim(),
       responsible: inResponsible.value.trim(),
@@ -169,17 +194,19 @@ function ensureOverlayMounted() {
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
       let address = null;
+      let displayName = "";
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 4000);
         const resp = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&format=json`,
+          `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&format=json&accept-language=es`,
           { signal: ctrl.signal, headers: { Accept: "application/json" } }
         );
         clearTimeout(timer);
         if (resp.ok) {
           const json = await resp.json();
           address = json?.address || null;
+          displayName = typeof json?.display_name === "string" ? json.display_name : "";
         }
       } catch {
         address = null;
@@ -188,19 +215,34 @@ function ensureOverlayMounted() {
       if (address && (address.country_code || address.country)) {
         const cc = String(address.country_code || "").toLowerCase();
         const std = mapCountryCodeToStandard(cc);
-        const city = address.city || address.town || address.village || address.state || "";
+        const city = address.city || address.town || address.village || address.suburb || address.municipality || address.state || "";
         const country = address.country || STANDARD_PROFILES[std].countryDefault;
         const formatted = [city, country].filter(Boolean).join(", ");
         stdSelect.value = std;
         inLocation.value = formatted;
         detectedLocationMeta = {
+          lat,
+          lon,
+          direccionTexto: displayName || formatted,
           country,
           region: formatted,
           countryCode: cc,
           source: "geolocation"
         };
+        setSiteLocation(
+          {
+            lat,
+            lon,
+            direccionTexto: displayName || formatted,
+            localidadPais: formatted,
+            normaSugerida: std,
+            isUserSet: true
+          },
+          { source: "welcome" }
+        );
         locationHint.textContent = `Ubicación detectada (${formatted || cc.toUpperCase()}) · Norma sugerida: ${STANDARD_PROFILES[std].shortLabel}.`;
       } else {
+        setSiteLocation({ lat, lon, isUserSet: true }, { source: "welcome" });
         applyLocaleFallback("No se pudo resolver la dirección por GPS.");
       }
     } catch {
@@ -296,7 +338,7 @@ function ensureOverlayMounted() {
 
   const settingsActionsWrap = dom("div", {
     id: "welcomeSettingsActions",
-    className: "welcome-settings-actions",
+    className: "welcome-settings-actions modal-footer-symmetric",
     style: { display: "none" }
   }, [
     btnCancelSettings,
@@ -388,7 +430,7 @@ export function openWelcomeOverlay({ mode = "welcome" } = {}) {
     if (titleEl) titleEl.textContent = "Configuración de Proyecto y Normativa";
     if (subtitleEl) subtitleEl.textContent = "Definí los datos del proyecto y el perfil normativo base de tus estudios.";
     if (welcomeActions) welcomeActions.style.display = "none";
-    if (settingsActions) settingsActions.style.display = "flex";
+    if (settingsActions) settingsActions.style.display = "grid";
     if (wrapApplyAll) wrapApplyAll.style.display = "flex";
     if (chkApplyAll) chkApplyAll.checked = false;
   } else {

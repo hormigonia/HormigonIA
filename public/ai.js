@@ -253,8 +253,8 @@ Utilizas la información técnica del calculador adjunta en el JSON de contexto.
 
 ESTRUCTURA DE LA APLICACIÓN:
 1. Parámetros del Proyecto: Perfil normativo (CIRSOC 200-24 / 201-25, Código Estructural 2021 UNE-EN o ACI 318 / ASTM), Elemento a hormigonar, Resistencia f'c, Clase de Exposición Ambiental, Volumen de pastón y panel de geolocalización/clima.
-2. Configuración Manual: Permite ajustar la Categoría de Cemento, la Resistencia especificada f'c (MPa), el consumo de Cemento base, la Relación agua/cemento (w/c), el parámetro Bolomey A y el Aire Objetivo. (Nota: el Tamaño Máximo D y las propiedades físicas/tamices de los áridos son de solo lectura porque provienen de 2. Laboratorio de Áridos.)
-3. Laboratorio de Hormigón: Propiedades físicas y tamizado de hasta 4 áridos (Arena, Gravilla, Grava 1, Grava 2) sincronizados desde lotes.
+2. Configuración Manual: Permite ajustar la Categoría de Cemento, la Resistencia especificada f'c (MPa), el consumo de Cemento base, la Relación agua/cemento (w/c), el parámetro Bolomey A y el Aire Objetivo. (Nota: el Tamaño Máximo D y las propiedades físicas/tamices de los áridos son de solo lectura porque provienen de Laboratorio de Áridos.)
+- Laboratorio de Hormigón: Propiedades físicas y tamizado de hasta 4 áridos (Arena, Gravilla, Grava 1, Grava 2) sincronizados desde lotes.
 
 DETALLES DEL MOTOR DE CÁLCULO FÍSICO ACTUAL (Dosificación de Precisión):
 1. El Agua de Amasado Base ($W_{base}$) se obtiene de tablas de consistencia y Módulo de Finura (MF) corregido por piedra partida (+7%) y aire.

@@ -94,14 +94,16 @@ export function createPrintLogoSvg({ width = 224, height = 46 } = {}) {
 }
 
 const TAB_TITLES_MAP = {
-  geotecnia: "1. Suelos y Geotecnia",
-  "laboratorio-aridos": "2. Laboratorio de Áridos",
-  "laboratorio-hormigon": "3. Laboratorio de Hormigón",
-  produccion: "4. Producción y Curado",
-  "optimizacion-ia": "5. Optimización y Carbono (BETA)"
+  "proyecto-obra": "Proyecto y Obra",
+  geotecnia: "Estudio de Suelos",
+  "laboratorio-aridos": "Laboratorio de Áridos",
+  "laboratorio-hormigon": "Laboratorio de Hormigón",
+  produccion: "Producción y Curado",
+  "optimizacion-ia": "Optimización y Carbono (BETA)"
 };
 
 const TAB_KEY_MAP = {
+  "proyecto-obra": "proyecto",
   geotecnia: "suelos",
   "laboratorio-aridos": "aridos",
   "laboratorio-hormigon": "hormigon",
@@ -156,6 +158,11 @@ export function getActivePrintMeta() {
     document.getElementById("activeMixNameDisplay")?.textContent?.trim() ||
     "Proyecto activo";
 
+  const loc = window.HormigonSiteLocation?.getSiteLocation?.();
+  const siteSummary = loc
+    ? (loc.localidadPais || loc.referenciaSitio || (Number.isFinite(loc.lat) ? `${Number(loc.lat).toFixed(4)}, ${Number(loc.lon).toFixed(4)}` : ""))
+    : "";
+
   const nowStr = new Date().toLocaleString("es-AR", {
     day: "2-digit",
     month: "2-digit",
@@ -164,7 +171,7 @@ export function getActivePrintMeta() {
     minute: "2-digit"
   });
 
-  return { domTab, tabTitle, configKey, tabStd, normLabel, projectName, nowStr };
+  return { domTab, tabTitle, configKey, tabStd, normLabel, projectName, siteSummary, nowStr };
 }
 
 export function canvasToWhitePngDataUrl(canvas) {
@@ -289,7 +296,11 @@ export function updateLivePrintHeader() {
   header.appendChild(
     domEl("div", { className: "live-print-header-left" }, [
       createPrintLogoSvg({ width: 214, height: 44 }),
-      domEl("span", { text: `${meta.tabTitle} · Proyecto: ${meta.projectName}` })
+      domEl("span", {
+        text: meta.siteSummary
+          ? `${meta.tabTitle} · Proyecto: ${meta.projectName} · ${meta.siteSummary}`
+          : `${meta.tabTitle} · Proyecto: ${meta.projectName}`
+      })
     ])
   );
   header.appendChild(

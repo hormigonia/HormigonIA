@@ -130,7 +130,7 @@ export function renderAggressiveSoilBanner(context = readSoilContext()) {
   const banner = el("div", { className: "soil-aggressive-banner" }, [
     el("div", { className: "soil-aggressive-header" }, [
       el("strong", {
-        text: `⚠️ Alerta Geotécnica (1. Suelos y Geotecnia) — Suelo Salino o Químicamente Agresivo (Grupo ${context.grupoTerreno})${motivoText}`
+        text: `⚠️ Alerta Geotécnica (Estudio de Suelos) — Suelo Salino o Químicamente Agresivo (Grupo ${context.grupoTerreno})${motivoText}`
       })
     ]),
     el("p", {

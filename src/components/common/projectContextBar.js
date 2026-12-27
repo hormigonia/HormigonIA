@@ -13,7 +13,6 @@ import {
   isGuestMode,
   setTabStandard
 } from "../../lib/projectConfig.js";
-import { openWelcomeOverlay } from "./welcomeOverlay.js";
 import { openNewProjectModal, openProjectsListModal } from "./workspaceModals.js";
 import {
   TAB_SHORT_LABELS,
@@ -324,8 +323,18 @@ export function mountProjectContextBar() {
     type: "button",
     id: "btnOpenProjectConfig",
     className: "btn btn-secondary btn-xs ctx-btn",
-    text: "⚙️ Configurar",
-    onClick: () => openWelcomeOverlay({ mode: "settings" })
+    text: "Configurar",
+    title: "Editar datos del proyecto y normativa en Proyecto y Obra",
+    onClick: () => {
+      if (typeof window !== "undefined" && typeof window.switchTab === "function") {
+        window.switchTab("proyecto-obra");
+      } else {
+        document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
+      }
+      setTimeout(() => {
+        document.getElementById("proyectoConfigSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 160);
+    }
   });
 
   const btnWsNew = dom("button", {

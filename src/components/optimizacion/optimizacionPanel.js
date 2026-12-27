@@ -461,7 +461,7 @@ function initOptimizacionPanel() {
       return;
     }
     const c = staged.candidate;
-    txt.textContent = `✓ Mezcla validada para Diseño: ${c.estrategia || "Pareto"} · ${Math.round(c.ligante_total_kg || c.cemento_kg || 0)} kg/m³ · a/c ${Number(c.wc || 0).toFixed(2)} · ${Number(c.gwp_kg_co2_m3 || 0).toFixed(1)} kg CO₂/m³. Habilitada en 3. Lab. Hormigón.`;
+    txt.textContent = `✓ Mezcla validada para Diseño: ${c.estrategia || "Pareto"} · ${Math.round(c.ligante_total_kg || c.cemento_kg || 0)} kg/m³ · a/c ${Number(c.wc || 0).toFixed(2)} · ${Number(c.gwp_kg_co2_m3 || 0).toFixed(1)} kg CO₂/m³. Habilitada en Laboratorio de Hormigón.`;
     bar.style.display = "flex";
   }
 
@@ -562,7 +562,7 @@ function initOptimizacionPanel() {
             });
             renderValidatedMixBanner(staged);
             showStatusNotice(
-              `Mezcla "${cand.estrategia}" validada y habilitada. Pasá a 3. Laboratorio de Hormigón para aplicarla directamente al diseño activo.`
+              `Mezcla "${cand.estrategia}" validada y habilitada. Pasá a Laboratorio de Hormigón para aplicarla directamente al diseño activo.`
             );
           }
         });
@@ -903,7 +903,7 @@ function initOptimizacionPanel() {
   getEl("btnOptImportActiveMix")?.addEventListener("click", () => {
     const snap = window.getHormigonActiveMixSnapshot?.();
     if (!snap || !snap.ready) {
-      showStatusNotice("Calculá primero una dosificación en 3. Laboratorio de Hormigón.", true);
+      showStatusNotice("Calculá primero una dosificación en Laboratorio de Hormigón.", true);
       return;
     }
     setMixFormValues({
@@ -1020,7 +1020,7 @@ function initOptimizacionPanel() {
   getEl("btnOptCalImportProbetas")?.addEventListener("click", () => {
     const imported = extractProbetasSamplesForCalibration();
     if (imported.length === 0) {
-      showStatusNotice("No hay amasadas válidas guardadas en Control de Probetas (4. Producción y Curado).", true);
+      showStatusNotice("No hay amasadas válidas guardadas en Control de Probetas (Producción y Curado).", true);
       return;
     }
     calibrationRows = imported.map((s) => ({

@@ -187,3 +187,56 @@ def test_mapeo_y_deteccion_pais_norma():
     assert es["normaSugerida"] == "ES" and es["fuente"] == "bbox_fallback"
     assert us["normaSugerida"] == "US" and us["fuente"] == "bbox_fallback"
     assert oc["normaSugerida"] is None
+
+
+def test_trayecto_in_situ_y_guardia_50m_omiten_osrm():
+    # inSitu = True -> omite OSRM y fija 0 exacto
+    with patch("backend.suelos.trayecto._fetch_osrm_route") as mock_osrm:
+        r = client.post(
+            "/api/suelos/trayecto-planta",
+            json={
+                "obraLat": -34.7966,
+                "obraLon": -58.3428,
+                "plantaLat": -34.5800,
+                "plantaLon": -58.4200,
+                "mixerCapacityM3": 8.0,
+                "inSitu": True,
+            },
+        )
+    mock_osrm.assert_not_called()
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is True
+    d = body["data"]
+    assert d["distanceKm"] == 0.0
+    assert d["roundTripKm"] == 0.0
+    assert d["durationMin"] == 0.0
+    assert d["gwpA4KgCo2M3"] == 0.0
+    assert d["method"] == "in_situ"
+    assert d["transitAlertLevel"] == "ok"
+    assert d["planta"] == d["obra"]
+
+    # inSitu = False pero distancia Haversine ~ 20 m (< 0.05 km) -> omite OSRM y sugiere in situ
+    with patch("backend.suelos.trayecto._fetch_osrm_route") as mock_osrm_near:
+        r_near = client.post(
+            "/api/suelos/trayecto-planta",
+            json={
+                "obraLat": -34.796600,
+                "obraLon": -58.342800,
+                "plantaLat": -34.796780,
+                "plantaLon": -58.342800,
+                "mixerCapacityM3": 8.0,
+                "inSitu": False,
+            },
+        )
+    mock_osrm_near.assert_not_called()
+    assert r_near.status_code == 200
+    bn = r_near.json()
+    dn = bn["data"]
+    assert haversine_km(-34.796600, -58.342800, -34.796780, -58.342800) < 0.05
+    assert dn["distanceKm"] == 0.0
+    assert dn["roundTripKm"] == 0.0
+    assert dn["durationMin"] == 0.0
+    assert dn["gwpA4KgCo2M3"] == 0.0
+    assert dn["method"] == "same_site"
+    assert any("in situ" in w.lower() for w in bn["warnings"])

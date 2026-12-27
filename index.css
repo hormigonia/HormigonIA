@@ -29,6 +29,13 @@
 
     --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+    /* Bauhaus modular spacing & control tokens */
+    --space-1: 8px;
+    --space-2: 16px;
+    --space-3: 24px;
+    --space-4: 32px;
+    --control-height: 40px;
 }
 
 :root.light-mode {
@@ -5550,6 +5557,607 @@ a:focus-visible,
 
     #projectContextBar {
         min-height: 0 !important;
+    }
+}
+
+/* ============================================================================
+   BAUHAUS DESIGN SYSTEM — PROYECTO Y OBRA, RETÍCULAS Y ALINEACIÓN GLOBAL
+   ============================================================================ */
+
+/* Pestañas principales sin escalera desprolija */
+.app-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: var(--space-1);
+    align-items: stretch;
+}
+
+.app-nav .nav-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 12px;
+    text-align: center;
+    line-height: 1.2;
+}
+
+/* Proyecto y Obra layout */
+.proyecto-obra-shell {
+    max-width: 1400px;
+    margin: var(--space-2) auto var(--space-4) auto;
+    padding: 0;
+}
+
+.proyecto-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+}
+
+.proyecto-card {
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    box-shadow: var(--shadow);
+}
+
+.proyecto-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-2);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.proyecto-card-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 260px;
+}
+
+.proyecto-card-title {
+    margin: 0;
+    font-family: var(--font-logo);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.01em;
+}
+
+.proyecto-card-subtitle {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+/* Separación visual tajante: Chips de estado (solo lectura) vs. botones */
+.proyecto-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    align-items: center;
+}
+
+.proyecto-status-chip,
+.suelos-ctx-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border: 1px solid var(--border-color);
+    background: rgba(148, 163, 184, 0.10);
+    color: var(--text-muted);
+    cursor: default;
+    pointer-events: none;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+.proyecto-chip-accent {
+    border-color: rgba(59, 130, 246, 0.45);
+    background: rgba(59, 130, 246, 0.12);
+    color: var(--primary);
+}
+
+.proyecto-chip-info {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.10);
+    color: #38bdf8;
+}
+
+:root.light-mode .proyecto-chip-info {
+    color: #0369a1;
+}
+
+.proyecto-chip-ok,
+.suelos-ctx-chip-ok {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+}
+
+:root.light-mode .proyecto-chip-ok,
+:root.light-mode .suelos-ctx-chip-ok {
+    color: #047857;
+}
+
+.proyecto-chip-warn {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+}
+
+:root.light-mode .proyecto-chip-warn {
+    color: #b45309;
+}
+
+/* Grillas estrictas de formularios con alineación de líneas base */
+.proyecto-form-grid {
+    display: grid;
+    gap: var(--space-2);
+    align-items: end;
+}
+
+.proyecto-grid-1 {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.proyecto-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.proyecto-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.proyecto-address-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    gap: var(--space-2);
+    align-items: end;
+}
+
+.proyecto-form-grid .form-group,
+.proyecto-address-grid .form-group,
+.welcome-form-grid .form-group,
+.prod-plant-controls-row .form-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+}
+
+.proyecto-form-grid label,
+.proyecto-address-grid label,
+.welcome-form-grid label,
+.prod-plant-controls-row label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: 1.3;
+    margin: 0;
+}
+
+.proyecto-card .form-input,
+.proyecto-card select.form-input,
+.welcome-card .form-input,
+.welcome-card .form-select,
+.modal-content .form-input,
+.modal-content select.form-input {
+    height: var(--control-height);
+    min-height: var(--control-height);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.proyecto-btn {
+    min-height: var(--control-height);
+    height: var(--control-height);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-2);
+    font-size: 0.84rem;
+    font-weight: 600;
+    border-radius: 6px;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+/* Botoneras ortogonales sin escalera */
+.proyecto-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.proyecto-actions-single {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.proyecto-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: var(--text-main);
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.proyecto-check-row input[type="checkbox"],
+.proyecto-insitu-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+}
+
+.proyecto-insitu-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: var(--space-2);
+    border: 1.5px solid var(--border-color);
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.06);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.proyecto-insitu-banner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border-radius: 8px;
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--text-main);
+}
+
+.proyecto-insitu-banner > strong {
+    font-size: 0.9rem;
+    color: var(--accent);
+}
+
+.proyecto-external-plant {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.proyecto-inline-msg {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    border: 1px solid var(--border-color);
+}
+
+.proyecto-msg-info {
+    background: rgba(59, 130, 246, 0.10);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: var(--text-main);
+}
+
+.proyecto-msg-ok {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: var(--text-main);
+}
+
+.proyecto-msg-warning {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: var(--text-main);
+}
+
+.proyecto-msg-error {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+}
+
+:root.light-mode .proyecto-msg-error {
+    color: #b91c1c;
+}
+
+.proyecto-address-suggestions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: var(--space-1);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-main);
+}
+
+.proyecto-address-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 12px;
+    text-align: left;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-panel);
+    color: var(--text-main);
+    cursor: pointer;
+    font-size: 0.78rem;
+}
+
+.proyecto-address-item:hover,
+.proyecto-address-item:focus-visible {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.12);
+    outline: none;
+}
+
+.proyecto-address-item strong {
+    font-size: 0.82rem;
+    color: var(--primary);
+}
+
+.proyecto-map-canvas {
+    width: 100%;
+    height: 320px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 1;
+}
+
+.proyecto-map-hint {
+    margin: 0;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+/* Barra de modo de clic del mapa — Grilla ortogonal */
+.map-click-mode-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1);
+    width: 100%;
+}
+
+.map-click-mode-bar.is-single-mode {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.map-click-mode-btn {
+    min-height: 40px;
+    height: 40px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid var(--border-color);
+    box-sizing: border-box;
+}
+
+/* Pies simétricos de formulario y modales */
+.modal-footer-symmetric,
+.welcome-settings-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    width: 100%;
+}
+
+.modal-footer-symmetric .btn,
+.welcome-settings-actions .btn {
+    width: 100%;
+    min-height: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.proyecto-card-footer {
+    margin-top: var(--space-1);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-color);
+}
+
+/* Barra compacta de contexto de Estudio de Suelos */
+.suelos-compact-ctx-mount {
+    max-width: 1400px;
+    margin: 0 auto var(--space-2) auto;
+}
+
+.suelos-compact-ctx-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 10px var(--space-2);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    flex-wrap: wrap;
+}
+
+.suelos-compact-ctx-info {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.suelos-ctx-action-btn {
+    min-height: 36px;
+    padding: 0 14px;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+/* Grilla Bauhaus de sub-módulos de Estudio de Suelos (fin de escalera flex-wrap) */
+.suelos-subtab-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-1);
+    max-width: 1400px;
+    margin: 0 auto var(--space-2) auto;
+    padding-bottom: var(--space-2);
+    border-bottom: 2px solid var(--border-color);
+    align-items: stretch;
+}
+
+.suelos-subtab-grid .subtab-geo-btn {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    text-align: left;
+    line-height: 1.25;
+    border-radius: 6px;
+    box-sizing: border-box;
+    justify-content: stretch;
+}
+
+.suelos-subtab-grid .subtab-geo-btn > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+}
+
+/* Controles de planta en Producción alineados por línea base */
+.prod-plant-controls-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr) auto;
+    gap: var(--space-2);
+    align-items: end;
+}
+
+.prod-plant-btns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: var(--space-1);
+    align-items: center;
+}
+
+.prod-plant-btns .btn {
+    min-height: var(--control-height);
+    height: var(--control-height);
+    padding: 0 14px;
+}
+
+/* Responsivo Bauhaus */
+@media screen and (max-width: 900px) {
+    .proyecto-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .suelos-subtab-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .prod-plant-controls-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .prod-plant-btns {
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media screen and (max-width: 639px) {
+    .app-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .proyecto-card {
+        padding: var(--space-2);
+    }
+
+    .proyecto-grid-2,
+    .proyecto-grid-3,
+    .proyecto-address-grid,
+    .proyecto-actions-grid,
+    .prod-plant-controls-row,
+    .prod-plant-btns,
+    .welcome-form-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .proyecto-btn {
+        width: 100%;
+    }
+
+    .suelos-compact-ctx-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .suelos-ctx-action-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .map-click-mode-bar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media screen and (max-width: 479px) {
+    .app-nav {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .suelos-subtab-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media print {
+    .proyecto-card {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+    .proyecto-map-canvas {
+        max-width: 100% !important;
     }
 }
 

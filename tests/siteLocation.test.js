@@ -3,6 +3,8 @@ import {
   DEFAULT_SITE_LOCATION,
   SITE_LOCATION_CHANGED_EVENT,
   SITE_LOCATION_STORAGE_KEY,
+  buildInSituRoute,
+  buildSameSiteRoute,
   clearPlantLocation,
   clearSiteLocation,
   formatCoordinatesPair,
@@ -10,7 +12,9 @@ import {
   getPlantRoute,
   getSiteLocation,
   hasStoredSiteLocation,
+  haversineKm,
   parseCoordinatesPair,
+  setInSituMode,
   setPlantLocation,
   setPlantRoute,
   setSiteLocation,
@@ -184,5 +188,42 @@ describe("siteLocation (hormigonia_ubicacion_obra)", () => {
     expect(afterClear.lat).toBe(-34.6037);
     expect(afterClear.label).toBe("Obra Obelisco II");
     expect(handler).toHaveBeenCalled();
+  });
+
+  it("activa y desactiva elaboración in situ fijando distancia = 0, viaje = 0 y A4 = 0", () => {
+    setSiteLocation(
+      { lat: -34.7966, lon: -58.3428, localidadPais: "Rafael Calzada, Argentina", direccionTexto: "Rafael Calzada, Buenos Aires" },
+      { source: "welcome" }
+    );
+    const onState = setInSituMode(true, { source: "proyecto", mixerCapacityM3: 8.0 });
+    expect(onState.inSitu).toBe(true);
+    expect(onState.plant.lat).toBeCloseTo(-34.7966, 6);
+    expect(onState.plant.lon).toBeCloseTo(-58.3428, 6);
+    expect(onState.route.method).toBe("in_situ");
+    expect(onState.route.distanceKm).toBe(0);
+    expect(onState.route.roundTripKm).toBe(0);
+    expect(onState.route.durationMin).toBe(0);
+    expect(onState.route.gwpA4KgCo2M3).toBe(0);
+
+    // Al mover la obra con inSitu activo, la planta acompaña y A4 sigue en 0
+    const moved = setSiteLocation({ lat: -34.81, lon: -58.35 }, { source: "proyecto" });
+    expect(moved.inSitu).toBe(true);
+    expect(moved.plant.lat).toBeCloseTo(-34.81, 6);
+    expect(moved.route.gwpA4KgCo2M3).toBe(0);
+
+    // Desactivar inSitu limpia la ruta sintética
+    const offState = setInSituMode(false, { source: "proyecto" });
+    expect(offState.inSitu).toBe(false);
+    expect(offState.plant).toBeNull();
+    expect(offState.route).toBeNull();
+
+    // Haversine < 50 m y ruta same_site
+    expect(haversineKm(-34.7966, -58.3428, -34.79678, -58.3428)).toBeLessThan(0.05);
+    expect(buildInSituRoute(8).gwpA4KgCo2M3).toBe(0);
+    const same = buildSameSiteRoute(8);
+    expect(same.method).toBe("same_site");
+    expect(same.distanceKm).toBe(0);
+    expect(same.gwpA4KgCo2M3).toBe(0);
+    expect(same.warnings.length).toBeGreaterThan(0);
   });
 });

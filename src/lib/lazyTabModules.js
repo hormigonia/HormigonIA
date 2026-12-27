@@ -12,6 +12,10 @@ import {
   registerTabModuleLoader
 } from "./lazyInit.js";
 
+registerTabModuleLoader("proyecto-obra", () =>
+  import("../components/proyecto/proyectoObraPanel.js")
+);
+
 registerTabModuleLoader("laboratorio-hormigon", () =>
   import("../components/hormigon/hormigonCirsocClimaHacPanel.js")
 );

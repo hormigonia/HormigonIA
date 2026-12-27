@@ -1,6 +1,6 @@
 /**
  * Gestor central de Espacio de Trabajo por Proyecto:
- * - Serialización / restauración del estado de las 5 pestañas + projectConfig
+ * - Serialización / restauración del estado de todas las pestañas + projectConfig
  * - Pila Undo / Redo (máximo 50 estados) con descripciones legibles y atajos Ctrl+Z / Ctrl+Y
  * - Auto-guardado con debounce (2 s) en localStorage y sincronización en Supabase si hay sesión
  * - Gestión de proyectos (Nuevo / Abrir / Guardar / Eliminar)
@@ -23,6 +23,7 @@ export const INPUT_COALESCE_MS = 350;
 export const WORKSPACE_EVENT = "hormigonia:workspace-changed";
 
 export const WORKSPACE_TAB_CONTAINERS = {
+  proyecto: "tab-proyecto-obra",
   suelos: "tab-geotecnia",
   aridos: "tab-laboratorio-aridos",
   hormigon: "tab-laboratorio-hormigon",
@@ -31,6 +32,7 @@ export const WORKSPACE_TAB_CONTAINERS = {
 };
 
 export const TAB_SHORT_LABELS = {
+  proyecto: "Proyecto",
   suelos: "Suelos",
   aridos: "Áridos",
   hormigon: "Hormigón",
