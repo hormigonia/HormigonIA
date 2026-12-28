@@ -510,51 +510,22 @@ function scheduleNextIdleStep(fn) {
 }
 
 /**
- * Precarga silenciosa en idle (post-LCP): un único módulo o tarea por ventana idle,
- * sin bloquear el hilo principal ni descargar librerías pesadas externas de mapas.
+ * Precarga silenciosa en idle (post-LCP): SOLO pre-descarga los chunks dinámicos (`import()`)
+ * de a un módulo por ventana idle, sin ejecutar tareas ni validaciones de pestañas inactivas.
+ * Al abrir la pestaña, `ensureTabLoadedAsync` inicializa instantáneamente el módulo ya cargado.
  */
 export function scheduleBackgroundTabWarmup(delayMs = DEFAULT_IDLE_WARMUP_DELAY_MS) {
   if (warmupRunning || typeof setTimeout !== "function") return;
-  if (pendingTabTasks.size === 0 && tabModuleLoaders.size === 0) return;
+  if (tabModuleLoaders.size === 0) return;
   warmupRunning = true;
 
   const pendingModuleKeys = Array.from(
     new Set([...BACKGROUND_TAB_ORDER, ...Array.from(tabModuleLoaders.keys())])
   ).filter((k) => tabModuleLoaders.has(k) && !loadedTabModules.has(k));
 
-  const pickNextTab = () => {
-    for (const tab of BACKGROUND_TAB_ORDER) {
-      const q = pendingTabTasks.get(tab);
-      if (q && q.length > 0) return tab;
-    }
-    for (const [tab, q] of pendingTabTasks.entries()) {
-      if (q && q.length > 0) return tab;
-    }
-    return null;
-  };
-
   const step = () => {
     warmupTimerId = null;
     warmupIdleId = null;
-
-    const domTab = pickNextTab();
-    if (domTab) {
-      const queue = pendingTabTasks.get(domTab);
-      if (queue && queue.length > 0) {
-        const task = queue.shift();
-        runTaskSafely(task, domTab);
-        if (queue.length === 0) {
-          pendingTabTasks.delete(domTab);
-          initializedTabs.add(domTab);
-          dispatchWindowEvent("hormigonia:tab-initialized", { tab: domTab });
-        }
-      } else {
-        pendingTabTasks.delete(domTab);
-        initializedTabs.add(domTab);
-      }
-      scheduleNextIdleStep(step);
-      return;
-    }
 
     const nextModTab = pendingModuleKeys.shift();
     if (nextModTab) {

@@ -206,6 +206,112 @@ function showChoiceModal(title, message, option1Text, option2Text, callback) {
 window.showToast = showToast;
 window.showChoiceModal = showChoiceModal;
 
+const POUR_DATE_GRACE_MINUTES = 5;
+
+function formatLocalDateYYYYMMDD(d) {
+    const dt = d instanceof Date ? d : new Date(d);
+    const yyyy = dt.getFullYear();
+    const mm = String(dt.getMonth() + 1).padStart(2, "0");
+    const dd = String(dt.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatLocalTimeHHMM(d) {
+    const dt = d instanceof Date ? d : new Date(d);
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const min = String(dt.getMinutes()).padStart(2, "0");
+    return `${hh}:${min}`;
+}
+
+function computeDefaultFuturePourDateTime(now = new Date()) {
+    const refNow = now instanceof Date ? new Date(now.getTime()) : new Date(now);
+    const target = new Date(refNow.getTime() + 60 * 60 * 1000);
+    target.setSeconds(0, 0);
+    const rem = target.getMinutes() % 15;
+    if (rem !== 0) {
+        target.setMinutes(target.getMinutes() + (15 - rem));
+    }
+    return {
+        dateStr: formatLocalDateYYYYMMDD(target),
+        timeStr: formatLocalTimeHHMM(target),
+        todayStr: formatLocalDateYYYYMMDD(refNow)
+    };
+}
+
+function isPourDateTimeExpired(dateStr, timeStr, now = new Date(), graceMin = POUR_DATE_GRACE_MINUTES) {
+    if (!dateStr || typeof dateStr !== "string") return true;
+    const cleanDate = dateStr.trim();
+    const cleanTime = (timeStr && typeof timeStr === "string") ? timeStr.trim() : "00:00";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return true;
+    if (!/^\d{2}:\d{2}/.test(cleanTime)) return true;
+    const selectedDateTime = new Date(`${cleanDate}T${cleanTime.slice(0, 5)}:00`);
+    if (Number.isNaN(selectedDateTime.getTime())) return true;
+    const refNow = now instanceof Date ? now : new Date(now);
+    if (Number.isNaN(refNow.getTime())) return false;
+    const graceMs = Math.max(0, Number(graceMin) || 0) * 60 * 1000;
+    return selectedDateTime.getTime() < (refNow.getTime() - graceMs);
+}
+
+function isProduccionTabActive() {
+    const tab = document.getElementById("tab-produccion");
+    return Boolean(tab && tab.classList.contains("active"));
+}
+
+function normalizeForecastDateTimeSilent({ forceFuture = false, now = new Date() } = {}) {
+    const dateInput = document.getElementById("inputForecastDate");
+    const timeInput = document.getElementById("inputForecastTime");
+    if (!dateInput) return false;
+
+    const { dateStr, timeStr, todayStr } = computeDefaultFuturePourDateTime(now);
+    dateInput.min = todayStr;
+
+    const dateVal = String(dateInput.value || "").trim();
+    const timeVal = timeInput ? String(timeInput.value || "").trim() : "00:00";
+    const missing = !dateVal || (timeInput && !timeVal);
+    const expired = !missing && isPourDateTimeExpired(dateVal, timeVal, now, POUR_DATE_GRACE_MINUTES);
+
+    if (forceFuture || missing || expired) {
+        dateInput.value = dateStr;
+        if (timeInput) timeInput.value = timeStr;
+        return true;
+    }
+    return false;
+}
+
+function validateForecastDateTimeExplicit({ notify = true, now = new Date() } = {}) {
+    const dateInput = document.getElementById("inputForecastDate");
+    const timeInput = document.getElementById("inputForecastTime");
+    const dateVal = String(dateInput?.value || "").trim();
+    const timeVal = String(timeInput?.value || "").trim();
+
+    if (!dateVal || !timeVal) {
+        if (notify) {
+            showToast("⚠️ Indicá la Fecha y Hora prevista de colada antes de continuar.", "warning");
+            if (typeof showProduccionWeatherPendingHint === "function") {
+                showProduccionWeatherPendingHint("Ingresá Fecha y Hora prevista de colada y volvé a confirmar.");
+            }
+        }
+        return { valid: false, reason: "missing" };
+    }
+
+    if (isPourDateTimeExpired(dateVal, timeVal, now, POUR_DATE_GRACE_MINUTES)) {
+        if (notify) {
+            showToast("⚠️ La fecha y hora de la colada no pueden ser inferiores a la hora actual.", "warning");
+            if (typeof showProduccionWeatherPendingHint === "function") {
+                showProduccionWeatherPendingHint("⚠️ La fecha y hora de la colada no pueden ser inferiores a la hora actual. Ajustalas y volvé a confirmar.");
+            }
+        }
+        return { valid: false, reason: "expired" };
+    }
+
+    return { valid: true, dateVal, timeVal };
+}
+
+window.computeDefaultFuturePourDateTime = computeDefaultFuturePourDateTime;
+window.isPourDateTimeExpired = isPourDateTimeExpired;
+window.normalizeForecastDateTimeSilent = normalizeForecastDateTimeSilent;
+window.validateForecastDateTimeExplicit = validateForecastDateTimeExplicit;
+
 function initCuringCountdown() {
     const startTimeStr = localStorage.getItem("curingStartTime");
     const durationStr = localStorage.getItem("curingDurationMs");
@@ -297,6 +403,11 @@ function handleStartProductionClick(e) {
         btn.classList.add("btn-success");
         showToast("Cronómetro de curado detenido correctamente.", "info");
     } else {
+        const dateEl = document.getElementById("inputForecastDate");
+        if (dateEl && dateEl.value) {
+            const check = validateForecastDateTimeExplicit({ notify: true });
+            if (!check.valid) return;
+        }
         const days = parseOptionalNum(btn.dataset.days) || 7.0;
         const durationMs = days * 24 * 3600 * 1000;
         const startTime = Date.now();
@@ -2104,85 +2215,31 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     initLoginSystem();
-    // Set default forecast date to today
-    // Set default forecast date and time to today/now
+    // Set default forecast date and time silently to a clean future slot (now + 1h, rounded to 15 min)
     const dateInput = document.getElementById("inputForecastDate");
     const timeInput = document.getElementById("inputForecastTime");
     if (dateInput) {
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        let mm = today.getMonth() + 1;
-        let dd = today.getDate();
-        if (dd < 10) dd = '0' + dd;
-        if (mm < 10) mm = '0' + mm;
-        const todayStr = yyyy + '-' + mm + '-' + dd;
-        dateInput.value = todayStr;
-        dateInput.min = todayStr;
+        normalizeForecastDateTimeSilent();
 
-        if (timeInput) {
-            let hh = today.getHours();
-            let min = today.getMinutes();
-            if (hh < 10) hh = '0' + hh;
-            if (min < 10) min = '0' + min;
-            timeInput.value = `${hh}:${min}`;
-        }
-        
-        const validateForecastDateTime = () => {
-            const dateVal = dateInput.value;
-            const timeVal = timeInput ? timeInput.value : "00:00";
-            if (!dateVal || !timeVal) return;
-
-            const selectedDateTime = new Date(`${dateVal}T${timeVal}`);
-            const now = new Date();
-            
-            selectedDateTime.setSeconds(0);
-            selectedDateTime.setMilliseconds(0);
-            now.setSeconds(0);
-            now.setMilliseconds(0);
-
-            if (selectedDateTime < now) {
-                showToast("⚠️ La fecha y hora de la colada no pueden ser inferiores a la hora actual.", "warning");
-                
-                const current = new Date();
-                const curY = current.getFullYear();
-                let curM = current.getMonth() + 1;
-                let curD = current.getDate();
-                if (curD < 10) curD = '0' + curD;
-                if (curM < 10) curM = '0' + curM;
-                
-                let hh = current.getHours();
-                let min = current.getMinutes();
-                if (hh < 10) hh = '0' + hh;
-                if (min < 10) min = '0' + min;
-
-                dateInput.value = `${curY}-${curM}-${curD}`;
-                dateInput.min = `${curY}-${curM}-${curD}`;
-                if (timeInput) timeInput.value = `${hh}:${min}`;
+        const onForecastFieldChange = (ev) => {
+            if (!ev?.isTrusted || !isProduccionTabActive() || window.HormigonWorkspace?.isRestoring?.()) {
+                return;
             }
-
-            // Solo prepara/valida Fecha y Hora; la consulta climática se dispara únicamente cuando
-            // el usuario pulsa «Confirmar Fecha/Hora y Consultar Clima».
+            // Solo prepara Fecha y Hora; la validación bloqueante y la consulta climática se disparan
+            // únicamente cuando el usuario confirma explícitamente la colada o consulta el clima.
             if (typeof showProduccionWeatherPendingHint === "function") {
                 showProduccionWeatherPendingHint("Fecha y hora actualizadas. Pulsá «Confirmar Fecha/Hora y Consultar Clima» para actualizar el pronóstico y el plan de curado.");
             }
         };
 
-        // Force date input check on focus to keep it updated if tab was left open overnight
+        // Keep date min updated on focus without firing warning toasts
         dateInput.addEventListener("focus", () => {
-            const t = new Date();
-            const y = t.getFullYear();
-            let m = t.getMonth() + 1;
-            let d = t.getDate();
-            if (d < 10) d = '0' + d;
-            if (m < 10) m = '0' + m;
-            const tStr = y + '-' + m + '-' + d;
-            dateInput.min = tStr;
-            validateForecastDateTime();
+            dateInput.min = formatLocalDateYYYYMMDD(new Date());
         });
 
-        dateInput.addEventListener("change", validateForecastDateTime);
+        dateInput.addEventListener("change", onForecastFieldChange);
         if (timeInput) {
-            timeInput.addEventListener("change", validateForecastDateTime);
+            timeInput.addEventListener("change", onForecastFieldChange);
         }
     }
 
@@ -2417,6 +2474,9 @@ function switchTab(tabName) {
                 }
             }, 60);
         } else if (tabName === "produccion") {
+            if (typeof normalizeForecastDateTimeSilent === "function") {
+                normalizeForecastDateTimeSilent();
+            }
             if (typeof window.syncFreshConcreteFromActiveMix === "function") {
                 window.syncFreshConcreteFromActiveMix(true);
             }
@@ -6511,11 +6571,8 @@ async function fetchLocalWeatherManual() {
     const detailsDiv = document.getElementById("curingWeatherInfo");
     const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
 
-    const dateVal = document.getElementById("inputForecastDate")?.value || "";
-    const timeVal = document.getElementById("inputForecastTime")?.value || "";
-    if (!dateVal || !timeVal) {
-        showToast("⚠️ Indicá la Fecha y Hora prevista de colada antes de consultar el clima.", "warning");
-        showProduccionWeatherPendingHint("Ingresá Fecha y Hora prevista de colada y volvé a pulsar «Confirmar Fecha/Hora y Consultar Clima».");
+    const check = validateForecastDateTimeExplicit({ notify: true });
+    if (!check.valid) {
         return;
     }
 
@@ -8180,16 +8237,7 @@ function resetAppFields() {
                 checkSikaFumeVisibility();
                 
                 document.getElementById("inputGpsCoords").value = "";
-                const dateInput = document.getElementById("inputForecastDate");
-                if (dateInput) {
-                    const today = new Date();
-                    const yyyy = today.getFullYear();
-                    let mm = today.getMonth() + 1;
-                    let dd = today.getDate();
-                    if (dd < 10) dd = '0' + dd;
-                    if (mm < 10) mm = '0' + mm;
-                    dateInput.value = yyyy + '-' + mm + '-' + dd;
-                }
+                normalizeForecastDateTimeSilent({ forceFuture: true });
                 const gpsDetails = document.getElementById("curingWeatherInfo");
                 if (gpsDetails) {
                     clearDomNode(gpsDetails);

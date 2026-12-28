@@ -50,6 +50,10 @@ const NORM_MANAGED_FIELD_IDS = new Set([
   "optSelectNorma",
   "selectSieveSeries"
 ]);
+const SILENT_RESTORE_FIELD_IDS = new Set([
+  "inputForecastDate",
+  "inputForecastTime"
+]);
 
 export function sanitizePlainObject(value, depth = 0) {
   if (depth > 32) return null;
@@ -549,7 +553,8 @@ export function restoreWorkspaceSnapshot(snapshot, doc = typeof document !== "un
           const ctrl = doc.getElementById(fieldId);
           if (!ctrl || !isTrackableControl(ctrl)) continue;
           if (ctrl.dataset?.normLocked === "1" || ctrl.disabled) continue;
-          applyControlValue(ctrl, fieldState, doc, shouldDispatch);
+          const fieldShouldDispatch = shouldDispatch && !SILENT_RESTORE_FIELD_IDS.has(fieldId);
+          applyControlValue(ctrl, fieldState, doc, fieldShouldDispatch);
         }
 
         const tables = tabState.tables || {};
@@ -584,6 +589,7 @@ export function restoreWorkspaceSnapshot(snapshot, doc = typeof document !== "un
         if (typeof window.calculateAndUpdate === "function") window.calculateAndUpdate();
         if (typeof window.refreshHormigonNormChartLabels === "function") window.refreshHormigonNormChartLabels();
         if (typeof window.__renderProjectContextBar === "function") window.__renderProjectContextBar();
+        if (typeof window.normalizeForecastDateTimeSilent === "function") window.normalizeForecastDateTimeSilent();
         if (typeof window.saveActiveDraft === "function") window.saveActiveDraft();
       } catch {
         // No bloquear restauración por errores en cálculos parciales

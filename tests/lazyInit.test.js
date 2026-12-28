@@ -16,7 +16,8 @@ import {
   registerTabInit,
   registerTabModuleLoader,
   resetLazyInitForTests,
-  savePendingRecoveryRoute
+  savePendingRecoveryRoute,
+  scheduleBackgroundTabWarmup
 } from "../src/lib/lazyInit.js";
 import {
   flushPendingUxInit,
@@ -436,5 +437,27 @@ describe("lazyInit & incremental UX initialization", () => {
         configurable: true
       });
     }
+  });
+
+  it("scheduleBackgroundTabWarmup preloads dynamic module chunks without running pending tab init tasks", async () => {
+    const loader = vi.fn(async () => {});
+    const taskFn = vi.fn();
+
+    registerTabModuleLoader("produccion", loader);
+    registerTabInit("produccion", [taskFn]);
+
+    scheduleBackgroundTabWarmup(0);
+    await new Promise((resolve) => setTimeout(resolve, 260));
+
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect(taskFn).not.toHaveBeenCalled();
+    expect(isTabInitialized("produccion")).toBe(false);
+
+    // Al abrir realmente la pestaña, el módulo ya está cargado y se inicializa instantáneamente
+    const ok = await ensureTabLoadedAsync("produccion");
+    expect(ok).toBe(true);
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect(taskFn).toHaveBeenCalledTimes(1);
+    expect(isTabInitialized("produccion")).toBe(true);
   });
 });
