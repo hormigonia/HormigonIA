@@ -6,8 +6,8 @@
  * ni URLs con parámetros de autenticación (#access_token, #refresh_token, ?code=).
  */
 
-const STATIC_CACHE = "hormigonia-static-v5-20261227";
-const CURSO_CACHE = "hormigonia-curso-v5-20261227";
+const STATIC_CACHE = "hormigonia-static-v6-20261227";
+const CURSO_CACHE = "hormigonia-curso-v6-20261227";
 const ACTIVE_CACHES = [STATIC_CACHE, CURSO_CACHE];
 
 const STATIC_PRECACHE_URLS = [
@@ -98,11 +98,25 @@ function isStaticCacheFirst(url) {
   return isCourseCdnAsset(url);
 }
 
+function isSafeToCache(requestUrl, response) {
+  if (!response) return false;
+  if (response.type === "opaque") return true;
+  if (!response.ok) return false;
+  // Evitar envenenar la caché si el servidor devuelve un fallback HTML 404 para un chunk JS/CSS
+  if (requestUrl.pathname.endsWith(".js") || requestUrl.pathname.endsWith(".css")) {
+    const ct = (response.headers && response.headers.get("content-type")) || "";
+    if (ct.toLowerCase().includes("text/html")) return false;
+  }
+  return true;
+}
+
 async function networkFirst(request, cacheName, fallbackPath = null) {
   const cache = await caches.open(cacheName);
+  let reqUrl;
+  try { reqUrl = new URL(request.url); } catch { reqUrl = { pathname: "" }; }
   try {
     const response = await fetch(request);
-    if (response && (response.ok || response.type === "opaque")) {
+    if (isSafeToCache(reqUrl, response)) {
       cache.put(request, response.clone()).catch(() => {});
     }
     return response;
@@ -119,10 +133,12 @@ async function networkFirst(request, cacheName, fallbackPath = null) {
 
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
+  let reqUrl;
+  try { reqUrl = new URL(request.url); } catch { reqUrl = { pathname: "" }; }
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response && (response.ok || response.type === "opaque")) {
+  if (isSafeToCache(reqUrl, response)) {
     cache.put(request, response.clone()).catch(() => {});
   }
   return response;

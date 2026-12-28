@@ -2381,7 +2381,11 @@ function switchTab(tabName) {
     if (!tab || tab.classList.contains("disabled")) return;
     tabName = resolvedTab;
 
-    if (window.HormigonLazyInit?.ensureTabInitialized) {
+    const isReady = Boolean(
+        !window.HormigonLazyInit?.isTabInitialized ||
+        window.HormigonLazyInit.isTabInitialized(tabName)
+    );
+    if (isReady && window.HormigonLazyInit?.ensureTabInitialized) {
         window.HormigonLazyInit.ensureTabInitialized(tabName);
     }
     
@@ -2426,7 +2430,8 @@ function switchTab(tabName) {
         window.HormigonLazyInit?.ensureTabLoadedAsync &&
         !window.HormigonLazyInit.isTabInitialized?.(tabName)
     ) {
-        window.HormigonLazyInit.ensureTabLoadedAsync(tabName).then(() => {
+        window.HormigonLazyInit.ensureTabLoadedAsync(tabName).then((ok) => {
+            if (!ok) return;
             if (activeContent) {
                 window.HormigonUxA11y?.flushPendingUxInit?.(activeContent);
             }

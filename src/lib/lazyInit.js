@@ -270,12 +270,138 @@ export function registerTabInit(domTab, tasks) {
   pendingTabTasks.set(domTab, queue);
 }
 
+const CHUNK_RELOAD_SESSION_KEY = "hormigonia_chunk_reload_ts";
+const CHUNK_RELOAD_COOLDOWN_MS = 30000;
+
+export function isChunkLoadError(err) {
+  const msg = String(err?.message || err || "");
+  return /failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|loading chunk|preload error|unable to preload css/i.test(
+    msg
+  );
+}
+
+function tryGuardedChunkReload() {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  if (navigator.onLine === false) return false;
+  try {
+    const raw = window.sessionStorage?.getItem(CHUNK_RELOAD_SESSION_KEY);
+    const lastTs = raw ? Number(raw) : 0;
+    const now = Date.now();
+    if (Number.isFinite(lastTs) && lastTs > 0 && now - lastTs < CHUNK_RELOAD_COOLDOWN_MS) {
+      return false;
+    }
+    window.sessionStorage?.setItem(CHUNK_RELOAD_SESSION_KEY, String(now));
+    if (typeof window.location?.reload === "function") {
+      window.location.reload();
+      return true;
+    }
+  } catch {
+    // Sin sessionStorage o reload bloqueado -> mostrar banner de recuperación
+  }
+  return false;
+}
+
+export function clearTabRecoveryBanner(domTab) {
+  if (typeof document === "undefined" || !domTab) return;
+  const tabEl = document.getElementById(`tab-${domTab}`);
+  if (!tabEl) return;
+  const existing = tabEl.querySelector(":scope > .tab-chunk-recovery-banner");
+  if (existing && typeof existing.remove === "function") existing.remove();
+}
+
+function showTabRecoveryBanner(domTab, err) {
+  if (typeof document === "undefined" || !domTab) return;
+  const tabEl = document.getElementById(`tab-${domTab}`);
+  if (!tabEl) return;
+
+  let banner = tabEl.querySelector(":scope > .tab-chunk-recovery-banner");
+  if (banner) return;
+
+  const mk = (tag, attrs = {}, text = null) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
+    if (text !== null) node.textContent = String(text);
+    return node;
+  };
+
+  banner = mk("div", {
+    class: "tab-chunk-recovery-banner",
+    role: "alert",
+    "data-recovery-tab": domTab
+  });
+
+  const title = mk(
+    "strong",
+    { class: "tab-chunk-recovery-title" },
+    "No se pudo cargar este módulo"
+  );
+  const desc = mk(
+    "p",
+    { class: "tab-chunk-recovery-desc" },
+    "Ocurrió un corte de conexión o una actualización reciente de la plataforma. Podés reintentar la carga o actualizar la aplicación."
+  );
+
+  const actions = mk("div", { class: "tab-chunk-recovery-actions" });
+  const btnRetry = mk(
+    "button",
+    { type: "button", class: "btn btn-primary tab-chunk-recovery-btn" },
+    "Reintentar carga"
+  );
+  btnRetry.addEventListener("click", () => {
+    btnRetry.disabled = true;
+    btnRetry.textContent = "Reintentando...";
+    ensureTabLoadedAsync(domTab).then((ok) => {
+      if (!ok) {
+        btnRetry.disabled = false;
+        btnRetry.textContent = "Reintentar carga";
+      }
+    });
+  });
+
+  const btnReload = mk(
+    "button",
+    { type: "button", class: "btn btn-secondary tab-chunk-recovery-btn" },
+    "Actualizar aplicación"
+  );
+  btnReload.addEventListener("click", () => {
+    if (typeof window !== "undefined" && typeof window.location?.reload === "function") {
+      window.location.reload();
+    }
+  });
+
+  actions.appendChild(btnRetry);
+  actions.appendChild(btnReload);
+  banner.appendChild(title);
+  banner.appendChild(desc);
+  if (err?.message) {
+    banner.appendChild(
+      mk("span", { class: "tab-chunk-recovery-detail" }, String(err.message).slice(0, 140))
+    );
+  }
+  banner.appendChild(actions);
+
+  if (typeof tabEl.prepend === "function") {
+    tabEl.prepend(banner);
+  } else if (typeof tabEl.insertBefore === "function") {
+    tabEl.insertBefore(banner, tabEl.firstChild || null);
+  } else if (typeof tabEl.appendChild === "function") {
+    tabEl.appendChild(banner);
+  }
+}
+
 /**
  * Ejecuta síncronamente todas las tareas pendientes de `domTab`.
+ * NO marca como inicializada si la pestaña tiene un loader dinámico aún sin cargar.
  * Idempotente: si ya no quedan tareas pendientes, no repite trabajo.
  */
 export function ensureTabInitialized(domTab) {
   if (!domTab) return false;
+  const loaderPending = tabModuleLoaders.has(domTab) && !loadedTabModules.has(domTab);
+  if (loaderPending) {
+    return false;
+  }
   const queue = pendingTabTasks.get(domTab);
   const hadPending = Boolean(queue && queue.length > 0);
   if (queue && queue.length > 0) {
@@ -340,12 +466,17 @@ export function ensureTabLoadedAsync(domTab) {
     .then(() => loader())
     .then(() => {
       loadedTabModules.add(domTab);
+      clearTabRecoveryBanner(domTab);
       ensureTabInitialized(domTab);
       return true;
     })
     .catch((err) => {
       tabModulePromises.delete(domTab);
       console.error(`Error cargando chunk de pestaña ${domTab}:`, err);
+      if (isChunkLoadError(err) && tryGuardedChunkReload()) {
+        return false;
+      }
+      showTabRecoveryBanner(domTab, err);
       return false;
     });
 
@@ -474,11 +605,29 @@ const api = {
   ensureAllTabModulesLoaded,
   flushAllPendingInits,
   scheduleBackgroundTabWarmup,
-  isTabInitialized
+  isTabInitialized,
+  isChunkLoadError,
+  clearTabRecoveryBanner
 };
 
 if (typeof window !== "undefined") {
   window.HormigonLazyInit = api;
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("vite:preloadError", (ev) => {
+      if (tryGuardedChunkReload()) {
+        ev?.preventDefault?.();
+      }
+    });
+    window.addEventListener("online", () => {
+      if (typeof document === "undefined") return;
+      const activeTab = document.querySelector?.(".tab-content.active");
+      const banner = activeTab?.querySelector?.(":scope > .tab-chunk-recovery-banner");
+      const tabName = banner?.getAttribute?.("data-recovery-tab");
+      if (tabName) {
+        ensureTabLoadedAsync(tabName);
+      }
+    });
+  }
 }
 
 if (typeof document !== "undefined") {

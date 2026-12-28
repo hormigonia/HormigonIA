@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  clearTabRecoveryBanner,
   ensureAllTabModulesLoaded,
   ensureChartJsLoaded,
   ensureKatexLoaded,
@@ -7,6 +8,7 @@ import {
   ensureTabInitialized,
   ensureTabLoadedAsync,
   flushAllPendingInits,
+  isChunkLoadError,
   isTabInitialized,
   promoteAsyncStylesheets,
   registerTabInit,
@@ -279,6 +281,103 @@ describe("lazyInit & incremental UX initialization", () => {
       expect(inp.getAttribute("aria-label")).toBeTruthy();
     } finally {
       globalThis.document = origDocument;
+    }
+  });
+
+  it("does not mark tab initialized when its dynamic loader has not loaded yet", () => {
+    registerTabModuleLoader("geotecnia", async () => {});
+    expect(ensureTabInitialized("geotecnia")).toBe(false);
+    expect(isTabInitialized("geotecnia")).toBe(false);
+  });
+
+  it("detects stale chunk / dynamic import errors across browsers", () => {
+    expect(isChunkLoadError(new Error("Failed to fetch dynamically imported module: https://x/a.js"))).toBe(true);
+    expect(isChunkLoadError(new Error("Importing a module script failed."))).toBe(true);
+    expect(isChunkLoadError(new Error("error loading dynamically imported module"))).toBe(true);
+    expect(isChunkLoadError(new Error("Loading chunk 42 failed"))).toBe(true);
+    expect(isChunkLoadError(new Error("Random validation error"))).toBe(false);
+  });
+
+  it("mounts recovery banner on chunk failure offline and clears it after successful retry", async () => {
+    const origWindow = globalThis.window;
+    const origDocument = globalThis.document;
+    const origNavigator = globalThis.navigator;
+
+    const makeEl = (tag) => {
+      const attrs = new Map();
+      const children = [];
+      const listeners = new Map();
+      const node = {
+        tagName: tag.toUpperCase(),
+        textContent: "",
+        disabled: false,
+        setAttribute: (k, v) => attrs.set(k, String(v)),
+        getAttribute: (k) => attrs.get(k) ?? null,
+        addEventListener: (ev, fn) => listeners.set(ev, fn),
+        appendChild: (c) => { children.push(c); return c; },
+        prepend: (c) => { children.unshift(c); return c; },
+        remove: () => { node._removed = true; },
+        querySelector: (sel) => {
+          if (sel === ":scope > .tab-chunk-recovery-banner") {
+            return children.find((c) => !c._removed && c.getAttribute("class") === "tab-chunk-recovery-banner") || null;
+          }
+          return null;
+        },
+        _children: children,
+        _click: () => listeners.get("click")?.(),
+        _removed: false
+      };
+      return node;
+    };
+
+    const tabEl = makeEl("div");
+    tabEl.setAttribute("id", "tab-geotecnia");
+    globalThis.document = {
+      getElementById: (id) => (id === "tab-geotecnia" ? tabEl : null),
+      createElement: makeEl
+    };
+    globalThis.window = {
+      dispatchEvent: () => {},
+      location: { reload: vi.fn() }
+    };
+    Object.defineProperty(globalThis, "navigator", {
+      value: { onLine: false },
+      configurable: true
+    });
+
+    try {
+      let shouldFail = true;
+      const mounted = vi.fn();
+      registerTabModuleLoader("geotecnia", async () => {
+        if (shouldFail) throw new Error("Failed to fetch dynamically imported module");
+        registerTabInit("geotecnia", [mounted]);
+      });
+
+      const ok1 = await ensureTabLoadedAsync("geotecnia");
+      expect(ok1).toBe(false);
+      expect(isTabInitialized("geotecnia")).toBe(false);
+
+      const banner = tabEl.querySelector(":scope > .tab-chunk-recovery-banner");
+      expect(banner).not.toBeNull();
+      const actions = banner._children.find((c) => c.getAttribute("class") === "tab-chunk-recovery-actions");
+      expect(actions._children).toHaveLength(2);
+      expect(actions._children[0].textContent).toBe("Reintentar carga");
+      expect(actions._children[1].textContent).toBe("Actualizar aplicación");
+
+      shouldFail = false;
+      const ok2 = await ensureTabLoadedAsync("geotecnia");
+      expect(ok2).toBe(true);
+      expect(mounted).toHaveBeenCalledTimes(1);
+      expect(isTabInitialized("geotecnia")).toBe(true);
+      clearTabRecoveryBanner("geotecnia");
+      expect(tabEl.querySelector(":scope > .tab-chunk-recovery-banner")).toBeNull();
+    } finally {
+      globalThis.window = origWindow;
+      globalThis.document = origDocument;
+      Object.defineProperty(globalThis, "navigator", {
+        value: origNavigator,
+        configurable: true
+      });
     }
   });
 });
