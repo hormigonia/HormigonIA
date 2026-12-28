@@ -6,8 +6,8 @@
  * ni URLs con parámetros de autenticación (#access_token, #refresh_token, ?code=).
  */
 
-const STATIC_CACHE = "hormigonia-static-v6-20261227";
-const CURSO_CACHE = "hormigonia-curso-v6-20261227";
+const STATIC_CACHE = "hormigonia-static-v7-20261227";
+const CURSO_CACHE = "hormigonia-curso-v7-20261227";
 const ACTIVE_CACHES = [STATIC_CACHE, CURSO_CACHE];
 
 const STATIC_PRECACHE_URLS = [
@@ -153,7 +153,8 @@ self.addEventListener("install", (event) => {
         ...STATIC_PRECACHE_URLS.map((u) => staticCache.add(u)),
         ...CURSO_PRECACHE_URLS.map((u) => cursoCache.add(u))
       ]);
-      await self.skipWaiting();
+      // Sin skipWaiting(): no invalidar chunks de pestañas abiertas a mitad de sesión.
+      // El nuevo SW se activa limpiamente en la próxima navegación natural.
     })()
   );
 });
@@ -165,7 +166,7 @@ self.addEventListener("activate", (event) => {
       await Promise.all(
         keys.filter((k) => !ACTIVE_CACHES.includes(k)).map((k) => caches.delete(k))
       );
-      await self.clients.claim();
+      // Sin clients.claim(): cada pestaña abierta conserva sus chunks coherentes.
     })()
   );
 });

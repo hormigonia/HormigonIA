@@ -2460,6 +2460,31 @@ function switchTab(tabName) {
 }
 window.switchTab = switchTab;
 
+window.addEventListener("hormigonia:tab-recovered", (ev) => {
+    const recoveredTab = ev?.detail?.tab || "";
+    const activeNav = document.querySelector(".nav-tab.active");
+    if (!recoveredTab || activeNav?.getAttribute("data-tab") !== recoveredTab) return;
+    const activeContent = document.getElementById(`tab-${recoveredTab}`);
+    if (activeContent) {
+        window.HormigonUxA11y?.flushPendingUxInit?.(activeContent);
+    }
+    if (recoveredTab === "laboratorio-hormigon") {
+        calculateAndUpdate();
+    } else if (recoveredTab === "laboratorio-aridos") {
+        if (typeof renderLabActiveSieves === "function") renderLabActiveSieves();
+        if (typeof renderAggregateLotsTable === "function") renderAggregateLotsTable();
+    } else if (recoveredTab === "geotecnia") {
+        if (typeof initGeotecniaModule === "function") initGeotecniaModule();
+    } else if (recoveredTab === "produccion") {
+        if (typeof window.syncFreshConcreteFromActiveMix === "function") {
+            window.syncFreshConcreteFromActiveMix(true);
+        }
+        if (typeof window.renderFreshConcreteHistory === "function") {
+            window.renderFreshConcreteHistory();
+        }
+    }
+});
+
 function applyUserProfileFilter(role) {
     const tabButtons = document.querySelectorAll(".nav-tab");
     

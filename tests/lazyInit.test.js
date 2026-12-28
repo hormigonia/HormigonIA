@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  clearTabRecoveryBanner,
+  CHUNK_RELOAD_SESSION_KEY,
+  PENDING_ROUTE_SESSION_KEY,
+  consumePendingRecoveryRoute,
   ensureAllTabModulesLoaded,
   ensureChartJsLoaded,
   ensureKatexLoaded,
@@ -13,7 +15,8 @@ import {
   promoteAsyncStylesheets,
   registerTabInit,
   registerTabModuleLoader,
-  resetLazyInitForTests
+  resetLazyInitForTests,
+  savePendingRecoveryRoute
 } from "../src/lib/lazyInit.js";
 import {
   flushPendingUxInit,
@@ -298,47 +301,107 @@ describe("lazyInit & incremental UX initialization", () => {
     expect(isChunkLoadError(new Error("Random validation error"))).toBe(false);
   });
 
-  it("mounts recovery banner on chunk failure offline and clears it after successful retry", async () => {
+  it("saves and consumes pending recovery route with 60s TTL", () => {
+    const origWindow = globalThis.window;
+    const store = new Map();
+    globalThis.window = {
+      sessionStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k)
+      }
+    };
+    try {
+      savePendingRecoveryRoute("geotecnia", "btnSubtabSuelosFisicas");
+      expect(consumePendingRecoveryRoute()).toEqual({
+        tab: "geotecnia",
+        subtab: "btnSubtabSuelosFisicas"
+      });
+      // Consumido una sola vez
+      expect(consumePendingRecoveryRoute()).toBeNull();
+
+      // Expirado (> 60s)
+      store.set(
+        PENDING_ROUTE_SESSION_KEY,
+        JSON.stringify({ tab: "geotecnia", subtab: "", ts: Date.now() - 61000 })
+      );
+      expect(consumePendingRecoveryRoute()).toBeNull();
+    } finally {
+      globalThis.window = origWindow;
+    }
+  });
+
+  it("retries silently once online and reloads once with cooldown on stale deploy chunk (zero DOM banners)", async () => {
     const origWindow = globalThis.window;
     const origDocument = globalThis.document;
     const origNavigator = globalThis.navigator;
+    const store = new Map();
+    const reloadSpy = vi.fn();
+    const createElementSpy = vi.fn();
 
-    const makeEl = (tag) => {
-      const attrs = new Map();
-      const children = [];
-      const listeners = new Map();
-      const node = {
-        tagName: tag.toUpperCase(),
-        textContent: "",
-        disabled: false,
-        setAttribute: (k, v) => attrs.set(k, String(v)),
-        getAttribute: (k) => attrs.get(k) ?? null,
-        addEventListener: (ev, fn) => listeners.set(ev, fn),
-        appendChild: (c) => { children.push(c); return c; },
-        prepend: (c) => { children.unshift(c); return c; },
-        remove: () => { node._removed = true; },
-        querySelector: (sel) => {
-          if (sel === ":scope > .tab-chunk-recovery-banner") {
-            return children.find((c) => !c._removed && c.getAttribute("class") === "tab-chunk-recovery-banner") || null;
-          }
-          return null;
-        },
-        _children: children,
-        _click: () => listeners.get("click")?.(),
-        _removed: false
-      };
-      return node;
-    };
-
-    const tabEl = makeEl("div");
-    tabEl.setAttribute("id", "tab-geotecnia");
-    globalThis.document = {
-      getElementById: (id) => (id === "tab-geotecnia" ? tabEl : null),
-      createElement: makeEl
-    };
     globalThis.window = {
       dispatchEvent: () => {},
-      location: { reload: vi.fn() }
+      location: { reload: reloadSpy },
+      sessionStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k)
+      }
+    };
+    globalThis.document = {
+      createElement: createElementSpy,
+      querySelector: () => null,
+      getElementById: () => null
+    };
+    Object.defineProperty(globalThis, "navigator", {
+      value: { onLine: true },
+      configurable: true
+    });
+
+    try {
+      const loader = vi.fn(async () => {
+        throw new Error("Failed to fetch dynamically imported module: https://x/old.js");
+      });
+      registerTabModuleLoader("geotecnia", loader);
+
+      const ok = await ensureTabLoadedAsync("geotecnia");
+      expect(ok).toBe(false);
+      expect(loader).toHaveBeenCalledTimes(2); // intento inicial + 1 reintento silencioso
+      expect(reloadSpy).toHaveBeenCalledTimes(1);
+      expect(createElementSpy).not.toHaveBeenCalled(); // Cero banners/botones
+      expect(JSON.parse(store.get(PENDING_ROUTE_SESSION_KEY)).tab).toBe("geotecnia");
+      expect(store.has(CHUNK_RELOAD_SESSION_KEY)).toBe(true);
+
+      // Cooldown activo: segundo fallo NO vuelve a recargar en bucle
+      const ok2 = await ensureTabLoadedAsync("geotecnia");
+      expect(ok2).toBe(false);
+      expect(reloadSpy).toHaveBeenCalledTimes(1);
+      expect(createElementSpy).not.toHaveBeenCalled();
+    } finally {
+      globalThis.window = origWindow;
+      globalThis.document = origDocument;
+      Object.defineProperty(globalThis, "navigator", {
+        value: origNavigator,
+        configurable: true
+      });
+    }
+  });
+
+  it("recovers silently offline without creating banners or reloading", async () => {
+    const origWindow = globalThis.window;
+    const origDocument = globalThis.document;
+    const origNavigator = globalThis.navigator;
+    const createElementSpy = vi.fn();
+    const reloadSpy = vi.fn();
+    const events = [];
+
+    globalThis.window = {
+      dispatchEvent: (ev) => events.push(ev),
+      location: { reload: reloadSpy }
+    };
+    globalThis.document = {
+      createElement: createElementSpy,
+      getElementById: () => null
     };
     Object.defineProperty(globalThis, "navigator", {
       value: { onLine: false },
@@ -356,21 +419,15 @@ describe("lazyInit & incremental UX initialization", () => {
       const ok1 = await ensureTabLoadedAsync("geotecnia");
       expect(ok1).toBe(false);
       expect(isTabInitialized("geotecnia")).toBe(false);
-
-      const banner = tabEl.querySelector(":scope > .tab-chunk-recovery-banner");
-      expect(banner).not.toBeNull();
-      const actions = banner._children.find((c) => c.getAttribute("class") === "tab-chunk-recovery-actions");
-      expect(actions._children).toHaveLength(2);
-      expect(actions._children[0].textContent).toBe("Reintentar carga");
-      expect(actions._children[1].textContent).toBe("Actualizar aplicación");
+      expect(reloadSpy).not.toHaveBeenCalled();
+      expect(createElementSpy).not.toHaveBeenCalled();
 
       shouldFail = false;
-      const ok2 = await ensureTabLoadedAsync("geotecnia");
+      const ok2 = await ensureTabLoadedAsync("geotecnia", { silentBackground: true });
       expect(ok2).toBe(true);
       expect(mounted).toHaveBeenCalledTimes(1);
       expect(isTabInitialized("geotecnia")).toBe(true);
-      clearTabRecoveryBanner("geotecnia");
-      expect(tabEl.querySelector(":scope > .tab-chunk-recovery-banner")).toBeNull();
+      expect(events.some((e) => e.type === "hormigonia:tab-recovered" && e.detail.tab === "geotecnia")).toBe(true);
     } finally {
       globalThis.window = origWindow;
       globalThis.document = origDocument;

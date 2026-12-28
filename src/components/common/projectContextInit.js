@@ -28,7 +28,11 @@ import {
 import { initUxAccessibility } from "../../lib/uxAccessibility.js";
 import { initPrintManager } from "../../lib/printManager.js";
 import { initPwaManager } from "../../lib/pwaManager.js";
-import { ensureTabLoadedAsync, scheduleBackgroundTabWarmup } from "../../lib/lazyInit.js";
+import {
+  consumePendingRecoveryRoute,
+  ensureTabLoadedAsync,
+  scheduleBackgroundTabWarmup
+} from "../../lib/lazyInit.js";
 import { initAggressiveSoilBanner } from "../suelos/aggressiveSoilBanner.js";
 import { applyNormativeThemeAndIsolation } from "./normativeUi.js";
 import {
@@ -217,13 +221,38 @@ function initProjectContext() {
     renderWorkspaceBarControls();
   }, 380);
 
-  // Calentar chunks/tareas de pestañas ocultas según velocidad de red (no competir en 4G)
+  // Restauración silenciosa de pestaña solicitada tras auto-recarga por rotación de deploy
+  const pendingRecovery = !isSharedUrl ? consumePendingRecoveryRoute() : null;
+  if (pendingRecovery && pendingRecovery.tab) {
+    const applyPendingRoute = () => {
+      if (typeof window.switchTab === "function") {
+        window.switchTab(pendingRecovery.tab);
+      } else {
+        document.querySelector(`.nav-tab[data-tab="${pendingRecovery.tab}"]`)?.click();
+      }
+      if (pendingRecovery.subtab) {
+        const tryActivateSubtab = () => {
+          const btn = document.getElementById(pendingRecovery.subtab);
+          if (btn) btn.click();
+        };
+        setTimeout(tryActivateSubtab, 200);
+        window.addEventListener(
+          "hormigonia:tab-initialized",
+          (ev) => {
+            if (ev?.detail?.tab === pendingRecovery.tab) {
+              setTimeout(tryActivateSubtab, 60);
+            }
+          },
+          { once: true }
+        );
+      }
+    };
+    setTimeout(applyPendingRoute, 40);
+  }
+
+  // Warmup silencioso en idle 2500 ms post-load (0 bytes extra durante FCP y LCP en 4G)
   const startWarmup = () => {
-    const conn = typeof navigator !== "undefined" ? navigator.connection : null;
-    const isSlowNet = Boolean(
-      conn && (conn.rtt >= 100 || (conn.downlink > 0 && conn.downlink <= 5))
-    );
-    scheduleBackgroundTabWarmup(isSlowNet ? 2800 : 200);
+    scheduleBackgroundTabWarmup(2500);
   };
   if (document.readyState === "complete") {
     startWarmup();

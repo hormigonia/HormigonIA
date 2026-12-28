@@ -1,11 +1,8 @@
 /**
- * Cargador diferido idempotente y planificador chunked por pestaña para HormigónIA.
- * - Promueve hojas de estilo asíncronas (`data-async-css="1"`) sin handlers inline (CSP-safe).
- * - Carga Leaflet (CSS + JS) y KaTeX (CSS + JS + auto-render) bajo demanda como promesas singleton.
- * - Registra tareas pequeñas de inicialización por pestaña y permite drenarlas:
- *     (a) síncronamente al cambiar de pestaña (`ensureTabInitialized`), imprimir o capturar workspace, o
- *     (b) de forma escalonada (1 tarea por macrotask) en segundo plano sin bloquear el hilo principal.
+ * Cargador diferido idempotente, precarga silenciosa en idle (post-LCP) y auto-recuperación
+ * invisible ante rotación de deploy o cortes de red para HormigónIA.
  *
+ * REGLA ESTRICTA: cero botones, cero banners y cero carteles técnicos en el DOM.
  * Seguridad: 0 usos de innerHTML/outerHTML/insertAdjacentHTML. Solo DOM seguro.
  */
 
@@ -19,17 +16,25 @@ const KATEX_AUTORENDER_URL =
 
 const BACKGROUND_TAB_ORDER = [
   "laboratorio-hormigon",
+  "geotecnia",
   "laboratorio-aridos",
   "produccion",
-  "optimizacion-ia",
-  "geotecnia"
+  "optimizacion-ia"
 ];
+
+export const PENDING_ROUTE_SESSION_KEY = "hormigonia_pending_route_v1";
+export const CHUNK_RELOAD_SESSION_KEY = "hormigonia_chunk_reload_ts";
+const CHUNK_RELOAD_COOLDOWN_MS = 30000;
+const PENDING_ROUTE_TTL_MS = 60000;
+const RETRY_DELAYS_MS = [1500, 3000, 6000, 12000];
+const DEFAULT_IDLE_WARMUP_DELAY_MS = 2500;
 
 let leafletPromise = null;
 let chartJsPromise = null;
 let katexPromise = null;
 const classicScriptPromises = new Map();
 let warmupTimerId = null;
+let warmupIdleId = null;
 let warmupRunning = false;
 
 /** @type {Map<string, Array<() => void>>} */
@@ -42,6 +47,10 @@ const tabModuleLoaders = new Map();
 const tabModulePromises = new Map();
 /** @type {Set<string>} */
 const loadedTabModules = new Set();
+/** @type {Map<string, { attempts: number, timerId: any }>} */
+const pendingRecoveryTabs = new Map();
+/** @type {Set<string>} */
+const onlineRetriedTabs = new Set();
 
 function loadStylesheetOnce(href, markerAttr) {
   if (typeof document === "undefined" || !document.head) return Promise.resolve();
@@ -130,9 +139,6 @@ export function promoteAsyncStylesheets(doc = typeof document !== "undefined" ? 
   return promoted;
 }
 
-/**
- * Carga un script clásico local o externo una sola vez (promesa singleton idempotente).
- */
 export function ensureClassicScriptLoaded(src, markerAttr = src) {
   if (!src) return Promise.resolve(false);
   const key = String(markerAttr);
@@ -148,9 +154,6 @@ export function ensureClassicScriptLoaded(src, markerAttr = src) {
   return p;
 }
 
-/**
- * Carga Chart.js bajo demanda (promesa singleton idempotente).
- */
 export function ensureChartJsLoaded() {
   if (typeof window !== "undefined" && typeof window.Chart !== "undefined") {
     return Promise.resolve(window.Chart);
@@ -174,9 +177,6 @@ export function ensureChartJsLoaded() {
   return chartJsPromise;
 }
 
-/**
- * Carga Leaflet CSS + JS bajo demanda (promesa singleton idempotente).
- */
 export function ensureLeafletLoaded() {
   if (typeof window !== "undefined" && typeof window.L !== "undefined") {
     return Promise.resolve(window.L);
@@ -203,9 +203,6 @@ export function ensureLeafletLoaded() {
   return leafletPromise;
 }
 
-/**
- * Carga KaTeX CSS + JS + auto-render bajo demanda (promesa singleton idempotente).
- */
 export function ensureKatexLoaded() {
   if (typeof window !== "undefined" && typeof window.renderMathInElement === "function") {
     return Promise.resolve(window.renderMathInElement);
@@ -238,40 +235,14 @@ function runTaskSafely(fn, domTab) {
   }
 }
 
-function dispatchTabInitialized(domTab) {
+function dispatchWindowEvent(eventName, detail) {
   if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
   try {
-    window.dispatchEvent(
-      new CustomEvent("hormigonia:tab-initialized", { detail: { tab: domTab } })
-    );
+    window.dispatchEvent(new CustomEvent(eventName, { detail }));
   } catch {
     // entornos de test sin CustomEvent completo
   }
 }
-
-/**
- * Registra una o varias tareas de inicialización para una pestaña.
- * Si la pestaña ya fue drenada (`ensureTabInitialized`), ejecuta inmediatamente.
- */
-export function registerTabInit(domTab, tasks) {
-  if (!domTab) return;
-  const list = Array.isArray(tasks) ? tasks : [tasks];
-  const valid = list.filter((fn) => typeof fn === "function");
-  if (valid.length === 0) return;
-
-  if (initializedTabs.has(domTab)) {
-    for (const fn of valid) runTaskSafely(fn, domTab);
-    dispatchTabInitialized(domTab);
-    return;
-  }
-
-  const queue = pendingTabTasks.get(domTab) || [];
-  queue.push(...valid);
-  pendingTabTasks.set(domTab, queue);
-}
-
-const CHUNK_RELOAD_SESSION_KEY = "hormigonia_chunk_reload_ts";
-const CHUNK_RELOAD_COOLDOWN_MS = 30000;
 
 export function isChunkLoadError(err) {
   const msg = String(err?.message || err || "");
@@ -280,7 +251,48 @@ export function isChunkLoadError(err) {
   );
 }
 
-function tryGuardedChunkReload() {
+export function savePendingRecoveryRoute(tab, subtab = "") {
+  if (!tab || typeof window === "undefined") return;
+  try {
+    window.sessionStorage?.setItem(
+      PENDING_ROUTE_SESSION_KEY,
+      JSON.stringify({
+        tab: String(tab),
+        subtab: String(subtab || ""),
+        ts: Date.now()
+      })
+    );
+  } catch {
+    // ignorar si sessionStorage no está disponible
+  }
+}
+
+export function consumePendingRecoveryRoute() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage?.getItem(PENDING_ROUTE_SESSION_KEY);
+    if (!raw) return null;
+    window.sessionStorage?.removeItem(PENDING_ROUTE_SESSION_KEY);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.tab) return null;
+    const ts = Number(parsed.ts || 0);
+    if (!Number.isFinite(ts) || Date.now() - ts > PENDING_ROUTE_TTL_MS) return null;
+    return {
+      tab: String(parsed.tab),
+      subtab: typeof parsed.subtab === "string" ? parsed.subtab : ""
+    };
+  } catch {
+    return null;
+  }
+}
+
+function detectActiveSubtabId(domTab) {
+  if (typeof document === "undefined" || domTab !== "geotecnia") return "";
+  const activeBtn = document.querySelector(".subtab-geo-btn.active");
+  return activeBtn?.id || "";
+}
+
+function tryGuardedChunkReload(domTab = "") {
   if (typeof window === "undefined" || typeof navigator === "undefined") return false;
   if (navigator.onLine === false) return false;
   try {
@@ -290,111 +302,74 @@ function tryGuardedChunkReload() {
     if (Number.isFinite(lastTs) && lastTs > 0 && now - lastTs < CHUNK_RELOAD_COOLDOWN_MS) {
       return false;
     }
+    if (domTab) {
+      savePendingRecoveryRoute(domTab, detectActiveSubtabId(domTab));
+    }
+    try {
+      window.HormigonWorkspace?.saveNow?.();
+    } catch {
+      // no bloquear recarga silenciosa
+    }
     window.sessionStorage?.setItem(CHUNK_RELOAD_SESSION_KEY, String(now));
     if (typeof window.location?.reload === "function") {
       window.location.reload();
       return true;
     }
   } catch {
-    // Sin sessionStorage o reload bloqueado -> mostrar banner de recuperación
+    // sin sessionStorage o reload bloqueado
   }
   return false;
 }
 
-export function clearTabRecoveryBanner(domTab) {
-  if (typeof document === "undefined" || !domTab) return;
-  const tabEl = document.getElementById(`tab-${domTab}`);
-  if (!tabEl) return;
-  const existing = tabEl.querySelector(":scope > .tab-chunk-recovery-banner");
-  if (existing && typeof existing.remove === "function") existing.remove();
+function clearPendingRecovery(domTab) {
+  const entry = pendingRecoveryTabs.get(domTab);
+  if (entry?.timerId) {
+    clearTimeout(entry.timerId);
+  }
+  pendingRecoveryTabs.delete(domTab);
 }
 
-function showTabRecoveryBanner(domTab, err) {
-  if (typeof document === "undefined" || !domTab) return;
-  const tabEl = document.getElementById(`tab-${domTab}`);
-  if (!tabEl) return;
-
-  let banner = tabEl.querySelector(":scope > .tab-chunk-recovery-banner");
-  if (banner) return;
-
-  const mk = (tag, attrs = {}, text = null) => {
-    const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v !== undefined && v !== null) node.setAttribute(k, String(v));
-    }
-    if (text !== null) node.textContent = String(text);
-    return node;
-  };
-
-  banner = mk("div", {
-    class: "tab-chunk-recovery-banner",
-    role: "alert",
-    "data-recovery-tab": domTab
-  });
-
-  const title = mk(
-    "strong",
-    { class: "tab-chunk-recovery-title" },
-    "No se pudo cargar este módulo"
-  );
-  const desc = mk(
-    "p",
-    { class: "tab-chunk-recovery-desc" },
-    "Ocurrió un corte de conexión o una actualización reciente de la plataforma. Podés reintentar la carga o actualizar la aplicación."
-  );
-
-  const actions = mk("div", { class: "tab-chunk-recovery-actions" });
-  const btnRetry = mk(
-    "button",
-    { type: "button", class: "btn btn-primary tab-chunk-recovery-btn" },
-    "Reintentar carga"
-  );
-  btnRetry.addEventListener("click", () => {
-    btnRetry.disabled = true;
-    btnRetry.textContent = "Reintentando...";
-    ensureTabLoadedAsync(domTab).then((ok) => {
-      if (!ok) {
-        btnRetry.disabled = false;
-        btnRetry.textContent = "Reintentar carga";
-      }
-    });
-  });
-
-  const btnReload = mk(
-    "button",
-    { type: "button", class: "btn btn-secondary tab-chunk-recovery-btn" },
-    "Actualizar aplicación"
-  );
-  btnReload.addEventListener("click", () => {
-    if (typeof window !== "undefined" && typeof window.location?.reload === "function") {
-      window.location.reload();
-    }
-  });
-
-  actions.appendChild(btnRetry);
-  actions.appendChild(btnReload);
-  banner.appendChild(title);
-  banner.appendChild(desc);
-  if (err?.message) {
-    banner.appendChild(
-      mk("span", { class: "tab-chunk-recovery-detail" }, String(err.message).slice(0, 140))
-    );
+function scheduleSilentBackgroundRetry(domTab) {
+  if (typeof setTimeout !== "function") return;
+  const existing = pendingRecoveryTabs.get(domTab);
+  const attempts = existing ? existing.attempts : 0;
+  if (attempts >= RETRY_DELAYS_MS.length) {
+    pendingRecoveryTabs.set(domTab, { attempts, timerId: null });
+    return;
   }
-  banner.appendChild(actions);
-
-  if (typeof tabEl.prepend === "function") {
-    tabEl.prepend(banner);
-  } else if (typeof tabEl.insertBefore === "function") {
-    tabEl.insertBefore(banner, tabEl.firstChild || null);
-  } else if (typeof tabEl.appendChild === "function") {
-    tabEl.appendChild(banner);
+  if (existing?.timerId) {
+    clearTimeout(existing.timerId);
   }
+  const delay = RETRY_DELAYS_MS[attempts];
+  const timerId = setTimeout(() => {
+    const cur = pendingRecoveryTabs.get(domTab);
+    if (!cur || loadedTabModules.has(domTab)) return;
+    pendingRecoveryTabs.set(domTab, { attempts: attempts + 1, timerId: null });
+    ensureTabLoadedAsync(domTab, { silentBackground: true });
+  }, delay);
+  pendingRecoveryTabs.set(domTab, { attempts: attempts + 1, timerId });
+}
+
+export function registerTabInit(domTab, tasks) {
+  if (!domTab) return;
+  const list = Array.isArray(tasks) ? tasks : [tasks];
+  const valid = list.filter((fn) => typeof fn === "function");
+  if (valid.length === 0) return;
+
+  if (initializedTabs.has(domTab)) {
+    for (const fn of valid) runTaskSafely(fn, domTab);
+    dispatchWindowEvent("hormigonia:tab-initialized", { tab: domTab });
+    return;
+  }
+
+  const queue = pendingTabTasks.get(domTab) || [];
+  queue.push(...valid);
+  pendingTabTasks.set(domTab, queue);
 }
 
 /**
  * Ejecuta síncronamente todas las tareas pendientes de `domTab`.
  * NO marca como inicializada si la pestaña tiene un loader dinámico aún sin cargar.
- * Idempotente: si ya no quedan tareas pendientes, no repite trabajo.
  */
 export function ensureTabInitialized(domTab) {
   if (!domTab) return false;
@@ -411,20 +386,21 @@ export function ensureTabInitialized(domTab) {
     for (const fn of snapshot) {
       runTaskSafely(fn, domTab);
     }
-    dispatchTabInitialized(domTab);
+    dispatchWindowEvent("hormigonia:tab-initialized", { tab: domTab });
     return true;
   }
   initializedTabs.add(domTab);
   return hadPending;
 }
 
-/**
- * Drena síncronamente todas las pestañas registradas pendientes.
- */
 export function flushAllPendingInits() {
   if (warmupTimerId !== null) {
     clearTimeout(warmupTimerId);
     warmupTimerId = null;
+  }
+  if (warmupIdleId !== null && typeof window !== "undefined" && typeof window.cancelIdleCallback === "function") {
+    window.cancelIdleCallback(warmupIdleId);
+    warmupIdleId = null;
   }
   warmupRunning = false;
   const keys = Array.from(pendingTabTasks.keys());
@@ -435,18 +411,19 @@ export function flushAllPendingInits() {
   return ranAny;
 }
 
-/**
- * Registra un loader dinámico (`() => import(...)`) para el chunk de una pestaña.
- */
 export function registerTabModuleLoader(domTab, loaderFn) {
   if (!domTab || typeof loaderFn !== "function") return;
   tabModuleLoaders.set(domTab, loaderFn);
 }
 
 /**
- * Carga de forma asíncrona (memoizada) el chunk de una pestaña y ejecuta sus tareas de init.
+ * Carga de forma asíncrona (memoizada) el chunk de una pestaña con auto-recuperación silenciosa:
+ * - Online: reintenta 1 vez silenciosamente; si el chunk fue rotado por un deploy nuevo,
+ *   persiste la pestaña solicitada en sessionStorage y recarga limpiamente (cooldown 30 s).
+ * - Offline (o cooldown activo): programa reintento exponencial + escucha evento `online`,
+ *   sin mostrar ningún banner ni botón.
  */
-export function ensureTabLoadedAsync(domTab) {
+export function ensureTabLoadedAsync(domTab, { silentBackground = false } = {}) {
   if (!domTab) return Promise.resolve(false);
   if (loadedTabModules.has(domTab)) {
     ensureTabInitialized(domTab);
@@ -465,18 +442,45 @@ export function ensureTabLoadedAsync(domTab) {
   const p = Promise.resolve()
     .then(() => loader())
     .then(() => {
+      const wasRecovering = pendingRecoveryTabs.has(domTab);
       loadedTabModules.add(domTab);
-      clearTabRecoveryBanner(domTab);
+      onlineRetriedTabs.delete(domTab);
+      clearPendingRecovery(domTab);
       ensureTabInitialized(domTab);
+      if (wasRecovering) {
+        dispatchWindowEvent("hormigonia:tab-recovered", { tab: domTab });
+      }
       return true;
     })
-    .catch((err) => {
+    .catch(async (err) => {
       tabModulePromises.delete(domTab);
-      console.error(`Error cargando chunk de pestaña ${domTab}:`, err);
-      if (isChunkLoadError(err) && tryGuardedChunkReload()) {
+      const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+
+      if (isOnline && !silentBackground && !onlineRetriedTabs.has(domTab)) {
+        onlineRetriedTabs.add(domTab);
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        try {
+          await loader();
+          loadedTabModules.add(domTab);
+          onlineRetriedTabs.delete(domTab);
+          clearPendingRecovery(domTab);
+          ensureTabInitialized(domTab);
+          dispatchWindowEvent("hormigonia:tab-recovered", { tab: domTab });
+          return true;
+        } catch (retryErr) {
+          if (isChunkLoadError(retryErr) && tryGuardedChunkReload(domTab)) {
+            return false;
+          }
+          scheduleSilentBackgroundRetry(domTab);
+          return false;
+        }
+      }
+
+      if (isOnline && !silentBackground && isChunkLoadError(err) && tryGuardedChunkReload(domTab)) {
         return false;
       }
-      showTabRecoveryBanner(domTab, err);
+
+      scheduleSilentBackgroundRetry(domTab);
       return false;
     });
 
@@ -484,9 +488,6 @@ export function ensureTabLoadedAsync(domTab) {
   return p;
 }
 
-/**
- * Carga todos los chunks registrados de pestañas y drena todas sus tareas pendientes.
- */
 export async function ensureAllTabModulesLoaded() {
   const keys = Array.from(tabModuleLoaders.keys());
   await Promise.all(keys.map((k) => ensureTabLoadedAsync(k)));
@@ -494,11 +495,25 @@ export async function ensureAllTabModulesLoaded() {
   return true;
 }
 
+function scheduleNextIdleStep(fn) {
+  if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+    warmupIdleId = window.requestIdleCallback(
+      () => {
+        warmupIdleId = null;
+        fn();
+      },
+      { timeout: 1200 }
+    );
+  } else {
+    warmupTimerId = setTimeout(fn, 120);
+  }
+}
+
 /**
- * Ejecuta tareas de pestañas y chunks pendientes en segundo plano, 1 paso por macrotask
- * (`setTimeout(..., 0)`), evitando competir con FCP/LCP/TBT en cargas 4G.
+ * Precarga silenciosa en idle (post-LCP): un único módulo o tarea por ventana idle,
+ * sin bloquear el hilo principal ni descargar librerías pesadas externas de mapas.
  */
-export function scheduleBackgroundTabWarmup(delayMs = 1200) {
+export function scheduleBackgroundTabWarmup(delayMs = DEFAULT_IDLE_WARMUP_DELAY_MS) {
   if (warmupRunning || typeof setTimeout !== "function") return;
   if (pendingTabTasks.size === 0 && tabModuleLoaders.size === 0) return;
   warmupRunning = true;
@@ -520,6 +535,8 @@ export function scheduleBackgroundTabWarmup(delayMs = 1200) {
 
   const step = () => {
     warmupTimerId = null;
+    warmupIdleId = null;
+
     const domTab = pickNextTab();
     if (domTab) {
       const queue = pendingTabTasks.get(domTab);
@@ -529,25 +546,25 @@ export function scheduleBackgroundTabWarmup(delayMs = 1200) {
         if (queue.length === 0) {
           pendingTabTasks.delete(domTab);
           initializedTabs.add(domTab);
-          dispatchTabInitialized(domTab);
+          dispatchWindowEvent("hormigonia:tab-initialized", { tab: domTab });
         }
       } else {
         pendingTabTasks.delete(domTab);
         initializedTabs.add(domTab);
       }
-      warmupTimerId = setTimeout(step, 30);
+      scheduleNextIdleStep(step);
       return;
     }
 
     const nextModTab = pendingModuleKeys.shift();
     if (nextModTab) {
       if (loadedTabModules.has(nextModTab)) {
-        warmupTimerId = setTimeout(step, 30);
+        scheduleNextIdleStep(step);
         return;
       }
       const loader = tabModuleLoaders.get(nextModTab);
       if (!loader) {
-        warmupTimerId = setTimeout(step, 30);
+        scheduleNextIdleStep(step);
         return;
       }
       Promise.resolve()
@@ -555,11 +572,11 @@ export function scheduleBackgroundTabWarmup(delayMs = 1200) {
         .then(() => {
           loadedTabModules.add(nextModTab);
         })
-        .catch((err) => {
-          console.error(`Error precargando chunk ${nextModTab}:`, err);
+        .catch(() => {
+          // Silencioso en warmup; si el usuario abre la pestaña actuará la auto-recuperación.
         })
         .finally(() => {
-          warmupTimerId = setTimeout(step, 40);
+          scheduleNextIdleStep(step);
         });
       return;
     }
@@ -567,7 +584,10 @@ export function scheduleBackgroundTabWarmup(delayMs = 1200) {
     warmupRunning = false;
   };
 
-  warmupTimerId = setTimeout(step, Math.max(0, Number(delayMs) || 0));
+  const initialWait = Math.max(0, Number(delayMs) || 0);
+  warmupTimerId = setTimeout(() => {
+    scheduleNextIdleStep(step);
+  }, initialWait);
 }
 
 export function isTabInitialized(domTab) {
@@ -580,6 +600,15 @@ export function resetLazyInitForTests() {
     clearTimeout(warmupTimerId);
     warmupTimerId = null;
   }
+  if (warmupIdleId !== null && typeof window !== "undefined" && typeof window.cancelIdleCallback === "function") {
+    window.cancelIdleCallback(warmupIdleId);
+    warmupIdleId = null;
+  }
+  for (const entry of pendingRecoveryTabs.values()) {
+    if (entry?.timerId) clearTimeout(entry.timerId);
+  }
+  pendingRecoveryTabs.clear();
+  onlineRetriedTabs.clear();
   warmupRunning = false;
   leafletPromise = null;
   chartJsPromise = null;
@@ -607,24 +636,30 @@ const api = {
   scheduleBackgroundTabWarmup,
   isTabInitialized,
   isChunkLoadError,
-  clearTabRecoveryBanner
+  savePendingRecoveryRoute,
+  consumePendingRecoveryRoute
 };
 
 if (typeof window !== "undefined") {
   window.HormigonLazyInit = api;
   if (typeof window.addEventListener === "function") {
     window.addEventListener("vite:preloadError", (ev) => {
-      if (tryGuardedChunkReload()) {
+      const activeDomTab =
+        typeof document !== "undefined"
+          ? document.querySelector?.(".nav-tab.active")?.getAttribute?.("data-tab") || ""
+          : "";
+      if (tryGuardedChunkReload(activeDomTab)) {
         ev?.preventDefault?.();
       }
     });
     window.addEventListener("online", () => {
-      if (typeof document === "undefined") return;
-      const activeTab = document.querySelector?.(".tab-content.active");
-      const banner = activeTab?.querySelector?.(":scope > .tab-chunk-recovery-banner");
-      const tabName = banner?.getAttribute?.("data-recovery-tab");
-      if (tabName) {
-        ensureTabLoadedAsync(tabName);
+      const tabsToRetry = Array.from(pendingRecoveryTabs.keys());
+      for (const tabName of tabsToRetry) {
+        if (!loadedTabModules.has(tabName)) {
+          ensureTabLoadedAsync(tabName, { silentBackground: true });
+        } else {
+          clearPendingRecovery(tabName);
+        }
       }
     });
   }
