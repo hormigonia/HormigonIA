@@ -1,23 +1,23 @@
 # Capítulo 5 — Optimización Multiobjetivo, Huella de Carbono (GWP A1–A3), Predictor ML y Calibración Estadística Real
 
-**Pestaña en la aplicación:** `5. Optimización y Carbono (BETA)` *(con tarjeta viva de carbono integrada en `3. Laboratorio de Hormigón`)*  
+**Módulo en la aplicación:** `Optimización y Carbono (BETA)` *(con tarjeta viva de carbono integrada en `Laboratorio de Hormigón`)*  
 **Normativa y fuentes de referencia:** `IRAM 50000` (Cementos para uso general) · `CIRSOC 200-24 / 201-25` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ISO 14040 / 14044` & `EN 15804` (`GWP A1–A3`) · Base estadística de `35.755 EPD` estructurales a 28 días · Dataset experimental del Prof. I-Cheng Yeh (`1.005` mezclas únicas, UCI)
 
 > [!IMPORTANT]
-> **Estatus `BETA` y carácter orientativo obligatorio:** El módulo `5. Optimización y Carbono` se identifica con la etiqueta `BETA` porque integra herramientas estadísticas, benchmarks ambientales globales y modelos experimentales de aprendizaje automático pensados para asistir el pre-diseño y la descarbonización. Todo resultado arrojado por sus predictores, optimizadores o calibradores **requiere validación física mediante pastones piloto, probetas en `4. Producción y Curado` y aprobación de un profesional responsable** antes de su empleo en obra.
+> **Estatus `BETA` y carácter orientativo obligatorio:** El módulo **`Optimización y Carbono`** se identifica con la etiqueta `BETA` porque integra herramientas estadísticas, benchmarks ambientales globales y modelos experimentales de aprendizaje automático pensados para asistir el pre-diseño y la descarbonización. Todo resultado arrojado por sus predictores, optimizadores o calibradores **requiere validación física mediante pastones piloto, probetas en `Producción y Curado` y aprobación de un profesional responsable** antes de su empleo en obra.
 
 ---
 
-## Mapa Operativo de `5. Optimización y Carbono (BETA)`
+## Mapa Operativo de `Optimización y Carbono (BETA)`
 
 | Sección | Bloque en la Interfaz | Normativa / Método Aplicado | Qué Resuelve | Salida / Trazabilidad |
 | :-: | :--- | :--- | :--- | :--- |
-| **5.0** | **Alcance, Fuentes y Límites `BETA`** | `35.755 EPD` · `IRAM 50000` · UCI Yeh | Transparencia de datos de referencia, dominio experimental y ciclo de validación | Auditoría abierta de supuestos, dominio y ciclo de validación |
-| **5.1** | **Huella de Carbono `GWP A1–A3` + Transporte `A4` y Tarjeta en Pestaña 3** | `ISO 14040 / EN 15804` · `EPD` | Cálculo `A1–A3` por kg/m³, transporte en mixer a obra (`Etapa A4`), intensidad $\text{kg CO}_2/\text{MPa}$, percentiles `P20/P50/P80` y semáforo `EPD` | Tarjeta reactiva en `3. Lab. Hormigón` e informe |
+| **5.0** | **Alcance, Fuentes y Límites `BETA`** | `35.755 EPD` · `IRAM 50000` · UCI Yeh | Transparencia de datos de referencia, dominio experimental, modo `Simulación independiente (What-If)` y ciclo de validación | Auditoría abierta de supuestos, dominio y ciclo de validación |
+| **5.1** | **Huella de Carbono `GWP A1–A3` + Transporte `A4`** | `ISO 14040 / EN 15804` · `EPD` | Resumen sincronizado de mezcla activa y tiempo de viaje, cálculo `A1–A3` por kg/m³, transporte en mixer (`Etapa A4`), intensidad $\text{kg CO}_2/\text{MPa}$ y percentiles `P20/P50/P80` | Tarjeta reactiva en `Laboratorio de Hormigón` e informe |
 | **5.2** | **Predictor Dual de Resistencia y Sensibilidad** | Abrams ($B_{\text{ef}}$) vs. `Gradient Boosting` | Ley física de Abrams vs. `Gradient Boosting` (`300` árboles), curva `3–90 d` y derivadas $\Delta\text{MPa}$ | Aviso referencial (`LC3`/sílice) y control de dominio |
-| **5.3** | **Optimizador Multiobjetivo `Pareto + TOPSIS`** | Barrido determinístico normativo | Frente no dominado `(Costo, GWP, f'cm)` y ranking multicriterio `TOPSIS` | Validación para Diseño y aplicación directa en `3. Lab. Hormigón` |
+| **5.3** | **Optimizador Multiobjetivo `Pareto + TOPSIS`** | Barrido determinístico normativo | Frente no dominado `(Costo, GWP, f'cm)` y ranking multicriterio `TOPSIS` (en modo sincronizado o *What-If*) | Validación para Diseño y aplicación directa en `Laboratorio de Hormigón` |
 | **5.4** | **Calibración Estadística Real de Planta** | Regresión `OLS / Ridge` + `LOO-CV` | Regresión logarítmica corregida por aire con edades `7 / 14 / 28 d`, $S_{\text{planta}}$ y `LOO-CV` | Parámetros reales $(K_{\text{obra}},\, b_{\text{obra}})$ e importación de probetas |
-| **5.5** | **Historial, Respaldo `.json` y Reporte B&N** | Trazabilidad por código | Registros `GWP`, `PAR`, `CAL`, calibración activa y reporte monocromo | Historial trazable, respaldo `<= 5 MB` e impresión legible en B&N |
+| **5.5** | **Historial, Archivo de Respaldo Local y Reporte B&N** | Trazabilidad por código | Registros `GWP`, `PAR`, `CAL`, calibración activa y reporte monocromo desde el botón contextual de impresión A4 | Historial trazable, respaldo `<= 5 MB` e impresión legible en B&N |
 
 ---
 
@@ -25,7 +25,7 @@
 
 ### 1. Propósito y filosofía de ingeniería abierta
 
-Durante años, el análisis de **huella de carbono incorporada** y la **optimización estadística de mezclas** quedaron confinados a consultoras especializadas o plantillas privadas opacas. El objetivo de incorporar la pestaña `5. Optimización y Carbono (BETA)` en una plataforma gratuita y abierta es acercar la descarbonización medible y el control estadístico de datos a cualquier técnico de laboratorio, planta elaboradora de hormigón o ingeniero proyectista, **sin prometer magia ni ocultar ecuaciones detrás de cajas negras**.
+Durante años, el análisis de **huella de carbono incorporada** y la **optimización estadística de mezclas** quedaron confinados a consultoras especializadas o plantillas privadas opacas. El objetivo de incorporar **`Optimización y Carbono (BETA)`** en una plataforma gratuita y abierta es acercar la descarbonización medible y el control estadístico de datos a cualquier técnico de laboratorio, planta elaboradora de hormigón o ingeniero proyectista, **sin prometer magia ni ocultar ecuaciones detrás de cajas negras**.
 
 Esa transparencia exige ser explícitos sobre lo que el módulo **sí hace** y lo que **no hace**:
 
@@ -55,22 +55,22 @@ Un ingeniero sénior distingue entre un cálculo válido y una extrapolación ar
 1. **Cemento `LC3` y humo de sílice en el predictor ML (estimación solo referencial):** el dataset histórico de I-Cheng Yeh fue ensayado con cemento Portland ordinario, escoria granulada de alto horno y ceniza volante; **no contiene arcilla calcinada (`LC3`) ni humo de sílice como variable separada**. Siempre que el usuario seleccione `LC3` o incorpore humo de sílice, la aplicación marca la estimación ML como **referencial** y recomienda apoyarse en la curva física de Abrams o en la calibración local de planta.
 2. **Fronteras experimentales del modelo Yeh:** si la dosis de cemento, agua, superplastificante, árido grueso, árido fino o edad sale del rango mínimo–máximo observado en las `1.005` mezclas de entrenamiento (por ejemplo, una mezcla muy arenosa diseñada por Bolomey con `571,6 kg` de grava y `1.188,6 kg` de arena), la herramienta informa explícitamente **fuera de dominio**, enumera qué variables quedaron fuera de rango y reduce el índice de confiabilidad hasta un piso de `0,05`.
 3. **Factores genéricos `IRAM 50000` vs. `EPD` específica de cemento:** los factores precargados (`CPN 0,83`, `CPC 0,62`, etc.) representan promedios regionales típicos del clínker y molienda; dos plantas cementeras distintas con el mismo nombre comercial pueden diferir en `±10–15 %` según la eficiencia de su horno o el uso de combustibles alternativos. Cuando se disponga de la Declaración Ambiental verificada del proveedor, debe usarse el código **`CUSTOM`** o cargar el valor total certificado de **EPD de planta**.
-4. **Variabilidad mineralógica y reológica local:** ni el GWP ni el árbol de Yeh miden la forma lajosa de la piedra, la demanda de agua de las arcillas finas ni la pérdida de asentamiento por temperatura en tránsito; esos fenómenos pertenecen a las pestañas `2. Laboratorio de Áridos` y `4. Producción y Curado`.
+4. **Variabilidad mineralógica y reológica local:** ni el GWP ni el árbol de Yeh miden la forma lajosa de la piedra, la demanda de agua de las arcillas finas ni la pérdida de asentamiento por temperatura en tránsito; esos fenómenos pertenecen a **`Laboratorio de Áridos`** y **`Producción y Curado`**.
 
 ### 4. El ciclo dorado de validación obligatoria en HormigónIA
 
-La pestaña `5. Optimización y Carbono (BETA)` nunca trabaja aislada; forma parte de un lazo cerrado con el resto de la aplicación:
+El módulo **`Optimización y Carbono (BETA)`** trabaja sincronizado con la mezcla activa del proyecto —ofreciendo además un modo de **`Simulación independiente (What-If)`** para explorar escenarios alternativos sin alterar el diseño en curso— y cierra el lazo con el resto de la plataforma:
 
 ```mermaid
 flowchart LR
-    A["5. Optimización y Carbono (BETA)<br/>Pre-diseño GWP + Pareto/TOPSIS"] -->|"Validar y habilitar -> Aplicar en Tab 3"| B["3. Laboratorio de Hormigón<br/>Ajuste granulométrico y agua libre"]
-    B -->|"Receta de obra"| C["4. Producción y Curado<br/>Pastón piloto, Slump y roturas 7 / 14 / 28 d"]
-    C -->|"Importar ensayos válidos"| D["Calibración Real OLS / Ridge<br/>Ajuste de K_obra, b_obra y LOO-CV"]
+    A["Optimizacion y Carbono (BETA)<br/>Pre-diseno GWP + Pareto/TOPSIS"] -->|"Validar y habilitar -> Aplicar en Hormigon"| B["Laboratorio de Hormigon<br/>Ajuste granulometrico y agua libre"]
+    B -->|"Receta de obra"| C["Produccion y Curado<br/>Paston piloto, Slump y roturas 7 / 14 / 28 d"]
+    C -->|"Importar ensayos validos"| D["Calibracion Real OLS / Ridge<br/>Ajuste de K_obra, b_obra y LOO-CV"]
     D -->|"Curva real de planta"| A
 ```
 
 > [!TIP]
-> Nunca envíes directo a producción masiva una fórmula sugerida por el optimizador Pareto sin ejecutar al menos **un pastón piloto** en `4. Producción y Curado` para verificar asentamiento real (`Cono de Abrams`), contenido de aire (`IRAM 1562`) y resistencia a `7` y `28` días.
+> Nunca envíes directo a producción masiva una fórmula sugerida por el optimizador Pareto sin ejecutar al menos **un pastón piloto** en **`Producción y Curado`** para verificar asentamiento real (`Cono de Abrams`), contenido de aire (`IRAM 1562`) y resistencia a `7` y `28` días.
 
 ---
 
@@ -100,7 +100,7 @@ $$GWP_{\text{total}} = GWP_{A1} + GWP_{A2\text{–}A3}\;\left[\text{kg CO}_2\tex
 Si el usuario ingresa un valor certificado de planta ($GWP_{\text{real}} > 0$), la aplicación lo adopta directamente identificándolo como **`EPD / Planta`** y lo compara contra el mismo benchmark estadístico.
 
 **Transporte a obra (`Etapa A4`, `EN 15804`):**  
-Cuando se encuentra definida la ruta `Planta → Obra` (editable o removible en cualquier momento desde `1. Suelos y Geotecnia` o `4. Producción y Curado`), se estima la emisión del viaje redondo del camión mixer —ida cargado (`1,15 kg CO₂-eq/km`) más vuelta vacío (`0,85 kg CO₂-eq/km`), equivalente a **`2,00 kg CO₂-eq/km` de distancia simple**— dividida por la capacidad útil del mixer ($V_{\text{mixer}} \in [1,\, 20]\text{ m}^3$):
+Cuando el proyecto declara **planta elaboradora externa** en **`Proyecto y Obra`** (con acceso directo `Editar en Proyecto y Obra`; si se elabora *in situ*, la etapa es nula), se estima la emisión del viaje redondo del camión mixer —ida cargado (`1,15 kg CO₂-eq/km`) más vuelta vacío (`0,85 kg CO₂-eq/km`), equivalente a **`2,00 kg CO₂-eq/km` de distancia simple**— dividida por la capacidad útil del mixer ($V_{\text{mixer}} \in [1,\, 20]\text{ m}^3$):
 
 $$GWP_{A4} = \frac{d_{\text{obra}} \cdot (1{,}15 + 0{,}85)}{V_{\text{mixer}}} = \frac{2{,}00 \cdot d_{\text{obra}}}{V_{\text{mixer}}}\;\left[\text{kg CO}_2\text{-eq/m}^3\right], \qquad GWP_{A1\text{–}A4} = GWP_{A1\text{–}A3} + GWP_{A4}$$
 
@@ -150,8 +150,8 @@ cemento $\in [50,\, 1.000]$, escoria y ceniza volante $\in [0,\, 800]$, humo de 
 
 ### 3. Cómo usar la aplicación paso a paso
 
-1. **En tiempo real dentro de `3. Laboratorio de Hormigón`:** cada vez que cambiás el cemento, la dosificación o las adiciones, la aplicación actualiza automáticamente tras un breve instante la tarjeta lateral de **Huella de Carbono (GWP A1–A3)** sin bloquear el dosificador.
-2. **Evaluación dedicada en `5. Optimización y Carbono (BETA)`:** ingresá el código de cemento (`IRAM 50000` o `CUSTOM`), las masas en $\text{kg/m}^3$, la resistencia característica de proyecto (MPa) y el perfil de acarreo (`cercano`, `medio`, `lejano` o valor propio), o bien cargá tu valor certificado en **EPD de planta**.
+1. **En tiempo real dentro de `Laboratorio de Hormigón`:** cada vez que cambiás el cemento, la dosificación o las adiciones, la aplicación actualiza automáticamente tras un breve instante la tarjeta lateral de **Huella de Carbono (GWP A1–A3)** manteniendo coherencia entre la categoría resistente y la familia química del cemento.
+2. **Evaluación dedicada en `Optimización y Carbono (BETA)`:** revisá el **resumen sincronizado de la mezcla activa y del tiempo de viaje** (`Planta → Obra` definido en `Proyecto y Obra`, con enlace directo **`Editar en Proyecto y Obra`**), o activá el modo **`Simulación independiente (What-If)`** para ensayar otras dosis, cementos o acarreos sin modificar el diseño vigente.
 3. Leé el **desglose `A1` vs. `A2–A3`**, la barra de posición relativa frente a `P20 / P50 / P80` (con etiqueta textual legible también en impresoras blanco y negro) y, cuando el proyecto tiene planta de hormigón definida, la línea adicional de **`Etapa A4`** y el **`Total en pie de obra (A1–A4)`**. Guardá el registro como **`GWP-XXXX`** si querés archivarlo en tu proyecto.
 
 ### 4. Caso práctico resuelto (Valores exactos del motor)
@@ -188,7 +188,7 @@ Cuando una planta dosificadora reemplaza parte del cemento por escoria o ceniza 
 - Un **modelo físico puramente paramétrico** (Ley de Abrams) respeta siempre las leyes de monotonicidad e ingeniería (si sube el agua o el aire, baja la resistencia; si no hay datos nuevos, nunca oscila), pero por sí solo no captura interacciones finas entre edad, superplastificante y adiciones minerales.
 - Un **modelo de Machine Learning (`Gradient Boosting`)** aprende patrones no lineales directamente desde mezclas ensayadas en laboratorio (en este caso, `1.005` hormigones reales del dataset de Yeh), pero es **ciego fuera de su nube de entrenamiento** y no conoce cementos nuevos que no existían en esa matriz histórica.
 
-Por eso el módulo `5. Optimización y Carbono` implementa un **Predictor Dual**: calcula **en paralelo** ambos modelos y le explica explícitamente al usuario cuándo coinciden, qué variable manda en la sensibilidad local y cuándo el modelo ML debe leerse **únicamente como referencia**.
+Por eso **`Optimización y Carbono`** implementa un **Predictor Dual**: calcula **en paralelo** ambos modelos y le explica explícitamente al usuario cuándo coinciden, qué variable manda en la sensibilidad local y cuándo el modelo ML debe leerse **únicamente como referencia**.
 
 ### 2. Fundamento matemático de ambos modelos
 
@@ -231,7 +231,7 @@ Siempre que se seleccione cemento **`LC3`** o se incorpore **humo de sílice**, 
 
 ### 3. Cómo usar la aplicación paso a paso
 
-1. En `5. Optimización y Carbono (BETA)` → bloque **Predictor Dual de Resistencia**, ingresá las masas por $\text{m}^3$ (cemento, escoria, ceniza, humo de sílice, agua, superplastificante, grueso y fino), el contenido de aire, el desvío típico `s` (default `4,0 MPa`), la edad, temperatura y tiempo de tránsito, junto con el perfil normativo (`CIRSOC 200-24 / 201-25` o `CódE-21`) y clases de exposición.
+1. En **`Optimización y Carbono (BETA)`** → bloque **Predictor Dual de Resistencia**, partí del resumen sincronizado de la mezcla activa y su tiempo de viaje —o activá **`Simulación independiente (What-If)`** para variar masas, edad, temperatura o tránsito sin afectar la receta de obra—. El marco normativo y las exposiciones provienen del proyecto activo.
 2. Si existe una calibración activa guardada (`CAL-XXXX`), la aplicación incorpora automáticamente los parámetros reales `(K_obra, b_obra)` para que la rama física refleje tu planta.
 3. Inspeccioná ambos indicadores en paralelo, verificá el cumplimiento normativo ($a/c$, cemento mínimo, aire y resistencia especificada), leé la curva `3–90 d` y observá qué variable tiene mayor $\Delta\text{MPa}$ en tu mezcla antes de ajustar la dosificación.
 
@@ -314,10 +314,10 @@ Cuanto más alto $C_i^*$, mejor equilibra la mezcla el perfil elegido: **`Equili
 
 ### 3. Cómo usar la aplicación paso a paso
 
-1. En `5. Optimización y Carbono (BETA)` → bloque **Optimizador Multiobjetivo (Pareto + TOPSIS)**, definí la resistencia característica objetivo, norma, clases de exposición, cemento base, aire, desvío `s` y habilitación de escoria/ceniza con su porcentaje máximo.
+1. En **`Optimización y Carbono (BETA)`** → bloque **Optimizador Multiobjetivo (Pareto + TOPSIS)**, partí de la resistencia y exposición del proyecto (o explorá escenarios en modo **`Simulación independiente (What-If)`**), definí el cemento base, aire, desvío `s` y habilitación de escoria/ceniza con su porcentaje máximo.
 2. Ajustá los **costos unitarios** de tu planta (en ARS o tu moneda local por kg: por defecto cemento `210`, escoria `95`, ceniza `75`, agua `1,5`, superplastificante `2.800`, grueso `24`, fino `22`) y elegí el perfil `TOPSIS` (`Equilibrado`, `Bajo Carbono`, `Económico` o `Personalizado`).
 3. Ejecutá el optimizador, revisá el gráfico de dispersión **Costo vs. $\text{CO}_2$** y el ranking de las mejores `10` mezclas no dominadas.
-4. Seleccioná una fila del ranking y pulsá **`✓ Validar y habilitar para Diseño`**: la plataforma deja la mezcla validada y habilitada en un flujo simétrico. Luego, al pasar a **`3. Laboratorio de Hormigón`** (o mediante el acceso directo **`Ir a 3. Lab. Hormigón →`**), pulsá **`⚡ Aplicar mezcla optimizada al diseño activo`** para incorporar cemento, agua, adiciones, aire y relación $a/c$ sobre la receta vigente y recalcular su `GWP` vivo (sin alterar tus lotes de áridos guardados).
+4. Seleccioná una fila del ranking y pulsá **`✓ Validar y habilitar para Diseño`**: la plataforma deja la mezcla validada y habilitada en un flujo simétrico. Luego, al pasar a **`Laboratorio de Hormigón`** (o mediante el acceso directo **`Ir a Laboratorio de Hormigón →`**), pulsá **`⚡ Aplicar mezcla optimizada al diseño activo`** para incorporar cemento, agua, adiciones, aire y relación $a/c$ sobre la receta vigente y recalcular su `GWP` vivo (sin alterar tus lotes de áridos guardados).
 
 ### 4. Caso práctico resuelto (Valores exactos del motor)
 
@@ -342,7 +342,7 @@ Observá la lógica física transparente detrás del gráfico: para bajar la hue
 
 - **Asignar al menos un peso positivo en el perfil personalizado `TOPSIS`:** mantener al menos un criterio con peso mayor a cero permite ordenar claramente las soluciones no dominadas según las prioridades del proyecto.
 - **Ajustar gradualmente los techos de costo y carbono ante exposiciones severas (`Q3`/`M2`):** cuando la combinación de restricciones resulta muy estrecha, la aplicación informa que no existen mezclas factibles e indica qué margen ampliar o qué adiciones habilitar para encontrar soluciones óptimas.
-- **Corregir la humedad de acopios al llevar la mezcla Pareto al laboratorio:** como el optimizador trabaja en base **SSS**, revisar los lotes activos de `2. Laboratorio de Áridos` al transferir la receta a `3. Laboratorio de Hormigón` completa el ajuste real para planta.
+- **Corregir la humedad de acopios al llevar la mezcla Pareto al laboratorio:** como el optimizador trabaja en base **SSS**, revisar los lotes activos de **`Laboratorio de Áridos`** al transferir la receta a **`Laboratorio de Hormigón`** completa el ajuste real para planta.
 
 ---
 
@@ -352,7 +352,7 @@ Observá la lógica física transparente detrás del gráfico: para bajar la hue
 
 Las constantes genéricas de fábrica ($K = 96$, $b = 2{,}1401$ para `CPC40`) describen el comportamiento promedio de cementos ensayados con arenas silíceas normalizadas. En una planta real, la resistencia efectiva a igual $a/c$ cambia según la trituración de la piedra local, la limpieza de los finos, el cemento de la región y la energía de amasado del mixer.
 
-En la Pestaña `5`, el módulo de **Calibración Real de Planta** toma tus roturas a **7, 14 o 28 días** (ingresadas manualmente o importadas desde `4. Producción y Curado`). Cuando se cargan ensayos a edades tempranas (`7` o `14 días`), los proyecta a 28 días mediante factores de madurez (`7 d ÷ 0,70`; `14 d ÷ 0,88`) para agilizar decisiones en obra sin paralizar el ajuste esperando los 28 días. Luego corrige el efecto del aire incorporado y ajusta mediante **Mínimos Cuadrados Ordinarios (`OLS`)** o **Regresión Ridge (`L2`)** la curva exponencial propia de tu hormigonera $(K_{\text{obra}},\, b_{\text{obra}})$ junto con su desvío típico residual real **$S_{\text{planta}}$** y su error fuera de muestra **`LOO-CV`**.
+En **`Optimización y Carbono`**, el bloque de **Calibración Real de Planta** toma tus roturas a **7, 14 o 28 días** (ingresadas manualmente o importadas desde **`Producción y Curado`**). Cuando se cargan ensayos a edades tempranas (`7` o `14 días`), los proyecta a 28 días mediante factores de madurez (`7 d ÷ 0,70`; `14 d ÷ 0,88`) para agilizar decisiones en obra sin paralizar el ajuste esperando los 28 días. Luego corrige el efecto del aire incorporado y ajusta mediante **Mínimos Cuadrados Ordinarios (`OLS`)** o **Regresión Ridge (`L2`)** la curva exponencial propia de tu hormigonera $(K_{\text{obra}},\, b_{\text{obra}})$ junto con su desvío típico residual real **$S_{\text{planta}}$** y su error fuera de muestra **`LOO-CV`**.
 
 ### 2. Fundamento matemático, regularización `Ridge` y guardas anti-sobreajuste
 
@@ -378,7 +378,7 @@ La aplicación **evita calibrar** y emite una advertencia técnica explicativa s
 
 ### 3. Cómo usar la aplicación paso a paso
 
-1. En `5. Optimización y Carbono (BETA)` → bloque **Calibración Estadística de Planta**, ingresá tus ensayos de rotura (etiqueta, relación $a/c$, **edad `7`, `14` o `28 d`**, resistencia medida y contenido de aire) **o pulsá el botón de importación directa desde `4. Producción y Curado`** para traer automáticamente lotes válidos de probetas.
+1. En **`Optimización y Carbono (BETA)`** → bloque **Calibración Estadística de Planta**, ingresá tus ensayos de rotura (etiqueta, relación $a/c$, **edad `7`, `14` o `28 d`**, resistencia medida y contenido de aire) **o pulsá el botón de importación directa desde `Producción y Curado`** para traer automáticamente lotes válidos de probetas.
 2. Mantené el parámetro de regularización en `0,0` (`OLS` clásico) cuando tengas al menos `8` ensayos bien distribuidos en $a/c$, o aplicá una regularización suave (`0,001–0,01`) si tus muestras tienen mucho ruido en un rango estrecho de $a/c$.
 3. Analizá la recta calibrada, los residuos individuales por remito y el error `LOO-CV`. Si la calibración te convence, guardala (`CAL-XXXX`) y quedarán activados `(K_obra, b_obra)` para el **Predictor Dual** y el **Optimizador Pareto** (pudiendo desactivar la calibración activa cuando quieras volver a la curva normativa estándar).
 
@@ -411,11 +411,11 @@ La aplicación **evita calibrar** y emite una advertencia técnica explicativa s
 
 ---
 
-## 5.5 Historial del Proyecto (`GWP / PAR / CAL`), Respaldo `.json` y Reporte Imprimible B&N
+## 5.5 Historial del Proyecto (`GWP / PAR / CAL`), Archivo de Respaldo Local y Reporte Imprimible B&N
 
 ### 1. ¿Para qué sirve el guardado por proyecto y el informe trazable?
 
-Un estudio de descarbonización, un ranking Pareto o una calibración de planta pierden valor si quedan encerrados en una sesión efímera o si requieren conexión obligatoria para imprimir un PDF. Todos los análisis de Optimización y Carbono se integran dentro del mismo proyecto colaborativo que el resto de HormigónIA, con respaldo portátil y salida lista para imprimir.
+Un estudio de descarbonización, un ranking Pareto o una calibración de planta pierden valor si quedan encerrados en una sesión efímera o si requieren conexión obligatoria para imprimir un PDF. Todos los análisis de **`Optimización y Carbono`** se integran dentro del mismo proyecto colaborativo que el resto de HormigónIA, con respaldo portátil integrado en el historial y salida lista para imprimir.
 
 ### 2. Organización del historial y respaldo portátil
 
@@ -425,17 +425,17 @@ Un estudio de descarbonización, un ranking Pareto o una calibración de planta 
   - Calibración estadística de planta → código **`CAL-0001`**, `CAL-0002`…
 - **Calibración activa:** la última calibración válida puede activarse o desactivarse en cualquier momento para que el **Predictor Dual** y el **Optimizador Pareto** reflejen la curva real de tu planta o vuelvan a la curva normativa estándar.
 - **Trabajo sin conexión, en la nube y en equipo:** los registros funcionan sin conexión en tu dispositivo, se sincronizan en la nube al iniciar sesión desde la barra de sincronización superior y se comparten según roles de proyecto (propietario, editor o lector).
-- **Respaldo `.json` portátil:** admite archivos `.json` de hasta **`5 MB`**, verifica la integridad del formato y fusiona las evaluaciones importadas sin sobrescribir códigos existentes.
+- **Archivo de respaldo local:** el historial admite archivos de respaldo de hasta **`5 MB`**, verifica la integridad del formato y fusiona las evaluaciones importadas sin sobrescribir códigos existentes.
 
 ### 3. Cómo generar e imprimir el reporte B&N paso a paso
 
 1. Guardá en historial las evaluaciones de carbono (`GWP`), corridas Pareto (`PAR`) o calibración de planta (`CAL`) que quieras documentar (no requiere iniciar sesión para imprimir).
-2. Pulsá **Imprimir / Exportar Reporte de Optimización y Carbono** (ingresando título opcional de obra o informe).
+2. Pulsá el **botón único y contextual de impresión A4** del encabezado (desde **`Proyecto y Obra`** emite la **Ficha de Proyecto**; desde **`Optimización y Carbono`** emite el **Reporte de Optimización y Carbono**).
 3. La aplicación prepara automáticamente los gráficos de dispersión y curvas de calibración con alta nitidez en vista monocroma limpia, evitando cortes de página en tablas y figuras.
 
 ### 4. Trazabilidad obligatoria incluida en el reporte impreso
 
-Todo informe impreso en Pestaña 5 (y el bloque integrado en la Memoria de `3. Laboratorio de Hormigón`) garantiza cuatro elementos legibles incluso en impresoras láser blanco y negro:
+Todo informe impreso en **`Optimización y Carbono`** (y el bloque integrado en la Memoria de **`Laboratorio de Hormigón`**) garantiza cuatro elementos legibles incluso en impresoras láser blanco y negro:
 1. **Referencia del benchmark ambiental:** explicitación de las `35.755 EPD` estructurales a 28 días, código `IRAM 50000` aplicado con su factor $\text{kg CO}_2/\text{kg}$, y etiquetas textuales completas del semáforo y barra `P20 / P50 / P80` (por ejemplo: `Bajo carbono (<= P20) · -34,3 % vs. P50`) para no depender jamás únicamente del color.
 2. **Leyenda de trazabilidad ML:** declara si la evaluación usó `LC3` o cayó fuera del rango experimental de las `1.005` mezclas UCI, explicando en papel cuándo manda el modelo físico o calibrado.
 3. **Tabla de calibración `OLS/Ridge` + `LOO-CV`** (si hay calibración activa) y ranking top de Pareto con estrategia y puntaje `TOPSIS`.
@@ -443,5 +443,5 @@ Todo informe impreso en Pestaña 5 (y el bloque integrado en la Memoria de `3. L
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
-- **Respetar el módulo de origen al importar respaldos `.json`:** cada archivo de respaldo conserva su estructura de evaluaciones de carbono, optimizaciones Pareto y calibraciones para mantener la integridad de cada historial.
-- **Utilizar siempre el botón integrado de impresión del reporte:** esto asegura que las curvas de calibración y el gráfico de dispersión Pareto se incluyan nítidos y correctamente maquetados desde la primera vista previa.
+- **Respetar el módulo de origen al importar archivos de respaldo local:** cada archivo de respaldo conserva su estructura de evaluaciones de carbono, optimizaciones Pareto y calibraciones para mantener la integridad de cada historial.
+- **Utilizar siempre el botón contextual integrado de impresión:** esto asegura que las curvas de calibración y el gráfico de dispersión Pareto se incluyan nítidos y correctamente maquetados desde la primera vista previa.

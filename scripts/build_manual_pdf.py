@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import html
 import io
+import os
 from pathlib import Path
 import re
 import sys
@@ -970,13 +971,13 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
       <div class="cover-modules">
         <h3>Estructura de la Obra y Flujo de Ingeniería</h3>
         <ol>
-          <li><strong>Capítulo 0:</strong> Recorrido general, flujo físico y trazabilidad entre módulos.</li>
-          <li><strong>Capítulo 1 — 1. Suelos y Geotecnia:</strong> Clasificación CTE, CIRSOC 401, IBC 1806.2, modelo trifásico, Atterberg, granulometría, SPT y Proctor/ZAV.</li>
-          <li><strong>Capítulo 2 — 2. Laboratorio de Áridos:</strong> Lotes individuales, oquedad, esponjamiento, absorción, durabilidad y Fuller (2–4 áridos).</li>
-          <li><strong>Capítulo 3 — 3. Laboratorio de Hormigón:</strong> Volúmenes absolutos, Abrams, D<sub>máx</sub>, 6 métodos granulares, corrección higrométrica y GWP vivo.</li>
-          <li><strong>Capítulo 4 — 4. Producción y Curado:</strong> Pastón piloto, gravimetría IRAM 1562, reología, clima/Menzel, recepción y probetas.</li>
-          <li><strong>Capítulo 5 — 5. Optimización y Carbono (BETA):</strong> Benchmark 35.755 EPD, Predictor Dual (Abrams vs. Yeh), Pareto + TOPSIS y calibración OLS/Ridge.</li>
-          <li><strong>Capítulo 6:</strong> Validación física automática, comparativa tri-norma, trazabilidad H-30/Q2, glosario A–Z y referencias.</li>
+          <li><strong>Capítulo 0 — Proyecto y Obra y Flujo Integral:</strong> Datos de obra, marco reglamentario único, mapa interactivo único, modalidad de origen (<em>in situ</em> o planta externa A4), pre-diagnóstico regional orientativo y flujo físico entre los seis módulos.</li>
+          <li><strong>Capítulo 1 — Estudio de Suelos:</strong> Capacidad portante (CIRSOC 401, CTE DB-SE-C, IBC 1806.2), modelo trifásico, Atterberg, granulometría y clasificación vial rápida, SPT, Proctor y Cono de Arena integrados, y DCP.</li>
+          <li><strong>Capítulo 2 — Laboratorio de Áridos:</strong> Lotes individuales, serie heredada de tamices, oquedad, esponjamiento, absorción, durabilidad, Fuller (2–4 áridos) y verificador CIRSOC 200-24 / RAS.</li>
+          <li><strong>Capítulo 3 — Laboratorio de Hormigón:</strong> Volúmenes absolutos, Abrams, D<sub>máx</sub>, 6 métodos granulares, corrección higrométrica, clima/HAC y huella de carbono viva coherente.</li>
+          <li><strong>Capítulo 4 — Producción y Curado:</strong> 4 subpestañas operativas: Receta y Pastón Piloto, Obra/Clima/Curado (Menzel), Recepción y Probetas, y Planta/Testigos/Madurez/Vida Útil.</li>
+          <li><strong>Capítulo 5 — Optimización y Carbono (BETA):</strong> Benchmark 35.755 EPD, modo <em>What-If</em>, Predictor Dual (Abrams vs. Yeh), Pareto + TOPSIS y calibración OLS/Ridge.</li>
+          <li><strong>Capítulo 6 — Apéndices, Comparativa Tri-Norma y Glosario:</strong> Validación física automática, equivalencias AR/ES/US, trazabilidad H-30/Q2, glosario A–Z y referencias APA 7.</li>
         </ol>
       </div>
     </div>

@@ -1,25 +1,25 @@
 # Capítulo 4 — Producción, Reología, Curado y Control de Calidad en Obra
 
-**Pestaña en la aplicación:** `4. Producción y Curado`  
+**Módulo en la aplicación:** `Producción y Curado`  
 **Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138` (`US`) · `IRAM 1524 / 1534 / 1536 / 1546 / 1551 / 1562 / 1602 / 1604 / 1666` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
 
 > [!NOTE]
-> Un diseño sólido en `3. Laboratorio de Hormigón` requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros siete días de curado. La pestaña `4. Producción y Curado` consolida el puente entre la receta teórica y la obra real: escala pastones piloto o camiones mixer, verifica el rendimiento volumétrico real (`IRAM 1562`), separa explícitamente en el **Piso 7** el modo **`1. Pastón de Prueba / Laboratorio`** (reología y ajuste sin depender del pronóstico climático) del modo **`2. Control de Obra y Predicción de Curado`** (clima confirmado por fecha/hora de colado, evaporación de Menzel y **trayecto `Planta → Obra`**), acompaña la recepción de remitos en pie de obra (`Piso 8`) y evalúa la conformidad estadística de probetas cilíndricas (`Piso 9`), todo con cálculo centralizado y validación física automática.
+> Un diseño sólido en **`Laboratorio de Hormigón`** requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros días de curado. El módulo **`Producción y Curado`** organiza el trabajo en **4 subpestañas operativas** claras y sin mapas duplicados: **`Receta y Pastón Piloto`** (volumen de despacho separado del pastón piloto de laboratorio, rendimiento `IRAM 1562` y reología), **`Obra, Clima y Curado`** (ficha en solo lectura de ubicación y origen/trayecto `A4` heredada de `Proyecto y Obra`, fecha/hora confirmada de colado y evaporación de Menzel), **`Recepción y Probetas`** (con interruptor explícito entre **Mezcla activa del proyecto** y **Hormigón externo / terceros**) y **`Planta, Testigos, Madurez y Vida Útil`** (`CIRSOC 200-24` Cap. 4, 6, 7 y 8 en perfil `AR`).
 
 ---
 
-## Mapa Operativo de `4. Producción y Curado`
+## Mapa Operativo de `Producción y Curado`
 
-| Sección | Bloque en la Interfaz | Normativa / Método Aplicado | Qué Resuelve | Salida / Trazabilidad |
+| Sección | Subpestaña / Bloque en la Interfaz | Normativa / Método Aplicado | Qué Resuelve | Salida / Trazabilidad |
 | :-: | :--- | :--- | :--- | :--- |
-| **4.1** | **Receta de Pastón (`Piso 6`) y Gravimetría (`Piso 7`)** | `IRAM 1562` · `ASTM C138` | Escalado de `80 L–12 m³`, densidad libre de aire $T$, rendimiento relativo $R_y$ y aire gravimétrico | Cargas corregidas de balanza y alerta si $R_y \notin [0{,}98,\, 1{,}02]$ |
-| **4.2** | **Simulación Reológica (`Slump Loss` 120 min)** | Bingham–Roussel · Arrhenius · Menzel | Temperatura calorimétrica $T_c$, relación $\tau_0 \leftrightarrow s$, edad equivalente $t_e$ y evaporación superficial | Curva de asentamiento $s(t)$ y fluencia $\tau_0(t)$ cada `10 min` |
-| **4.3** | **Corrección del Pastón Piloto y Reformulación 7 / 14 / 28 d** | Compensación sin alterar $a/c$ | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero), re-escalado a $1\text{ m}^3$ y proyección temprana (`7 d` / `14 d`) | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
-| **4.4** | **Control de Obra: Clima Confirmado, Trayecto `Planta → Obra` y Curado** | `ACI 305R / 306R` · Menzel · `EN 15804 (A4)` | Ubicación compartida de obra y planta, ruta vial con respaldo geométrico, alertas de viaje (`60 / 90 min`), pronóstico a `72 h` tras confirmar fecha/hora y plan de curado | Tiempo sugerido hacia recepción (`Piso 8`), huella `A4`, alertas y riego (`3–12 h`) |
-| **4.5** | **Recepción de Hormigón Fresco (`Piso 8`)** | `IRAM 1666` · `CódE-21` / `UNE-EN 206` | Tolerancias (`±1/±2/±3 cm`) vs. clases `CódE-21`, ventana térmica, límite `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
-| **4.6** | **Control de Probetas y Conformidad (`Piso 9`)** | `CIRSOC 200-24 / 201-25` · `CódE-21` | Tensión `kN -> MPa` (`100×200` factor `0,95` mín. 3 probetas, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1` ($\le 35$ / $> 35\text{ MPa}$) / `Modo 2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
-| **4.7** | **Historial de Obra, Respaldo `.json` y Reporte Imprimible** | Trazabilidad por código | Guardado en la nube / local, respaldo `.json <= 5 MB` e informe integral sin exigir registro | Legajo de obra e insumo directo de roturas para `5. Optimización y Carbono` |
-| **4.8** | **Control de Planta, Obra y Vida Útil (`CIRSOC 200-24`, solo `AR`)** | Cap. 4, 6, 7 y 8 | Tolerancias pesaje Tabla 4.7, lotes, ajuste $s_n$, testigos ($0{,}75/0{,}85\,f'_c$), madurez Nurse-Saul, curado/desencofrado (Tablas 4.9, 7.1, 7.2) y recubrimientos 50–100 años + carbonatación (Tablas 8.3–8.5 y 2.7) | Dictámenes de planta, plazos de obra y $R_{nom}$ gobernante de proyecto |
+| **4.1** | **`Receta y Pastón Piloto` — Escalado y Gravimetría** | `IRAM 1562` · `ASTM C138` | Separación explícita entre volumen de despacho/colada (`m³`) y pastón piloto de laboratorio (`L`), densidad libre de aire $T$, rendimiento relativo $R_y$ y aire gravimétrico | Cargas corregidas de balanza y alerta si $R_y \notin [0{,}98,\, 1{,}02]$ |
+| **4.2** | **`Receta y Pastón Piloto` — Simulación Reológica (`Slump Loss` 120 min)** | Bingham–Roussel · Arrhenius · Menzel | Temperatura calorimétrica $T_c$, relación $\tau_0 \leftrightarrow s$, edad equivalente $t_e$ y evaporación superficial | Curva de asentamiento $s(t)$ y fluencia $\tau_0(t)$ cada `10 min` |
+| **4.3** | **`Receta y Pastón Piloto` — Corrección Piloto y Reformulación 7 / 14 / 28 d** | Compensación sin alterar $a/c$ | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero), re-escalado a $1\text{ m}^3$ y proyección temprana (`7 d` / `14 d`) | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
+| **4.4** | **`Obra, Clima y Curado` — Ficha de Origen, Clima Confirmado y Menzel** | `ACI 305R / 306R` · Menzel · `EN 15804 (A4)` | Ficha en solo lectura de ubicación de obra y origen/trayecto `A4` (sin mapa duplicado; enlace a `Proyecto y Obra`), pronóstico a `72 h` tras confirmar fecha/hora y plan de curado | Tiempo sugerido hacia recepción, huella `A4`, alertas y riego (`3–12 h`) |
+| **4.5** | **`Recepción y Probetas` — Recepción de Hormigón Fresco** | `IRAM 1666` · `CódE-21` / `UNE-EN 206` | Interruptor **`Mezcla activa del proyecto`** (nominales en solo lectura) vs. **`Hormigón externo / terceros`** (edición libre), tolerancias de asentamiento, ventana térmica, `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
+| **4.6** | **`Recepción y Probetas` — Control de Probetas y Conformidad** | `CIRSOC 200-24 / 201-25` · `CódE-21` | Tensión `kN -> MPa` (`100×200` factor `0,95` mín. 3 probetas, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1` ($\le 35$ / $> 35\text{ MPa}$) / `Modo 2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
+| **4.7** | **Historial de Obra, Archivo de Respaldo Local y Reporte Imprimible** | Trazabilidad por código | Guardado en la nube / local, archivo de respaldo local (`<= 5 MB`) e informe integral desde el botón contextual único de impresión A4 | Legajo de obra e insumo directo de roturas para **`Optimización y Carbono`** |
+| **4.8** | **`Planta, Testigos, Madurez y Vida Útil`** *(`CIRSOC 200-24`, solo `AR`)* | Cap. 4, 6, 7 y 8 | Tolerancias de pesaje prealimentadas (Tabla 4.7), lotes sincronizados con modo de probetas (Tabla 6.1), ajuste $s_n$ (Tabla 4.6), testigos, madurez Nurse-Saul, curado/desencofrado y recubrimientos 50–100 años | Dictámenes de planta, plazos de obra y $R_{nom}$ gobernante de proyecto |
 
 ---
 
@@ -27,7 +27,7 @@
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-En `4. Producción y Curado` el primer bloque (**Piso 6 — Receta de Dosificación**) recibe la fórmula viva de `3. Laboratorio de Hormigón` y la convierte en una orden directa para la mezcladora de obra o el camión mixer mediante botones rápidos (`80 L`, `110 L`, `200 L` para laboratorio o `6 m³`, `8 m³`, `12 m³` para planta).
+En **`Producción y Curado`**, la subpestaña **`Receta y Pastón Piloto`** recibe la fórmula viva de **`Laboratorio de Hormigón`** y mantiene **separados con etiquetas explícitas** el **volumen de despacho / colada** (por ejemplo `6 m³`, `8 m³` o `12 m³` para camión mixer o llenado total) y el **volumen del pastón piloto de laboratorio** (`80 L`, `110 L`, `200 L` conforme a `IRAM 1562`).
 
 Al pesar un recipiente calibrado lleno de hormigón fresco recién elaborado (**Densidad Real medida $\rho_{\text{real}}$**), las variaciones normales de aire incorporado, humedad o pesaje explican pequeñas diferencias respecto de la densidad teórica de diseño ($\rho_{\text{teór}}$). Comparar ambos valores permite verificar de forma inmediata el rendimiento volumétrico real producido:
 
@@ -58,11 +58,11 @@ A partir de la receta por metro cúbico ($C$, $A_{\text{arena}}$, $A_{\text{grav
 - Densidad real medida $\in [500{,}0,\, 4.500{,}0]\;\text{kg/m}^3$; aire de diseño $\in [0{,}0,\, 25{,}0)\;\%$; pastón piloto $\in [1{,}0,\, 50.000{,}0]\;\text{L}$.
 - Cemento base $\in [50,\, 1.000]\;\text{kg/m}^3$, agua objetivo $\in [60,\, 380]\;\text{L/m}^3$ y $a/c_{\text{base}} = W / C \in [0{,}15,\, 1{,}50]$.
 
-![Circuito cerrado de control en obra de 4. Producción y Curado](assets/cap04_flujo_control_obra_produccion.svg)
+![Circuito cerrado de control en obra de Producción y Curado](assets/cap04_flujo_control_obra_produccion.svg)
 
 ### 3. Paso a paso en la app
 
-1. Abrí **`4. Producción y Curado`**, verificá en el **Piso 6** el nombre del diseño activo y elegí el volumen del pastón con los botones rápidos (`80 L`, `110 L`, `200 L`, `6 m³`, `8 m³`, `12 m³`) o ingresá un volumen personalizado con su unidad explícita (`L` o `m³`).
+1. Abrí **`Producción y Curado` → `Receta y Pastón Piloto`**, verificá el nombre del diseño activo y definí por separado el **volumen de despacho/colada** (`6 m³`, `8 m³`, `12 m³` o valor personalizado en `m³`/`L`) y el **volumen del pastón piloto de laboratorio** (`80 L`, `110 L`, `200 L`).
 2. Al preparar el pastón piloto de prueba, pesá un recipiente de volumen conocido de hormigón fresco compactado para cargar **`Densidad Real (kg/m³)`**.
 3. Al ejecutar **`Calcular Ajuste Reológico`**, leé al pie de la tarjeta el **Rendimiento relativo ($R_y$)** y el **Aire gravimétrico (`IRAM 1562`)**.
 
@@ -119,7 +119,7 @@ La simulación encadena cinco pasos físicos:
 
 ### 3. Paso a paso en la app
 
-1. En **`4. Producción y Curado` → `Piso 7`**, seleccioná el modo **`1. Pastón de Prueba / Laboratorio`** y verificá el asentamiento objetivo heredado desde la Pestaña 3.
+1. En **`Producción y Curado` → `Receta y Pastón Piloto`**, verificá el asentamiento objetivo heredado desde **`Laboratorio de Hormigón`**.
 2. Cargá directamente la **temperatura medida del hormigón**, el asentamiento, la densidad real (`IRAM 1562`) y el volumen del pastón piloto (`80–200 L`). Este modo opera de forma totalmente independiente del pronóstico climático, permitiendo iterar y ajustar la receta en laboratorio sin disparar consultas meteorológicas.
 3. Pulsá **`Calcular Ajuste Reológico`** y desplegá la tabla **Proyección de Pérdida de Asentamiento (Slump Loss)** para revisar `Tiempo`, `Edad Eq. 20°C`, `Fluencia (Pa)` y `Asentamiento (mm)` hasta `120 min`.
 
@@ -152,7 +152,7 @@ Evaluando la simulación reológica sobre nuestra mezcla `H-30 / Q2` ($\rho_{\te
 
 Cuando hacés el pastón piloto de `80 L` en obra o laboratorio y medís el Cono de Abrams a los $t_1$ minutos, si el asentamiento quedó por debajo o por encima del objetivo ($|s_{\text{fresco}} - s_{\text{obj}}| > 10\text{ mm}$), podés ajustar la receta **preservando la relación agua/cemento sin recurrir al agregado libre de agua**.
 
-La pestaña `4. Producción y Curado` distingue automáticamente dos situaciones opuestas y te permite luego pulsar **`Validar y Re-escalar`** para recalcular las cantidades exactas por metro cúbico y enviar la nueva fórmula a `3. Laboratorio de Hormigón`:
+**`Producción y Curado`** distingue automáticamente dos situaciones opuestas y te permite luego pulsar **`Validar y Re-escalar`** para recalcular las cantidades exactas por metro cúbico y enviar la nueva fórmula a **`Laboratorio de Hormigón`**:
 - **Pastón Seco ($s_{\text{fresco}} < s_{\text{obj}}$):** ofrece dos caminos seguros: **Opción 1 (Recomendada)** adicionando únicamente aditivo superplastificante (`g`) sin tocar $a/c$, u **Opción 2** agregando agua + cemento compensatorio en proporción exacta $1 / (a/c)_{\max}$ para mantener intacta la resistencia.
 - **Pastón Fluido ($s_{\text{fresco}} \ge s_{\text{obj}}$):** calcula un aporte acotado y proporcional de sólidos (**cemento + arena**) para rigidizar la pasta manteniendo $(a/c)_{\max}$, protegido contra alteraciones granulométricas bruscas.
 
@@ -197,7 +197,7 @@ Para evitar que la obra quede paralizada esperando los 28 días, cuando se carga
 
 ### 3. Paso a paso en la app
 
-1. Dentro del modo **`1. Pastón de Prueba / Laboratorio`** del **Piso 7**, ingresá el `Asentamiento Medido (cm)`, `Tiempo t1 (min)` y `Pastón Piloto (L)` y pulsá **`Calcular Ajuste Reológico`**.
+1. Dentro de la subpestaña **`Receta y Pastón Piloto`**, ingresá el `Asentamiento Medido (cm)`, `Tiempo t1 (min)` y `Pastón Piloto (L)` y pulsá **`Calcular Ajuste Reológico`**.
 2. Si aparece `⚠️ SE REQUIERE CORRECCIÓN`, revisá la opción recomendada (en mezcla seca: `SP` o `Agua + Cemento`) y hacé clic en **`Validar y Re-escalar`** para recalcular la fórmula a $1\text{ m}^3$, aplicarla en la receta activa y guardar el registro `REO-0001`.
 3. Cuando recibas las roturas de probetas a **7, 14 o 28 días**, pasá a la sub-pestaña **`📈 Reformulación de Resistencia`**, ingresá `Resistencia 7d`, `14d` o `28d` y ejecutá **`🧪 Reformular por Resistencia`**.
 
@@ -230,10 +230,10 @@ Partiendo de la mezcla `H-30 / Q2` (`C = 406,32`, `W = 182,85`, $(a/c)_{\max} = 
 
 Cuando termina el llenado y el fratachado de una losa o pavimento, el hormigón queda expuesto al sol, al viento y a la sequedad del aire. Si la superficie pierde agua por evaporación más rápido de lo que sube el agua de exudación desde el interior, la capa superficial se contrae estando todavía plástica y se abre en **fisuras por retracción plástica** en cuestión de horas.
 
-En el **Piso 7**, el modo **`2. Control de Obra y Predicción de Curado`** reúne la planificación real de puesta en obra sobre la **Ubicación Unificada de Obra** sincronizada con `1. Suelos y Geotecnia` (siempre editable y estrictamente desacoplada del diseño de la Pestaña 3):
+En la subpestaña **`Obra, Clima y Curado`**, la plataforma reúne la planificación real de puesta en obra sobre la **ficha de solo lectura de Ubicación de Obra y Origen/Trayecto `A4`** sincronizada desde **`Proyecto y Obra`** (con enlace directo **`Modificar en Proyecto y Obra`** y **sin mapa duplicado**):
 
-1. **Clima confirmado por fecha y hora de colado:** el mapa interactivo (calles y satélite) muestra la ubicación compartida de la obra. El pronóstico horario a **`72 horas`**, la tasa de evaporación de Menzel y el plan de curado se calculan **únicamente cuando el usuario confirma la fecha y hora previstas de colado** mediante el botón correspondiente, evitando consultas accidentales al mover el marcador o al trabajar en el modo de pastón de prueba.
-2. **Planta de Hormigón y Trayecto (`Planta → Obra`):** sobre el mismo mapa puede fijarse, editarse o quitarse en cualquier momento la ubicación de la planta elaboradora junto con la capacidad útil del camión mixer (`1` a `20 m³`, **`8 m³`** por defecto). El sistema realiza el **cálculo de ruta vial con estimación geométrica de respaldo** (`distancia geodésica × 1,30` a una velocidad de referencia de `35 km/h`), informa distancia y duración estimada de viaje, emite alertas preventivas cuando el traslado supera los **`60 min`** (precaución, próximo al límite habitual) o los **`90 min`** (supera el límite normativo habitual de descarga), habilita el cálculo de la **`Etapa A4` (`EN 15804`)** en las Pestañas 3 y 5, y permite transferir el tiempo de viaje sugerido al **Piso 8 (`Recepción de Hormigón Fresco`)**.
+1. **Clima confirmado por fecha y hora de colado:** el pronóstico horario a **`72 horas`**, la tasa de evaporación de Menzel y el plan de curado se calculan **únicamente cuando el usuario confirma la fecha y hora previstas de colado** mediante el botón correspondiente, tomando directamente la ubicación de obra ya registrada.
+2. **Modalidad de origen y trayecto (`Planta → Obra`):** cuando en **`Proyecto y Obra`** se define una **planta elaboradora externa** junto con la capacidad útil del camión mixer (`1` a `20 m³`, **`8 m³`** por defecto), la ficha exhibe la distancia, el tiempo estimado de viaje y las alertas preventivas si el traslado supera **`60 min`** (precaución) o **`90 min`** (límite normativo habitual de descarga), transfiriendo el tiempo sugerido hacia **`Recepción y Probetas`**. Si el hormigón se elabora ***in situ*** en la misma obra, la ficha informa traslado nulo y `Etapa A4` nula.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -270,11 +270,10 @@ El nivel de riesgo se define a partir del máximo entre la evaporación actual y
 
 ### 3. Paso a paso en la app
 
-1. En el **Piso 7**, elegí el modo **`2. Control de Obra y Predicción de Curado`** y verificá la ubicación de la obra sincronizada desde `1. Suelos y Geotecnia` (podés ajustarla arrastrando el marcador o editando `Lat, Lon`).
-2. Si querés evaluar el traslado desde planta, marcá la ubicación de la **Planta de Hormigón** sobre el mapa (editable o removible en cualquier momento) e indicá la capacidad útil del mixer (`1–20 m³`, `8 m³` por defecto) para obtener la ruta estimada, el tiempo de viaje sugerido y la contribución de transporte **`Etapa A4`**.
-3. Definí la **`Fecha`** y **`Hora`** previstas de colado y pulsá **`Confirmar Fecha/Hora y Consultar Clima`** para calcular el pronóstico horario a **`72 h`**, la tasa de evaporación de Menzel y el plan de curado.
-4. Leé en **Planificación de Curado** los **`Días sugeridos`**, la **`Frecuencia de riego`**, la **`Tasa de evaporación`** y cualquier alerta horaria de helada, lluvia o tiempo de viaje (`> 60 min` / `> 90 min`).
-5. Al iniciar el llenado, hacé clic en **`🚀 Iniciar Producción`** para activar la cuenta regresiva del curado y opcionalmente en **`🔔 Alertas Riego`**.
+1. Abrí la subpestaña **`Obra, Clima y Curado`** y revisá la ficha de solo lectura con la **Ubicación de Obra** y el **Origen / Trayecto `A4`** (si necesitás cambiar coordenadas, modalidad *in situ*/planta externa o capacidad del mixer, pulsá **`Modificar en Proyecto y Obra`**).
+2. Definí la **`Fecha`** y **`Hora`** previstas de colado y pulsá **`Confirmar Fecha/Hora y Consultar Clima`** para calcular el pronóstico horario a **`72 h`**, la tasa de evaporación de Menzel y el plan de curado.
+3. Leé en **Planificación de Curado** los **`Días sugeridos`**, la **`Frecuencia de riego`**, la **`Tasa de evaporación`** y cualquier alerta horaria de helada, lluvia o tiempo de viaje (`> 60 min` / `> 90 min`).
+4. Al iniciar el llenado, hacé clic en **`🚀 Iniciar Producción`** para activar la cuenta regresiva del curado y opcionalmente en **`🔔 Alertas Riego`**.
 
 ### 4. Casos prácticos resueltos (Verificados con el motor de cálculo)
 
@@ -292,11 +291,11 @@ El nivel de riesgo se define a partir del máximo entre la evaporación actual y
 
 ---
 
-## 4.5 Recepción de Hormigón Fresco en Obra (`Piso 8`: `IRAM 1666` vs. `CódE-21`)
+## 4.5 Recepción de Hormigón Fresco en Obra (`IRAM 1666` vs. `CódE-21`)
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Cuando llega el motohormigonero a la puerta de la obra, el jefe de obra debe tomar una decisión en minutos antes de autorizar la descarga en bomba o balde: aceptar o rechazar el remito. El **Piso 8 (`Control de Recepción de Hormigón Fresco en Obra`)** evalúa objetivamente los cuatro parámetros de aceptación del hormigón fresco:
+Cuando llega el motohormigonero a la puerta de la obra, el jefe de obra debe tomar una decisión en minutos antes de autorizar la descarga en bomba o balde: aceptar o rechazar el remito. La subpestaña **`Recepción y Probetas`** incorpora un **interruptor explícito de origen de datos** —**`Mezcla activa del proyecto`** (con clase resistente, asentamiento nominal y $f'_c$ especificada vinculados en solo lectura) frente a **`Hormigón externo / terceros`** (edición libre para auditar remitos o probetas de otra fórmula)— y evalúa objetivamente los cuatro parámetros de aceptación del hormigón fresco:
 
 1. **Asentamiento (Cono de Abrams)** respecto al valor especificado y la norma activa.
 2. **Temperatura del hormigón y ambiente.**
@@ -321,10 +320,10 @@ Los criterios de recepción se bifurcan según el perfil normativo activo:
 
 ### 3. Paso a paso en la app
 
-1. Al abrir el **Piso 8**, hacé clic en **`⚡ Sincronizar con Diseño Activo`** para precargar clase resistente, asentamiento nominal y fecha prevista de colado.
-2. Completá el **N° de Remito**, el **Asentamiento Medido**, las **Temperaturas**, el **Tiempo de descarga** (que puede precargarse desde el tiempo de viaje sugerido del trayecto `Planta → Obra` del Piso 7 y editarse libremente con el dato real del remito), el **Agua agregada (si hubo)** y la cantidad de **Probetas moldeadas**.
+1. Al abrir la subpestaña **`Recepción y Probetas`**, elegí el **origen del hormigón**: **`Mezcla activa del proyecto`** (vincula en solo lectura clase resistente, asentamiento nominal y $f'_c$ especificada del diseño activo) o **`Hormigón externo / terceros`** (habilita edición libre de esos nominales).
+2. Completá el **N° de Remito**, el **Asentamiento Medido**, las **Temperaturas**, el **Tiempo de descarga** (que puede precargarse desde el tiempo de viaje sugerido del trayecto `Planta → Obra` y editarse libremente con el dato real del remito), el **Agua agregada (si hubo)** y la cantidad de **Probetas moldeadas**.
 3. Pulsá **`📋 Evaluar Conformidad de Recepción`** para obtener el dictamen y las fechas exactas a `7`, `14` y `28 días`.
-4. Si el asentamiento llegó desviado y necesitás calcular una corrección segura en el **Piso 7**, hacé clic en **`➡️ Enviar a Ajuste Reológico`**; para guardar trazabilidad del remito, pulsá **`💾 Registrar Remito en Historial`**.
+4. Si el asentamiento llegó desviado y necesitás calcular una corrección segura en **`Receta y Pastón Piloto`**, hacé clic en **`➡️ Enviar a Ajuste Reológico`**; para guardar trazabilidad del remito, pulsá **`💾 Registrar Remito en Historial`**.
 
 ### 4. Casos prácticos resueltos (Verificados con el motor de cálculo)
 
@@ -344,13 +343,13 @@ Para una fecha de moldeo **`2026-12-16`**, todos los remitos programan automáti
 
 ---
 
-## 4.6 Control de Probetas Cilíndricas, Esbeltez, Recorrido y Conformidad de Lote (`Piso 9`)
+## 4.6 Control de Probetas Cilíndricas, Esbeltez, Recorrido y Conformidad de Lote
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
 Los ensayos de compresión sobre probetas moldeadas durante el colado son la prueba legal de aceptación de la estructura. Pero recibir los certificados de rotura de la prensa hidráulica en kiloNewtons (`kN`) no alcanza: primero tenés que convertir la carga a MPa según la sección real del molde (`100×200 mm`, `150×300 mm` o un testigo calado con distinta relación altura/diámetro $h/d$), luego **descartar cualquier amasada cuyas probetas compañeras difieran demasiado entre sí** (señal de falla de moldeo, refrentado o prensa, no del hormigón), y finalmente aplicar el criterio estadístico del reglamento para decidir si el lote es **`CONFORME`** o **`NO CONFORME`**.
 
-El **Piso 9 (`Control de Probetas y Conformidad de Lote`)** automatiza toda esa auditoría conforme a la normativa activa.
+La sección de **Control de Probetas y Conformidad de Lote** dentro de **`Recepción y Probetas`** automatiza toda esa auditoría conforme al marco reglamentario único del proyecto.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -392,7 +391,7 @@ $$\text{Recorrido}\;(\%) = \frac{\sigma_{\max} - \sigma_{\min}}{\bar{\sigma}_{\t
 
 ### 3. Paso a paso en la app
 
-1. Bajá hasta el **Piso 9 (`Control de Probetas y Conformidad de Lote`)**, elegí la **Norma**, el **Modo de Control** y verificá la **Resistencia especificada $f'_c / f_{ck}$ (MPa)**.
+1. En **`Recepción y Probetas`**, desplazate al bloque **`Control de Probetas y Conformidad de Lote`**, confirmá el **Modo de Control** y verificá la **Resistencia especificada $f'_c / f_{ck}$ (MPa)** (vinculada en solo lectura cuando rige **Mezcla activa del proyecto**, o editable en modo **Hormigón externo / terceros**).
 2. Cargá las amasadas (`AM-01`, `AM-02`, etc.) seleccionando para cada probeta su molde (`150x300`, `100x200` o `personalizado` con $d$ y $h$) e ingresando la carga de rotura en **`kN`** (admite coma decimal).
 3. Pulsá **`Evaluar Conformidad del Lote`** para ver qué amasadas quedan `VÁLIDAS`, cuáles se anulan por dispersión excesiva y el dictamen final del lote; luego podés guardar el registro **`PR-0001`** en el historial.
 
@@ -420,13 +419,13 @@ Sobre las **`4` amasadas válidas** (`AM-01`, `AM-02`, `AM-04`, `AM-05`): media 
 
 ---
 
-## 4.7 Historial de Obra, Respaldo `.json` y Reporte Imprimible de Control de Obra
+## 4.7 Historial de Obra, Archivo de Respaldo Local y Reporte Imprimible de Control de Obra
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Los remitos de hormigón fresco, los ajustes reológicos, los planes de curado y los resultados de probetas no pueden quedar atrapados en una captura efímera de pantalla: son la documentación legal de calidad de la obra y, al mismo tiempo, la materia prima real que alimenta la calibración estadística en **`5. Optimización y Carbono`**.
+Los remitos de hormigón fresco, los ajustes reológicos, los planes de curado y los resultados de probetas no pueden quedar atrapados en una captura efímera de pantalla: son la documentación legal de calidad de la obra y, al mismo tiempo, la materia prima real que alimenta la calibración estadística en **`Optimización y Carbono`**.
 
-Todos los registros de producción se unifican dentro del mismo proyecto colaborativo, con respaldo portátil en formato `.json` y salida imprimible sin exigir registro previo.
+Todos los registros de producción se unifican dentro del mismo proyecto colaborativo, con respaldo portátil integrado en el historial y salida imprimible sin exigir registro previo.
 
 ### 2. Organización del historial y respaldo portátil
 
@@ -435,13 +434,13 @@ Todos los registros de producción se unifican dentro del mismo proyecto colabor
    - **Control de probetas** $\to$ código `PR-0001`
    - **Ajuste reológico** $\to$ código `REO-0001`
    - **Plan de curado** $\to$ código `CUR-0001`
-   - Funciona **sin conexión en tu equipo**, **sincroniza en la nube al iniciar sesión** y admite trabajo en equipo por roles (propietario, editor o lector). Los remitos de versiones anteriores se migran automáticamente sin pérdidas.
+   - Funciona **sin conexión en tu equipo**, **sincroniza en la nube al iniciar sesión** y admite trabajo en equipo por roles (propietario, editor o lector). Los remitos de campañas previas se conservan trazables sin pérdidas.
 
-2. **Respaldo `.json` seguro:**
-   - Acepta únicamente extensión `.json` y tamaño **`<= 5 MB`**, verifica la integridad del archivo y fusiona los registros importados **sin sobrescribir duplicados** existentes.
+2. **Archivo de respaldo local seguro:**
+   - Admite un **archivo de respaldo local** de hasta **`5 MB`**, verifica la integridad del formato y fusiona los registros importados **sin sobrescribir duplicados** existentes.
 
 3. **Reporte Imprimible de Control de Obra:**
-   - Disponible sin exigir registro desde el botón **`🖨️ Imprimir Reporte de Control de Obra`**, consolidando:
+   - Disponible sin exigir registro desde el **botón único y contextual de impresión A4** del encabezado, consolidando:
      - Encabezado de obra, norma activa, clase resistente y volumen del pastón.
      - Tabla completa de **Recepción de Hormigón Fresco**.
      - Resumen y tabla de **Control de Probetas y Conformidad**.
@@ -449,21 +448,21 @@ Todos los registros de producción se unifican dentro del mismo proyecto colabor
 
 ### 3. Paso a paso en la app
 
-1. Guardá cada ensayo relevante desde sus respectivos paneles (`Registrar Remito en Historial`, `Validar y Re-escalar` o `Guardar Lote de Probetas`).
-2. Para compartir o archivar copias locales, usá **`⬇️ Exportar Respaldo (.json)`** y **`⬆️ Importar Respaldo (.json)`** en el historial del Piso 8.
+1. Guardá cada ensayo relevante desde sus respectivas subpestañas (`Registrar Remito en Historial`, `Validar y Re-escalar` o `Guardar Lote de Probetas`).
+2. Para compartir o archivar copias locales, usá las opciones integradas de **exportar e importar archivo de respaldo local** dentro del historial.
 3. Si trabajaste sin conexión y luego iniciaste sesión, pulsá **`Sincronizar registros de producción con mi cuenta`** en la barra superior de sincronización.
-4. Para emitir el informe integral del frente de obra en PDF o papel, hacé clic en **`🖨️ Imprimir Reporte de Control de Obra`** arriba del todo en el **Piso 6**.
+4. Para emitir el informe integral del frente de obra en PDF o papel, pulsá el **botón contextual de impresión A4** del encabezado.
 
 ### 4. Caso práctico resuelto (Trazabilidad completa de obra)
 
 Cuando un laboratorio registra en la misma jornada el remito `REM-00412` (`HF-0001`, `CONFORME`), el ajuste piloto re-escalado a `413,78 kg/m³` (`REO-0001`), el plan de curado de verano a `12 días` (`CUR-0001`) y las 5 amasadas a 28 días (`PR-0001`, `CONFORME Modo 1`):
-- La exportación `.json` empaqueta los `4` tipos de registro conservando sus códigos, fechas de colado, datos de entrada, resultados y advertencias técnicas.
-- Al pulsar **`🖨️ Imprimir Reporte de Control de Obra`**, se arma un único documento consolidado con las 4 secciones y dictámenes oficiales sin alterar tus registros guardados ni exigir inicio de sesión.
+- El **archivo de respaldo local** empaqueta los `4` tipos de registro conservando sus códigos, fechas de colado, datos de entrada, resultados y advertencias técnicas.
+- Al pulsar el **botón contextual de impresión A4**, se arma un único documento consolidado con las 4 secciones y dictámenes oficiales sin alterar tus registros guardados ni exigir inicio de sesión.
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
-- **Archivar de manera integrada remitos (`HF`), ajustes reológicos (`REO`) y probetas (`PR`):** vincular la fórmula real despachada (cemento y relación $a/c$ final) con las roturas obtenidas enriquece la calibración `OLS` en **`5. Optimización y Carbono`** y facilita la mejora continua de planta.
-- **Gestionar respaldos `.json` exclusivamente desde los botones nativos:** exportar e importar mediante la interfaz mantiene intactos el formato y la verificación de integridad del archivo.
+- **Archivar de manera integrada remitos (`HF`), ajustes reológicos (`REO`) y probetas (`PR`):** vincular la fórmula real despachada (cemento y relación $a/c$ final) con las roturas obtenidas enriquece la calibración `OLS` en **`Optimización y Carbono`** y facilita la mejora continua de planta.
+- **Gestionar los archivos de respaldo local exclusivamente desde los botones integrados en el historial:** exportar e importar mediante la interfaz mantiene intactos el formato y la verificación de integridad del archivo.
 
 ---
 
@@ -471,9 +470,9 @@ Cuando un laboratorio registra en la misma jornada el remito `REM-00412` (`HF-00
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Bajo perfil **`AR`** (`CIRSOC 200-24 / 201-25`), al final de `4. Producción y Curado` se habilitan dos tarjetas colapsables específicas (ocultas dinámicamente en `ES` y `US`) que cubren la gestión integral de planta elaboradora, obra y proyecto durable a `50` o `100 años`:
+Bajo perfil **`AR`** (`CIRSOC 200-24 / 201-25`), la cuarta subpestaña **`Planta, Testigos, Madurez y Vida Útil`** (oculta dinámicamente en `ES` y `US`) agrupa dos bloques específicos para la gestión integral de planta elaboradora, obra y proyecto durable a `50` o `100 años`:
 
-1. **Control de Planta, Lotes, Testigos y Madurez (`Cap. 4 y 6`):** audita la precisión de las balanzas de planta por pastón, verifica las dimensiones máximas del lote de aceptación, corrige el desvío estándar cuando tenés entre `15` y `29` ensayos previos, evalúa **testigos calados** si un lote dio no conforme y acumula la **madurez térmica** para habilitar desencofrados o tesados tempranos.
+1. **Control de Planta, Lotes, Testigos y Madurez (`Cap. 4 y 6`):** audita la precisión de las balanzas de planta por pastón (**prealimentando los nominales desde la mezcla activa** cuando rige mezcla del proyecto), verifica las dimensiones máximas del lote (**sincronizadas por defecto con el modo de control elegido en probetas**, con edición independiente), corrige el desvío estándar cuando tenés entre `15` y `29` ensayos previos, evalúa **testigos calados** si un lote dio no conforme y acumula la **madurez térmica** para habilitar desencofrados o tesados tempranos.
 2. **Curado, Desencofrado y Recubrimientos / Vida Útil 50–100 años (`Cap. 4, 7 y 8`):** determina los días mínimos de curado húmedo continuo según cemento y categoría, las horas/días mínimos de remoción de encofrados laterales y puntales, los recubrimientos efectivos tabulares para `50` o `100 años` y el cálculo prestacional por **carbonatación** ($R_{nom} = R_{ef} + \Delta r$).
 
 ### 2. El modelo matemático y normativo (Nivel Ingeniería)
@@ -561,8 +560,8 @@ donde $\Delta r = \mathbf{0\text{ mm}}$ (*prefabricado con control*), **`5 mm`**
 
 ### 3. Paso a paso en la app
 
-1. Con perfil **`AR`** seleccionado en la barra superior, bajá en `4. Producción y Curado` hasta **`Control de Planta, Lotes, Testigos y Madurez`** y **`Curado, Desencofrado y Recubrimientos / Vida Útil 50–100 años`**.
-2. Cargá nominal vs. medido de balanza para auditar **Tabla 4.7**, elegí modo/elemento y $n$ ensayos para interpolar $s_n$, o ingresá testigos e intervalos $(T_i, \Delta t_i)$ para obtener $M$.
+1. En un proyecto bajo perfil **`AR`**, abrí la subpestaña **`Planta, Testigos, Madurez y Vida Útil`** dentro de **`Producción y Curado`**.
+2. Verificá los nominales de balanza prealimentados desde la mezcla activa y cargá los valores medidos para auditar **Tabla 4.7**; elegí modo (sincronizado por defecto con probetas, editable de forma independiente), elemento y $n$ ensayos para interpolar $s_n$, o ingresá testigos e intervalos $(T_i, \Delta t_i)$ para obtener $M$.
 3. Abrí la segunda tarjeta colapsable para consultar los plazos mínimos de curado y desencofrado, y verificá el $R_{nom}$ gobernante a `50` o `100 años` combinando **Tablas 8.3–8.5** y carbonatación prestacional.
 
 ### 4. Casos prácticos resueltos (Verificados según `CIRSOC 200-24`)

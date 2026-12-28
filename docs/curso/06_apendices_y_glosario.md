@@ -1,6 +1,6 @@
 # Capítulo 6 — Apéndices de Consulta Rápida, Cotas Físicas, Equivalencias Normativas y Glosario Técnico
 
-**Alcance en la aplicación:** Transversal a las cinco pestañas (`1. Suelos y Geotecnia`, `2. Laboratorio de Áridos`, `3. Laboratorio de Hormigón`, `4. Producción y Curado` y `5. Optimización y Carbono BETA`)  
+**Alcance en la aplicación:** Transversal a los seis módulos (`Proyecto y Obra`, `Estudio de Suelos`, `Laboratorio de Áridos`, `Laboratorio de Hormigón`, `Producción y Curado` y `Optimización y Carbono BETA`)  
 **Propósito editorial:** Manual de consulta rápida para mesón de laboratorio, planta elaboradora, dirección de obra y auditoría técnica de memorias de cálculo.
 
 > [!NOTE]
@@ -22,9 +22,9 @@ Todos los cálculos de HormigónIA verifican automáticamente que las magnitudes
 
 ## 6.1 Tabla Maestra de Cotas Físicas y Validación Automática
 
-Las cinco tablas siguientes resumen las cotas numéricas y bloqueos físicos aplicados por HormigónIA para resguardar la consistencia técnica de cada cálculo y ofrecer alertas claras en pantalla.
+Las tablas siguientes resumen las cotas numéricas y bloqueos físicos aplicados por HormigónIA (incluyendo la validación de coordenadas geográficas y capacidad de mixer definidas en **`Proyecto y Obra`**) para resguardar la consistencia técnica de cada cálculo y ofrecer alertas claras en pantalla.
 
-### 6.1.1 Módulo `1. Suelos y Geotecnia`
+### 6.1.1 Módulo `Estudio de Suelos`
 
 | Módulo / Ensayo | Invariante o Variable | Condición de Bloqueo por Inconsistencia Física | Motivo Físico, Geotécnico o Numérico |
 | :--- | :--- | :--- | :--- |
@@ -44,7 +44,7 @@ Las cinco tablas siguientes resumen las cotas numéricas y bloqueos físicos apl
 | Proctor | Molde, puntos y ramas | Molde $\notin [100,\, 20.000]\text{ cm}^3$; $\gamma_s \notin [1{,}2;\, 5{,}5]$; $w \notin [0,\, 150]\%$; `< 3` puntos o falta de concavidad ($a \ge 0$ sin rama seca/húmeda) | Una parábola convexa o con `< 3` puntos no define un máximo $\gamma_{d,\max}$ físico. |
 | Proctor | **Barrera termodinámica `ZAV`** | **$\gamma_d > \frac{\gamma_s}{1 + (w/100)\,\gamma_s}$** (tanto en puntos como en $\gamma_{d,\max}$) | Ningún suelo compactado supera la curva de saturación $100\%$ ($S_r > 100\%$ indica revisar la tara, el descuento del collarín o la calibración del molde). |
 
-### 6.1.2 Módulo `2. Laboratorio de Áridos`
+### 6.1.2 Módulo `Laboratorio de Áridos`
 
 | Módulo / Ensayo | Invariante o Variable | Condición de Bloqueo por Inconsistencia Física | Motivo Físico, Mecánico o Matemático |
 | :--- | :--- | :--- | :--- |
@@ -57,7 +57,7 @@ Las cinco tablas siguientes resumen las cotas numéricas y bloqueos físicos apl
 | Combinación Fuller | Combinación 2–4 áridos | `< 2` o `> 4` áridos; $D_{\text{Fuller}} \notin [1,\, 500]\text{ mm}$; masa total $= 0\text{ g}$; **`MG` idénticos** entre fracciones | Con dos áridos de igual Módulo Granulométrico no existe combinación única diferenciada. |
 | Iteraciones | Réplicas estadísticas | `1..50` iteraciones; estimador fuera de *Media, Mediana, Recortada, Conservador, Último* | Garantiza consolidación estadística reproducible por lote. |
 
-### 6.1.3 Módulo `3. Laboratorio de Hormigón`
+### 6.1.3 Módulo `Laboratorio de Hormigón`
 
 | Módulo / Ensayo | Invariante o Variable | Condición de Bloqueo por Inconsistencia Física | Motivo Normativo o de Cierre Volumétrico |
 | :--- | :--- | :--- | :--- |
@@ -68,7 +68,7 @@ Las cinco tablas siguientes resumen las cotas numéricas y bloqueos físicos apl
 | Dosificación | Volumen y unidad explícita | Volumen $\notin (0,\, 100.000]$; unidad distinta de **`L`** o **`m³`** | Elimina ambigüedad entre pastón de laboratorio (`80 L`) y mixer de obra (`12 m³`). |
 | Dosificación | Aditivos químicos | Más de `25` aditivos; dosis $\notin [0,\, 50]$; densidad $\notin (0,\, 10]$; reducción de agua $\notin [0,\, 45]\%$ | Asegura un cálculo exacto del volumen absoluto de aditivos. |
 
-### 6.1.4 Módulo `4. Producción y Curado`
+### 6.1.4 Módulo `Producción y Curado`
 
 | Módulo / Ensayo | Invariante o Variable | Condición de Bloqueo por Inconsistencia Física | Motivo Reológico, Térmico o Estadístico |
 | :--- | :--- | :--- | :--- |
@@ -79,7 +79,7 @@ Las cinco tablas siguientes resumen las cotas numéricas y bloqueos físicos apl
 | Recepción | Remito en pie de obra | Asentamiento $\notin [0,\, 30]\text{ cm}$; tiempo de descarga $\notin [0,\, 600]\text{ min}$; agua añadida $\notin [0,\, 2000]\text{ L}$; probetas $\notin [0,\, 50]$ | Garantiza un registro trazable compatible con `IRAM 1666` y `CódE-21`. |
 | Probetas | **Esbeltez y modo de control** | **$h / d < 1{,}00$**; $f'_c$ especificada $\notin [5,\, 120]\text{ MPa}$; factor $K_N$ manual $\notin [0{,}50;\, 1{,}20]$; **cruce de modo de control con norma** | Probetas chatas ($h/d < 1{,}00$) no poseen tabla normativa de corrección; evita mezclar `Modo 1` con `CódE-21`. |
 
-### 6.1.5 Módulo `5. Optimización y Carbono (BETA)`
+### 6.1.5 Módulo `Optimización y Carbono (BETA)`
 
 | Módulo / Ensayo | Invariante o Variable | Condición de Bloqueo o Advertencia Técnica | Motivo Ambiental, Estadístico o de Dominio |
 | :--- | :--- | :--- | :--- |
@@ -93,7 +93,7 @@ Las cinco tablas siguientes resumen las cotas numéricas y bloqueos físicos apl
 
 ## 6.2 Cuadro Comparativo Normativo Tri-Norma (`AR`: `CIRSOC 200-24 / 201-25` · `ES`: `CódE-21 / CTE` · `US`: `ACI 318 / ASTM / IBC`)
 
-En la aplicación, los tres perfiles normativos operan en carriles estrictamente aislados con ocultamiento dinámico limpio. Las tablas siguientes resumen sus parámetros exactos tal como los aplica la plataforma.
+Bajo el principio **Un Proyecto = Un Único Marco Reglamentario Coherente**, cada obra opera de punta a punta bajo un único perfil (`AR`, `ES` o `US`) definido en **`Proyecto y Obra`**, manteniendo estrictamente aisladas sus tablas, series de tamices y verificaciones. Las tablas siguientes resumen sus parámetros exactos tal como los aplica la plataforma.
 
 ### 6.2.1 Matriz General de Diseño, Granulometría, Producción y Control
 
@@ -135,13 +135,14 @@ En **`AR` (`CIRSOC 200-24 Tabla 2.5`)** se elige una clase integral dominante (v
 
 La tabla siguiente condensa en una sola lectura la cadena completa de datos verificados en el motor del curso desde la exploración geotécnica del terreno hasta la descarbonización y calibración estadística de planta.
 
-| Etapa / Pestaña | Caso Verificado en el Curso | Entradas Clave | Salidas Exactas del Motor | Impacto en el Eslabón Siguiente |
+| Etapa / Módulo | Caso Verificado en el Curso | Entradas Clave | Salidas Exactas del Motor | Impacto en el Eslabón Siguiente |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Suelos y Geotecnia**<br/>*(Caps. 0 y 1)* | Suelo desfavorable expansivo y salino | Suelos expansivos + sales solubles + $\text{pH} = 6{,}1$ ($\le 8{,}5$), pendiente $8^\circ$ | **`Grupo T3`** (sin cuadro estándar simplificado), **suelo salino o agresivo detectado** | Traslada aviso a Hormigón: exposición **`Q2`**, **`H-30`** ($f'_c \ge 30\text{ MPa}$) y **$(a/c)_{\max} = 0{,}45$** |
-| **2. Laboratorio de Áridos**<br/>*(Cap. 2)* | Arena natural + Grava granítica (`#0001` / `#0002`) | Arena `MF = 3,04`, $H = 5{,}56\%$, $Ab = 1{,}0\%$, `Finos = 2,25%`, `EA = 78,0%`; Grava `LA = 24,0%`, `Lajas = 25,0%`, $C_f = 0{,}191$ | $K_{\text{ent}} = \mathbf{1{,}2984}$ ($400\text{ L}\to 519{,}34\text{ L}$); $\text{Cl}^- = 0{,}02\%$, $\Delta S = 0{,}13\%$ (**Aptos**); $D_{\max} = \mathbf{19{,}0\text{ mm}}$ | Lotes *Completos* habilitados para Pestaña 3; $D_{\max} = 19\text{ mm}$ compatible con columnas de alta resistencia |
-| **3. Laboratorio de Hormigón**<br/>*(Cap. 3)* | Diseño `CIRSOC` (`H-30 / Q2`, `Bolomey A=12`) | `CPC40` ($K=96$), $a/c = 0{,}45$, aire `1,5 %`, PCE `0,8 %`, $s_{\text{obj}} = 10\text{ cm}$, 3 áridos húmedos | $f'_{cm} = \mathbf{43{,}98\text{ MPa}}$; `C = 406,32`, `W_dis = 182,85 L`, `Arena = 1.188,60`, `Gravilla = 171,27`, `Grava = 400,35 kg`, $\rho_{\text{teór}} = \mathbf{2.349{,}39\text{ kg/m}^3}$; **`W_neta = 135,28 L/m³`** (`10,82 L` en `80 L`) | Transfiere receta seca/húmeda a Pestaña 4 y dispara `GWP` vivo **`302,5 kg CO₂/m³`** (`-12,3%` vs. `H-30 P50`) |
-| **4. Producción y Curado**<br/>*(Cap. 4)* | Pastón `80 L` + Clima verano + Remito + Probetas | $\rho_{\text{real}} = 2.320\text{ kg/m}^3$; $T_a = 32^\circ\text{C}, HR = 30\%, V = 28\text{ km/h}$; $s_1 = 65\text{ mm}$ a `15 min`; 5 amasadas `150×300` / `100×200` | $R_y = \mathbf{1{,}0127}$, $A_{\text{grav}} = \mathbf{2{,}73\%}$; $E_{\text{Menzel}} = \mathbf{1{,}4640\text{ kg/m}^2/\text{h}}$ (`curado 12 d, riego 3 h`); ajuste seco **`+0,18 g SP`** ó **`+0,617 L + 1,371 kg cto`**; `AM-03` **ANULADA** (`21,36% > 15%`), lote **`CONFORME` (`Modo 1`)** | Probetas válidas a `7`, `14` y `28 días` alimentan la **Calibración Real OLS** en Pestaña 5 |
-| **5. Optimización y Carbono (`BETA`)**<br/>*(Cap. 5)* | `Predictor Dual`, `Pareto H-30/Q2` y `Calibración OLS` | Predictor (`320 CPC + 80 escoria`); barrido Pareto `Q2` (`35%` adición máx.); `8` roturas `PR-01..PR-08` ($a/c \in [0{,}38;\, 0{,}60]$) | Predictor: Físico **`46,04 MPa`** / ML Yeh **`49,99 MPa`** (`GWP = 256,7`); Pareto: **`531`** factibles $\to$ **`71`** óptimas $\to$ **`TOPSIS Equilibrado`**: `208 CPC + 112 esc + 134,4 W + 5,08 SP` (**`194,0 kg CO₂/m³`**, **`114.363,4 ARS/m³`**); `OLS`: **$K_{\text{obra}} = 133{,}865$**, **$b_{\text{obra}} = 2{,}6089$**, $S_{\text{planta}} = \mathbf{1{,}559\text{ MPa}}$, `LOO-CV RMSE = 1,724 MPa` | Flujo simétrico: validar y habilitar en Pestaña 5 y aplicar directamente en `3. Lab. Hormigón` para pastón piloto |
+| **`Proyecto y Obra`**<br/>*(Cap. 0)* | Obra georreferenciada con planta externa | Datos de obra, marco reglamentario único `AR`, ubicación en el mapa único y modalidad de origen | Perfil `AR` fijado en barra de contexto, ruta `Planta → Obra` y huella `A4` habilitada (nula si es *in situ*) | Abastece en solo lectura ficha de obra, serie de tamices, clima y trayecto a los demás módulos |
+| **`Estudio de Suelos`**<br/>*(Caps. 0 y 1)* | Suelo desfavorable expansivo y salino | Suelos expansivos + sales solubles + $\text{pH} = 6{,}1$ ($\le 8{,}5$), pendiente $8^\circ$ | **`Grupo T3`** (sin cuadro estándar simplificado), **suelo salino o agresivo detectado** | Traslada aviso a `Laboratorio de Hormigón`: exposición **`Q2`**, **`H-30`** ($f'_c \ge 30\text{ MPa}$) y **$(a/c)_{\max} = 0{,}45$** |
+| **`Laboratorio de Áridos`**<br/>*(Cap. 2)* | Arena natural + Grava granítica (`#0001` / `#0002`) | Arena `MF = 3,04`, $H = 5{,}56\%$, $Ab = 1{,}0\%$, `Finos = 2,25%`, `EA = 78,0%`; Grava `LA = 24,0%`, `Lajas = 25,0%`, $C_f = 0{,}191$ | $K_{\text{ent}} = \mathbf{1{,}2984}$ ($400\text{ L}\to 519{,}34\text{ L}$); $\text{Cl}^- = 0{,}02\%$, $\Delta S = 0{,}13\%$ (**Aptos**); $D_{\max} = \mathbf{19{,}0\text{ mm}}$ | Lotes *Completos* habilitados para dosificación; $D_{\max} = 19\text{ mm}$ compatible con columnas de alta resistencia |
+| **`Laboratorio de Hormigón`**<br/>*(Cap. 3)* | Diseño `CIRSOC` (`H-30 / Q2`, `Bolomey A=12`) | `CPC40` ($K=96$), $a/c = 0{,}45$, aire `1,5 %`, PCE `0,8 %`, $s_{\text{obj}} = 10\text{ cm}$, 3 áridos húmedos | $f'_{cm} = \mathbf{43{,}98\text{ MPa}}$; `C = 406,32`, `W_dis = 182,85 L`, `Arena = 1.188,60`, `Gravilla = 171,27`, `Grava = 400,35 kg`, $\rho_{\text{teór}} = \mathbf{2.349{,}39\text{ kg/m}^3}$; **`W_neta = 135,28 L/m³`** (`10,82 L` en `80 L`) | Transfiere receta seca/húmeda a `Producción y Curado` y dispara `GWP` vivo **`302,5 kg CO₂/m³`** (`-12,3%` vs. `H-30 P50`) |
+| **`Producción y Curado`**<br/>*(Cap. 4)* | Pastón `80 L` + Clima verano + Remito + Probetas | $\rho_{\text{real}} = 2.320\text{ kg/m}^3$; $T_a = 32^\circ\text{C}, HR = 30\%, V = 28\text{ km/h}$; $s_1 = 65\text{ mm}$ a `15 min`; 5 amasadas `150×300` / `100×200` | $R_y = \mathbf{1{,}0127}$, $A_{\text{grav}} = \mathbf{2{,}73\%}$; $E_{\text{Menzel}} = \mathbf{1{,}4640\text{ kg/m}^2/\text{h}}$ (`curado 12 d, riego 3 h`); ajuste seco **`+0,18 g SP`** ó **`+0,617 L + 1,371 kg cto`**; `AM-03` **ANULADA** (`21,36% > 15%`), lote **`CONFORME` (`Modo 1`)** | Probetas válidas a `7`, `14` y `28 días` alimentan la **Calibración Real OLS** en `Optimización y Carbono` |
+| **`Optimización y Carbono (BETA)`**<br/>*(Cap. 5)* | `Predictor Dual`, `Pareto H-30/Q2` y `Calibración OLS` | Predictor (`320 CPC + 80 escoria`); barrido Pareto `Q2` (`35%` adición máx.); `8` roturas `PR-01..PR-08` ($a/c \in [0{,}38;\, 0{,}60]$) | Predictor: Físico **`46,04 MPa`** / ML Yeh **`49,99 MPa`** (`GWP = 256,7`); Pareto: **`531`** factibles $\to$ **`71`** óptimas $\to$ **`TOPSIS Equilibrado`**: `208 CPC + 112 esc + 134,4 W + 5,08 SP` (**`194,0 kg CO₂/m³`**, **`114.363,4 ARS/m³`**); `OLS`: **$K_{\text{obra}} = 133{,}865$**, **$b_{\text{obra}} = 2{,}6089$**, $S_{\text{planta}} = \mathbf{1{,}559\text{ MPa}}$, `LOO-CV RMSE = 1,724 MPa` | Flujo simétrico: validar y habilitar en `Optimización y Carbono` y aplicar directamente en `Laboratorio de Hormigón` para pastón piloto |
 
 > [!NOTE]
 > **Convivencia `H-30 / Q2` vs. Tabla 2.5 vigente (`CIRSOC 200-24`):** la traza transversal conserva la etiqueta histórica `H-30 / Q2` preajustada por el banner geotécnico (referencia `CIRSOC 201-2005`). Bajo la **Tabla 2.5 vigente de CIRSOC 200-24**, la clase `Q2` eleva el mínimo a **`H-35` (`35 MPa`)** y **`280 kg/m³`**; la receta resuelta con $a/c = 0{,}45$ satisface holgadamente ambos pisos ($f'_c$ estimado $= 37{,}38\text{ MPa}$ y $C = 406{,}32\text{ kg/m}^3$).
@@ -164,17 +165,17 @@ La tabla siguiente condensa en una sola lectura la cadena completa de datos veri
 * **$C_f$ (Coeficiente de Forma por Pie de Rey):** Índice geométrico de partículas gruesas $C_f = \frac{6\,V_{\text{granos}}}{\pi\,\sum L_i^3}$ (valores $\ge 0{,}20$ indican partículas cúbicas óptimas; $< 0{,}15$ indican exceso de formas aciculares/lajosas).
 * **CPM (*Compressible Packing Model*):** Modelo de Empaquetamiento Compresible de De Larrard que evalúa compacidad máxima y métricas geométricas `MPT` y `MFP` en mezclas de hasta 4 áridos.
 * **$D_{10}, D_{30}, D_{60}$:** Aberturas en milímetros por las cuales pasa el `10 %`, `30 %` y `60 %` de la masa de un suelo o árido, obtenidas por interpolación logarítmica sobre la curva granulométrica.
-* **$D_{\max}$:** Tamaño máximo nominal del árido grueso deducido automáticamente de los tamices de `2. Laboratorio de Áridos` y auditado contra la separación entre armaduras y el espesor de pieza en Pestaña 3.
+* **$D_{\max}$:** Tamaño máximo nominal del árido grueso deducido automáticamente de los tamices de **`Laboratorio de Áridos`** y auditado contra la separación entre armaduras y el espesor de pieza en **`Laboratorio de Hormigón`**.
 * **DCP (*Dynamic Cone Penetrometer*):** Ensayo de penetración dinámica portátil para estimar el índice `CBR` y resistencia superficial en suelos de apoyo o subrasantes (`ASTM D6951`).
 * **$\Delta S$ (Piritas corregidas):** Azufre no sulfático disponible para oxidación expansiva, calculado estequiométricamente como $\Delta S = \max(0,\; S_{\text{total}} - 0{,}4\cdot\text{SO}_3)$ (alerta/rechazo si $> 0{,}25\%$).
 * **$E$ (Tasa de Evaporación de Menzel):** Pérdida de humedad superficial en $\text{kg/m}^2/\text{h}$ calculada a partir de $T_c$, $T_a$, humedad relativa $HR$ y viento $V$; valores $> 0{,}5$ exigen precaución y $> 1{,}0\text{ kg/m}^2/\text{h}$ disparan riesgo crítico de fisuración plástica.
 * **$e$ (Índice de Poros):** Relación adimensional $V_p / V_s = n / (1 - n)$ entre el volumen de vacíos y el volumen de sólidos de un suelo.
 * **EA (Equivalente de Arena):** Ensayo de limpieza exclusivo de áridos finos ($EA = (h_{\text{arena}} / h_{\text{arcilla}})\times 100$); rechaza por debajo de `70 %`, advierte entre `70–75 %` y aprueba desde `75 %`.
 * **EPD (*Environmental Product Declaration*):** Declaración Ambiental de Producto verificada conforme a `ISO 14040 / EN 15804`. En HormigónIA respalda los percentiles `P20 / P50 / P80` con `35.755` mezclas estructurales reales a 28 días.
-* **Etapa A4 (Transporte a obra, `EN 15804`):** Emisión asociada al traslado del hormigón elaborado en camión mixer desde planta hasta pie de obra, calculada como viaje redondo (`1,15 kg CO₂-eq/km` ida cargado + `0,85 kg CO₂-eq/km` vuelta vacío = `2,00 kg CO₂-eq/km` de distancia simple) dividido por la capacidad útil del mixer en $\text{m}^3$. Se reporta separada de **`A1–A3`** para mantener limpia la comparación contra el benchmark de `35.755 EPD` y mostrar el total en pie de obra (`A1–A4`).
+* **Etapa A4 (Transporte a obra, `EN 15804`):** Emisión asociada al traslado del hormigón elaborado en camión mixer desde planta elaboradora externa hasta pie de obra (definida en **`Proyecto y Obra`**; es nula cuando la obra elabora *in situ*), calculada como viaje redondo (`1,15 kg CO₂-eq/km` ida cargado + `0,85 kg CO₂-eq/km` vuelta vacío = `2,00 kg CO₂-eq/km` de distancia simple) dividido por la capacidad útil del mixer en $\text{m}^3$. Se reporta separada de **`A1–A3`** para mantener limpia la comparación contra el benchmark de `35.755 EPD` y mostrar el total en pie de obra (`A1–A4`).
 * **$f'_c$ / $f_{ck}$ (Resistencia Característica o Especificada):** Resistencia nominal a compresión a 28 días ($\text{MPa}$) usada como base de cálculo estructural (`H-30` $\to 30\text{ MPa}$).
 * **$f'_{cm}$ (Resistencia Media de Dosificación):** Resistencia media objetivo en laboratorio ($\text{MPa}$), superior a $f'_c$ según el desvío típico de planta $S$ ($f'_{cm} = f'_c + 1{,}65\,S$).
-* **Fuller (Parábola de):** Curva granulométrica de máxima compacidad teórica $P(d) = 100\sqrt{d/D}$ (sin término constante de mortero fino, usada tanto para combinar 2–4 áridos en Pestaña 2 como método de dosificación en Pestaña 3).
+* **Fuller (Parábola de):** Curva granulométrica de máxima compacidad teórica $P(d) = 100\sqrt{d/D}$ (sin término constante de mortero fino, usada tanto para combinar 2–4 áridos en **`Laboratorio de Áridos`** como método de dosificación en **`Laboratorio de Hormigón`**).
 * **$\gamma_d, \gamma_s, \gamma_{\text{sat}}$:** Peso unitario seco ($\gamma_d = P_s / V_t$), densidad real de partículas sólidas ($\gamma_s = P_s / V_s$) y peso unitario saturado en mecánica de suelos ($\text{g/cm}^3$ o $\text{kN/m}^3$).
 * **Gradient Boosting (Ensamble ML de Yeh):** Algoritmo de `300` árboles de regresión aditivos entrenado sobre `1.005` mezclas únicas del Prof. I-Cheng Yeh para estimar resistencia a compresión como referencia experimental.
 * **GWP A1–A3:** Potencial de Calentamiento Global ($\text{kg CO}_2\text{-eq/m}^3$) desde la extracción de materias primas (`A1`, `~88,8 %` del total) y acarreo (`A2`, `~8,6 %`) hasta la fabricación en planta (`A3`, `~2,2 %`).
@@ -199,7 +200,7 @@ La tabla siguiente condensa en una sola lectura la cadena completa de datos veri
 * **$O$ (Porcentaje de Oquedad):** Volumen porcentual de vacíos entre partículas de un árido acopiado sin compactar: $O = (1 - \rho_{\text{conj}}/\rho_{\text{rel}})\times 100$.
 * **OLS y Ridge:** Regresión lineal por Mínimos Cuadrados Ordinarios y su variante regularizada con penalización $L_2$ ($\lambda$) para estabilizar pendientes ante datos colineales o ruidosos.
 * **Pareto (Frente No Dominado):** Conjunto de dosificaciones factibles donde ninguna otra mezcla logra simultáneamente menor costo, menor huella `GWP` y mayor resistencia $f'_{cm}$.
-* **Pre-diagnóstico Edáfico/Geológico Regional:** Consulta orientativa previa a la campaña de campo que combina perfiles de suelo `ISRIC SoilGrids 2.0` (`0–200 cm` a `250 m` de resolución, con banda `P05–P95`) y litología regional de `Macrostrat` para sugerir alertas tempranas de sulfatos/acidez, karst, expansividad o colapsabilidad. Es estrictamente referencial: nunca sustituye calicatas, sondeos ni ensayos de laboratorio y no modifica ningún cálculo estructural, geotécnico ni de durabilidad.
+* **Pre-diagnóstico Edáfico/Geológico Regional:** Consulta orientativa desplegable alojada en **`Proyecto y Obra`**, previa a la campaña de campo, que combina perfiles de suelo `ISRIC SoilGrids 2.0` (`0–200 cm` a `250 m` de resolución, con banda `P05–P95`) y litología regional de `Macrostrat` para sugerir alertas tempranas de sulfatos/acidez, karst, expansividad o colapsabilidad. Es estrictamente referencial: nunca sustituye calicatas, sondeos ni ensayos de laboratorio y no modifica ningún cálculo estructural, geotécnico ni de durabilidad.
 * **RAS (Reactividad Álcali–Sílice):** Riesgo de expansión destructiva por sílice amorfa o deformada (`opalo`, `deformado`, `dolomitico`) reaccionando con los álcalis del cemento en presencia de humedad.
 * **Recorrido (%):** Dispersión relativa $(x_{\max} - x_{\min})/\bar{x} \times 100$ entre probetas compañeras de una misma amasada; si supera el tope normativo (`15/17 %` o `13/20 %`), anula la amasada para el control del lote.
 * **$R_{ef}$ / $R_{nom}$ (Recubrimiento Efectivo y Nominal):** En `CIRSOC 200-24 Cap. 2 y 8`, $R_{ef}$ es el recubrimiento mínimo de durabilidad (Tablas 8.3–8.5 o carbonatación prestacional $\Phi K_n t^{0{,}5}$, siempre $\ge d_b$), mientras que $R_{nom} = R_{ef} + \Delta r$ suma la tolerancia de ejecución en planos ($\Delta r = 0,\, 5\text{ o }10\text{ mm}$).

@@ -1,14 +1,14 @@
 # Capítulo 2 — Laboratorio de Áridos: Caracterización, Homogeneidad y Mezclas de Fuller
 
-**Pestaña en la aplicación:** `2. Laboratorio de Áridos`  
+**Módulo en la aplicación:** `Laboratorio de Áridos`  
 **Normativa de referencia:** `CIRSOC 200-24 (Cap. 3 y Anexo A2-2)` · `IRAM 1505 / 1512 / 1520 / 1525 / 1531 / 1532 / 1533 / 1540 / 1548 / 1622 / 1627 / 1647 / 1674 / 1682 / 1687-1 / 1687-2 / 1700 / 1887` · `ASTM C29 / C33 / C87 / C117 / C127 / C128 / C131 / C136 / C566 / D2419` · `UNE-EN 933 (933-1 / 933-2 / 933-3 / 933-4 / 933-8) / 1097 / 12620 / 1744-1` · `UNE 7238`
 
 > [!NOTE]
-> Entre el **65 % y el 80 % del volumen absoluto** de un hormigón estructural está ocupado por áridos (arenas y gravas). En consecuencia, casi cualquier error de dosificación en obra nace en el acopio: medir arena esponjada por volumen sin corregir la humedad del día, ignorar el polvo adherido que impide pegar a la pasta, o combinar fracciones sin conocer sus huecos y su granulometría real. Este capítulo recorre de punta a punta las **8 áreas técnicas** de `2. Laboratorio de Áridos`, incluyendo el verificador normativo específico de **`CIRSOC 200-24 (Cap. 3 y Anexo A2-2)`** en perfil `AR` (oculto dinámicamente en `ES` y `US`) y manteniendo intactos los criterios `UNE-EN` (`ES`) y `ASTM C33` (`US`).
+> Entre el **65 % y el 80 % del volumen absoluto** de un hormigón estructural está ocupado por áridos (arenas y gravas). En consecuencia, casi cualquier error de dosificación en obra nace en el acopio: medir arena esponjada por volumen sin corregir la humedad del día, ignorar el polvo adherido que impide pegar a la pasta, o combinar fracciones sin conocer sus huecos y su granulometría real. Este capítulo recorre de punta a punta las **8 áreas técnicas** de **`Laboratorio de Áridos`**, que hereda automáticamente la **serie de tamices del marco reglamentario del proyecto** (`IRAM/ASTM` en `AR`/`US` y `UNE-EN/ISO` en `ES`), deriva el **origen natural o reciclado** directamente de la clasificación del lote sin campos duplicados, y agrupa la **biblioteca de lotes** y la **verificación física del Capítulo 3 de `CIRSOC 200-24`** en paneles desplegables bajo demanda para mantener despejada la vista principal de carga.
 
 ---
 
-## Mapa Operativo de `2. Laboratorio de Áridos`
+## Mapa Operativo de `Laboratorio de Áridos`
 
 | Sección | Bloque en la Interfaz | Normativa / Alcance | Qué Resuelve | Qué Sincroniza con Hormigón |
 | :-: | :--- | :--- | :--- | :--- |
@@ -19,7 +19,7 @@
 | **2.5** | **Mecánica / Geométrica → Módulos 4 y 6** | `IRAM 1532 / 1687-1 / 1687-2 / 1525 / 1512 / 1622` · `UNE-EN 933-3 / 933-4` | Desgaste Los Ángeles (`LA`), Índice de Lajas ($I_{\text{lajas}}$), Coeficiente de Forma ($C_f$) con Asistente Pie de Rey, Sanidad (`IRAM 1525`) y Mortero (`IRAM 1512 / 1622`) | Verificación de aptitud mecánica y advertencias reológicas en *Asesor Técnico de Materiales* |
 | **2.6** | **Química / Calidad → Módulos 4 y 7** | `IRAM 1540 / 1647 / 1674 / 1682` · `ASTM D2419 / C117` · `UNE-EN 933-1 / 933-8` | Finos por lavado (`IRAM 1540`, $< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`, `IRAM 1682`), $\text{Cl}^-$, $\text{SO}_3$ (`IRAM 1647`), `RAS` (`IRAM 1674`) y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
 | **2.7** | **Granulometría y Mezclador de Fuller** | `IRAM 1505 / ASTM C136 / UNE-EN 933-2` | Curva pasante (`ASTM/IRAM` vs. `UNE/ISO`), $MF$, $MG$, fracción $d/D$, huso de arena y dosificación óptima de 2, 3 o 4 áridos contra $100\sqrt{d/D}$ | Pesos retenidos por tamiz, determinación automática de $D_{\max}$ y cálculo de compacidad |
-| **2.8** | **Verificador CIRSOC 200-24 y RAS** *(solo `AR`)* | `CIRSOC 200-24 Cap. 3 / Anexo A2-2` | Compensación de finos `LFAG` (art. 3.2.4.3.c), husos Tablas 3.3 y 3.5, no monogranularidad ($\le 45\%$), forma/abrasión (Tabla 3.7) y evaluador `RAS` Anexo A2-2 ($R0$–$R3$, $S1$–$S4$, $V$–$ZZ$) | Auditoría de pliego argentino `CIRSOC 200-24` y prescripción de tope de $\text{Na}_2\text{O}_{\text{eq}}$ / adiciones minerales |
+| **2.8** | **Verificador `CIRSOC 200-24` y `RAS` (panel desplegable)** *(solo `AR`)* | `CIRSOC 200-24 Cap. 3 / Anexo A2-2` | Compensación de finos `LFAG` (art. 3.2.4.3.c), husos Tablas 3.3 y 3.5, no monogranularidad ($\le 45\%$), forma/abrasión (Tabla 3.7) y evaluador único `RAS` Anexo A2-2 ($R0$–$R3$, $S1$–$S4$, $V$–$ZZ$) | Auditoría de pliego argentino `CIRSOC 200-24` y prescripción de tope de $\text{Na}_2\text{O}_{\text{eq}}$ / adiciones minerales |
 
 ---
 
@@ -31,7 +31,7 @@ Un error histórico de las planillas tradicionales consistía en guardar "una me
 
 En HormigónIA cada lote representa **un único árido individual** identificado con un código permanente e irrepetible (`#0001`, `#0002`, etc.) y su propio historial de réplicas. Esto aporta tres ventajas concretas al laboratorio:
 
-1. **Combinación libre en Dosificación:** en `3. Laboratorio de Hormigón` podés elegir diseñar con 2, 3 o 4 áridos seleccionando cualquier lote completo de la biblioteca para cada fracción, mientras la app impide por seguridad asignar el mismo código de lote en dos columnas distintas.
+1. **Combinación libre en Dosificación:** en **`Laboratorio de Hormigón`** podés elegir diseñar con 2, 3 o 4 áridos seleccionando cualquier lote completo de la biblioteca para cada fracción, mientras la app impide por seguridad asignar el mismo código de lote en dos columnas distintas.
 2. **Carga progresiva sin perder ensayos:** si un técnico termina al mediodía la granulometría y las densidades pero deja la absorción en remojo 24 horas para el día siguiente, puede guardar el lote igual: queda marcado como **`En curso`** (*borrador*) para retomarlo luego, pero **bloqueado en Dosificación** para que nadie arme una fórmula estructural con datos faltantes.
 3. **Control estadístico de acopios variables:** cuando un camión trae una partida algo más húmeda o más fina que la de ayer, en lugar de pisar el ensayo original podés sumar una **nueva iteración (réplica)** dentro del mismo lote y dejar que la plataforma calcule el promedio, la mediana o un valor conservador, encendiendo un semáforo de homogeneidad si el acopio se dispersa demasiado.
 
@@ -39,7 +39,7 @@ En HormigónIA cada lote representa **un único árido individual** identificado
 
 #### Ciclo de vida del lote y los 5 ensayos básicos obligatorios
 
-La verificación de completitud exige exactamente **5 bloques básicos válidos** para habilitar un lote como **`Activo`** dentro de `3. Laboratorio de Hormigón`:
+La verificación de completitud exige exactamente **5 bloques básicos válidos** para habilitar un lote como **`Activo`** dentro de **`Laboratorio de Hormigón`**:
 
 1. **Densidad Aparente / de Conjunto** ($\rho_{\text{conj}}$ válida).
 2. **Densidad Relativa Seca** ($\rho_{\text{rel}}$ válida).
@@ -82,13 +82,13 @@ Para el **semáforo de homogeneidad**, cuando existen $n \ge 2$ réplicas activa
 
 #### Guardado en el dispositivo, nube y respaldo portable
 
-Los lotes se guardan en el propio dispositivo cuando trabajás sin conexión (o sin iniciar sesión) y, al iniciar sesión en HormigónIA, se sincronizan en la nube bajo la obra correspondiente (o *"Obra Personal"* por defecto). La exportación e importación admite archivos de respaldo portables (`.json` de hasta **`5 MB`**) y aplica **fusión segura sin sobreescritura**: omite códigos ya existentes para preservar intacta la trazabilidad previa.
+Los lotes se guardan en el propio dispositivo cuando trabajás sin conexión (o sin iniciar sesión) y, al iniciar sesión en HormigónIA, se sincronizan en la nube bajo la obra correspondiente (o *"Obra Personal"* por defecto). La exportación e importación integrada en la biblioteca desplegable admite un **archivo de respaldo local** (de hasta **`5 MB`**) y aplica **fusión segura sin sobreescritura**: omite códigos ya existentes para preservar intacta la trazabilidad previa.
 
 ### 3. Paso a paso en la app
 
-1. En **`2. Laboratorio de Áridos`**, elegí **Árido a Ensayar** (`Arena`, `Gravilla`, `Grava` o `Grava 2`), su **Clasificación / Origen del Árido** y la **Norma de Tamices** (`ASTM`, `IRAM`, `UNE`, `ISO` o `ACI`).
+1. En **`Laboratorio de Áridos`**, elegí **Árido a Ensayar** (`Arena`, `Gravilla`, `Grava` o `Grava 2`) y su **Clasificación / Origen del Árido** (natural o reciclado; este dato alimenta de forma directa los criterios de absorción sin duplicarse). La **serie de tamices** se hereda automáticamente del marco reglamentario único definido en **`Proyecto y Obra`** (`IRAM/ASTM` en `AR`/`US` o `UNE-EN/ISO` en `ES`).
 2. Escribí un **Nombre / Referencia del Lote** descriptivo (por ejemplo, `Arena Paraná Corralón Norte`) y cargá los ensayos disponibles en las sub-pestañas **Física**, **Mecánica / Geométrica** y **Química / Calidad**.
-3. Pulsá **`Guardar como Nuevo Lote (#0001)`**. Si completaste los 5 básicos, la tabla **Registro de Lotes Individuales de Áridos** lo mostrará como **`Activo`**; si quedó incompleto, aparecerá **`En curso`**.
+3. Pulsá **`Guardar como Nuevo Lote (#0001)`**. Si completaste los 5 básicos, el panel desplegable **Registro de Lotes Individuales de Áridos** (biblioteca de lotes) lo mostrará como **`Activo`**; si quedó incompleto, aparecerá **`En curso`**.
 4. Para agregar una nueva toma de muestras al mismo material, abrí el lote desde **`Abrir lote guardado...`**, modificá las pesadas de la nueva muestra, elegí **`Sumar como Nueva Iteración`** en el diálogo y seleccioná el **Modelo estadístico** deseado en el panel **Iteraciones y Estadística de Homogeneidad**.
 
 ### 4. Caso práctico resuelto (Verificado en la plataforma)
@@ -116,7 +116,7 @@ Observá el criterio físico del modo **`conservative`**: mientras $H$ y $Ab$ su
 
 ### 5. Claves operativas y buenas prácticas de mejora
 
-- **Guardar cada lote al finalizar la edición para sincronizar Dosificación:** confirmar el guardado tras actualizar tamices o densidades asegura que `3. Laboratorio de Hormigón` consuma inmediatamente los parámetros más recientes (apoyándote en el indicador de cambios pendientes).
+- **Guardar cada lote al finalizar la edición para sincronizar Dosificación:** confirmar el guardado tras actualizar tamices o densidades asegura que **`Laboratorio de Hormigón`** consuma inmediatamente los parámetros más recientes (apoyándote en el indicador de cambios pendientes).
 - **Asignar un código independiente a cada cantera o granulometría:** abrir un lote nuevo (`➕ Nuevo lote en blanco`) por proveedor mantiene la trazabilidad limpia y reserva las iteraciones estadísticas para re-muestreos del **mismo material**.
 
 ---
@@ -155,11 +155,11 @@ El sistema aplica **bloqueo por inconsistencia física** si no se cumplen estas 
 - **Invariante físico cruzado obligatorio:** ningún empaquetamiento granular puede ser más denso que su propio sólido constitutivo ni alcanzar $99.5\%$ de vacío; por ello se rechaza todo par con $\rho_{\text{conj}} > \rho_{\text{rel}}$ o $O \ge 99.5\%$.
 
 > [!TIP]
-> Gracias a estas cotas amplias (`0.05` a `6.5`) y a la ampliación de las guardas de sincronización en `3. Laboratorio de Hormigón` (`100` a `5000 kg/m³` y $C_a \in [0.20, 1.00]$), podés auditar y dosificar tanto **áridos livianos** (perlita, pómez, arcilla expandida, `EPS`) como **áridos pesados** de blindaje radiológico (baritina, magnetita) sin que la app los descarte.
+> Gracias a estas cotas amplias (`0.05` a `6.5`) y a la ampliación de las guardas de sincronización en **`Laboratorio de Hormigón`** (`100` a `5000 kg/m³` y $C_a \in [0.20, 1.00]$), podés auditar y dosificar tanto **áridos livianos** (perlita, pómez, arcilla expandida, `EPS`) como **áridos pesados** de blindaje radiológico (baritina, magnetita) sin que la app los descarte.
 
 ### 3. Paso a paso en la app
 
-1. Entrá a **`2. Laboratorio de Áridos` → sub-pestaña `Física` → tarjeta `Módulo 1 & 2: Densidades, Oquedad y Demanda de Pasta`**.
+1. Entrá a **`Laboratorio de Áridos` → sub-pestaña `Física` → tarjeta `Módulo 1 & 2: Densidades, Oquedad y Demanda de Pasta`**.
 2. En **A. Densidad de Conjunto**, ingresá `Masa Recipiente (M_rec)` en gramos (`0` si taraste el balde en la balanza), `Masa Lleno (M_lleno)` en gramos y `Volumen Recipiente (V_rec)` en litros.
 3. En **B. Densidad Relativa**, ingresá `Masa Seca (M_seco)` (`g`), `Vol. Agua Inicial (V_ini)` (`ml`) y `Vol. Agua Final (V_fin)` (`ml`) tras sumergir y desairear la muestra.
 4. Opcionalmente ingresá `Vol. de Conjunto en Mezcla (V_conj)` (`L`, por defecto `600 L`) para estimar la demanda de pasta $V_{\text{pasta}}$ en ese volumen granular.
@@ -207,7 +207,7 @@ En el módulo de propiedades físicas, la humedad porcentual referida a masa sec
 
 $$H(\%) = \frac{M_{\text{húmedo}} - M_{\text{secado}}}{M_{\text{secado}} - M_{\text{tara}}} \times 100$$
 
-Su conversión a **humedad equivalente en masa por metro cúbico aparente** ($H_{\text{eq}}$), que es el dato que ingresa en la tabla de dosificación de `3. Laboratorio de Hormigón`, se calcula como:
+Su conversión a **humedad equivalente en masa por metro cúbico aparente** ($H_{\text{eq}}$), que es el dato que ingresa en la tabla de dosificación de **`Laboratorio de Hormigón`**, se calcula como:
 
 $$H_{\text{eq}} = \rho_{\text{conj}} \cdot 1000 \cdot \frac{H}{100}\;\left[\text{kg/m}^3\right]$$
 
@@ -237,7 +237,7 @@ En obra no hace falta rehacer toda la caracterización del acopio para actualiza
 
 ### 3. Paso a paso en la app
 
-1. En **`2. Laboratorio de Áridos` → `Física` → `Módulo 3: Humedad y Esponjamiento`**, pesá la tara vacía (`inputMtara`, `0` si taraste), la muestra húmeda (`inputMhumedo`) y la muestra seca (`inputMsecado`).
+1. En **`Laboratorio de Áridos` → `Física` → `Módulo 3: Humedad y Esponjamiento`**, pesá la **tara vacía** (`0` si taraste previamente), la **tara con muestra húmeda** y la **tara con muestra seca en estufa**.
 2. Si el árido activo es `Arena`, dejá **Tipo de Arena** en `Auto (Tamices / Módulo Finura)` para que tome el $MF$ real de tu granulometría, e ingresá `Volumen Seco Diseño [L]` (ej. `400 L`).
 3. Verificá los cuatro resultados (`H %`, `MF`, `K_ent`, `V_obra [L]` y `H_eq [kg/m³]`) y hacé clic en **`✓ Registrar humedad de hoy`** antes de comenzar el hormigonado del día.
 
@@ -276,7 +276,7 @@ En el ensayo de absorción, la muestra se sumerge 24 horas en agua, se seca supe
 
 $$Ab(\%) = \frac{M_{\text{SSS}} - M_{\text{seco,estufa}}}{M_{\text{seco,estufa}}} \times 100$$
 
-Los criterios normativos se bifurcan automáticamente según el selector **`Origen del Árido`** del módulo (`natural` vs. `reciclado`):
+Los criterios normativos se bifurcan automáticamente según la **clasificación u origen del árido** definida en el lote (`natural` vs. `reciclado`), sin requerir volver a seleccionarlo:
 
 | Origen del Árido | Umbral $Ab$ (%) | Dictamen de la Plataforma | Interpretación Técnica |
 | :--- | :---: | :--- | :--- |
@@ -287,11 +287,11 @@ Los criterios normativos se bifurcan automáticamente según el selector **`Orig
 
 **Cotas de validación física automática:** $M_{\text{seco,estufa}} > 0$, $M_{\text{SSS}} \ge M_{\text{seco,estufa}}$ y $Ab \in [0, 100]\%$.
 
-En la pestaña siguiente (`3. Laboratorio de Hormigón`), el balance de agua efectiva aportada o absorbida por cada árido depende directamente del signo de $(H - Ab)$: cuando el árido está más seco que su estado `SSS` ($H < Ab$), demanda agua adicional al amasado para compensar lo que secuestrarán sus poros abiertos.
+En **`Laboratorio de Hormigón`**, el balance de agua efectiva aportada o absorbida por cada árido depende directamente del signo de $(H - Ab)$: cuando el árido está más seco que su estado `SSS` ($H < Ab$), demanda agua adicional al amasado para compensar lo que secuestrarán sus poros abiertos.
 
 ### 3. Paso a paso en la app
 
-1. En **`2. Laboratorio de Áridos` → `Física` → `Módulo 5: Coeficiente de Absorción de Agua`**, elegí **`Origen del Árido`**: `Árido Natural` o `Árido Reciclado (Hormigón de RCD)`.
+1. En **`Laboratorio de Áridos` → `Física` → `Módulo 5: Coeficiente de Absorción de Agua`**, verificá que la clasificación del lote (**Árido Natural** o **Árido Reciclado**) sea la correcta; el criterio normativo se aplica automáticamente a partir de esa ficha.
 2. Ingresá `Masa SSS (M_SSS)` en gramos y `Masa Seca (M_seco)` tras estufa en gramos.
 3. Revisá el valor de `Ab (%)` y su badge (`Apto`, `Advertencia` o `Rechazo`).
 
@@ -566,10 +566,10 @@ Con muestra total de `1000.0 g` (`4.75`: `25 g`, `2.36`: `115 g`, `1.18`: `240 g
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Cuando el proyecto está configurado en perfil **`AR` (`CIRSOC 200-24 / 201-25`)**, se habilita al pie de `2. Laboratorio de Áridos` un módulo específico (oculto dinámicamente en `ES` y `US`) que responde dos problemas críticos de planta y obra en Argentina:
+Cuando el proyecto está configurado en perfil **`AR` (`CIRSOC 200-24 / 201-25`)**, se habilita al pie de **`Laboratorio de Áridos`** un **panel desplegable bajo demanda** (oculto dinámicamente en `ES` y `US`) que responde dos problemas críticos de planta y obra en Argentina:
 
 1. **¿Puedo aceptar una piedra partida con algo más de polvo si mi arena viene muy limpia? ¿Cumple mi mezcla con los husos argentinos, el desgaste Los Ángeles y la no monogranularidad?** El Capítulo 3 del **`CIRSOC 200-24`** permite compensar numéricamente el fino pasante por tamiz `N° 200` (`0,075 mm`) entre arena y agregado grueso (`LFAG`) y fija límites precisos de forma (`IRAM 1687-1 / 1687-2`), abrasión (`IRAM 1532`) y continuidad granulométrica.
-2. **¿Puede explotar internamente mi hormigón en 5 o 15 años por Reacción Álcali-Sílice (`RAS`)?** Si una grava volcánica patagónica o cuyana, o un granito deformado bonaerense, entra en contacto con humedad y álcalis del cemento sin prevención, el gel expansivo fisura toda la estructura. El **Anexo A2-2** sistematiza el nivel de reactividad ($R0$–$R3$), el riesgo (`1`–`5`), la importancia de la obra ($S1$–$S4$) y dicta el nivel de prevención exacto ($V$–$ZZ$) con el tope de $\text{Na}_2\text{O}_{\text{eq}}$ o el porcentaje mínimo de adición mineral activa.
+2. **¿Puede explotar internamente mi hormigón en 5 o 15 años por Reacción Álcali-Sílice (`RAS`)?** Si una grava volcánica patagónica o cuyana, o un granito deformado bonaerense, entra en contacto con humedad y álcalis del cemento sin prevención, el gel expansivo fisura toda la estructura. El **Anexo A2-2** actúa como **vía única de evaluación `RAS` bajo reglamento argentino**, sistematizando el nivel de reactividad ($R0$–$R3$), el riesgo (`1`–`5`), la importancia de la obra ($S1$–$S4$) y el nivel de prevención exacto ($V$–$ZZ$) con el tope de $\text{Na}_2\text{O}_{\text{eq}}$ o el porcentaje mínimo de adición mineral activa.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -672,7 +672,7 @@ Cuando el cemento tiene bajos álcalis (`< 0,70%`), las dosis mínimas de ceniza
 
 ### 3. Paso a paso en la app
 
-1. Con perfil **`AR`** seleccionado en la barra superior, bajá en `2. Laboratorio de Áridos` hasta la tarjeta **`Verificador CIRSOC 200-24 (Cap. 3)`** y **`Evaluador de Reactividad RAS (Anexo A2-2)`**.
+1. En un proyecto bajo perfil **`AR`**, desplegá al pie de **`Laboratorio de Áridos`** el panel **`Verificador CIRSOC 200-24 (Cap. 3)`** y **`Evaluador de Reactividad RAS (Anexo A2-2)`**.
 2. En **Compensación `LFAG` y Calidad Física**, ingresá $PFAF$, $CFAF$, $CFAG$, tildá si aplica desgaste superficial o arena de trituración, elegí el huso de Tabla 3.5 y cargá Los Ángeles (`IRAM 1532`), Lajosidad y Elongación.
 3. En **Evaluador `RAS`**, elegí entre **Región / Cantera** o **Ensayo (`IRAM 1674` / `IRAM 1700`)**, seleccioná condición de humedad, clase estructural ($S1$–$S4$) y tenor de álcalis del cemento para leer el nivel de prevención (`V`–$ZZ$) y las dosis exigidas.
 

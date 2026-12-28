@@ -1,14 +1,14 @@
 # Capítulo 3 — Laboratorio de Hormigón: Diseño de Mezclas, Volúmenes Absolutos y Huella de Carbono
 
-**Pestaña en la aplicación:** `3. Laboratorio de Hormigón`  
+**Módulo en la aplicación:** `Laboratorio de Hormigón`  
 **Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ACI 211.1 / 318` (`US`) · `IRAM 1536 / 1546 / 1554 / 1666 / 1857 / 1871 / 1890-1 / 1890-2 / 50000` · `ASTM C1610` · `Modelo de Empaquetamiento Compresible (De Larrard LPDM / CPM)`
 
 > [!NOTE]
-> Todo lo ensayado en `1. Suelos y Geotecnia` (agresividad química del terreno) y en `2. Laboratorio de Áridos` (densidades, coeficiente de aporte $C_a$, humedad equivalente, absorción $Ab$ y tamaño máximo real $D_{\max}$) converge en `3. Laboratorio de Hormigón`. Todos los cálculos de dosificación, durabilidad y huella de carbono se ejecutan de forma centralizada con validación física automática, garantizando trazabilidad matemática, aislamiento normativo y rechazo inmediato ante parámetros fuera de rango físico.
+> Todo lo definido en **`Proyecto y Obra`** (marco reglamentario único y trayecto/origen del hormigón), lo diagnosticado en **`Estudio de Suelos`** (agresividad química del terreno) y lo ensayado en **`Laboratorio de Áridos`** (densidades, coeficiente de aporte $C_a$, humedad equivalente, absorción $Ab$ y tamaño máximo real $D_{\max}$) converge en **`Laboratorio de Hormigón`**. La vista principal mantiene visibles únicamente los parámetros activos de diseño, cemento y el resumen compacto de los lotes vinculados, mientras agrupa en **paneles desplegables bajo demanda** las tablas completas de densidades y tamices (en solo lectura), el historial de mezclas guardadas, el asistente técnico de mezcla, la guía de aditivos y las verificaciones avanzadas `CIRSOC 200-24`.
 
 ---
 
-## Mapa Operativo de `3. Laboratorio de Hormigón`
+## Mapa Operativo de `Laboratorio de Hormigón`
 
 | Sección | Bloque en la Interfaz | Normativa / Método Aplicado | Qué Resuelve | Salida Principal / Trazabilidad |
 | :-: | :--- | :--- | :--- | :--- |
@@ -18,7 +18,7 @@
 | **3.4** | **Esqueleto Granular (2, 3 o 4 Áridos)** | 6 métodos clásicos y de empaquetamiento | Proporcionamiento por **Bolomey**, **Fuller**, **De la Peña**, **ACI 211.1**, **De Larrard (CPM)** y **Manual**; serie dinámica `ASTM` / `UNE` | Fracciones óptimas, $MF_{\text{comb}}$, `MPT`, `MFP` y compacidad $\gamma$ |
 | **3.5** | **Demanda de Agua, Aditivos y Cierre Volumétrico** | Ábaco de agua + volúmenes absolutos | Interpolación en tabla base de agua, reducción por plastificante y cierre estricto en $1.000{,}0\text{ L/m}^3$ | Receta seca, $\rho_{\text{teór}}$ normalizada a $1\text{ m}^3$ y unidad explícita `L`/`m³` |
 | **3.6** | **Corrección Higrométrica de Obra y Balanza** | Balance de humedad y absorción | Conversión de masas secas a cargas húmedas de balanza (`kg/m³` o `%`) y descuento de agua libre superficial | Agua neta a cargar en hormigonera ($W_{\text{neta}}$) |
-| **3.7** | **Huella de Carbono Viva, Historial y Memoria Imprimible** | `IRAM 50000` · `35.755 EPD` (A1–A3) | GWP A1–A3 (`IRAM 50000` / `UNE-EN 197-1` / `ASTM C150`) frente a `35.755 EPD`, guardado en proyecto / respaldo `.json` y Memoria de Cálculo de 6 secciones | Semáforo `P20/P50/P80`, enlace directo y PDF sin exigir registro |
+| **3.7** | **Huella de Carbono Viva, Historial y Memoria Imprimible** | `IRAM 50000` · `35.755 EPD` (A1–A3) | GWP A1–A3 coherente con el cemento de diseño frente a `35.755 EPD`, transporte `A4`, historial desplegable con archivo de respaldo local y Memoria de Cálculo mediante el botón contextual de impresión A4 | Semáforo `P20/P50/P80`, enlace directo y PDF sin exigir registro |
 | **3.8** | **Clima, Durabilidad Avanzada y HAC** *(solo `AR`)* | `CIRSOC 200-24` Cap. 2, 4, 5, 9 y Anexo A5-1 | Balance térmico Ecs. 5-1/5-2 (con/sin hielo), evaporación Ec. 5-4, cloruros Tabla 2.6, succión `IRAM 1871`, penetración `IRAM 1554`, consistencia y verificador `HAC` art. 9.2 | Temperatura fresca, riesgo de fisuración plástica y conformidad `HAC` |
 
 ---
@@ -29,13 +29,13 @@
 
 Dosificar un hormigón mirando únicamente la resistencia a los 28 días ("quiero un H-30") ofrece una visión incompleta del desempeño real en servicio. Dos elementos con idéntica resistencia mecánica pueden envejecer de forma opuesta según dónde trabajen: una viga interior seca dura décadas con un cemento moderado y relación $a/c = 0{,}60$, mientras que una zapata en contacto con suelo sulfatado o un muelle expuesto a sales marinas requiere restringir su permeabilidad capilar ($a/c \le 0{,}45$), su contenido mínimo de ligante y el tipo de cemento para conservar su durabilidad.
 
-En `3. Laboratorio de Hormigón`, la normativa se alinea automáticamente con el perfil activo en la barra superior (ocultando dinámicamente los bloques exclusivos de otros países):
+En **`Laboratorio de Hormigón`**, la normativa se hereda directamente del **marco reglamentario único** definido en **`Proyecto y Obra`** (visible como indicador permanente en la barra superior de contexto), ocultando automáticamente los bloques exclusivos de otras jurisdicciones:
 
 - **`AR` — `CIRSOC 200-24 / CIRSOC 201-2025` (Resolución 11/2026 — tamices `IRAM / ASTM`):** adopta las clases resistentes `H-15` (hormigón simple) y `H-20` a `H-110` (Tabla 2.8), las **14 clases de exposición** de **Tabla 2.5** (`A1–A3`, `CL1–CL2`, `M1–M3`, `C1–C2`, `Q1–Q4`) diferenciadas por tipo estructural (`Simple / Armado / Pretensado`), cementos `IRAM 50000` + `LC3` y el módulo exclusivo de **Clima, Durabilidad Avanzada y HAC**.
 - **`ES` — `Código Estructural 2021` (`CódE-21 / UNE-EN` — tamices `UNE / ISO`):** permite marcar **varias clases de exposición simultáneas** (`XC4 + XD3 + XF2`), aplica la envolvente más estricta y vigila límites adicionales (`500 kg/m³`, tope de aditivos/adiciones y merma de $2{,}5\%$ en fresco).
 - **`US` — `ACI 211.1 / ACI 318` (tamices `ASTM`):** expresa las clases en `psi` y mapea los requisitos de durabilidad equivalente sobre familias de cemento `ASTM C150/C595` (`Type I/II`, `Type IL`, `Type IS`, etc.).
 
-Además, si previamente cargaste un ensayo geotécnico en `1. Suelos y Geotecnia` que detectó **terreno salino o sulfatado agresivo**, al ingresar a Hormigón aparece un banner de alerta conectado en vivo con la pestaña geotécnica para trasladar los requisitos de durabilidad en un solo clic.
+Además, si previamente cargaste un ensayo geotécnico en **`Estudio de Suelos`** que detectó **terreno salino o sulfatado agresivo**, al ingresar a **`Laboratorio de Hormigón`** aparece un banner de alerta conectado en vivo con el diagnóstico geotécnico para trasladar los requisitos de durabilidad en un solo clic.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -97,15 +97,16 @@ Además, el perfil `CódE-21` vigila tres topes normativos y el cierre volumétr
 - **Adiciones minerales totales:** `<= 20,0 %` (`humo de sílice <= 10,0 %`).
 - **Cierre volumétrico absoluto:** `1.000,0 L/m³` exacto con el volumen de aire descontado explícitamente en el balance de áridos.
 
-#### Puente automático desde `1. Suelos y Geotecnia`
+#### Puente automático desde `Estudio de Suelos`
 
-El banner de agresividad geotécnica se sincroniza automáticamente con el contexto guardado desde la Pestaña 1. Al pulsar **`🛡️ Aplicar criterios de durabilidad`**, aplica sobre el módulo de Hormigón: exposición **`Q2`**, tope **`a/c <= 0,45`** y resistencia mínima **`H-35` (`35 MPa`)** según **`CIRSOC 200-24 Tabla 2.5`** *(con `C_min = 280 kg/m³`)*, recordando seleccionar cemento `ARS` o `MRS`.
+El banner de agresividad geotécnica se sincroniza automáticamente con el contexto guardado desde **`Estudio de Suelos`**. Al pulsar **`🛡️ Aplicar criterios de durabilidad`**, aplica sobre el módulo de Hormigón: exposición **`Q2`**, tope **`a/c <= 0,45`** y resistencia mínima **`H-35` (`35 MPa`)** según **`CIRSOC 200-24 Tabla 2.5`** *(con `C_min = 280 kg/m³`)*, recordando seleccionar cemento `ARS` o `MRS`.
 
 ### 3. Paso a paso en la app
 
-1. Elegí el perfil normativo desde la barra superior (**`AR` · `CIRSOC 200-24 / 201-25`**, **`ES` · `Código Estructural 2021 / CódE-21`** o **`US` · `ACI 318 / ASTM`**), que sincroniza automáticamente el selector de normativa en `3. Laboratorio de Hormigón`.
+1. Confirmá en la barra superior el **marco reglamentario único del proyecto** definido en **`Proyecto y Obra`** (**`AR` · `CIRSOC 200-24 / 201-25`**, **`ES` · `Código Estructural 2021 / CódE-21`** o **`US` · `ACI 318 / ASTM`**).
 2. Bajo **`AR`**, elegí la clase única `A1–Q4` (incl. `CL1`, `CL2`, `M3`, `Q4`) en **Clase de exposición**; bajo **`ES` (`CódE-21`)**, tildá una o varias casillas combinables (`X0–XM3`) con cierre volumétrico exacto en `1.000,0 L/m³`; bajo **`US` (`ACI 318 / ASTM`)**, trabajá en diseño volumétrico `ACI 211.1 / 318` (unidades SI + equivalencia `psi`).
-3. Si el banner geotécnico alerta sobre un suelo salino o agresivo detectado en la Pestaña 1, hacé clic en **`🛡️ Aplicar criterios de durabilidad`** antes de seguir con los áridos.
+3. Si el banner geotécnico alerta sobre un suelo salino o agresivo detectado en **`Estudio de Suelos`**, hacé clic en **`🛡️ Aplicar criterios de durabilidad`** antes de seguir con los áridos.
+4. En la vista principal permanecen a la vista el cemento, los parámetros activos de diseño y el resumen de cada lote de árido vinculado; desplegá bajo demanda los paneles de **tablas completas de densidades y tamices (solo lectura)**, **historial de mezclas guardadas**, **asistente técnico de mezcla**, **guía de aditivos** y **verificaciones avanzadas `CIRSOC 200-24`** cuando necesites inspeccionarlos.
 
 ### 4. Caso práctico resuelto (Verificado con el motor normativo)
 
@@ -123,7 +124,7 @@ Comparamos las exigencias normativas frente a un diseño inicialmente poco exige
 ### 5. Claves operativas y buenas prácticas de mejora
 
 - **Priorizar siempre $(a/c)_{\max}$ por durabilidad junto con $f'_c$:** aun cuando un cemento de alta resistencia inicial (`CPN50`) alcance `30 MPa` con `a/c = 0,60`, en un ambiente `Q2` o `M1` conviene sostener el tope $(a/c)_{\max} = 0{,}45$ para reducir la porosidad frente a sulfatos o cloruros.
-- **Usar lotes con la misma serie de tamices que el perfil activo:** al trabajar bajo `CódE-21` conviene vincular lotes ensayados en la serie `UNE/ISO` dentro de `2. Laboratorio de Áridos` para que el Módulo de Finura y las curvas de referencia compartan aberturas consistentes.
+- **Usar lotes con la misma serie de tamices que el perfil activo:** al trabajar bajo `CódE-21` conviene vincular lotes ensayados en la serie `UNE/ISO` dentro de **`Laboratorio de Áridos`** para que el Módulo de Finura y las curvas de referencia compartan aberturas consistentes.
 
 ---
 
@@ -167,7 +168,7 @@ El cálculo aplica exactamente los siguientes pasos a partir de la categoría de
 - Resistencia especificada $f'_c \in (0{,}0,\, 120{,}0]\;\text{MPa}$.
 
 > [!TIP]
-> **¿Por qué no hay un deslizador libre para "corregir $K$" dentro de la Pestaña 3?** Cambiar la constante $K$ del cemento a partir de un único ensayo aislado suele enmascarar errores de curado, humedad de áridos o dispersión de prensa. En HormigónIA, el Laboratorio de Hormigón usa los valores calibrados de fábrica (`75 / 96 / 120 / 85`), mientras que la **calibración estadística de planta por regresión OLS** (exigiendo un mínimo real de roturas y múltiples relaciones $a/c$) vive de forma separada en `5. Optimización y Carbono`.
+> **¿Por qué no hay un deslizador libre para "corregir $K$" dentro de `Laboratorio de Hormigón`?** Cambiar la constante $K$ del cemento a partir de un único ensayo aislado suele enmascarar errores de curado, humedad de áridos o dispersión de prensa. En HormigónIA, el `Laboratorio de Hormigón` usa los valores calibrados de fábrica (`75 / 96 / 120 / 85`), mientras que la **calibración estadística de planta por regresión OLS** (exigiendo un mínimo real de roturas y múltiples relaciones $a/c$) vive de forma separada en **`Optimización y Carbono`**.
 
 ![Curvas de la Ley de Abrams por cemento y penalización por aire incorporado](assets/cap03_ley_abrams_cementos_aire.png)
 
@@ -205,7 +206,7 @@ Evaluando la Ley de Abrams a una relación fija de diseño **$a/c = 0{,}45$** (t
 Una mezcla perfectamente resistente en probeta puede fracasar en el encofrado si las piedras más grandes quedan atascadas sobre la parrilla de acero superior, actuando como un filtro que deja pasar solo lechada y forma **nidos de abeja** (oquedades estructurales) en la parte inferior de columnas, tabiques o pilotes.
 
 Para evitar ese riesgo humano, HormigónIA adopta dos reglas clave:
-1. El campo **Tamaño Máximo Nominal $D_{\max}$** es de **solo lectura (`Auto`)**: no se inventa manualmente, sino que la app lo calcula al vuelo desde el tamizado real de los lotes de áridos activos cargados desde `2. Laboratorio de Áridos`.
+1. El campo **Tamaño Máximo Nominal $D_{\max}$** es de **solo lectura (`Auto`)**: no se inventa manualmente, sino que la app lo calcula al vuelo desde el tamizado real de los lotes de áridos activos cargados desde **`Laboratorio de Áridos`**.
 2. Al seleccionar un **Elemento a Hormigonar**, la app aplica automáticamente su resistencia mínima recomendada, sugiere los aditivos típicos de colocación (por ejemplo, superplastificante + humo de sílice en columnas de alta resistencia) y **audita en vivo si el $D_{\max}$ real de tus áridos excede el límite geométrico de la pieza**.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
@@ -247,7 +248,7 @@ la interfaz mantiene visible el valor real y dispara una alerta de incompatibili
 
 ### 4. Caso práctico resuelto (Verificado sobre las reglas de la app)
 
-Supongamos que cargás desde `2. Laboratorio de Áridos` un juego de 3 fracciones cuya grava gruesa `12–20 mm` tiene `92 %` pasante en `19,0 mm` y `100 %` en `37,5 mm`, resultando un **$D_{\max} = 19{,}0\text{ mm}$**:
+Supongamos que cargás desde **`Laboratorio de Áridos`** un juego de 3 fracciones cuya grava gruesa `12–20 mm` tiene `92 %` pasante en `19,0 mm` y `100 %` en `37,5 mm`, resultando un **$D_{\max} = 19{,}0\text{ mm}$**:
 - Al elegir **Columnas densamente armadas** (límite $D_{\max} = 19{,}0\text{ mm}$, clase mín. `H30`): $19{,}0 \le 19{,}0 + 0{,}1\text{ mm}$ $\implies$ **Compatible** (`0` alertas de $D_{\max}$).
 - Si luego activás **4 áridos** sumando un canto rodado **Grava 2** con $D_{\max} = 37{,}5\text{ mm}$ manteniendo **Columnas densamente armadas**: el sistema detecta `37,5 > 19,1 mm` y enciende inmediatamente la alerta de incompatibilidad geométrica. Si cambiás a **Bases / Zapatas directas** o **Calzadas y pavimentos viales** (límite $D_{\max} = 37{,}5\text{ mm}$), la alerta desaparece porque la geometría de la pieza admite ese tamaño.
 
@@ -266,7 +267,7 @@ Una vez definida la pasta (agua, cemento y aire), tenés que decidir **en qué p
 - Si falta arena (mezcla pedregosa), el hormigón queda áspero, segrega durante el vibrado y deja huecos.
 - Si sobra arena (mezcla sobrearenada), la enorme superficie específica de los granos finos dispara la demanda de agua y exige más cemento para sostener la misma relación $a/c$.
 
-`3. Laboratorio de Hormigón` implementa **6 métodos de cálculo**: tres basados en **curvas granulométricas ideales continuas** (`Bolomey`, `Fuller`, `De la Peña`), uno normativo clásico de **volumen aparente de grueso** (`ACI 211.1`), un modelo físico avanzado de **empaquetamiento de partículas** (`De Larrard LPDM / CPM`) y el modo **`Manual`** para reproducir fórmulas preexistentes de planta.
+**`Laboratorio de Hormigón`** implementa **6 métodos de cálculo**: tres basados en **curvas granulométricas ideales continuas** (`Bolomey`, `Fuller`, `De la Peña`), uno normativo clásico de **volumen aparente de grueso** (`ACI 211.1`), un modelo físico avanzado de **empaquetamiento de partículas** (`De Larrard LPDM / CPM`) y el modo **`Manual`** para reproducir fórmulas preexistentes de planta.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -449,7 +450,7 @@ Si cargás en la mezcladora los `183 L` teóricos sin restar el agua libre de lo
 
 El cálculo soporta dos unidades explícitas:
 
-- **Modo por defecto sincronizado desde Pestaña 2 (`kg/m³`):** usa directamente la **Humedad Equivalente en Masa ($H_{\text{eq},i}$, $\text{kg/m}^3$)** proveniente de `2. Laboratorio de Áridos` y la absorción $Ab_i\;(\%)$:
+- **Modo por defecto sincronizado desde `Laboratorio de Áridos` (`kg/m³`):** usa directamente la **Humedad Equivalente en Masa ($H_{\text{eq},i}$, $\text{kg/m}^3$)** proveniente de **`Laboratorio de Áridos`** y la absorción $Ab_i\;(\%)$:
   $$W_{\text{total},i} = \left(\frac{V_{s,i}}{C_{a,i}}\right) H_{\text{eq},i}, \qquad W_{\text{libre},i} = \left(\frac{V_{s,i}}{C_{a,i}}\right)\left(H_{\text{eq},i} - \frac{\rho_{\text{ap},i} \cdot Ab_i}{100}\right)$$
 - **Modo porcentual (`%`):** calcula directamente sobre la masa seca $M_{\text{seco},i}$:
   $$W_{\text{total},i} = M_{\text{seco},i}\frac{H_i}{100}, \qquad W_{\text{libre},i} = M_{\text{seco},i}\frac{H_i - Ab_i}{100}$$
@@ -464,7 +465,7 @@ Si los áridos están tan empapados que $\sum W_{\text{libre},i} > M_{\text{agua
 
 ### 3. Paso a paso en la app
 
-1. Mantené al día los ensayos diarios de humedad en **`2. Laboratorio de Áridos`** (*Registrar humedad de hoy*); la pestaña de Hormigón sincroniza `H_eq` y `Ab` de cada lote vinculado.
+1. Mantené al día los ensayos diarios de humedad en **`Laboratorio de Áridos`** (*Registrar humedad de hoy*); **`Laboratorio de Hormigón`** sincroniza `H_eq` y `Ab` de cada lote vinculado.
 2. En la tabla de **Receta de Obra (Corregida por Humedad)**, leé los valores finales de **Balanza húmeda (kg)** para cada tolva y el valor destacado de **Agua Neta a Agregar (L)** — nunca cargues el agua teórica de diseño sin descontar este valor.
 3. Si pesás áridos secos al horno en laboratorio piloto, asegurate de que la humedad de entrada esté en `0` para que $W_{\text{libre},i}$ reste únicamente la absorción ($-M_{\text{seco},i}\cdot Ab_i/100$), sumando el agua que chupan los poros del árido seco para alcanzar `SSS`.
 
@@ -493,10 +494,10 @@ En el Caso Base `H-30 / Q2` (`Bolomey`, `1,00 m³`):
 
 Diseñar hormigón moderno no termina en los kilogramos de la balanza: cada tonelada de clínker Portland libera cerca de una tonelada de $\text{CO}_2$, y cerca del **80–90 % de la huella de carbono** de un metro cúbico de hormigón nace en la elección del tipo y la dosis de cemento.
 
-En `3. Laboratorio de Hormigón` tenés tres herramientas integradas para cerrar el diseño con nivel profesional:
-1. **Tarjeta viva de Huella de Carbono (`GWP A1–A3` y transporte `Etapa A4`):** calcula automáticamente las emisiones *"de la cuna a la puerta"* (**`A1–A3`**) en $\text{kg CO}_2\text{-eq/m}^3$ según el cemento `IRAM 50000` elegido y tu perfil de transporte a planta, posicionando tu mezcla con un semáforo frente a **35.755 Declaraciones Ambientales de Producto (`EPD`)** reales a 28 días. Cuando el proyecto tiene una **Planta de Hormigón definida**, suma por separado el transporte en camión mixer hasta la obra (**`Etapa A4`**, `EN 15804`) y muestra la **Huella total en pie de obra (`A1–A4`)**.
-2. **Persistencia en proyecto y respaldo `.json`:** guarda o actualiza tus mezclas conservando sus enlaces compartidos; funciona **sin conexión en tu dispositivo**, **sincroniza en la nube al iniciar sesión** y admite trabajo colaborativo por roles (propietario, editor o lector).
-3. **Memoria de Cálculo imprimible de 6 secciones:** genera un informe técnico limpio sin exigir registro, apto para impresión en color o blanco y negro.
+En **`Laboratorio de Hormigón`** tenés tres herramientas integradas para cerrar el diseño con nivel profesional:
+1. **Tarjeta viva de Huella de Carbono (`GWP A1–A3` y transporte `Etapa A4`):** mantiene **coherencia automática entre la categoría resistente del cemento** seleccionada en diseño y su **familia química** (`IRAM 50000`, `UNE-EN 197-1` o `ASTM C150/C595`), calcula las emisiones *"de la cuna a la puerta"* (**`A1–A3`**) en $\text{kg CO}_2\text{-eq/m}^3$ y posiciona tu mezcla con un semáforo frente a **35.755 Declaraciones Ambientales de Producto (`EPD`)** reales a 28 días. Cuando en **`Proyecto y Obra`** está configurada una **planta elaboradora externa**, suma por separado el transporte en camión mixer hasta la obra (**`Etapa A4`**, `EN 15804`) y muestra la **Huella total en pie de obra (`A1–A4`)** con un enlace directo **`Editar en Proyecto y Obra`**. En obras con elaboración *in situ*, la `Etapa A4` es nula.
+2. **Persistencia en proyecto y archivo de respaldo local:** el panel desplegable de historial guarda o actualiza tus mezclas conservando sus enlaces compartidos; funciona **sin conexión en tu dispositivo**, **sincroniza en la nube al iniciar sesión** y admite trabajo colaborativo por roles (propietario, editor o lector).
+3. **Memoria de Cálculo imprimible de 6 secciones:** accesible desde el **botón único y contextual de impresión A4** del encabezado, genera un informe técnico limpio sin exigir registro, apto para impresión en color o blanco y negro.
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -516,16 +517,16 @@ $$\text{GWP}_{A1\text{–}A3} = \underbrace{\bigl(C_{\text{kg}}\cdot f_{\text{ce
 
 #### Transporte a obra (`Etapa A4`, `EN 15804`) y Huella en Pie de Obra (`A1–A4`)
 
-Cuando el proyecto registra la ubicación de la **Planta de Hormigón** (editable o removible en cualquier momento desde `1. Suelos y Geotecnia` o `4. Producción y Curado`), la tarjeta viva agrega una línea independiente para el transporte en camión mixer hasta la obra —viaje ida cargado (`1,15 kg CO₂-eq/km`) más vuelta vacío (`0,85 kg CO₂-eq/km`), dividido por la capacidad útil del mixer $V_{\text{mixer}}$—:
+Cuando el proyecto declara **planta elaboradora externa** en **`Proyecto y Obra`** (con acceso directo `Editar en Proyecto y Obra`), la tarjeta viva agrega una línea independiente para el transporte en camión mixer hasta la obra —viaje ida cargado (`1,15 kg CO₂-eq/km`) más vuelta vacío (`0,85 kg CO₂-eq/km`), dividido por la capacidad útil del mixer $V_{\text{mixer}}$—:
 
 $$\text{GWP}_{A4} = \frac{d_{\text{obra}} \cdot (1{,}15 + 0{,}85)}{V_{\text{mixer}}} = \frac{2{,}00 \cdot d_{\text{obra}}}{V_{\text{mixer}}}\;\left[\text{kg CO}_2\text{-eq/m}^3\right], \qquad \text{GWP}_{A1\text{–}A4} = \text{GWP}_{A1\text{–}A3} + \text{GWP}_{A4}$$
 
 Para un mixer estándar de `8 m³`, la contribución equivale a **`0,25 kg CO₂-eq/(m³·km)`**. Esta etapa se informa por separado para mostrar la huella total entregada en pie de obra (`A1–A4`) sin alterar la posición del semáforo `A1–A3` frente al benchmark de `35.755 EPD`.
 
-#### Guardado de Proyectos y Respaldo `.json`
+#### Guardado de Proyectos y Archivo de Respaldo Local
 
 - **Trabajo en la nube o sin conexión:** al iniciar sesión, tus dosificaciones se actualizan sobre el mismo registro del proyecto conservando los lotes de áridos vinculados, la serie de tamices, las 4 fracciones granulares y el perfil normativo (`CIRSOC 200-24 / CódE-21 / ACI 318`). Sin conexión o sin cuenta iniciada, los datos permanecen guardados en tu equipo y pueden sincronizarse más adelante desde la barra superior de sincronización.
-- **Respaldo portátil `.json`:** admite archivos `.json` de hasta **`5 MB`**, verifica la integridad del formato y fusiona las mezclas importadas sin sobrescribir las existentes.
+- **Respaldo portátil:** el panel desplegable de historial admite un **archivo de respaldo local** de hasta **`5 MB`**, verifica la integridad del formato y fusiona las mezclas importadas sin sobrescribir las existentes.
 
 #### Estructura de la Memoria de Cálculo Imprimible (6 Secciones)
 
@@ -538,10 +539,10 @@ Para un mixer estándar de `8 m³`, la contribución equivale a **`0,25 kg CO₂
 
 ### 3. Paso a paso en la app
 
-1. En la tarjeta **Huella de Carbono (GWP A1–A3)** dentro de `3. Laboratorio de Hormigón`, verificá o ajustá el **Tipo de Cemento `IRAM 50000`** y el **Perfil de Transporte (`A2–A3`)** para ver el cálculo al instante sin recargar la página.
-2. Si el proyecto tiene una **Planta de Hormigón definida**, revisá en la misma tarjeta el desglose de **`Etapa A4`** y el total **`A1–A4` en pie de obra**; al editar o quitar la planta, ese bloque se refleja o se oculta automáticamente.
-3. Si querés buscar alternativas más económicas o con adiciones minerales (`escoria` / `ceniza volante`), hacé clic en **`🌿 Optimizar en Pestaña 5`** para llevar la mezcla activa a `5. Optimización y Carbono`. Cuando valides y habilites una alternativa allí, en esta pestaña aparece el botón directo **`Aplicar mezcla optimizada al diseño activo`** para incorporarla sobre la receta vigente.
-4. Guardá la dosificación en **`Mis Mezclas Guardadas`** (o exportá tu respaldo `.json`) y pulsá **`🖨️ Generar Memoria de Cálculo (PDF)`** cuando necesites imprimir el legajo técnico de las 6 secciones.
+1. En la tarjeta **Huella de Carbono (GWP A1–A3)** dentro de **`Laboratorio de Hormigón`**, verificá la coherencia entre el cemento de diseño y su familia química, junto con el **Perfil de Transporte (`A2–A3`)**, para ver el cálculo al instante sin recargar la página.
+2. Si el proyecto declara **planta elaboradora externa**, revisá en la misma tarjeta el desglose de **`Etapa A4`** y el total **`A1–A4` en pie de obra**, con acceso directo **`Editar en Proyecto y Obra`** para ajustar origen o capacidad del mixer.
+3. Si querés buscar alternativas más económicas o con adiciones minerales (`escoria` / `ceniza volante`), hacé clic en **`🌿 Optimizar`** para llevar la mezcla activa a **`Optimización y Carbono`**. Cuando valides y habilites una alternativa allí, aparece el botón directo **`Aplicar mezcla optimizada al diseño activo`** para incorporarla sobre la receta vigente.
+4. Guardá la dosificación en el panel desplegable **`Mis Mezclas Guardadas`** (o exportá un archivo de respaldo local) y pulsá el **botón contextual de impresión A4** del encabezado cuando necesites emitir la Memoria de Cálculo de 6 secciones.
 
 ### 4. Caso práctico resuelto (Verificado con el motor de cálculo)
 
@@ -562,7 +563,7 @@ Pasar de un `CPN` tradicional (`387,8 kg CO₂/m³`) a un `LC3` (`253,7 kg CO₂
 ### 5. Claves operativas y buenas prácticas de mejora
 
 - **Cargar el factor `CUSTOM` cuando el proveedor dispone de EPD propia:** ingresar la ficha verificada del fabricante permite que tanto la tarjeta viva como la Sección 6 de la Memoria documenten el valor exacto de planta.
-- **Validar resistencias iniciales y curado al reducir clínker:** cementos como `CAH` o con alto porcentaje de adiciones presentan distinta evolución a 3 y 7 días; acompañar la optimización ambiental con ensayos en `4. Producción y Curado` respalda con seguridad los plazos de desencofrado.
+- **Validar resistencias iniciales y curado al reducir clínker:** cementos como `CAH` o con alto porcentaje de adiciones presentan distinta evolución a 3 y 7 días; acompañar la optimización ambiental con ensayos en **`Producción y Curado`** respalda con seguridad los plazos de desencofrado.
 
 ---
 
@@ -570,10 +571,10 @@ Pasar de un `CPN` tradicional (`387,8 kg CO₂/m³`) a un `LC3` (`253,7 kg CO₂
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Bajo el perfil **`AR`** (`CIRSOC 200-24`), la pestaña `3. Laboratorio de Hormigón` despliega al pie dos tarjetas colapsables específicas (ocultas dinámicamente en `ES` y `US`) para validar condiciones reales de colocación y hormigones especiales sin salir del dosificador:
+Bajo el perfil **`AR`** (`CIRSOC 200-24`), **`Laboratorio de Hormigón`** ofrece al pie dos **paneles desplegables bajo demanda** (ocultos dinámicamente en `ES` y `US`) para validar condiciones reales de colocación y hormigones especiales sin salir del dosificador:
 
-1. **Clima (Tiempo Frío / Cálido) y Evaporación Superficial (Cap. 5 / Anexo A5-1):** estima la temperatura exacta de salida del pastón a partir de la temperatura de cemento, agregados, agua y hielo en escamas, verifica si cumple el umbral mínimo de tiempo frío (según espesor de la pieza) o el máximo de tiempo cálido (`32 / 35 °C`) y calcula la velocidad de evaporación superficial para prevenir **fisuración por retracción plástica**.
-2. **Durabilidad Avanzada y Verificador `HAC` (Cap. 2, 4 y 9.2):** audita los topes de **ion cloruro soluble (`Tabla 2.6`)**, la **succión capilar (`IRAM 1871`)**, la **penetración de agua a presión (`IRAM 1554`)**, las tolerancias de consistencia (**Tablas 4.1–4.2**) y el conjunto completo de ensayos del **Hormigón Autocompactante (`HAC`)**.
+1. **Clima (Tiempo Frío / Cálido) y Evaporación Superficial (Cap. 5 / Anexo A5-1):** se **prealimenta automáticamente** con las masas reales de cemento, agua y áridos y la humedad libre superficial proveniente de la mezcla activa —admitiendo sobreescritura manual ante casos puntuales como acopios expuestos a lluvia reciente—, verifica si cumple el umbral mínimo de tiempo frío (según espesor de la pieza) o el máximo de tiempo cálido (`32 / 35 °C`) y calcula la velocidad de evaporación superficial para prevenir **fisuración por retracción plástica**.
+2. **Durabilidad Avanzada y Verificador `HAC` (Cap. 2, 4 y 9.2):** se prealimenta desde la dosificación activa e incorpora la opción de **curado acelerado a vapor** para aplicar el tope correspondiente de **ion cloruro soluble (`Tabla 2.6`)**, además de auditar la **succión capilar (`IRAM 1871`)**, la **penetración de agua a presión (`IRAM 1554`)**, las tolerancias de consistencia (**Tablas 4.1–4.2**) y el conjunto completo de ensayos del **Hormigón Autocompactante (`HAC`)**.
 
 ### 2. El modelo matemático y normativo (Nivel Ingeniería)
 
@@ -625,9 +626,9 @@ $$E = 5\left[(T_h + 18)^{2{,}5} - \frac{HR}{100}\,(T_a + 18)^{2{,}5}\right](V + 
 
 ### 3. Paso a paso en la app
 
-1. Con perfil **`AR`** seleccionado arriba, abrí las tarjetas colapsables al pie de `3. Laboratorio de Hormigón`: **Clima y Evaporación** y **Durabilidad Avanzada y Verificador HAC**.
-2. En **Clima**, tocá **`🔄 Traer pesos de la dosificación (1 m³)`**, completá las temperaturas de los materiales, menor dimensión del elemento y condiciones de viento/humedad ambiente para evaluar $T_{\text{mezcla}}$ y $E$.
-3. En **Durabilidad / HAC**, cargá el contenido de cloruros medido, la succión capilar (`IRAM 1871`), la penetración `IRAM 1554` y los ensayos de autocompactabilidad (`Extendido`, `T50`, `IEV`, `Anillo J`, `Segregación` y `TMN`).
+1. En un proyecto bajo perfil **`AR`**, desplegá al pie de **`Laboratorio de Hormigón`** los paneles de **Clima y Evaporación** y **Durabilidad Avanzada y Verificador HAC**.
+2. En **Clima**, verificá las masas y la humedad libre prealimentadas desde la dosificación activa (ajustándolas manualmente si un acopio sufrió lluvia puntual), completá las temperaturas de los materiales, la menor dimensión del elemento y las condiciones de viento/humedad ambiente para evaluar $T_{\text{mezcla}}$ y $E$.
+3. En **Durabilidad / HAC**, seleccioná si aplica **curado acelerado a vapor** (para ajustar el límite de cloruros de Tabla 2.6), cargá el contenido de cloruros medido, la succión capilar (`IRAM 1871`), la penetración `IRAM 1554` y los ensayos de autocompactabilidad (`Extendido`, `T50`, `IEV`, `Anillo J`, `Segregación` y `TMN`).
 
 ### 4. Casos prácticos resueltos (Verificados según `CIRSOC 200-24`)
 

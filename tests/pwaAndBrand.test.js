@@ -10,7 +10,7 @@ import {
 
 const ROOT = process.cwd();
 const PUB = path.join(ROOT, "public");
-const PDF_URL_VERSION = "?v=20261227-142p";
+const PDF_URL_VERSION = "?v=20261228-144p";
 
 function readJpegDimensions(buf) {
   let i = 2;
@@ -155,9 +155,9 @@ describe("Identidad corporativa, SEO/OG, PWA y seguridad HTTP", () => {
     expect(indexHtml).not.toContain('**peso retenido en gramos**');
   });
 
-  it("sw.js v12-20261228 excluye /api/*, *.supabase.co, OAuth y rutas retiradas, y purga cachés viejas en activate", async () => {
+  it("sw.js v13-20261228 excluye /api/*, *.supabase.co, OAuth y rutas retiradas, y purga cachés viejas en activate", async () => {
     const swSrc = fs.readFileSync(path.join(PUB, "sw.js"), "utf8");
-    expect(swSrc).toContain('const STATIC_CACHE = "hormigonia-static-v12-20261228";');
+    expect(swSrc).toContain('const STATIC_CACHE = "hormigonia-static-v13-20261228";');
     expect(swSrc).not.toContain("CURSO_CACHE");
     expect(swSrc).not.toContain("CACHE_COURSE_ASSETS");
     expect(swSrc).not.toContain('"/curso/index.html"');
@@ -179,8 +179,8 @@ describe("Identidad corporativa, SEO/OG, PWA y seguridad HTTP", () => {
         async keys() {
           return [
             "hormigonia-curso-v8-20261227",
-            "hormigonia-static-v11-20261228",
-            "hormigonia-static-v12-20261228"
+            "hormigonia-static-v12-20261228",
+            "hormigonia-static-v13-20261228"
           ];
         },
         async delete(k) {
@@ -214,7 +214,7 @@ describe("Identidad corporativa, SEO/OG, PWA y seguridad HTTP", () => {
     await activatePromise;
     expect(deleted.sort()).toEqual([
       "hormigonia-curso-v8-20261227",
-      "hormigonia-static-v11-20261228"
+      "hormigonia-static-v12-20261228"
     ]);
   });
 
