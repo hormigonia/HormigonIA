@@ -511,11 +511,30 @@ export function restoreWorkspaceSnapshot(snapshot, doc = typeof document !== "un
   try {
     const prevCfg = getProjectConfig();
     if (snapshot.projectConfig && typeof snapshot.projectConfig === "object") {
-      updateProjectConfig(snapshot.projectConfig, { syncCloud: false, emit: false });
+      const snapStd = snapshot.projectConfig.defaultStandard || prevCfg.defaultStandard || "AR";
+      const normalizedSnapCfg = {
+        ...snapshot.projectConfig,
+        defaultStandard: snapStd,
+        tabStandards: {
+          suelos: snapStd,
+          aridos: snapStd,
+          hormigon: snapStd,
+          produccion: snapStd,
+          optimizacion: snapStd
+        },
+        tabOverrides: {
+          suelos: false,
+          aridos: false,
+          hormigon: false,
+          produccion: false,
+          optimizacion: false
+        }
+      };
+      updateProjectConfig(normalizedSnapCfg, { syncCloud: false, emit: false });
       const nextCfg = getProjectConfig();
       if (typeof window !== "undefined") {
         window.HormigonNormUI?.applyNormativeThemeAndIsolation?.(nextCfg, prevCfg);
-        const hNorma = nextCfg.tabStandards?.hormigon === "ES" ? "CODE_21_UNE" : "CIRSOC_201";
+        const hNorma = nextCfg.defaultStandard === "ES" ? "CODE_21_UNE" : "CIRSOC_201";
         if (typeof window.applyNormaUI === "function") {
           window.applyNormaUI(hNorma, { switchSieveSeries: true });
         }
@@ -892,11 +911,39 @@ export function jumpToHistory(index) {
   return true;
 }
 
-export async function createNewProject({ name = "", location = "", defaultStandard = "AR" } = {}) {
+export async function createNewProject({
+  name = "",
+  location = "",
+  defaultStandard = "AR",
+  stayOnCurrentTab = false,
+  clearSiteCoords = true
+} = {}) {
   flushPendingInput();
   if (autosaveTimer) {
     clearTimeout(autosaveTimer);
     autosaveTimer = null;
+  }
+
+  // Preservar el proyecto activo previo en localStorage antes de reemplazar por el nuevo
+  const prevCfg = getProjectConfig();
+  const storeSnapshot = loadWorkspacesStore();
+  if (activeProjectId || storeSnapshot.activeProjectId || prevCfg.configured) {
+    const prevId = activeProjectId || storeSnapshot.activeProjectId || generateId("proj");
+    const prevEntry = storeSnapshot.projects[prevId] || {};
+    const prevLoc = prevCfg.location?.region || prevCfg.location?.country || prevEntry.location || "";
+    const prevSnap = captureWorkspaceSnapshot();
+    const nowIso = new Date().toISOString();
+    storeSnapshot.projects[prevId] = {
+      ...prevEntry,
+      id: prevId,
+      name: prevCfg.projectName || prevEntry.name || "Proyecto anterior",
+      location: prevLoc,
+      defaultStandard: prevCfg.defaultStandard || prevEntry.defaultStandard || "AR",
+      createdAt: prevEntry.createdAt || nowIso,
+      updatedAt: prevEntry.updatedAt || nowIso,
+      snapshot: prevSnap
+    };
+    persistWorkspacesStore(storeSnapshot);
   }
 
   const cleanName = String(name || "").trim() || "Nuevo Proyecto";
@@ -912,7 +959,10 @@ export async function createNewProject({ name = "", location = "", defaultStanda
     }
   }
 
-  const storeSnapshot = loadWorkspacesStore();
+  if (clearSiteCoords !== false && typeof window !== "undefined") {
+    window.HormigonSiteLocation?.clearSiteLocation?.();
+  }
+
   const baseSnap = safeClone(storeSnapshot.blankTemplate || initialBlankSnapshot) || captureWorkspaceSnapshot();
   baseSnap.projectConfig = {
     ...(baseSnap.projectConfig || {}),
@@ -943,6 +993,9 @@ export async function createNewProject({ name = "", location = "", defaultStanda
 
   activeProjectId = generateId("proj");
   restoreWorkspaceSnapshot(baseSnap);
+  if (!stayOnCurrentTab && typeof window !== "undefined" && typeof window.switchTab === "function") {
+    window.switchTab("proyecto-obra");
+  }
   historyStack.init(captureWorkspaceSnapshot(), `Nuevo proyecto: ${cleanName}`, resolveDomTabKey());
   await saveWorkspaceNow({ forceCloud: true });
   return activeProjectId;
@@ -1319,6 +1372,7 @@ if (typeof window !== "undefined") {
     listSavedProjectsAsync,
     openProjectById,
     deleteProjectByIdAsync,
+    isRestoring: isWorkspaceRestoring,
     undo,
     redo,
     jumpToHistory,

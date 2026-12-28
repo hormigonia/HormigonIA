@@ -20,6 +20,64 @@ const LEGACY_OBELISCO_LAT = -34.6037;
 const LEGACY_OBELISCO_LON = -58.3816;
 const LEGACY_OBELISCO_TOL = 0.002;
 
+// Centroides de país devueltos por Nominatim al geocodificar cadenas genéricas ("Argentina", "España", etc.)
+const COUNTRY_ONLY_NAMES = new Set([
+  "argentina",
+  "españa",
+  "espana",
+  "spain",
+  "estados unidos",
+  "united states",
+  "united states of america",
+  "ee. uu.",
+  "eeuu",
+  "usa",
+  "uruguay",
+  "paraguay",
+  "bolivia",
+  "europa",
+  "europe",
+  "internacional",
+  "internacional (américa)",
+  "internacional (america)"
+]);
+
+const COUNTRY_CENTROIDS = [
+  { lat: -34.996496, lon: -64.967282 }, // Argentina
+  { lat: 39.326069, lon: -4.837979 },   // España
+  { lat: 39.78373, lon: -100.445882 },  // EE. UU.
+  { lat: -32.875555, lon: -56.020153 }, // Uruguay
+  { lat: -23.316594, lon: -58.169345 }  // Paraguay
+];
+const COUNTRY_CENTROID_TOL = 0.005;
+
+export function isPureCountryText(text) {
+  const clean = String(text || "").trim().toLowerCase();
+  if (!clean || clean.includes(",")) return false;
+  return COUNTRY_ONLY_NAMES.has(clean);
+}
+
+export function isCountryCentroidFallback(loc) {
+  if (!loc || typeof loc !== "object") return false;
+  const latN = toFiniteCoord(loc.lat);
+  const lonN = toFiniteCoord(loc.lon);
+  if (latN !== null && lonN !== null && isValidLatLon(latN, lonN)) {
+    for (const c of COUNTRY_CENTROIDS) {
+      if (Math.abs(latN - c.lat) <= COUNTRY_CENTROID_TOL && Math.abs(lonN - c.lon) <= COUNTRY_CENTROID_TOL) {
+        return true;
+      }
+    }
+  }
+  const hasRef = Boolean(String(loc.referenciaSitio || loc.label || "").trim());
+  if (!hasRef) {
+    const lp = String(loc.localidadPais || "").trim();
+    const dt = String(loc.direccionTexto || "").trim();
+    if (isPureCountryText(lp) && (!dt || isPureCountryText(dt))) return true;
+    if (isPureCountryText(dt) && (!lp || isPureCountryText(lp))) return true;
+  }
+  return false;
+}
+
 export const DEFAULT_SITE_LOCATION = Object.freeze({
   lat: null,
   lon: null,
@@ -362,6 +420,11 @@ function readStoredLocation() {
     let isUserSet = parsed.isUserSet !== undefined ? Boolean(parsed.isUserSet) : true;
 
     const hasPair = lat !== null && lon !== null && isValidLatLon(lat, lon);
+    const refLabel = normStr(parsed.referenciaSitio ?? parsed.label ?? "", 140);
+    let direccionTexto = normStr(parsed.direccionTexto, 240);
+    let localidadPais = normStr(parsed.localidadPais, 160);
+    let needsPersistSanitized = false;
+
     if (!hasPair) {
       lat = null;
       lon = null;
@@ -371,12 +434,37 @@ function readStoredLocation() {
       lat = null;
       lon = null;
       isUserSet = false;
+      needsPersistSanitized = true;
     } else {
       lat = roundCoord(lat, 6);
       lon = roundCoord(lon, 6);
     }
 
-    const refLabel = normStr(parsed.referenciaSitio ?? parsed.label ?? "", 140);
+    if (
+      isCountryCentroidFallback({
+        lat,
+        lon,
+        localidadPais,
+        direccionTexto,
+        referenciaSitio: refLabel
+      })
+    ) {
+      if (lat !== null || lon !== null || isUserSet) {
+        needsPersistSanitized = true;
+      }
+      lat = null;
+      lon = null;
+      isUserSet = false;
+      if (isPureCountryText(direccionTexto)) {
+        direccionTexto = "";
+        needsPersistSanitized = true;
+      }
+      if (isPureCountryText(localidadPais)) {
+        localidadPais = "";
+        needsPersistSanitized = true;
+      }
+    }
+
     const inSitu = Boolean(parsed.inSitu);
     let plant = sanitizePlant(parsed.plant);
     let route = sanitizeRoute(parsed.route);
@@ -392,13 +480,13 @@ function readStoredLocation() {
           : null;
       route = buildInSituRoute(route?.mixerCapacityM3 ?? 8.0);
     }
-    return {
+    const result = {
       lat,
       lon,
       label: refLabel,
       referenciaSitio: refLabel,
-      direccionTexto: normStr(parsed.direccionTexto, 240),
-      localidadPais: normStr(parsed.localidadPais, 160),
+      direccionTexto,
+      localidadPais,
       normaSugerida: formatNormaSugerida(parsed.normaSugerida),
       inSitu,
       isUserSet,
@@ -406,6 +494,14 @@ function readStoredLocation() {
       plant,
       route
     };
+    if (needsPersistSanitized) {
+      try {
+        ls.setItem(SITE_LOCATION_STORAGE_KEY, JSON.stringify(result));
+      } catch {
+        // Ignorar errores de cuota
+      }
+    }
+    return result;
   } catch {
     return null;
   }
@@ -813,6 +909,7 @@ export async function migrateLegacyLocationIfNeeded(projectCfg = null, { source 
     "";
 
   if (!fallbackText || fallbackText.length < 3) return cur;
+  if (isPureCountryText(fallbackText)) return cur;
 
   const explicitlyObelisco = /(obelisco|caba|ciudad aut[oó]noma de buenos aires)/i.test(fallbackText);
   const needsMigration =
@@ -857,6 +954,8 @@ if (typeof window !== "undefined") {
     SAME_SITE_THRESHOLD_KM,
     DEFAULT_SITE_LOCATION,
     isLegacyObeliscoCoords,
+    isPureCountryText,
+    isCountryCentroidFallback,
     hasValidSiteCoordinates,
     migrateLegacyLocationIfNeeded,
     haversineKm,

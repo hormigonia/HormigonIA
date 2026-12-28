@@ -1748,9 +1748,14 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
 
   syncModoUI();
 
+  const hiddenNormaField = makeField("Normativa de tamices de corte:", selNorma, "suelosGranNorma");
+  hiddenNormaField.style.display = "none";
+  selNorma.setAttribute("aria-hidden", "true");
+  selNorma.setAttribute("tabindex", "-1");
+
   body.append(
     el("div", { className: "suelos-form-grid" }, [
-      makeField("Normativa de tamices de corte:", selNorma, "suelosGranNorma"),
+      hiddenNormaField,
       makeField("Modo de carga:", selModo, "suelosGranModo")
     ]),
     tamicesBox,

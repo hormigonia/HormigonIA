@@ -805,13 +805,15 @@ export function initProduccionProbetasPanel() {
         }
       },
       [
-        el("div", { className: "form-group" }, [
+        el("div", { className: "form-group", style: { display: "none" } }, [
           el("label", { for: "selectProbetasNorma", style: { fontSize: "0.75rem", fontWeight: "bold" }, text: "Perfil Normativo:" }),
           el(
             "select",
             {
               id: "selectProbetasNorma",
               className: "form-select",
+              "aria-hidden": "true",
+              tabindex: "-1",
               onChange: () => syncModeOptions()
             },
             [

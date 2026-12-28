@@ -7,11 +7,9 @@
 import {
   STANDARD_PROFILES,
   TAB_DOM_TO_CONFIG_KEY,
-  TAB_LABELS,
   getProjectConfig,
-  getTabStandard,
   isGuestMode,
-  setTabStandard
+  setDefaultStandard
 } from "../../lib/projectConfig.js";
 import { openNewProjectModal, openProjectsListModal } from "./workspaceModals.js";
 import {
@@ -98,28 +96,28 @@ export function bindInnerNormSelectors() {
     if (!el || !el.id) return;
 
     if (el.id === "selectNorma") {
-      if (el.value === "CODE_21_UNE" && getTabStandard("hormigon") !== "ES") {
-        setTabStandard("hormigon", "ES");
-      } else if (el.value === "CIRSOC_201" && getTabStandard("hormigon") === "ES") {
-        setTabStandard("hormigon", "AR");
+      if (el.value === "CODE_21_UNE" && getProjectConfig().defaultStandard !== "ES") {
+        setDefaultStandard("ES");
+      } else if (el.value === "CIRSOC_201" && getProjectConfig().defaultStandard === "ES") {
+        setDefaultStandard("AR");
       }
     } else if (el.id === "selectProbetasNorma") {
-      if (el.value === "CODE_21_UNE" && getTabStandard("produccion") !== "ES") {
-        setTabStandard("produccion", "ES");
-      } else if (el.value === "CIRSOC_201" && getTabStandard("produccion") === "ES") {
-        setTabStandard("produccion", "AR");
+      if (el.value === "CODE_21_UNE" && getProjectConfig().defaultStandard !== "ES") {
+        setDefaultStandard("ES");
+      } else if (el.value === "CIRSOC_201" && getProjectConfig().defaultStandard === "ES") {
+        setDefaultStandard("AR");
       }
     } else if (el.id === "selectLabSieveStandard") {
-      if ((el.value === "UNE" || el.value === "ISO") && getTabStandard("aridos") !== "ES") {
-        setTabStandard("aridos", "ES");
-      } else if ((el.value === "ASTM" || el.value === "IRAM" || el.value === "ACI") && getTabStandard("aridos") === "ES") {
-        setTabStandard("aridos", "AR");
+      if ((el.value === "UNE" || el.value === "ISO") && getProjectConfig().defaultStandard !== "ES") {
+        setDefaultStandard("ES");
+      } else if ((el.value === "ASTM" || el.value === "IRAM" || el.value === "ACI") && getProjectConfig().defaultStandard === "ES") {
+        setDefaultStandard("AR");
       }
     } else if (el.id === "suelosGranNorma") {
-      if (el.value === "UNE" && getTabStandard("suelos") !== "ES") {
-        setTabStandard("suelos", "ES");
-      } else if (el.value === "ASTM" && getTabStandard("suelos") === "ES") {
-        setTabStandard("suelos", "AR");
+      if (el.value === "UNE" && getProjectConfig().defaultStandard !== "ES") {
+        setDefaultStandard("ES");
+      } else if (el.value === "ASTM" && getProjectConfig().defaultStandard === "ES") {
+        setDefaultStandard("AR");
       }
     }
   });
@@ -211,17 +209,15 @@ export function renderContextBar() {
   if (!host) return;
 
   const cfg = getProjectConfig();
-  const tabKey = resolveActiveTabKey();
-  const activeTabStd = getTabStandard(tabKey);
-  const isOverridden = Boolean(cfg.tabOverrides?.[tabKey] && activeTabStd !== cfg.defaultStandard);
+  const activeStd = cfg.defaultStandard || "AR";
+  const prof = STANDARD_PROFILES[activeStd] || STANDARD_PROFILES.AR;
 
   const projEl = document.getElementById("ctxProjectName");
   const tabLblEl = document.getElementById("ctxActiveTabLabel");
   const stdSelectEl = document.getElementById("ctxTabStandardSelect");
-  const overridePill = document.getElementById("ctxTabOverridePill");
+  const stdBadgeEl = document.getElementById("ctxProjectStandardBadge");
   const guestBadge = document.getElementById("ctxGuestBadge");
   const sessionBadge = document.getElementById("ctxSessionBadge");
-  const btnQuickLogin = document.getElementById("btnCtxGoogleLogin");
 
   if (projEl) {
     const loc = cfg.location?.region || cfg.location?.country || "";
@@ -229,18 +225,18 @@ export function renderContextBar() {
     projEl.textContent = loc ? `${baseName} · ${loc}` : baseName;
   }
   if (tabLblEl) {
-    tabLblEl.textContent = `Norma (${TAB_LABELS[tabKey] || "Estudio"}):`;
+    tabLblEl.textContent = "Norma:";
   }
   if (stdSelectEl) {
-    stdSelectEl.value = activeTabStd;
+    stdSelectEl.value = activeStd;
   }
-  if (overridePill) {
-    overridePill.style.display = isOverridden ? "inline-flex" : "none";
+  if (stdBadgeEl) {
+    stdBadgeEl.textContent = prof.shortLabel;
+    stdBadgeEl.setAttribute("data-norm-code", activeStd);
   }
 
   const guest = Boolean(cfg.isGuest);
   if (guestBadge) guestBadge.style.display = guest ? "inline-flex" : "none";
-  if (btnQuickLogin) btnQuickLogin.style.display = guest ? "inline-flex" : "none";
   if (sessionBadge) sessionBadge.style.display = guest ? "none" : "inline-flex";
 }
 
@@ -301,17 +297,30 @@ export function mountProjectContextBar() {
 
   while (host.firstChild) host.removeChild(host.firstChild);
 
+  const goToProyectoConfig = () => {
+    if (typeof window !== "undefined" && typeof window.switchTab === "function") {
+      window.switchTab("proyecto-obra");
+    } else {
+      document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
+    }
+    setTimeout(() => {
+      document.getElementById("proyectoConfigSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 160);
+  };
+
+  // Select oculto sincronizado por compatibilidad con scripts/tests heredados
   const stdSelect = dom(
     "select",
     {
       id: "ctxTabStandardSelect",
       className: "ctx-std-select",
-      "aria-label": "Normativa vigente de la pestaña actual",
+      style: { display: "none" },
+      "aria-hidden": "true",
+      tabindex: "-1",
       onChange: (e) => {
-        const tabKey = resolveActiveTabKey();
         const chosen = e.target.value;
-        setTabStandard(tabKey, chosen);
-        syncTabStandardToUI(tabKey, chosen);
+        setDefaultStandard(chosen);
+        syncAllTabsStandardsToUI(getProjectConfig());
       }
     },
     Object.values(STANDARD_PROFILES).map((p) =>
@@ -319,22 +328,23 @@ export function mountProjectContextBar() {
     )
   );
 
+  // Badge informativo de solo lectura (clic lleva a Proyecto y Obra)
+  const stdBadge = dom("button", {
+    type: "button",
+    id: "ctxProjectStandardBadge",
+    className: "ctx-std-badge-readonly",
+    text: STANDARD_PROFILES[getProjectConfig().defaultStandard || "AR"].shortLabel,
+    title: "Normativa global del proyecto (clic para editar en Proyecto y Obra o crear un Nuevo Proyecto)",
+    onClick: goToProyectoConfig
+  });
+
   const btnConfig = dom("button", {
     type: "button",
     id: "btnOpenProjectConfig",
     className: "btn btn-secondary btn-xs ctx-btn",
     text: "Configurar",
     title: "Editar datos del proyecto y normativa en Proyecto y Obra",
-    onClick: () => {
-      if (typeof window !== "undefined" && typeof window.switchTab === "function") {
-        window.switchTab("proyecto-obra");
-      } else {
-        document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
-      }
-      setTimeout(() => {
-        document.getElementById("proyectoConfigSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 160);
-    }
+    onClick: goToProyectoConfig
   });
 
   const btnWsNew = dom("button", {
@@ -441,29 +451,6 @@ export function mountProjectContextBar() {
     });
   }
 
-  const btnGoogle = dom("button", {
-    type: "button",
-    id: "btnCtxGoogleLogin",
-    className: "btn btn-primary btn-xs ctx-btn-google",
-    text: "Iniciar sesión con Google",
-    onClick: async () => {
-      try {
-        const sb = window.ensureSupabaseReady ? await window.ensureSupabaseReady() : window.supabase;
-        if (sb && window.signInWithGoogle) {
-          await window.signInWithGoogle();
-          return;
-        }
-      } catch {
-        // Fallback al modal de login si OAuth falla
-      }
-      const authModal = document.getElementById("authModal");
-      if (authModal) {
-        authModal.open = true;
-        authModal.classList.add("open");
-      }
-    }
-  });
-
   const leftGroup = dom("div", { className: "ctx-group ctx-project-group" }, [
     dom("span", { className: "ctx-kicker", text: "📁 Proyecto:" }),
     dom("strong", { id: "ctxProjectName", className: "ctx-project-name", text: "Sin proyecto definido" }),
@@ -484,30 +471,32 @@ export function mountProjectContextBar() {
   ]);
 
   const centerGroup = dom("div", { className: "ctx-group ctx-norm-group" }, [
-    dom("label", { id: "ctxActiveTabLabel", for: "ctxTabStandardSelect", className: "ctx-kicker", text: "Norma:" }),
-    stdSelect,
-    dom("span", {
-      id: "ctxTabOverridePill",
-      className: "ctx-override-pill",
-      text: "Personalizada",
-      title: "Esta pestaña usa un perfil normativo independiente del proyecto",
-      style: { display: "none" }
-    })
+    dom("span", { id: "ctxActiveTabLabel", className: "ctx-kicker", text: "Norma:" }),
+    stdBadge,
+    stdSelect
   ]);
 
   const rightGroup = dom("div", { className: "ctx-group ctx-session-group" }, [
-    dom("span", {
+    dom("button", {
+      type: "button",
       id: "ctxGuestBadge",
-      className: "guest-badge",
-      text: "Modo invitado · Sin guardado en la nube"
+      className: "guest-badge guest-badge-btn",
+      text: "Modo invitado · Iniciar sesión",
+      title: "Trabajás sin cuenta. Clic para iniciar sesión y guardar en la nube.",
+      onClick: () => {
+        const authModal = document.getElementById("authModal");
+        if (authModal) {
+          authModal.open = true;
+          authModal.classList.add("open");
+        }
+      }
     }),
     dom("span", {
       id: "ctxSessionBadge",
       className: "ctx-session-badge",
       text: "☁️ Guardado activo",
       style: { display: "none" }
-    }),
-    btnGoogle
+    })
   ]);
 
   host.append(leftGroup, workspaceGroup, historyGroup, centerGroup, rightGroup);

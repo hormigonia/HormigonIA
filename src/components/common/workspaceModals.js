@@ -44,7 +44,7 @@ function formatDateTimeShort(iso) {
   return `${d.toLocaleDateString("es-AR")} ${formatTimeHHMM(d)}`;
 }
 
-export function openNewProjectModal() {
+export function openNewProjectModal({ preselectedStandard } = {}) {
   if (typeof document === "undefined") return;
   let overlay = document.getElementById("workspaceNewProjectModal");
   if (!overlay) {
@@ -95,7 +95,7 @@ export function openNewProjectModal() {
       dom("option", { value: p.code, text: p.label })
     )
   );
-  selStd.value = cfg.defaultStandard || "AR";
+  selStd.value = preselectedStandard || cfg.defaultStandard || "AR";
 
   const warnBox = wsState.hasUnsavedChanges
     ? dom("div", {
@@ -140,8 +140,13 @@ export function openNewProjectModal() {
       inpLocation
     ]),
     dom("div", { className: "form-group" }, [
-      dom("label", { for: "wsNewProjectStandard", text: "Perfil normativo base:" }),
-      selStd
+      dom("label", { for: "wsNewProjectStandard", text: "Normativa global del proyecto:" }),
+      selStd,
+      dom("p", {
+        className: "text-muted",
+        style: { fontSize: "0.72rem", marginTop: "4px", lineHeight: "1.35" },
+        text: "Cada proyecto trabaja bajo una única normativa en todas sus pestañas."
+      })
     ]),
     dom("div", { className: "ws-modal-actions" }, [
       dom("button", {

@@ -28,8 +28,6 @@ window.CEMENT_K = window.CEMENT_K || { CPC40: 96, CPN50: 120, CPC30: 75, LC3: 85
 
 let currentUserSession = null;
 let curingInterval = null;
-let curingMapInstance = null;
-let curingMarkerInstance = null;
 let activeSharedMixName = "";
 let activeSharedMixId = "";
 let isManualCementOverride = false;
@@ -759,7 +757,8 @@ function initLoginSystem() {
                 if (authModalTitle) authModalTitle.innerText = "Registrarse";
                 if (authModalSubtitle) authModalSubtitle.innerText = "Creá una cuenta en HormigonIA para sincronizar tus mezclas.";
                 if (groupConfirmPassword) groupConfirmPassword.style.display = "block";
-                if (document.getElementById("groupAuthRole")) document.getElementById("groupAuthRole").style.display = "block";
+                // Un único selector de rol visible por estado (#selectUnifiedRole)
+                if (document.getElementById("groupAuthRole")) document.getElementById("groupAuthRole").style.display = "none";
                 if (btnSubmitAuth) btnSubmitAuth.innerText = "Registrarse";
                 btnToggleAuthMode.innerText = "¿Ya tenés cuenta? Iniciá Sesión";
             } else {
@@ -795,9 +794,10 @@ function initLoginSystem() {
                 return;
             }
 
-            const selectedRole = (authMode === "signup" && document.getElementById("selectAuthRole")?.value)
-                ? document.getElementById("selectAuthRole").value
-                : (document.getElementById("selectUnifiedRole")?.value || "completo");
+            const selectedRole = document.getElementById("selectUnifiedRole")?.value || document.getElementById("selectAuthRole")?.value || "completo";
+            if (document.getElementById("selectAuthRole")) {
+                document.getElementById("selectAuthRole").value = selectedRole;
+            }
             // Pre-save the chosen role locally for this email to prevent race conditions during sign-in
             localStorage.setItem("hormigonia_user_role_" + email, selectedRole);
             if (document.getElementById("selectUserProfileRole")) {
@@ -2112,22 +2112,31 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     // El mapa Leaflet de Tab 4 se inicializa bajo demanda al entrar a Producción (ver switchTab)
 
-    // Setup Profile Role Selectors (inside authModal)
+    // Setup Profile Role Selectors (inside authModal) — sincronización interna única
     const selectUserProfileRole = document.getElementById("selectUserProfileRole");
     const selectUnifiedRole = document.getElementById("selectUnifiedRole");
+    const selectAuthRole = document.getElementById("selectAuthRole");
     const btnApplyLocalProfile = document.getElementById("btnApplyLocalProfile");
     const btnSaveModalProfile = document.getElementById("btnSaveModalProfile");
 
+    const syncAllRoleSelectors = (roleVal) => {
+        if (selectUserProfileRole && selectUserProfileRole.value !== roleVal) selectUserProfileRole.value = roleVal;
+        if (selectUnifiedRole && selectUnifiedRole.value !== roleVal) selectUnifiedRole.value = roleVal;
+        if (selectAuthRole && selectAuthRole.value !== roleVal) selectAuthRole.value = roleVal;
+    };
+
     const savedRole = localStorage.getItem("hormigonia_user_role_guest") || "completo";
-    if (selectUserProfileRole) selectUserProfileRole.value = savedRole;
-    if (selectUnifiedRole) selectUnifiedRole.value = savedRole;
+    syncAllRoleSelectors(savedRole);
+    [selectUserProfileRole, selectUnifiedRole, selectAuthRole].forEach((sel) => {
+        if (sel) sel.addEventListener("change", () => syncAllRoleSelectors(sel.value));
+    });
     setTimeout(() => applyUserProfileFilter(savedRole), 0);
 
     if (btnApplyLocalProfile && selectUnifiedRole) {
         btnApplyLocalProfile.addEventListener("click", () => {
             const role = selectUnifiedRole.value;
             localStorage.setItem("hormigonia_user_role_guest", role);
-            if (selectUserProfileRole) selectUserProfileRole.value = role;
+            syncAllRoleSelectors(role);
             applyUserProfileFilter(role);
             if (authModal) {
                 authModal.open = false;
@@ -2142,7 +2151,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const role = selectUserProfileRole.value;
             const targetKey = activeUser ? "hormigonia_user_role_" + activeUser : "hormigonia_user_role_guest";
             localStorage.setItem(targetKey, role);
-            if (selectUnifiedRole) selectUnifiedRole.value = role;
+            syncAllRoleSelectors(role);
             applyUserProfileFilter(role);
             
             // If logged in, save it to Supabase metadata if available
@@ -2329,7 +2338,9 @@ document.addEventListener("DOMContentLoaded", () => {
             if (qcAccordionBody.style.display === "none" || qcAccordionBody.style.display === "") {
                 qcAccordionBody.style.display = "flex";
                 if (qcAccordionArrow) qcAccordionArrow.innerText = "🔼";
-                initOrUpdateMap();
+                if (typeof renderProduccionReadonlySiteCard === "function") {
+                    renderProduccionReadonlySiteCard(window.HormigonSiteLocation?.getSiteLocation?.());
+                }
             } else {
                 qcAccordionBody.style.display = "none";
                 if (qcAccordionArrow) qcAccordionArrow.innerText = "🔽";
@@ -2501,19 +2512,11 @@ function switchTab(tabName) {
         triggerTabRedraw();
     }
     
-    // Redraw chart / sync legacy (si el chunk ya está disponible se actualiza inmediato)
-    // Invalidate map size or initialize map if entering Producción tab to fix Leaflet layout
+    // Redraw chart / sync legacy (el único mapa Leaflet vive ahora en Proyecto y Obra)
     if (tabName === "produccion") {
-        setTimeout(() => {
-            const curingSec = document.getElementById("prodSectionSiteCuring");
-            const isCuringVisible = !curingSec || curingSec.style.display !== "none";
-            if (!isCuringVisible) return;
-            if (typeof curingMapInstance !== 'undefined' && curingMapInstance) {
-                curingMapInstance.invalidateSize();
-            } else if (typeof initOrUpdateMap === 'function') {
-                initOrUpdateMap();
-            }
-        }, 150);
+        if (typeof renderProduccionReadonlySiteCard === "function") {
+            renderProduccionReadonlySiteCard(window.HormigonSiteLocation?.getSiteLocation?.());
+        }
     }
 
     window.dispatchEvent(new CustomEvent("hormigonia:tab-changed", { detail: { tab: tabName } }));
@@ -2992,16 +2995,40 @@ async function importSharedMixFromUrl() {
             }
         }
         
+        // Determinar normativa de la mezcla compartida y preservar el proyecto previo si difiere
+        const sharedNorma = normalizeSharedNorma(state.norma || "CIRSOC_201");
+        const sharedStd = normaToProjectStdCode(sharedNorma);
+        const curCfg = window.HormigonProjectConfig?.getProjectConfig?.();
+        const hasDifferentActiveProject = Boolean(
+            curCfg && curCfg.configured && curCfg.defaultStandard && curCfg.defaultStandard !== sharedStd
+        );
+
         activeSharedMixName = importedName;
         window.__hormigoniaSharedMixImported = true;
 
-        // Suprimir overlay de bienvenida y llevar foco directo a 3. Laboratorio de Hormigón
+        // Suprimir overlay de bienvenida y llevar foco directo a Laboratorio de Hormigón
         const welcomeOverlay = document.getElementById("welcomeOverlay");
         if (welcomeOverlay) welcomeOverlay.classList.remove("open");
+
+        if (hasDifferentActiveProject && window.HormigonWorkspace?.createNewProject) {
+            await window.HormigonWorkspace.createNewProject({
+                name: `Receta compartida: ${importedName}`,
+                defaultStandard: sharedStd,
+                stayOnCurrentTab: true,
+                clearSiteCoords: false
+            });
+            showToast(`Se abrió "${importedName}" en un proyecto nuevo (${sharedStd}) para preservar tu proyecto anterior (disponible en «Abrir»).`, "info");
+        } else if (window.HormigonProjectConfig?.setDefaultStandard) {
+            window.HormigonProjectConfig.setDefaultStandard(sharedStd);
+        }
+
         if (typeof switchTab === "function") switchTab("laboratorio-hormigon");
 
         // Restore everything using restoreFullState
         restoreFullState(state);
+        if (window.HormigonWorkspace?.saveWorkspaceNow) {
+            window.HormigonWorkspace.saveWorkspaceNow({ forceCloud: false }).catch(() => {});
+        }
         
         // Clear history to prevent undo/redo issues with imported mix
         historyManager.config.undo = [];
@@ -3665,30 +3692,10 @@ function setupEventListeners() {
 
 
 
-    // GPS Weather Button click listener (split into Manual confirm+query and GPS coordinate update)
+    // Botón único de confirmación de fecha/hora y consulta climática (la ubicación viene de Proyecto y Obra)
     const btnGetGpsWeatherManual = document.getElementById("btnGetGpsWeatherManual");
     if (btnGetGpsWeatherManual) {
         btnGetGpsWeatherManual.addEventListener("click", fetchLocalWeatherManual);
-    }
-    const btnGetGpsWeatherAuto = document.getElementById("btnGetGpsWeatherAuto");
-    if (btnGetGpsWeatherAuto) {
-        btnGetGpsWeatherAuto.addEventListener("click", fetchLocalWeatherAuto);
-    }
-    const inputGpsCoordsEl = document.getElementById("inputGpsCoords");
-    if (inputGpsCoordsEl) {
-        inputGpsCoordsEl.addEventListener("change", () => {
-            const parsed = parseSiteCoordsPair(inputGpsCoordsEl.value);
-            if (!parsed) return;
-            syncSharedSiteLocationFromProduccion(parsed.lat, parsed.lon);
-            detectAndApplyNormFromSite(parsed.lat, parsed.lon);
-            const existingPlant = window.HormigonSiteLocation?.getPlantLocation?.();
-            if (existingPlant) calcProdPlantRoute(existingPlant.lat, existingPlant.lon);
-            if (curingMapInstance && curingMarkerInstance) {
-                curingMarkerInstance.setLatLng([parsed.lat, parsed.lon]);
-                curingMapInstance.setView([parsed.lat, parsed.lon]);
-            }
-            showProduccionWeatherPendingHint("Ubicación actualizada y sincronizada con Suelos. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
-        });
     }
     // Custom parameters input changes update calculations
     const isIntermediateDecimal = (raw) => {
@@ -6176,84 +6183,13 @@ function setProduccionWorkMode(mode) {
         btnCuring.setAttribute("aria-selected", nextMode === "curing" ? "true" : "false");
     }
 
-    if (nextMode === "curing") {
-        // Sincroniza coordenadas desde el contexto unificado SIN consultar clima automáticamente
-        if (window.HormigonSiteLocation && typeof window.HormigonSiteLocation.getSiteLocation === "function") {
-            const loc = window.HormigonSiteLocation.getSiteLocation();
-            const coordsEl = document.getElementById("inputGpsCoords");
-            if (coordsEl) {
-                coordsEl.value = _hasValidSiteCoords(loc)
-                    ? `${loc.lat.toFixed(6)}, ${loc.lon.toFixed(6)}`
-                    : "";
-            }
-            updateProduccionLocationSyncBadge(loc);
-        }
-        setTimeout(() => {
-            if (typeof initOrUpdateMap === "function") initOrUpdateMap();
-            if (typeof curingMapInstance !== "undefined" && curingMapInstance) {
-                curingMapInstance.invalidateSize();
-            }
-        }, 120);
+    if (nextMode === "curing" && window.HormigonSiteLocation?.getSiteLocation) {
+        renderProduccionReadonlySiteCard(window.HormigonSiteLocation.getSiteLocation());
     }
 }
 window.setProduccionWorkMode = setProduccionWorkMode;
 
 let __produccionModeInitDone = false;
-let curingPlantMarkerInstance = null;
-let curingRoutePolyline = null;
-let prodMapClickMode = "obra";
-
-function setProdMapClickMode(mode) {
-    prodMapClickMode = mode === "planta" ? "planta" : "obra";
-    const btnObra = document.getElementById("btnProdMapClickObra");
-    const btnPlanta = document.getElementById("btnProdMapClickPlanta");
-    if (btnObra) btnObra.classList.toggle("active", prodMapClickMode === "obra");
-    if (btnPlanta) btnPlanta.classList.toggle("active", prodMapClickMode === "planta");
-}
-
-function showProdAutoNormNotice(text) {
-    const el = document.getElementById("prodAutoNormNotice");
-    if (!el) return;
-    if (!text) {
-        el.style.display = "none";
-        el.textContent = "";
-        return;
-    }
-    el.textContent = text;
-    el.style.display = "block";
-}
-
-async function detectAndApplyNormFromSite(lat, lon) {
-    try {
-        const resp = await fetch("/api/suelos/detectar-norma", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ lat: Number(lat), lon: Number(lon) })
-        });
-        const body = await resp.json().catch(() => null);
-        const det = resp.ok && body?.ok ? body.data : null;
-        if (!det || !det.normaSugerida) return;
-        const code = det.normaSugerida;
-        if (window.HormigonProjectConfig && typeof window.HormigonProjectConfig.updateProjectConfig === "function") {
-            window.HormigonProjectConfig.updateProjectConfig({
-                defaultStandard: code,
-                resetTabOverrides: true,
-                location: {
-                    country: det.country || "",
-                    region: det.region || "",
-                    countryCode: det.countryCode || "",
-                    source: "site_location"
-                }
-            });
-        }
-        const place = [det.country, det.region].filter(Boolean).join(" · ");
-        showProdAutoNormNotice(
-            `Normativa ajustada según ubicación de obra (${code}${place ? ` · ${place}` : ""}). Podés cambiarla en cualquier momento desde la barra superior.`
-        );
-    } catch {
-        // Silencioso: no bloquear flujo si falla el reverse geocoding
-    }
-}
 
 function renderProdRouteSummary(route) {
     const box = document.getElementById("prodRouteSummaryCard");
@@ -6265,25 +6201,11 @@ function renderProdRouteSummary(route) {
         box.style.display = "none";
         return;
     }
-    box.style.display = "flex";
     const effRoute = isInSitu
         ? { distanceKm: 0, roundTripKm: 0, durationMin: 0, gwpA4KgCo2M3: 0, mixerCapacityM3: 8, method: "in_situ", transitAlertLevel: "ok", warnings: [] }
         : route;
-    const isSameSite = effRoute.method === "same_site";
-    const alertCls =
-        effRoute.transitAlertLevel === "critical"
-            ? "warn-critical"
-            : effRoute.transitAlertLevel === "warning"
-                ? "warn-amber"
-                : "ok";
-    const methodBadge = isInSitu
-        ? "Elaboración in situ (en obra)"
-        : isSameSite
-            ? "Misma ubicación (< 50 m)"
-            : effRoute.method === "osrm"
-                ? "Ruta vial (OSRM)"
-                : "Estimación aprox.";
 
+    box.style.display = "flex";
     const applyBtn = aridosEl("button", {
         type: "button",
         id: "btnProdApplyTransitTime",
@@ -6301,195 +6223,61 @@ function renderProdRouteSummary(route) {
         if (optTrEl) optTrEl.value = mins;
         showToast(`Tiempo de tránsito sugerido aplicado (${mins} min, editable en cualquier momento).`, "info");
     });
-
-    box.appendChild(aridosEl("div", { className: "route-summary-metrics" }, [
-        aridosEl("div", { className: "route-metric-item" }, [
-            aridosEl("span", { className: "route-metric-lbl", text: "Distancia" }),
-            aridosEl("strong", { text: `${Number(effRoute.distanceKm).toFixed(1).replace(".", ",")} km` }),
-            aridosEl("span", { className: "route-metric-sub", text: isInSitu ? "En la misma obra" : `Ida y vuelta: ${Number(effRoute.roundTripKm).toFixed(1).replace(".", ",")} km` })
-        ]),
-        aridosEl("div", { className: `route-metric-item route-metric-${alertCls}` }, [
-            aridosEl("span", { className: "route-metric-lbl", text: "Viaje estimado" }),
-            aridosEl("strong", { text: `${Math.round(Number(effRoute.durationMin))} min` }),
-            aridosEl("span", {
-                className: "route-metric-sub",
-                text: isInSitu || isSameSite
-                    ? "Sin trayecto vial"
-                    : effRoute.transitAlertLevel === "critical"
-                        ? "Supera 90 min"
-                        : effRoute.transitAlertLevel === "warning"
-                            ? "Cerca de 90 min"
-                            : "Dentro de 60 min"
-            })
-        ]),
-        aridosEl("div", { className: "route-metric-item" }, [
-            aridosEl("span", { className: "route-metric-lbl", text: "Etapa A4 (mixer)" }),
-            aridosEl("strong", { text: `${Number(effRoute.gwpA4KgCo2M3) > 0 ? "+" : ""}${Number(effRoute.gwpA4KgCo2M3).toFixed(2).replace(".", ",")} kg CO₂/m³` }),
-            aridosEl("span", { className: "route-metric-sub", text: isInSitu ? methodBadge : `${methodBadge} · ${Number(effRoute.mixerCapacityM3).toFixed(1).replace(".", ",")} m³` })
-        ])
-    ]));
-
-    if (Array.isArray(effRoute.warnings) && effRoute.warnings.length > 0) {
-        box.appendChild(aridosEl("div", { className: "route-summary-warn", text: effRoute.warnings.join(" ") }));
-    }
     box.appendChild(applyBtn);
 }
 
-function updateCuringPlantAndRouteOnMap(loc) {
-    if (!curingMapInstance || typeof L === "undefined") return;
-    const plant = loc?.inSitu ? null : (loc?.plant || null);
-    const route = loc?.inSitu ? null : (loc?.route || null);
+function renderProduccionReadonlySiteCard(loc) {
+    const curLoc = loc || window.HormigonSiteLocation?.getSiteLocation?.() || null;
+    const hasCoords = _hasValidSiteCoords(curLoc);
 
-    if (plant) {
-        if (!curingPlantMarkerInstance) {
-            const opts = { draggable: true };
-            if (typeof L.divIcon === "function") {
-                opts.icon = L.divIcon({
-                    className: "plant-map-marker",
-                    html: "",
-                    iconSize: [28, 28],
-                    iconAnchor: [14, 14]
-                });
-            }
-            curingPlantMarkerInstance = L.marker([plant.lat, plant.lon], opts).addTo(curingMapInstance);
-            const markerEl = curingPlantMarkerInstance.getElement?.();
-            if (markerEl && markerEl.classList?.contains("plant-map-marker")) {
-                markerEl.textContent = "🏭";
-            }
-            curingPlantMarkerInstance.bindTooltip("Planta de Hormigón (arrastrá para mover)");
-            curingPlantMarkerInstance.on("dragend", () => {
-                const pos = curingPlantMarkerInstance.getLatLng();
-                const el = document.getElementById("inputProdPlantCoords");
-                if (el) el.value = `${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`;
-                calcProdPlantRoute(pos.lat, pos.lng);
-            });
+    const coordsHidden = document.getElementById("inputGpsCoords");
+    if (coordsHidden) {
+        coordsHidden.value = hasCoords ? `${curLoc.lat.toFixed(6)}, ${curLoc.lon.toFixed(6)}` : "";
+    }
+
+    updateProduccionLocationSyncBadge(curLoc);
+
+    const siteValEl = document.getElementById("prodReadonlySiteSummary");
+    const siteSubEl = document.getElementById("prodReadonlySiteCoords");
+    if (siteValEl) {
+        const placeName = curLoc?.localidadPais || curLoc?.referenciaSitio || curLoc?.label || "";
+        siteValEl.textContent = hasCoords
+            ? (placeName || `${curLoc.lat.toFixed(4)}, ${curLoc.lon.toFixed(4)}`)
+            : "Sin ubicación fijada";
+    }
+    if (siteSubEl) {
+        siteSubEl.textContent = hasCoords
+            ? `${curLoc.lat.toFixed(6)}, ${curLoc.lon.toFixed(6)} · Sincronizada desde Proyecto y Obra`
+            : "Fijá la dirección o coordenadas en Proyecto y Obra para consultar el clima.";
+    }
+
+    const originValEl = document.getElementById("prodReadonlyOriginSummary");
+    const originMetaEl = document.getElementById("prodReadonlyOriginMeta");
+    const isInSitu = Boolean(curLoc?.inSitu || curLoc?.route?.method === "in_situ");
+    const route = !isInSitu ? (curLoc?.route || null) : null;
+    if (originValEl) {
+        if (isInSitu) {
+            originValEl.textContent = "Elaboración in situ (en obra)";
+        } else if (route) {
+            originValEl.textContent = `Planta externa · ${Number(route.distanceKm).toFixed(1).replace(".", ",")} km · ${Math.round(Number(route.durationMin))} min`;
+        } else if (curLoc?.plant) {
+            originValEl.textContent = "Planta externa (sin trayecto calculado)";
         } else {
-            curingPlantMarkerInstance.setLatLng([plant.lat, plant.lon]);
+            originValEl.textContent = "Planta externa (sin definir)";
         }
-    } else if (curingPlantMarkerInstance) {
-        curingMapInstance.removeLayer(curingPlantMarkerInstance);
-        curingPlantMarkerInstance = null;
     }
-
-    if (route && Array.isArray(route.geometry) && route.geometry.length >= 2) {
-        const styleOpts = {
-            color: route.method === "osrm" ? "#f59e0b" : "#94a3b8",
-            weight: 3.5,
-            opacity: 0.9,
-            dashArray: route.method === "osrm" ? null : "6 6"
-        };
-        if (!curingRoutePolyline) {
-            curingRoutePolyline = L.polyline(route.geometry, styleOpts).addTo(curingMapInstance);
+    if (originMetaEl) {
+        if (isInSitu) {
+            originMetaEl.textContent = "Distancia: 0,0 km · Viaje: 0 min · Etapa A4 = 0,00 kg CO₂/m³";
+        } else if (route) {
+            originMetaEl.textContent = `Etapa A4: +${Number(route.gwpA4KgCo2M3).toFixed(2).replace(".", ",")} kg CO₂/m³ · Mixer ${Number(route.mixerCapacityM3).toFixed(1).replace(".", ",")} m³`;
         } else {
-            curingRoutePolyline.setLatLngs(route.geometry);
-            curingRoutePolyline.setStyle(styleOpts);
+            originMetaEl.textContent = "Configurá planta o elaboración in situ en Proyecto y Obra.";
         }
-    } else if (curingRoutePolyline) {
-        curingMapInstance.removeLayer(curingRoutePolyline);
-        curingRoutePolyline = null;
     }
+    renderProdRouteSummary(isInSitu ? null : route);
 }
-
-async function calcProdPlantRoute(plantaLat, plantaLon) {
-    if (!window.HormigonSiteLocation) return;
-    const curLoc = window.HormigonSiteLocation.getSiteLocation?.();
-    if (curLoc?.inSitu) return;
-    const capRaw = parseOptionalNum(document.getElementById("inputProdMixerCap")?.value);
-    const mixerCapacityM3 = capRaw !== null && capRaw >= 1 && capRaw <= 20 ? capRaw : 8.0;
-    const capEl = document.getElementById("inputProdMixerCap");
-    if (capEl) capEl.value = String(mixerCapacityM3).replace(".", ",");
-
-    const saved = window.HormigonSiteLocation.setPlantLocation(
-        { lat: plantaLat, lon: plantaLon },
-        { source: "produccion" }
-    );
-    if (!saved) {
-        showToast("Coordenadas de planta inválidas.", "warning");
-        return;
-    }
-    const clearBtn = document.getElementById("btnProdClearPlant");
-    if (clearBtn) clearBtn.style.display = "inline-flex";
-
-    // Guardia Haversine < 50 m: no disparar OSRM
-    const distKm = window.HormigonSiteLocation.haversineKm?.(saved.lat, saved.lon, saved.plant.lat, saved.plant.lon);
-    if (typeof distKm === "number" && distKm < 0.05) {
-        const sameRoute = window.HormigonSiteLocation.buildSameSiteRoute?.(mixerCapacityM3) || {
-            distanceKm: 0, roundTripKm: 0, durationMin: 0, gwpA4KgCo2M3: 0, mixerCapacityM3, method: "same_site", transitAlertLevel: "ok", geometry: [], warnings: ["La planta y la obra están a menos de 50 m en línea recta. Se fijó 0,0 km y Etapa A4 = 0,00 kg CO₂/m³."]
-        };
-        const updatedSame = window.HormigonSiteLocation.setPlantRoute(sameRoute, { source: "produccion" });
-        renderProdRouteSummary(updatedSame?.route || null);
-        updateCuringPlantAndRouteOnMap(updatedSame);
-        return;
-    }
-
-    const btn = document.getElementById("btnProdCalcRoute");
-    if (btn) { btn.disabled = true; btn.textContent = "Calculando..."; }
-
-    try {
-        const resp = await fetch("/api/suelos/trayecto-planta", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({
-                obraLat: saved.lat,
-                obraLon: saved.lon,
-                plantaLat: saved.plant.lat,
-                plantaLon: saved.plant.lon,
-                mixerCapacityM3,
-                inSitu: false
-            })
-        });
-        const body = await resp.json().catch(() => null);
-        if (resp.ok && body?.ok && body.data) {
-            const updated = window.HormigonSiteLocation.setPlantRoute(
-                { ...body.data, warnings: body.warnings || [] },
-                { source: "produccion" }
-            );
-            renderProdRouteSummary(updated?.route || null);
-            updateCuringPlantAndRouteOnMap(updated);
-        } else {
-            showToast((body?.errors && body.errors[0]) || "No se pudo calcular el trayecto planta → obra.", "warning");
-        }
-    } catch {
-        showToast("Error de conexión al calcular trayecto.", "warning");
-    } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "Calcular Trayecto"; }
-    }
-}
-
-function syncProdPlantUi(loc) {
-    const pInp = document.getElementById("inputProdPlantCoords");
-    const capInp = document.getElementById("inputProdMixerCap");
-    const clearBtn = document.getElementById("btnProdClearPlant");
-    const calcBtn = document.getElementById("btnProdCalcRoute");
-    const btnModePlanta = document.getElementById("btnProdMapClickPlanta");
-    const isInSitu = Boolean(loc?.inSitu);
-
-    if (pInp) pInp.disabled = isInSitu;
-    if (capInp) capInp.disabled = isInSitu;
-    if (calcBtn) calcBtn.disabled = isInSitu;
-    if (btnModePlanta) {
-        btnModePlanta.disabled = isInSitu;
-        btnModePlanta.style.display = isInSitu ? "none" : "inline-flex";
-    }
-    if (isInSitu && prodMapClickMode === "planta") {
-        setProdMapClickMode("obra");
-    }
-
-    if (!isInSitu && loc?.plant) {
-        if (pInp && document.activeElement !== pInp) {
-            pInp.value = `${Number(loc.plant.lat).toFixed(6)}, ${Number(loc.plant.lon).toFixed(6)}`;
-        }
-        if (clearBtn) clearBtn.style.display = "inline-flex";
-    } else {
-        if (pInp && document.activeElement !== pInp) pInp.value = "";
-        if (clearBtn) clearBtn.style.display = "none";
-    }
-    if (loc?.route && capInp && document.activeElement !== capInp) {
-        capInp.value = String(loc.route.mixerCapacityM3).replace(".", ",");
-    }
-    renderProdRouteSummary(isInSitu ? null : (loc?.route || null));
-    updateCuringPlantAndRouteOnMap(loc);
-}
+window.renderProduccionReadonlySiteCard = renderProduccionReadonlySiteCard;
 
 function initProduccionModeAndLocation() {
     if (__produccionModeInitDone) return;
@@ -6500,64 +6288,15 @@ function initProduccionModeAndLocation() {
     if (btnPilot) btnPilot.addEventListener("click", () => setProduccionWorkMode("pilot"));
     if (btnCuring) btnCuring.addEventListener("click", () => setProduccionWorkMode("curing"));
 
-    document.getElementById("btnProdMapClickObra")?.addEventListener("click", () => setProdMapClickMode("obra"));
-    document.getElementById("btnProdMapClickPlanta")?.addEventListener("click", () => setProdMapClickMode("planta"));
-
-    document.getElementById("btnProdCalcRoute")?.addEventListener("click", () => {
-        const parsed = parseSiteCoordsPair(document.getElementById("inputProdPlantCoords")?.value || "");
-        if (!parsed) {
-            showToast("Ingresá coordenadas válidas para la planta o usá «Clic marca Planta» en el mapa.", "warning");
-            return;
-        }
-        calcProdPlantRoute(parsed.lat, parsed.lon);
-    });
-
-    document.getElementById("btnProdClearPlant")?.addEventListener("click", () => {
-        if (!window.HormigonSiteLocation) return;
-        const cleared = window.HormigonSiteLocation.clearPlantLocation({ source: "produccion" });
-        syncProdPlantUi(cleared);
-        showToast("Planta quitada. Carbono vuelve solo a A1–A3.", "info");
+    document.getElementById("btnProdGoProyectoObra")?.addEventListener("click", () => {
+        if (typeof window.switchTab === "function") window.switchTab("proyecto-obra");
+        else document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
     });
 
     if (window.HormigonSiteLocation) {
-        const loc = window.HormigonSiteLocation.getSiteLocation();
-        const coordsEl = document.getElementById("inputGpsCoords");
-        if (coordsEl) {
-            coordsEl.value = _hasValidSiteCoords(loc)
-                ? `${loc.lat.toFixed(6)}, ${loc.lon.toFixed(6)}`
-                : "";
-        }
-        updateProduccionLocationSyncBadge(loc);
-        syncProdPlantUi(loc);
-
-        window.HormigonSiteLocation.subscribeSiteLocation(({ location, source }) => {
-            if (source === "produccion") return;
-            const inputEl = document.getElementById("inputGpsCoords");
-            const hasC = _hasValidSiteCoords(location);
-            if (inputEl) {
-                inputEl.value = hasC
-                    ? `${location.lat.toFixed(6)}, ${location.lon.toFixed(6)}`
-                    : "";
-            }
-            updateProduccionLocationSyncBadge(location);
-            syncProdPlantUi(location);
-            if (curingMapInstance) {
-                if (hasC) {
-                    if (!curingMarkerInstance && typeof L !== "undefined") {
-                        curingMarkerInstance = L.marker([location.lat, location.lon], { draggable: true }).addTo(curingMapInstance);
-                    } else if (curingMarkerInstance) {
-                        curingMarkerInstance.setLatLng([location.lat, location.lon]);
-                    }
-                    curingMapInstance.setView([location.lat, location.lon], 15);
-                } else if (curingMarkerInstance) {
-                    curingMapInstance.removeLayer(curingMarkerInstance);
-                    curingMarkerInstance = null;
-                    curingMapInstance.setView([-25, -58], 3);
-                }
-            }
-            if (source === "suelos") {
-                showProduccionWeatherPendingHint("Ubicación sincronizada desde Proyecto y Obra. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
-            }
+        renderProduccionReadonlySiteCard(window.HormigonSiteLocation.getSiteLocation());
+        window.HormigonSiteLocation.subscribeSiteLocation(({ location }) => {
+            renderProduccionReadonlySiteCard(location);
         });
     }
 
@@ -6576,86 +6315,55 @@ async function fetchLocalWeatherManual() {
         return;
     }
 
-    const parsed = parseSiteCoordsPair(document.getElementById("inputGpsCoords")?.value || "");
-    if (!parsed) {
-        showToast("⚠️ Ingresá coordenadas válidas (lat, lon).", "warning");
+    const sharedLoc = window.HormigonSiteLocation?.getSiteLocation?.();
+    let lat = null;
+    let lon = null;
+    if (_hasValidSiteCoords(sharedLoc)) {
+        lat = Number(sharedLoc.lat);
+        lon = Number(sharedLoc.lon);
+    } else {
+        const fallbackParsed = parseSiteCoordsPair(document.getElementById("inputGpsCoords")?.value || "");
+        if (fallbackParsed) {
+            lat = fallbackParsed.lat;
+            lon = fallbackParsed.lon;
+        }
+    }
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        showToast("Fijá primero la ubicación de la obra en Proyecto y Obra para consultar el clima.", "warning");
+        if (alertsDiv) {
+            clearDomNode(alertsDiv);
+            const goBtn = aridosEl("button", {
+                type: "button",
+                className: "btn btn-primary btn-xs",
+                style: { marginTop: "8px", cursor: "pointer" },
+                text: "Ir a Proyecto y Obra para fijar ubicación"
+            });
+            goBtn.addEventListener("click", () => {
+                if (typeof window.switchTab === "function") window.switchTab("proyecto-obra");
+                else document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
+            });
+            alertsDiv.appendChild(createAlertCard("warning", "Sin ubicación de obra fijada", [
+                "La ubicación se define en una única fuente dentro de Proyecto y Obra.",
+                aridosEl("br"),
+                goBtn
+            ]));
+        }
         return;
     }
-    syncSharedSiteLocationFromProduccion(parsed.lat, parsed.lon);
-    
+
     if (btn) btn.disabled = true;
     if (spinner) spinner.classList.remove("hidden");
     if (detailsDiv) {
         clearDomNode(detailsDiv);
         detailsDiv.appendChild(aridosEl("div", {
-            style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "40px 10px" },
+            style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "32px 10px" },
             text: "⏳ Consultando clima y pronóstico en la ubicación..."
         }));
     }
     if (alertsDiv) clearDomNode(alertsDiv);
-    
-    await fetchWeatherForCoordinates(parsed.lat, parsed.lon, false, btn, spinner);
-}
 
-async function fetchLocalWeatherAuto() {
-    const btn = document.getElementById("btnGetGpsWeatherAuto");
-    const spinner = document.getElementById("autoGpsLoadingSpinner");
-    const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
-    
-    if (btn) btn.disabled = true;
-    if (spinner) spinner.classList.remove("hidden");
-    if (alertsDiv) clearDomNode(alertsDiv);
-    
-    const finishGpsOnly = (lat, lon, msg) => {
-        const coordsEl = document.getElementById("inputGpsCoords");
-        if (coordsEl) coordsEl.value = `${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
-        syncSharedSiteLocationFromProduccion(lat, lon);
-        if (curingMapInstance && curingMarkerInstance) {
-            curingMarkerInstance.setLatLng([lat, lon]);
-            curingMapInstance.setView([lat, lon]);
-        }
-        showProduccionWeatherPendingHint(msg);
-        if (btn) btn.disabled = false;
-        if (spinner) spinner.classList.add("hidden");
-    };
-
-    if (!navigator.geolocation) {
-        console.warn("Geolocation not supported.");
-        if (alertsDiv) {
-            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Geolocalización no soportada", "Ajustá el marcador en el mapa o pegá las coordenadas manualmente."));
-        }
-        showProduccionWeatherPendingHint("Geolocalización no disponible. Ajustá el punto en el mapa, confirmá Fecha/Hora y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
-        if (btn) btn.disabled = false;
-        if (spinner) spinner.classList.add("hidden");
-        return;
-    }
-    
-    navigator.geolocation.getCurrentPosition(
-        (position) => {
-            const lat = position.coords.latitude;
-            const lon = position.coords.longitude;
-            finishGpsOnly(
-                lat,
-                lon,
-                "Ubicación GPS actualizada y sincronizada con Suelos. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima»."
-            );
-        },
-        (err) => {
-            console.warn("GPS position failed.", err);
-            let errMsg = "GPS fallido o sin permisos";
-            if (err.code === 1) {
-                errMsg = "Permiso de geolocalización denegado";
-            } else if (err.code === 3) {
-                errMsg = "Tiempo de espera de geolocalización agotado";
-            }
-            if (alertsDiv) {
-                alertsDiv.appendChild(createAlertCard("warning", `⚠️ ${errMsg}`, "Podés mover el marcador en el mapa o editar las coordenadas manualmente."));
-            }
-            if (btn) btn.disabled = false;
-            if (spinner) spinner.classList.add("hidden");
-        },
-        { timeout: 15000, enableHighAccuracy: false }
-    );
+    await fetchWeatherForCoordinates(lat, lon, false, btn, spinner);
 }
 
 async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spinnerElement) {
@@ -6991,159 +6699,6 @@ async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spin
     }
 }
 
-function initOrUpdateMap() {
-    const mapEl = document.getElementById("curingMap");
-    if (!mapEl) return;
-    
-    // Get lat/lon from unified site location or inputGpsCoords (sin fallback al Obelisco)
-    const coordsInput = document.getElementById("inputGpsCoords");
-    let lat = null;
-    let lon = null;
-    if (window.HormigonSiteLocation && typeof window.HormigonSiteLocation.getSiteLocation === "function") {
-        const shared = window.HormigonSiteLocation.getSiteLocation();
-        const hasValid = window.HormigonSiteLocation.hasValidSiteCoordinates
-            ? window.HormigonSiteLocation.hasValidSiteCoordinates(shared)
-            : (shared && Number.isFinite(Number(shared.lat)) && Number.isFinite(Number(shared.lon)));
-        if (hasValid) {
-            lat = Number(shared.lat);
-            lon = Number(shared.lon);
-            if (coordsInput) coordsInput.value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-        } else if (coordsInput) {
-            coordsInput.value = "";
-        }
-        updateProduccionLocationSyncBadge(shared);
-    } else if (coordsInput && coordsInput.value) {
-        const parsed = parseSiteCoordsPair(coordsInput.value);
-        if (parsed) {
-            lat = parsed.lat;
-            lon = parsed.lon;
-        }
-    }
-    const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
-    
-    if (typeof L === "undefined") {
-        if (window.HormigonLazyInit?.ensureLeafletLoaded) {
-            window.HormigonLazyInit.ensureLeafletLoaded().then((loadedL) => {
-                if (loadedL) initOrUpdateMap();
-            });
-        }
-        return;
-    }
-    
-    if (!curingMapInstance) {
-        // Initialize map (zoom 15 si hay obra fijada; vista general sin pin si está vacía)
-        curingMapInstance = L.map('curingMap').setView(hasCoords ? [lat, lon] : [-25, -58], hasCoords ? 15 : 3);
-
-        // Capas públicas sin API key (OpenStreetMap Callejero + Satelital Esri)
-        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19
-        }).addTo(curingMapInstance);
-
-        const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Tiles &copy; Esri',
-            maxZoom: 19
-        });
-
-        L.control.layers(
-            { "Callejero": osmLayer, "Satelital": satLayer },
-            null,
-            { position: "topright" }
-        ).addTo(curingMapInstance);
-
-        if (typeof ResizeObserver !== "undefined" && !mapEl.dataset.resizeObserverAttached) {
-            mapEl.dataset.resizeObserverAttached = "1";
-            const ro = new ResizeObserver(() => {
-                if (curingMapInstance && mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0) {
-                    curingMapInstance.invalidateSize();
-                }
-            });
-            ro.observe(mapEl);
-        }
-        
-        // Add draggable marker ONLY if obra has real coordinates
-        if (hasCoords) {
-            curingMarkerInstance = L.marker([lat, lon], { draggable: true }).addTo(curingMapInstance);
-            curingMarkerInstance.on('dragend', function () {
-                const position = curingMarkerInstance.getLatLng();
-                const roundedLat = position.lat.toFixed(6);
-                const roundedLon = position.lng.toFixed(6);
-                if (coordsInput) {
-                    coordsInput.value = `${roundedLat}, ${roundedLon}`;
-                }
-                syncSharedSiteLocationFromProduccion(Number(roundedLat), Number(roundedLon));
-                detectAndApplyNormFromSite(Number(roundedLat), Number(roundedLon));
-                const existingPlant = window.HormigonSiteLocation?.getPlantLocation?.();
-                if (existingPlant) calcProdPlantRoute(existingPlant.lat, existingPlant.lon);
-                showProduccionWeatherPendingHint("Ubicación actualizada y sincronizada con Proyecto y Obra. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
-            });
-        } else {
-            showProduccionWeatherPendingHint("Sin ubicación fijada. Definila en Proyecto y Obra o hacé clic en el mapa.");
-        }
-
-        // Al hacer clic en el mapa: marca Obra o Planta según el selector activo (SIN clima)
-        curingMapInstance.on('click', function (e) {
-            const roundedLat = e.latlng.lat.toFixed(6);
-            const roundedLon = e.latlng.lng.toFixed(6);
-            if (prodMapClickMode === "planta") {
-                const pInp = document.getElementById("inputProdPlantCoords");
-                if (pInp) pInp.value = `${roundedLat}, ${roundedLon}`;
-                calcProdPlantRoute(Number(roundedLat), Number(roundedLon));
-                return;
-            }
-            if (!curingMarkerInstance) {
-                curingMarkerInstance = L.marker(e.latlng, { draggable: true }).addTo(curingMapInstance);
-                curingMarkerInstance.on('dragend', function () {
-                    const position = curingMarkerInstance.getLatLng();
-                    const rl = position.lat.toFixed(6);
-                    const rn = position.lng.toFixed(6);
-                    if (coordsInput) coordsInput.value = `${rl}, ${rn}`;
-                    syncSharedSiteLocationFromProduccion(Number(rl), Number(rn));
-                    detectAndApplyNormFromSite(Number(rl), Number(rn));
-                    const existingPlant = window.HormigonSiteLocation?.getPlantLocation?.();
-                    if (existingPlant) calcProdPlantRoute(existingPlant.lat, existingPlant.lon);
-                });
-            } else {
-                curingMarkerInstance.setLatLng(e.latlng);
-            }
-            if (coordsInput) {
-                coordsInput.value = `${roundedLat}, ${roundedLon}`;
-            }
-            syncSharedSiteLocationFromProduccion(Number(roundedLat), Number(roundedLon));
-            detectAndApplyNormFromSite(Number(roundedLat), Number(roundedLon));
-            const existingPlant = window.HormigonSiteLocation?.getPlantLocation?.();
-            if (existingPlant) calcProdPlantRoute(existingPlant.lat, existingPlant.lon);
-            showProduccionWeatherPendingHint("Ubicación actualizada y sincronizada con Proyecto y Obra. Confirmá la Fecha y Hora prevista de colada y pulsá «Confirmar Fecha/Hora y Consultar Clima».");
-        });
-
-        if (window.HormigonSiteLocation) {
-            updateCuringPlantAndRouteOnMap(window.HormigonSiteLocation.getSiteLocation());
-        }
-    } else {
-        // Map already exists, update view and marker
-        if (hasCoords) {
-            curingMapInstance.setView([lat, lon], 15);
-            if (!curingMarkerInstance) {
-                curingMarkerInstance = L.marker([lat, lon], { draggable: true }).addTo(curingMapInstance);
-            } else {
-                curingMarkerInstance.setLatLng([lat, lon]);
-            }
-        } else {
-            if (curingMarkerInstance) {
-                curingMapInstance.removeLayer(curingMarkerInstance);
-                curingMarkerInstance = null;
-            }
-            curingMapInstance.setView([-25, -58], 3);
-        }
-        if (window.HormigonSiteLocation) {
-            updateCuringPlantAndRouteOnMap(window.HormigonSiteLocation.getSiteLocation());
-        }
-        setTimeout(() => {
-            curingMapInstance.invalidateSize();
-        }, 100);
-    }
-}
-
 function renderWeatherInfoInUI(location, weather) {
     const detailsDiv = document.getElementById("curingWeatherInfo");
     if (!detailsDiv) return;
@@ -7277,8 +6832,6 @@ function renderWeatherInfoInUI(location, weather) {
         ? forecastNodes
         : [aridosEl("p", { style: { fontSize: "0.7rem", color: "var(--text-muted)" }, text: "Sin datos de pronóstico." })]);
     detailsDiv.appendChild(scroller);
-    
-    initOrUpdateMap();
 }
 
 
@@ -7979,18 +7532,15 @@ function restoreFullState(state) {
     calculateAndUpdate();
 }
 
-function loadSavedMixByIndex(index) {
-    const mix = savedMixes[index];
+function applyLoadedSavedMix(mix) {
     if (!mix) return;
-    
     activeSharedMixId = mix.id || "";
     activeSharedMixName = mix.name || "";
-    
     if (mix.concreteClass === "Personalizado") {
         currentCustomName = mix.name;
     }
     restoreFullState(mix.state);
-    
+
     // Restore location and weather
     if (mix.location && mix.weather) {
         lastLocationData = mix.location;
@@ -8006,8 +7556,8 @@ function loadSavedMixByIndex(index) {
         if (detailsDiv) {
             clearDomNode(detailsDiv);
             detailsDiv.appendChild(aridosEl("div", {
-                style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "40px 10px" },
-                text: "Consulta las coordenadas o haz clic en el mapa para ver el clima y pronóstico detallado."
+                style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "32px 12px" },
+                text: "La ubicación se toma desde Proyecto y Obra. Confirmá Fecha/Hora y consultá el pronóstico para ver el plan de curado."
             }));
         }
         const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
@@ -8015,8 +7565,44 @@ function loadSavedMixByIndex(index) {
             clearDomNode(alertsDiv);
         }
     }
-    
     showToast(`Mezcla "${mix.name}" cargada correctamente.`);
+}
+
+function loadSavedMixByIndex(index) {
+    const mix = savedMixes[index];
+    if (!mix) return;
+
+    const mixNorma = normalizeSharedNorma(mix?.state?.norma || "CIRSOC_201");
+    const mixStd = normaToProjectStdCode(mixNorma);
+    const curStd = window.HormigonProjectConfig?.getProjectConfig?.()?.defaultStandard || "AR";
+    const diffFamily = (curStd === "ES" && mixStd !== "ES") || (curStd !== "ES" && mixStd === "ES");
+
+    if (diffFamily && typeof showChoiceModal === "function") {
+        showChoiceModal(
+            "Normativa de mezcla diferente",
+            `La mezcla "${mix.name}" fue diseñada bajo normativa ${mixStd} y el proyecto actual trabaja en ${curStd}. ¿Querés cambiar todo el proyecto actual a ${mixStd} o abrirla en un proyecto nuevo?`,
+            `Cambiar proyecto a ${mixStd}`,
+            `Abrir en proyecto nuevo (${mixStd})`,
+            async (openInNew) => {
+                if (openInNew && window.HormigonWorkspace?.createNewProject) {
+                    await window.HormigonWorkspace.createNewProject({
+                        name: `${mix.name} (${mixStd})`,
+                        defaultStandard: mixStd,
+                        stayOnCurrentTab: true,
+                        clearSiteCoords: false
+                    });
+                    if (typeof switchTab === "function") switchTab("laboratorio-hormigon");
+                    applyLoadedSavedMix(mix);
+                } else {
+                    window.HormigonProjectConfig?.setDefaultStandard?.(mixStd);
+                    applyLoadedSavedMix(mix);
+                }
+            }
+        );
+        return;
+    }
+
+    applyLoadedSavedMix(mix);
 }
 
 async function deleteSavedMixByIndex(index) {

@@ -14,7 +14,9 @@ import {
   hasStoredSiteLocation,
   hasValidSiteCoordinates,
   haversineKm,
+  isCountryCentroidFallback,
   isLegacyObeliscoCoords,
+  isPureCountryText,
   migrateLegacyLocationIfNeeded,
   parseCoordinatesPair,
   setInSituMode,
@@ -277,5 +279,68 @@ describe("siteLocation (hormigonia_ubicacion_obra)", () => {
     expect(same.distanceKm).toBe(0);
     expect(same.gwpA4KgCo2M3).toBe(0);
     expect(same.warnings.length).toBeGreaterThan(0);
+  });
+
+  it("sanea centroide de país ('Argentina' -34.996496, -64.967282) y rechaza geocodificar países puros", async () => {
+    expect(isPureCountryText("Argentina")).toBe(true);
+    expect(isPureCountryText("España")).toBe(true);
+    expect(isPureCountryText("Estados Unidos")).toBe(true);
+    expect(isPureCountryText("Rafael Calzada, Argentina")).toBe(false);
+
+    expect(
+      isCountryCentroidFallback({
+        lat: -34.996496,
+        lon: -64.967282,
+        localidadPais: "Argentina",
+        direccionTexto: "Argentina",
+        referenciaSitio: ""
+      })
+    ).toBe(true);
+
+    // Tolerancia estricta ±0.005°: obra real cercana fuera del radio se preserva
+    expect(
+      isCountryCentroidFallback({
+        lat: -34.985,
+        lon: -64.95,
+        localidadPais: "Paraje Real, Córdoba",
+        direccionTexto: "Ruta 35, Córdoba, Argentina",
+        referenciaSitio: ""
+      })
+    ).toBe(false);
+
+    // Al leer un localStorage contaminado, se limpia y persiste lat/lon null
+    globalThis.localStorage.setItem(
+      SITE_LOCATION_STORAGE_KEY,
+      JSON.stringify({
+        lat: -34.996496,
+        lon: -64.967282,
+        localidadPais: "Argentina",
+        direccionTexto: "Argentina",
+        isUserSet: true
+      })
+    );
+    const sanitized = getSiteLocation();
+    expect(sanitized.lat).toBeNull();
+    expect(sanitized.lon).toBeNull();
+    expect(sanitized.isUserSet).toBe(false);
+    expect(sanitized.localidadPais).toBe("");
+    const persisted = JSON.parse(globalThis.localStorage.getItem(SITE_LOCATION_STORAGE_KEY));
+    expect(persisted.lat).toBeNull();
+    expect(persisted.lon).toBeNull();
+
+    // migrateLegacyLocationIfNeeded no debe llamar a fetch para "Argentina"
+    const origFetch = globalThis.fetch;
+    const fetchSpy = vi.fn();
+    globalThis.fetch = fetchSpy;
+    try {
+      const res = await migrateLegacyLocationIfNeeded({
+        location: { country: "Argentina", region: "Argentina" },
+        defaultStandard: "AR"
+      }, { force: true });
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(res.lat).toBeNull();
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

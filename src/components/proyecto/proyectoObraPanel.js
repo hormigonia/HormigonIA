@@ -22,10 +22,10 @@ import {
   formatCoordinatesPair,
   geocodeAddressNominatim,
   getPlantLocation,
-  getPlantRoute,
   getSiteLocation,
   hasValidSiteCoordinates,
   haversineKm,
+  isPureCountryText,
   parseCoordinatesPair,
   reverseGeocodeNominatim,
   setInSituMode,
@@ -120,12 +120,6 @@ export function mountProyectoObraPanel(container) {
   );
   selectNormaDefault.value = initialCfg.defaultStandard || "AR";
 
-  const chkApplyAllTabs = el("input", {
-    type: "checkbox",
-    id: "chkProyectoAplicarTodas",
-    checked: true
-  });
-
   const cfgFeedback = el("div", {
     id: "proyectoConfigFeedback",
     className: "proyecto-inline-msg proyecto-msg-info",
@@ -152,7 +146,7 @@ export function mountProyectoObraPanel(container) {
         el("h2", { className: "proyecto-card-title", text: "Datos del Proyecto y Normativa" }),
         el("p", {
           className: "proyecto-card-subtitle",
-          text: "Identificación técnica del estudio y paquete normativo base para todas las pestañas."
+          text: "Cada proyecto trabaja bajo una única normativa global en todas sus pestañas."
         })
       ]),
       el("div", { className: "proyecto-chips-row" }, [
@@ -175,13 +169,9 @@ export function mountProyectoObraPanel(container) {
     ]),
     el("div", { className: "proyecto-form-grid proyecto-grid-1" }, [
       el("div", { className: "form-group" }, [
-        el("label", { for: "selectProyectoNormaDefault", text: "Paquete normativo por defecto" }),
+        el("label", { for: "selectProyectoNormaDefault", text: "Normativa global del proyecto" }),
         selectNormaDefault
       ])
-    ]),
-    el("label", { className: "proyecto-check-row", for: "chkProyectoAplicarTodas" }, [
-      chkApplyAllTabs,
-      el("span", { text: "Aplicar esta normativa por defecto a todas las pestañas (limpiar ajustes individuales)" })
     ]),
     cfgFeedback,
     el("div", { className: "modal-footer-symmetric proyecto-card-footer" }, [
@@ -193,12 +183,13 @@ export function mountProyectoObraPanel(container) {
   // =========================================================================
   // SECCIÓN B — UBICACIÓN UNIFICADA DE OBRA Y MAPA INTERACTIVO
   // =========================================================================
+  const initialAddrRaw = initialLoc.direccionTexto || initialLoc.localidadPais || "";
   const addressInput = el("input", {
     type: "text",
     id: "inputProyectoAddressSearch",
     className: "form-input",
     placeholder: "ej. Rafael Calzada, Buenos Aires o calle y número",
-    value: initialLoc.direccionTexto || initialLoc.localidadPais || "",
+    value: isPureCountryText(initialAddrRaw) ? "" : initialAddrRaw,
     autocomplete: "off"
   });
 
@@ -532,8 +523,8 @@ export function mountProyectoObraPanel(container) {
     className: "suelos-reg-results"
   });
 
-  const regionalSection = el("section", { className: "proyecto-card", id: "proyectoRegionalSection" }, [
-    el("div", { className: "proyecto-card-head" }, [
+  const regionalSection = el("details", { className: "proyecto-card proyecto-regional-details", id: "proyectoRegionalSection" }, [
+    el("summary", { className: "proyecto-card-head proyecto-regional-summary" }, [
       el("div", { className: "proyecto-card-title-group" }, [
         el("h2", { className: "proyecto-card-title", text: "Pre-diagnóstico Regional de Suelos" }),
         el("p", {
@@ -541,20 +532,31 @@ export function mountProyectoObraPanel(container) {
           text: "SoilGrids 2.0 (perfil 0–2 m, 250 m) + cartografía geológica Macrostrat para planificar la campaña."
         })
       ]),
-      el("div", { className: "proyecto-chips-row" }, [
-        buildStatusChip("Solo orientativo", "info")
+      el("div", { className: "proyecto-chips-row proyecto-regional-summary-actions" }, [
+        buildStatusChip("Solo orientativo", "info"),
+        el("span", { className: "proyecto-details-caret", "aria-hidden": "true", text: "▾" })
       ])
     ]),
-    el("div", { className: "proyecto-actions-single" }, [btnRunRegional]),
-    progressWrap,
-    regionalResults
+    el("div", { className: "proyecto-regional-body" }, [
+      el("div", { className: "proyecto-actions-single" }, [btnRunRegional]),
+      progressWrap,
+      regionalResults
+    ])
   ]);
 
-  // Montaje en retícula Bauhaus
-  const rootGrid = el("div", { className: "proyecto-layout", id: "proyectoObraRoot" }, [
+  // Al pulsar Consultar Pre-diagnóstico Regional se despliega automáticamente el acordeón
+  btnRunRegional.addEventListener("click", () => {
+    regionalSection.open = true;
+  }, true);
+
+  // Montaje en retícula Bauhaus: arriba 2 columnas (Datos & Norma + Origen & A4), centro Mapa único, abajo Acordeón Pre-diagnóstico
+  const topGrid = el("div", { className: "proyecto-top-grid", id: "proyectoTopGrid" }, [
     configSection,
+    origenSection
+  ]);
+  const rootGrid = el("div", { className: "proyecto-layout", id: "proyectoObraRoot" }, [
+    topGrid,
     ubicacionSection,
-    origenSection,
     regionalSection
   ]);
   container.appendChild(rootGrid);
@@ -951,7 +953,7 @@ function renderRouteSummary(route) {
     }
     if (document.activeElement !== addressInput) {
       const addrText = loc.direccionTexto || loc.localidadPais || "";
-      if (addrText) addressInput.value = addrText;
+      if (addrText && !isPureCountryText(addrText)) addressInput.value = addrText;
     }
     siteCoordsChip.textContent = formattedShort;
     siteCoordsChip.className = `proyecto-status-chip proyecto-chip-${hasCoords ? "neutral" : "warn"}`;
@@ -1429,10 +1431,9 @@ function renderRouteSummary(route) {
       projectName: inputProjectName.value.trim(),
       responsible: inputResponsible.value.trim(),
       defaultStandard: chosenStd,
-      resetTabOverrides: Boolean(chkApplyAllTabs.checked),
       configured: true
     });
-    showMsg(cfgFeedback, "Configuración de proyecto y normativa guardada.", "ok");
+    showMsg(cfgFeedback, "Configuración de proyecto y normativa global guardada.", "ok");
   });
 
   btnResetCfg.addEventListener("click", () => {
@@ -1440,7 +1441,6 @@ function renderRouteSummary(route) {
     inputProjectName.value = cfg.projectName || "";
     inputResponsible.value = cfg.responsible || "";
     selectNormaDefault.value = cfg.defaultStandard || "AR";
-    chkApplyAllTabs.checked = true;
     showMsg(cfgFeedback, "");
   });
 

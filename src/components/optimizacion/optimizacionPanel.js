@@ -1138,8 +1138,11 @@ function initOptimizacionPanel() {
   }
 
   getEl("btnOptClearPlant")?.addEventListener("click", () => {
-    clearPlantLocation({ source: "optimizacion" });
-    renderOptA4Extension(lastPredictResult?.carbono?.gwp_kg_co2_m3);
+    if (typeof window.switchTab === "function") {
+      window.switchTab("proyecto-obra");
+    } else {
+      document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
+    }
   });
 
   subscribeSiteLocation(() => {

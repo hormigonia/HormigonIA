@@ -1,12 +1,8 @@
 /**
- * Pantalla inicial de bienvenida y configuración de Proyecto / Normativa.
- * Construcción 100% segura vía DOM (cero innerHTML).
+ * Pantalla inicial de bienvenida ultraliviana (acceso Google / Invitado + normativa global del proyecto).
+ * Cero inputs de dirección/país (evita centroides falsos) y cero innerHTML.
  */
 
-import {
-  migrateLegacyLocationIfNeeded,
-  setSiteLocation
-} from "../../lib/siteLocation.js";
 import {
   STANDARD_PROFILES,
   detectLocaleSuggestion,
@@ -14,7 +10,7 @@ import {
   getProjectConfig,
   isGuestMode,
   isWelcomeDismissed,
-  mapCountryCodeToStandard,
+  setDefaultStandard,
   updateProjectConfig
 } from "../../lib/projectConfig.js";
 
@@ -37,7 +33,6 @@ function dom(tag, attrs = {}, children = []) {
 }
 
 let currentMode = "welcome";
-let detectedLocationMeta = null;
 
 function ensureOverlayMounted() {
   let existing = document.getElementById("welcomeOverlay");
@@ -63,206 +58,20 @@ function ensureOverlayMounted() {
     )
   );
 
-  const locationHint = dom("div", {
+  const normHint = dom("div", {
     id: "welcomeLocationHint",
     className: "welcome-location-hint",
-    text: "Normativa sugerida automáticamente según configuración regional. Podés ajustarla manualmente."
+    text: "Cada proyecto trabaja bajo una única normativa global. Podés completar los datos de obra y ubicación en Proyecto y Obra."
   });
 
-  const inProject = dom("input", {
-    id: "welcomeInputProjectName",
-    type: "text",
-    className: "form-input",
-    maxlength: "120",
-    placeholder: "Opcional · ej. Edificio Mirador / Ruta 9"
-  });
-
-  const inLocation = dom("input", {
-    id: "welcomeInputLocation",
-    type: "text",
-    className: "form-input",
-    maxlength: "120",
-    placeholder: "Opcional · ej. Córdoba, Argentina"
-  });
-
-  const inResponsible = dom("input", {
-    id: "welcomeInputResponsible",
-    type: "text",
-    className: "form-input",
-    maxlength: "120",
-    placeholder: "Opcional · ej. Ing. / Lab. responsable"
-  });
-
-  const chkApplyAll = dom("input", {
-    id: "welcomeChkApplyAllTabs",
-    type: "checkbox",
-    checked: true
-  });
-
-  const wrapApplyAll = dom("label", {
-    id: "welcomeWrapApplyAllTabs",
-    className: "welcome-checkbox-row",
-    style: { display: "none" }
-  }, [
-    chkApplyAll,
-    dom("span", { text: "Aplicar esta normativa por defecto a todas las pestañas (limpiar ajustes individuales)" })
-  ]);
-
-  function collectFormPatch(extra = {}) {
+  function applyChosenStandard(extra = {}) {
     const chosenStd = stdSelect.value || "AR";
-    const prof = STANDARD_PROFILES[chosenStd] || STANDARD_PROFILES.AR;
-    const rawLocText = inLocation.value.trim();
-    const locObj = detectedLocationMeta
-      ? { ...detectedLocationMeta, region: rawLocText || detectedLocationMeta.region }
-      : {
-          country: rawLocText ? "" : prof.countryDefault,
-          region: rawLocText,
-          countryCode: chosenStd.toLowerCase(),
-          source: rawLocText ? "manual" : "default"
-        };
-    if (detectedLocationMeta && Number.isFinite(detectedLocationMeta.lat) && Number.isFinite(detectedLocationMeta.lon)) {
-      setSiteLocation(
-        {
-          lat: detectedLocationMeta.lat,
-          lon: detectedLocationMeta.lon,
-          direccionTexto: detectedLocationMeta.direccionTexto || rawLocText || "",
-          localidadPais: rawLocText || detectedLocationMeta.region || "",
-          normaSugerida: chosenStd,
-          isUserSet: true
-        },
-        { source: "welcome" }
-      );
-    } else if (rawLocText) {
-      setSiteLocation(
-        {
-          localidadPais: rawLocText,
-          normaSugerida: chosenStd
-        },
-        { source: "welcome" }
-      );
-      migrateLegacyLocationIfNeeded({ location: locObj, defaultStandard: chosenStd }, { source: "welcome", force: true });
-    }
     return {
-      projectName: inProject.value.trim(),
-      responsible: inResponsible.value.trim(),
-      location: locObj,
       defaultStandard: chosenStd,
       configured: true,
       ...extra
     };
   }
-
-  async function detectLocationWithFallback() {
-    const btnDetect = document.getElementById("btnWelcomeDetectLocation");
-    if (btnDetect) {
-      btnDetect.disabled = true;
-      btnDetect.textContent = "⏳ Detectando...";
-    }
-
-    const applyLocaleFallback = (prefixMsg) => {
-      const sugg = detectLocaleSuggestion();
-      stdSelect.value = sugg.standard;
-      if (!inLocation.value.trim() && sugg.country) {
-        inLocation.value = sugg.country;
-      }
-      detectedLocationMeta = {
-        country: sugg.country,
-        region: inLocation.value.trim(),
-        countryCode: sugg.countryCode,
-        source: "locale_fallback"
-      };
-      locationHint.textContent = `${prefixMsg} Sugerencia aplicada: ${STANDARD_PROFILES[sugg.standard].shortLabel} (${sugg.reason}).`;
-    };
-
-    if (!navigator.geolocation) {
-      applyLocaleFallback("Geolocalización no disponible en este navegador.");
-      if (btnDetect) {
-        btnDetect.disabled = false;
-        btnDetect.textContent = "📍 Detectar mi ubicación";
-      }
-      return;
-    }
-
-    try {
-      const pos = await new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: false,
-          timeout: 6000,
-          maximumAge: 60000
-        });
-      });
-
-      const lat = pos.coords.latitude;
-      const lon = pos.coords.longitude;
-      let address = null;
-      let displayName = "";
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 4000);
-        const resp = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&format=json&accept-language=es`,
-          { signal: ctrl.signal, headers: { Accept: "application/json" } }
-        );
-        clearTimeout(timer);
-        if (resp.ok) {
-          const json = await resp.json();
-          address = json?.address || null;
-          displayName = typeof json?.display_name === "string" ? json.display_name : "";
-        }
-      } catch {
-        address = null;
-      }
-
-      if (address && (address.country_code || address.country)) {
-        const cc = String(address.country_code || "").toLowerCase();
-        const std = mapCountryCodeToStandard(cc);
-        const city = address.city || address.town || address.village || address.suburb || address.municipality || address.state || "";
-        const country = address.country || STANDARD_PROFILES[std].countryDefault;
-        const formatted = [city, country].filter(Boolean).join(", ");
-        stdSelect.value = std;
-        inLocation.value = formatted;
-        detectedLocationMeta = {
-          lat,
-          lon,
-          direccionTexto: displayName || formatted,
-          country,
-          region: formatted,
-          countryCode: cc,
-          source: "geolocation"
-        };
-        setSiteLocation(
-          {
-            lat,
-            lon,
-            direccionTexto: displayName || formatted,
-            localidadPais: formatted,
-            normaSugerida: std,
-            isUserSet: true
-          },
-          { source: "welcome" }
-        );
-        locationHint.textContent = `Ubicación detectada (${formatted || cc.toUpperCase()}) · Norma sugerida: ${STANDARD_PROFILES[std].shortLabel}.`;
-      } else {
-        setSiteLocation({ lat, lon, isUserSet: true }, { source: "welcome" });
-        applyLocaleFallback("No se pudo resolver la dirección por GPS.");
-      }
-    } catch {
-      applyLocaleFallback("Permiso de ubicación no otorgado o sin respuesta.");
-    } finally {
-      if (btnDetect) {
-        btnDetect.disabled = false;
-        btnDetect.textContent = "📍 Detectar mi ubicación";
-      }
-    }
-  }
-
-  const btnDetect = dom("button", {
-    type: "button",
-    id: "btnWelcomeDetectLocation",
-    className: "btn btn-secondary btn-xs",
-    text: "📍 Detectar mi ubicación",
-    onClick: detectLocationWithFallback
-  });
 
   const btnGoogle = dom("button", {
     type: "button",
@@ -270,7 +79,7 @@ function ensureOverlayMounted() {
     className: "btn btn-primary welcome-btn-google",
     text: "Iniciar sesión con Google",
     onClick: async () => {
-      updateProjectConfig(collectFormPatch(), { syncCloud: false });
+      updateProjectConfig(applyChosenStandard(), { syncCloud: false });
       try {
         const sb = window.ensureSupabaseReady ? await window.ensureSupabaseReady() : window.supabase;
         if (sb && window.signInWithGoogle) {
@@ -278,9 +87,8 @@ function ensureOverlayMounted() {
           return;
         }
       } catch (err) {
-        locationHint.textContent = `No se pudo iniciar OAuth con Google: ${err?.message || "error inesperado"}`;
+        normHint.textContent = `No se pudo iniciar OAuth con Google: ${err?.message || "error inesperado"}`;
       }
-      // Fallback al modal de autenticación si Supabase no está configurado en entorno local
       closeWelcomeOverlay();
       dismissWelcomeForSession();
       const authModal = document.getElementById("authModal");
@@ -297,7 +105,7 @@ function ensureOverlayMounted() {
     className: "btn btn-secondary welcome-btn-guest",
     text: "Explorar sin cuenta (modo invitado)",
     onClick: () => {
-      updateProjectConfig(collectFormPatch({ isGuest: true }), { syncCloud: false });
+      updateProjectConfig(applyChosenStandard({ isGuest: true }), { syncCloud: false });
       dismissWelcomeForSession();
       closeWelcomeOverlay();
     }
@@ -306,19 +114,16 @@ function ensureOverlayMounted() {
   const guestNotice = dom("p", {
     id: "welcomeGuestDisclaimer",
     className: "welcome-guest-disclaimer",
-    text: "Podés usar y probar las calculadoras sin compromiso, pero no podrás guardar ensayos ni historial en la nube."
+    text: "Podés usar las calculadoras sin registro. Para guardar proyectos e historial en la nube, iniciá sesión."
   });
 
   const btnSaveSettings = dom("button", {
     type: "button",
     id: "btnWelcomeSaveSettings",
     className: "btn btn-primary",
-    text: "💾 Guardar configuración",
+    text: "Guardar normativa",
     onClick: () => {
-      updateProjectConfig(
-        collectFormPatch({ resetTabOverrides: Boolean(chkApplyAll.checked) }),
-        { syncCloud: true }
-      );
+      setDefaultStandard(stdSelect.value || "AR", { syncCloud: true });
       closeWelcomeOverlay();
     }
   });
@@ -355,33 +160,15 @@ function ensureOverlayMounted() {
         dom("p", {
           id: "welcomeSubtitle",
           className: "welcome-subtitle",
-          text: "Configurá tu proyecto y el paquete normativo de trabajo antes de comenzar."
+          text: "Elegí la normativa inicial del proyecto e ingresá con tu cuenta o como invitado."
         })
       ])
     ]),
     dom("div", { className: "welcome-section" }, [
-      dom("div", { className: "welcome-norm-row" }, [
-        dom("label", { for: "welcomeSelectStandard", text: "Paquete normativo por defecto:" }),
-        btnDetect
-      ]),
+      dom("label", { for: "welcomeSelectStandard", text: "Normativa global del proyecto:" }),
       stdSelect,
-      locationHint
+      normHint
     ]),
-    dom("div", { className: "welcome-form-grid" }, [
-      dom("div", { className: "form-group" }, [
-        dom("label", { for: "welcomeInputProjectName", text: "Nombre del proyecto (opcional):" }),
-        inProject
-      ]),
-      dom("div", { className: "form-group" }, [
-        dom("label", { for: "welcomeInputLocation", text: "Ubicación (opcional):" }),
-        inLocation
-      ]),
-      dom("div", { className: "form-group" }, [
-        dom("label", { for: "welcomeInputResponsible", text: "Responsable técnico (opcional):" }),
-        inResponsible
-      ])
-    ]),
-    wrapApplyAll,
     welcomeActionsWrap,
     settingsActionsWrap
   ]);
@@ -395,51 +182,37 @@ export function openWelcomeOverlay({ mode = "welcome" } = {}) {
   currentMode = mode === "settings" ? "settings" : "welcome";
   const overlay = ensureOverlayMounted();
   const cfg = getProjectConfig();
-  detectedLocationMeta = null;
 
   const titleEl = document.getElementById("welcomeTitle");
   const subtitleEl = document.getElementById("welcomeSubtitle");
   const stdSelect = document.getElementById("welcomeSelectStandard");
-  const inProject = document.getElementById("welcomeInputProjectName");
-  const inLocation = document.getElementById("welcomeInputLocation");
-  const inResponsible = document.getElementById("welcomeInputResponsible");
-  const locationHint = document.getElementById("welcomeLocationHint");
+  const normHint = document.getElementById("welcomeLocationHint");
   const welcomeActions = document.getElementById("welcomeModeActions");
   const settingsActions = document.getElementById("welcomeSettingsActions");
-  const wrapApplyAll = document.getElementById("welcomeWrapApplyAllTabs");
-  const chkApplyAll = document.getElementById("welcomeChkApplyAllTabs");
-
-  if (inProject) inProject.value = cfg.projectName || "";
-  if (inLocation) inLocation.value = cfg.location?.region || cfg.location?.country || "";
-  if (inResponsible) inResponsible.value = cfg.responsible || "";
 
   if (currentMode === "welcome" && !cfg.configured) {
     const sugg = detectLocaleSuggestion();
     if (stdSelect) stdSelect.value = sugg.standard;
-    if (inLocation && !inLocation.value && sugg.country) inLocation.value = sugg.country;
-    if (locationHint) {
-      locationHint.textContent = `Normativa sugerida según tu entorno: ${STANDARD_PROFILES[sugg.standard].shortLabel} (${sugg.reason}). Podés cambiarla manualmente.`;
+    if (normHint) {
+      normHint.textContent = `Sugerencia regional: ${STANDARD_PROFILES[sugg.standard].shortLabel}. La ubicación exacta de la obra se fija dentro de Proyecto y Obra.`;
     }
   } else {
     if (stdSelect) stdSelect.value = cfg.defaultStandard || "AR";
-    if (locationHint) {
-      locationHint.textContent = `Norma por defecto actual: ${STANDARD_PROFILES[cfg.defaultStandard || "AR"].shortLabel}.`;
+    if (normHint) {
+      normHint.textContent = `Normativa global actual: ${STANDARD_PROFILES[cfg.defaultStandard || "AR"].shortLabel}. Cada proyecto trabaja bajo una única normativa.`;
     }
   }
 
   if (currentMode === "settings") {
-    if (titleEl) titleEl.textContent = "Configuración de Proyecto y Normativa";
-    if (subtitleEl) subtitleEl.textContent = "Definí los datos del proyecto y el perfil normativo base de tus estudios.";
+    if (titleEl) titleEl.textContent = "Normativa del Proyecto";
+    if (subtitleEl) subtitleEl.textContent = "Seleccioná el perfil normativo global aplicable a todas las pestañas.";
     if (welcomeActions) welcomeActions.style.display = "none";
     if (settingsActions) settingsActions.style.display = "grid";
-    if (wrapApplyAll) wrapApplyAll.style.display = "flex";
-    if (chkApplyAll) chkApplyAll.checked = false;
   } else {
     if (titleEl) titleEl.textContent = "Bienvenido a HormigonIA";
-    if (subtitleEl) subtitleEl.textContent = "Configurá tu proyecto y el paquete normativo de trabajo antes de comenzar.";
+    if (subtitleEl) subtitleEl.textContent = "Elegí la normativa inicial del proyecto e ingresá con tu cuenta o como invitado.";
     if (welcomeActions) welcomeActions.style.display = "flex";
     if (settingsActions) settingsActions.style.display = "none";
-    if (wrapApplyAll) wrapApplyAll.style.display = "none";
   }
 
   overlay.classList.add("open");
@@ -489,7 +262,6 @@ export async function maybeShowInitialWelcome() {
       localStorage.getItem("hormigonmix_active_user")
   );
 
-  // Ruta rápida anónima fría: no esperar 1,05 s por Supabase cuando no hay sesión ni callback OAuth
   if (!isOAuthCallback && !hasStoredAuth) {
     if (isGuestMode() && !isWelcomeDismissed()) {
       openWelcomeOverlay({ mode: "welcome" });
@@ -497,7 +269,6 @@ export async function maybeShowInitialWelcome() {
     return;
   }
 
-  // Esperar a que Supabase resuelva la sesión (más margen cuando vuelve de callback OAuth)
   let activeSession = null;
   try {
     if (window.ensureSupabaseReady) {
@@ -525,7 +296,6 @@ export async function maybeShowInitialWelcome() {
     return;
   }
 
-  // Mientras se procesa un callback OAuth con access_token, no mostrar el overlay de bienvenida
   if (isOAuthCallback) return;
 
   if (isGuestMode() && !isWelcomeDismissed()) {

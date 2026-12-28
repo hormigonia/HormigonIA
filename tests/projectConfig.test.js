@@ -58,20 +58,24 @@ describe("projectConfig multi-norma y modo invitado", () => {
     expect(updated.tabStandards.produccion).toBe("ES");
   });
 
-  it("permite override independiente por pestaña sin mezclar ni pisar al cambiar defaultStandard", async () => {
+  it("aplica regla 1 Proyecto = 1 Normativa Global (setTabStandard actúa como fachada global sin overrides)", async () => {
     const mod = await import("../src/lib/projectConfig.js");
     const events = [];
     globalThis.window.addEventListener("projectConfig:changed", (e) => events.push(e.detail));
 
     mod.setTabStandard("hormigon", "US");
+    expect(mod.getProjectConfig().defaultStandard).toBe("US");
     expect(mod.getTabStandard("hormigon")).toBe("US");
-    expect(mod.getTabStandard("suelos")).toBe("AR");
+    expect(mod.getTabStandard("suelos")).toBe("US");
+    expect(mod.getProjectConfig().tabOverrides.hormigon).toBe(false);
 
-    const afterDefaultChange = mod.updateProjectConfig({ defaultStandard: "ES" });
+    const afterDefaultChange = mod.setDefaultStandard("ES");
+    expect(afterDefaultChange.defaultStandard).toBe("ES");
     expect(afterDefaultChange.tabStandards.suelos).toBe("ES");
-    expect(afterDefaultChange.tabStandards.hormigon).toBe("US");
+    expect(afterDefaultChange.tabStandards.hormigon).toBe("ES");
+    expect(afterDefaultChange.tabOverrides.suelos).toBe(false);
     expect(events.length).toBeGreaterThanOrEqual(2);
-    expect(events[events.length - 1].config.tabStandards.hormigon).toBe("US");
+    expect(events[events.length - 1].config.tabStandards.hormigon).toBe("ES");
   });
 
   it("detecta sugerencia normativa por país, zona horaria e idioma", async () => {

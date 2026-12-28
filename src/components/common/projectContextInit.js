@@ -56,6 +56,8 @@ let lastAppliedConfig = null;
 function renderProyectoSummaryHero() {
   const host = document.getElementById("proyectoActiveSummaryCard");
   if (!host) return;
+  // Ocultar tarjeta resumen redundante cuando ya estamos dentro de Proyecto y Obra
+  host.style.display = "none";
   const cfg = getProjectConfig();
   const loc = getSiteLocation();
   const prof = STANDARD_PROFILES[cfg.defaultStandard || "AR"] || STANDARD_PROFILES.AR;

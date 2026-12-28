@@ -1,7 +1,10 @@
 /**
- * Estado global de Proyecto, Ubicación, Normativa multi-perfil y Modo Invitado.
+ * Estado global de Proyecto, Ubicación, Normativa única del proyecto y Modo Invitado.
+ * Regla arquitectónica: 1 Proyecto = 1 Única Normativa Global (sin overrides por pestaña).
  * Se persiste en localStorage y sincroniza con user_metadata cuando hay sesión Supabase.
  */
+
+import { isPureCountryText } from "./siteLocation.js";
 
 export const PROJECT_CONFIG_STORAGE_KEY = "hormigonia_project_config_v1";
 export const WELCOME_DISMISSED_SESSION_KEY = "hormigonia_welcome_dismissed_v1";
@@ -149,19 +152,19 @@ function sanitizeConfig(raw) {
   base.updatedAt = typeof raw.updatedAt === "string" ? raw.updatedAt : null;
 
   if (raw.location && typeof raw.location === "object") {
+    const rawRegion = typeof raw.location.region === "string" ? raw.location.region.slice(0, 120) : "";
+    const rawCountry = typeof raw.location.country === "string" ? raw.location.country.slice(0, 80) : "";
     base.location = {
-      country: typeof raw.location.country === "string" ? raw.location.country.slice(0, 80) : "",
-      region: typeof raw.location.region === "string" ? raw.location.region.slice(0, 120) : "",
+      country: isPureCountryText(rawCountry) ? "" : rawCountry,
+      region: isPureCountryText(rawRegion) ? "" : rawRegion,
       countryCode: typeof raw.location.countryCode === "string" ? raw.location.countryCode.slice(0, 8).toLowerCase() : "",
       source: typeof raw.location.source === "string" ? raw.location.source.slice(0, 40) : "manual"
     };
   }
 
   for (const tab of TAB_KEYS) {
-    const rawOv = Boolean(raw.tabOverrides && raw.tabOverrides[tab]);
-    const rawTabStd = raw.tabStandards ? normalizeStandardCode(raw.tabStandards[tab], std) : std;
-    base.tabOverrides[tab] = rawOv && rawTabStd !== std;
-    base.tabStandards[tab] = base.tabOverrides[tab] ? rawTabStd : std;
+    base.tabOverrides[tab] = false;
+    base.tabStandards[tab] = std;
   }
 
   return base;
@@ -247,10 +250,8 @@ export function getStandardProfile(code) {
   return STANDARD_PROFILES[normalizeStandardCode(code, "AR")];
 }
 
-export function getTabStandard(tabKey) {
-  if (tabKey === "proyecto") return currentConfig.defaultStandard;
-  if (!TAB_KEYS.includes(tabKey)) return currentConfig.defaultStandard;
-  return normalizeStandardCode(currentConfig.tabStandards[tabKey], currentConfig.defaultStandard);
+export function getTabStandard() {
+  return currentConfig.defaultStandard;
 }
 
 export function isGuestMode() {
@@ -271,9 +272,11 @@ export function updateProjectConfig(patch = {}, { syncCloud = true, emit = true 
     changedKeys.push("responsible");
   }
   if (patch.location && typeof patch.location === "object") {
+    const nextCountry = String(patch.location.country ?? next.location.country ?? "").trim().slice(0, 80);
+    const nextRegion = String(patch.location.region ?? next.location.region ?? "").trim().slice(0, 120);
     next.location = {
-      country: String(patch.location.country ?? next.location.country ?? "").trim().slice(0, 80),
-      region: String(patch.location.region ?? next.location.region ?? "").trim().slice(0, 120),
+      country: isPureCountryText(nextCountry) ? "" : nextCountry,
+      region: isPureCountryText(nextRegion) ? "" : nextRegion,
       countryCode: String(patch.location.countryCode ?? next.location.countryCode ?? "").trim().slice(0, 8).toLowerCase(),
       source: String(patch.location.source ?? next.location.source ?? "manual").trim().slice(0, 40)
     };
@@ -288,28 +291,20 @@ export function updateProjectConfig(patch = {}, { syncCloud = true, emit = true 
     changedKeys.push("configured");
   }
 
-  const resetOverrides = Boolean(patch.resetTabOverrides);
-  if (patch.defaultStandard !== undefined || resetOverrides) {
-    const nextStd = normalizeStandardCode(patch.defaultStandard ?? next.defaultStandard, next.defaultStandard);
+  // Regla global: 1 Proyecto = 1 única normativa para todas las pestañas
+  let incomingStd = patch.defaultStandard;
+  if (incomingStd === undefined && patch.tabStandards && typeof patch.tabStandards === "object") {
+    const firstTabStd = TAB_KEYS.map((t) => patch.tabStandards[t]).find((v) => v !== undefined);
+    if (firstTabStd !== undefined) incomingStd = firstTabStd;
+  }
+  if (incomingStd !== undefined || patch.resetTabOverrides) {
+    const nextStd = normalizeStandardCode(incomingStd ?? next.defaultStandard, next.defaultStandard);
     next.defaultStandard = nextStd;
     for (const tab of TAB_KEYS) {
-      if (resetOverrides || !next.tabOverrides[tab]) {
-        next.tabOverrides[tab] = false;
-        next.tabStandards[tab] = nextStd;
-      }
+      next.tabOverrides[tab] = false;
+      next.tabStandards[tab] = nextStd;
     }
     changedKeys.push("defaultStandard", "tabStandards");
-  }
-
-  if (patch.tabStandards && typeof patch.tabStandards === "object") {
-    for (const tab of TAB_KEYS) {
-      if (patch.tabStandards[tab] !== undefined) {
-        const ts = normalizeStandardCode(patch.tabStandards[tab], next.defaultStandard);
-        next.tabStandards[tab] = ts;
-        next.tabOverrides[tab] = ts !== next.defaultStandard;
-      }
-    }
-    if (!changedKeys.includes("tabStandards")) changedKeys.push("tabStandards");
   }
 
   next.updatedAt = new Date().toISOString();
@@ -322,25 +317,13 @@ export function updateProjectConfig(patch = {}, { syncCloud = true, emit = true 
   return cloneState(currentConfig);
 }
 
-export function setTabStandard(tabKey, standardCode, { syncCloud = true } = {}) {
-  if (tabKey === "proyecto") {
-    return updateProjectConfig(
-      { defaultStandard: standardCode, resetTabOverrides: true },
-      { syncCloud, emit: true }
-    );
-  }
-  if (!TAB_KEYS.includes(tabKey)) return getProjectConfig();
-  const nextStd = normalizeStandardCode(standardCode, currentConfig.defaultStandard);
-  const next = cloneState(currentConfig);
-  next.tabStandards[tabKey] = nextStd;
-  next.tabOverrides[tabKey] = nextStd !== next.defaultStandard;
-  next.updatedAt = new Date().toISOString();
+export function setDefaultStandard(standardCode, { syncCloud = true, emit = true } = {}) {
+  return updateProjectConfig({ defaultStandard: standardCode }, { syncCloud, emit });
+}
 
-  currentConfig = sanitizeConfig(next);
-  persistConfig(currentConfig);
-  if (syncCloud) syncCloudMetadataIfPossible(currentConfig);
-  emitConfigChanged(["tabStandards", `tab:${tabKey}`]);
-  return cloneState(currentConfig);
+// Fachada de compatibilidad: todo cambio de norma se aplica globalmente al proyecto
+export function setTabStandard(_tabKey, standardCode, { syncCloud = true } = {}) {
+  return setDefaultStandard(standardCode, { syncCloud, emit: true });
 }
 
 export function setGuestMode(guest) {
@@ -501,6 +484,7 @@ if (typeof window !== "undefined") {
     TAB_LABELS,
     getProjectConfig,
     updateProjectConfig,
+    setDefaultStandard,
     setTabStandard,
     getTabStandard,
     getStandardProfile,
