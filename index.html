@@ -85,10 +85,10 @@
             
             <div class="header-actions">
                 <!-- Simulación Config -->
-                <button id="btnAuthModal" class="btn btn-secondary btn-icon" style="margin-right: 8px;">
+                <button id="btnAuthModal" class="btn btn-secondary btn-icon">
                     <span class="icon">👤</span> <span id="userSessionText">Iniciar Sesión</span>
                 </button>
-                <div id="userProfileWidget" class="user-profile-widget" style="display: none; align-items: center; gap: 8px; margin-left: 10px; border-left: 1px solid var(--border-color); padding-left: 15px;">
+                <div id="userProfileWidget" class="user-profile-widget" style="display: none; align-items: center; gap: 8px; border-left: 1px solid var(--border-color); padding-left: 12px;">
                     <div id="userAvatarCircle" class="user-avatar" style="width: 32px; height: 32px; border-radius: 50%; background-color: var(--accent); color: var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: 'Outfit'; font-size: 0.9rem;">
                         U
                     </div>
@@ -98,42 +98,17 @@
                     </div>
                 </div>
 
-                <a id="btnHeaderCursoTecnico" href="/curso/index.html" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-icon" style="margin-right: 8px; text-decoration: none;" title="Leer Libro-Curso Técnico Integral online o descargar en PDF">
-                    <span class="icon">📚</span> Curso Técnico
+                <a id="btnHeaderCursoTecnico" href="https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261227-142p" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-icon" style="text-decoration: none;" title="Abrir Curso Técnico Integral (PDF oficial, 142 páginas)">
+                    <span class="icon">📄</span> Curso Técnico (PDF)
                 </a>
 
-                <div class="dropdown-manuales" style="margin-right: 8px;">
-                    <button class="btn btn-secondary btn-icon" type="button">
-                        <span class="icon">📖</span> Manuales
-                    </button>
-                    <div class="dropdown-menu-manuales">
-                        <a href="/curso/index.html" target="_blank" rel="noopener noreferrer" class="dropdown-item-manuales">
-                            <span>📚</span> Curso Técnico (Online)
-                        </a>
-                        <!-- URL pública del PDF en Supabase Storage -->
-                        <a id="linkDropdownCursoPdf" href="https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261227-142p" target="_blank" rel="noopener noreferrer" class="dropdown-item-manuales">
-                            <span>📄</span> Curso Técnico (PDF)
-                        </a>
-                        <a href="/manual_tecnico.html" target="_blank" class="dropdown-item-manuales">
-                            <span>💻</span> Manual Técnico
-                        </a>
-                        <a href="/manual_usuario.html" target="_blank" class="dropdown-item-manuales">
-                            <span>👥</span> Manual de Usuario
-                        </a>
-                        <a href="/declaracion_privacidad.html" target="_blank" class="dropdown-item-manuales">
-                            <span>🔒</span> Privacidad de Datos
-                        </a>
-                    </div>
-                </div>
-
-                <button id="btnThemeToggle" class="btn btn-secondary btn-icon" style="margin-right: 8px;" title="Cambiar Tema (Claro / Oscuro)">
+                <button id="btnThemeToggle" class="btn btn-secondary btn-icon" title="Cambiar Tema (Claro / Oscuro)">
                     <span class="icon" id="themeToggleIcon">☀️</span>
                 </button>
 
-                <button id="btnSupportModal" class="btn btn-secondary btn-icon" style="margin-right: 8px;">
+                <button id="btnSupportModal" class="btn btn-secondary btn-icon">
                     <span class="icon">💬</span> Soporte
                 </button>
-
 
                 <button id="btnExportPDF" class="btn btn-primary btn-icon">
                     <span class="icon">📥</span> Salvar e Imprimir Reporte
@@ -3313,6 +3288,7 @@
         <footer id="globalValidationDisclaimer" class="app-global-disclaimer" role="contentinfo">
             <p class="app-global-disclaimer-text">
                 <strong>Aviso técnico y validación obligatoria:</strong> HormigónIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra.
+                · <a href="/declaracion_privacidad.html" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Privacidad de Datos</a>
             </p>
         </footer>
     </div>

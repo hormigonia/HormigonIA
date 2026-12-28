@@ -1,14 +1,13 @@
 /**
- * Service Worker oficial de HormigonIA (PWA + Curso Técnico offline).
+ * Service Worker oficial de HormigonIA (PWA).
  *
  * REGLA ESTRICTA DE EXCLUSIÓN:
  * Jamás intercepta ni cachea /api/*, *.supabase.co, peticiones no-GET,
  * ni URLs con parámetros de autenticación (#access_token, #refresh_token, ?code=).
  */
 
-const STATIC_CACHE = "hormigonia-static-v8-20261227";
-const CURSO_CACHE = "hormigonia-curso-v8-20261227";
-const ACTIVE_CACHES = [STATIC_CACHE, CURSO_CACHE];
+const STATIC_CACHE = "hormigonia-static-v9-20261228";
+const ACTIVE_CACHES = [STATIC_CACHE];
 
 const STATIC_PRECACHE_URLS = [
   "/manifest.webmanifest",
@@ -21,15 +20,6 @@ const STATIC_PRECACHE_URLS = [
   "/hormigonia-isotipo.svg",
   "/hormigonia-logo-dark.svg",
   "/hormigonia-logo-light.svg"
-];
-
-const CURSO_PRECACHE_URLS = [
-  "/curso/",
-  "/curso/index.html",
-  "/curso/assets/cap01_modelo_trifasico.svg",
-  "/curso/assets/cap02_estados_humedad_arido.svg",
-  "/curso/assets/cap03_balance_volumen_absoluto_1000L.svg",
-  "/curso/assets/cap04_flujo_control_obra_produccion.svg"
 ];
 
 const DYNAMIC_EXTERNAL_HOSTS = new Set([
@@ -67,6 +57,17 @@ function shouldBypass(request, url) {
     return true;
   }
 
+  // Excluir rutas retiradas de manuales/curso (redirigidas a PDF externo en Vercel)
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname === "/curso" ||
+      url.pathname.startsWith("/curso/") ||
+      url.pathname === "/manual_tecnico.html" ||
+      url.pathname === "/manual_usuario.html")
+  ) {
+    return true;
+  }
+
   // Excluir APIs externas dinámicas y mosaicos de mapa
   if (DYNAMIC_EXTERNAL_HOSTS.has(url.hostname) || url.hostname.endsWith(".tile.openstreetmap.org")) {
     return true;
@@ -75,19 +76,10 @@ function shouldBypass(request, url) {
   return false;
 }
 
-function isCourseCdnAsset(url) {
-  if (url.hostname !== "cdn.jsdelivr.net") return false;
-  return (
-    url.pathname.startsWith("/npm/katex@") ||
-    url.pathname.startsWith("/npm/mermaid@")
-  );
-}
-
 function isStaticCacheFirst(url) {
   if (url.origin === self.location.origin) {
     return (
       url.pathname.startsWith("/assets/") ||
-      url.pathname.startsWith("/curso/assets/") ||
       url.pathname.endsWith(".svg") ||
       url.pathname.endsWith(".png") ||
       url.pathname.endsWith(".webp") ||
@@ -95,7 +87,7 @@ function isStaticCacheFirst(url) {
       url.pathname.endsWith(".woff2")
     );
   }
-  return isCourseCdnAsset(url);
+  return false;
 }
 
 function isSafeToCache(requestUrl, response) {
@@ -148,11 +140,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const staticCache = await caches.open(STATIC_CACHE);
-      const cursoCache = await caches.open(CURSO_CACHE);
-      await Promise.allSettled([
-        ...STATIC_PRECACHE_URLS.map((u) => staticCache.add(u)),
-        ...CURSO_PRECACHE_URLS.map((u) => cursoCache.add(u))
-      ]);
+      await Promise.allSettled(
+        STATIC_PRECACHE_URLS.map((u) => staticCache.add(u))
+      );
       // Sin skipWaiting(): no invalidar chunks de pestañas abiertas a mitad de sesión.
       // El nuevo SW se activa limpiamente en la próxima navegación natural.
     })()
@@ -171,42 +161,6 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-self.addEventListener("message", (event) => {
-  const data = event.data || {};
-  if (data.type !== "CACHE_COURSE_ASSETS" || !Array.isArray(data.urls)) return;
-
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CURSO_CACHE);
-      let cachedCount = 0;
-      await Promise.allSettled(
-        data.urls.map(async (rawUrl) => {
-          try {
-            const u = new URL(rawUrl, self.location.origin);
-            if (u.pathname.startsWith("/api/") || u.hostname.endsWith(".supabase.co")) return;
-            const existing = await cache.match(rawUrl);
-            if (existing) {
-              cachedCount += 1;
-              return;
-            }
-            const req = new Request(rawUrl, u.origin !== self.location.origin ? { mode: "no-cors" } : {});
-            const res = await fetch(req);
-            if (res && (res.ok || res.type === "opaque")) {
-              await cache.put(rawUrl, res.clone());
-              cachedCount += 1;
-            }
-          } catch (_) {
-            // Ignorar fallos aislados de red durante pre-warm
-          }
-        })
-      );
-      if (event.source && typeof event.source.postMessage === "function") {
-        event.source.postMessage({ type: "COURSE_ASSETS_CACHED", total: data.urls.length, cached: cachedCount });
-      }
-    })()
-  );
-});
-
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   let url;
@@ -218,27 +172,13 @@ self.addEventListener("fetch", (event) => {
 
   if (shouldBypass(req, url)) return;
 
-  // Navegación HTML o assets del visor del curso
-  const isCourseRoute =
-    url.origin === self.location.origin &&
-    (url.pathname === "/curso" || url.pathname === "/curso/" || url.pathname === "/curso/index.html");
-
-  if (isCourseRoute) {
-    event.respondWith(networkFirst(req, CURSO_CACHE, "/curso/index.html"));
-    return;
-  }
-
   if (req.mode === "navigate" && url.origin === self.location.origin) {
     event.respondWith(networkFirst(req, STATIC_CACHE, "/"));
     return;
   }
 
   if (isStaticCacheFirst(url)) {
-    const targetCache =
-      url.pathname.startsWith("/curso/assets/") || isCourseCdnAsset(url)
-        ? CURSO_CACHE
-        : STATIC_CACHE;
-    event.respondWith(cacheFirst(req, targetCache));
+    event.respondWith(cacheFirst(req, STATIC_CACHE));
     return;
   }
 

@@ -16,7 +16,7 @@ function ensureOfflineBanner() {
     banner.className = "offline-status-banner";
     banner.setAttribute("role", "status");
     banner.setAttribute("aria-live", "polite");
-    banner.textContent = "Sin conexión — el Curso Técnico y datos locales siguen disponibles";
+    banner.textContent = "Sin conexión — tus datos locales y cálculos siguen disponibles";
     document.body.appendChild(banner);
   }
   return banner;

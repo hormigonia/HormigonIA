@@ -4,6 +4,33 @@
       "includeFiles": "backend/**"
     }
   },
+  "redirects": [
+    {
+      "source": "/curso",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261227-142p",
+      "permanent": true
+    },
+    {
+      "source": "/curso/",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261227-142p",
+      "permanent": true
+    },
+    {
+      "source": "/curso/:path*",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261227-142p",
+      "permanent": true
+    },
+    {
+      "source": "/manual_tecnico.html",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261227-142p",
+      "permanent": true
+    },
+    {
+      "source": "/manual_usuario.html",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261227-142p",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -60,33 +87,6 @@
     },
     {
       "source": "/index.html",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/curso",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/curso/",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/curso/index.html",
       "headers": [
         {
           "key": "Cache-Control",
