@@ -242,11 +242,7 @@ function applySuelosIsolation(stdCode, prevStdCode) {
 
   const granSubtabLbl = document.getElementById("lblSubtabSuelosGranulometria");
   if (granSubtabLbl) {
-    granSubtabLbl.textContent = isES
-      ? "Granulometría UNE-EN ISO"
-      : stdCode === "US"
-        ? "Granulometría USCS/ASTM"
-        : "Granulometría SUCS/IRAM";
+    granSubtabLbl.textContent = "Granulometría & Clasificación";
   }
 
   const setSuelosSubtabVisible = (btnId, contentId, visible) => {
@@ -273,13 +269,15 @@ function applySuelosIsolation(stdCode, prevStdCode) {
 
   const prevActiveId = document.getElementById("tab-geotecnia")?.querySelector(".subtab-geo-btn.active")?.id || null;
 
-  // Ocultamiento dinámico limpio de sub-pestañas exclusivas por país (Proctor visible en AR, ES y US)
+  // Ocultamiento dinámico limpio de sub-pestañas exclusivas por país (Proctor & Cono de Arena unificado visible en AR, ES y US)
   setSuelosSubtabVisible("btnSubtabSuelosBaseCte", "subtab-content-suelos-base-cte", isES);
   setSuelosSubtabVisible("btnSubtabSuelosReconocimiento", "subtab-content-suelos-reconocimiento", isES);
   setSuelosSubtabVisible("btnSubtabSuelosCirsoc401", "subtab-content-suelos-cirsoc401", stdCode === "AR");
   setSuelosSubtabVisible("btnSubtabSuelosIbc1806", "subtab-content-suelos-ibc1806", stdCode === "US");
-  setSuelosSubtabVisible("btnSubtabUscs", "subtab-content-uscs", !isES);
-  setSuelosSubtabVisible("btnSubtabProctor", "subtab-content-proctor", true);
+  setSuelosSubtabVisible("btnSubtabSuelosProctor", "subtab-content-suelos-proctor", true);
+  // Botones/contenedores legados fusionados siempre ocultos
+  setSuelosSubtabVisible("btnSubtabUscs", "subtab-content-uscs", false);
+  setSuelosSubtabVisible("btnSubtabProctor", "subtab-content-proctor", false);
 
   // Etiquetas normativas dinámicas para Proctor (AR: IRAM 10511, ES: UNE 103500/103501, US: ASTM D698/D1557)
   const procMeta = getProctorNormLabels(stdCode);

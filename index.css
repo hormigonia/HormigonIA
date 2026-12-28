@@ -6191,26 +6191,32 @@ a:focus-visible,
     font-weight: 600;
 }
 
-/* Grilla Bauhaus de sub-módulos de Estudio de Suelos (fin de escalera flex-wrap) */
+/* Grilla Bauhaus de sub-módulos de Estudio de Suelos (4×2 desktop / 2×4 móvil en AR/US) */
 .suelos-subtab-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: var(--space-1);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: var(--space-1, 8px);
     max-width: 1400px;
-    margin: 0 auto var(--space-2) auto;
-    padding-bottom: var(--space-2);
+    margin: 0 auto var(--space-2, 14px) auto;
+    padding-bottom: var(--space-2, 14px);
     border-bottom: 2px solid var(--border-color);
     align-items: stretch;
 }
 
+#tab-geotecnia[data-norm-theme="ES"] .suelos-subtab-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .suelos-subtab-grid .subtab-geo-btn {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-columns: 20px minmax(0, 1fr);
     align-items: center;
     gap: 8px;
     width: 100%;
-    min-height: 44px;
-    padding: 8px 12px;
+    height: 100%;
+    min-height: 48px;
+    padding: 8px 10px;
     text-align: left;
     line-height: 1.25;
     border-radius: 6px;
@@ -6222,7 +6228,7 @@ a:focus-visible,
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
+    width: 20px;
 }
 
 /* Controles de planta en Producción alineados por línea base */
@@ -6252,7 +6258,8 @@ a:focus-visible,
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .suelos-subtab-grid {
+    .suelos-subtab-grid,
+    #tab-geotecnia[data-norm-theme="ES"] .suelos-subtab-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -6309,8 +6316,20 @@ a:focus-visible,
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .suelos-subtab-grid {
-        grid-template-columns: minmax(0, 1fr);
+    .suelos-subtab-grid,
+    #tab-geotecnia[data-norm-theme="ES"] .suelos-subtab-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .suelos-subtab-grid .subtab-geo-btn {
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 6px;
+        padding: 7px 8px;
+        font-size: 0.74rem;
+        line-height: 1.22;
+        min-height: 52px;
+        overflow-wrap: break-word;
+        word-break: normal;
     }
 }
 
@@ -6664,6 +6683,99 @@ a:focus-visible,
     .backup-json-menu,
     .prod-subtab-grid,
     .prod-source-bar {
+        display: none !important;
+    }
+}
+
+/* Bloque C — Estudio de Suelos: selector de modo, referencia Proctor y metadatos vinculados */
+.suelos-mode-switcher-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-panel);
+}
+
+.suelos-mode-switcher-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.suelos-mode-switcher-grid .btn {
+    min-height: 40px;
+    justify-content: center;
+    text-align: center;
+    font-weight: 600;
+}
+
+.suelos-proctor-ref-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.06);
+}
+
+.suelos-proctor-ref-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.76rem;
+}
+
+.suelos-proctor-sync-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--accent);
+}
+
+.suelos-proctor-sync-badge.is-manual {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+}
+
+.suelos-save-bar-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.suelos-vial-meta-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+@media screen and (max-width: 639px) {
+    .suelos-mode-switcher-grid,
+    .suelos-vial-meta-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media print {
+    .suelos-mode-switcher-bar,
+    .btn-go-proyecto-obra {
         display: none !important;
     }
 }

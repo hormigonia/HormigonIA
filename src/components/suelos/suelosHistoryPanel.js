@@ -56,7 +56,11 @@ function flattenSummaryPairs(record) {
     pairs.push(["N_SPT Prom. / Rechazos", `${r.resumen?.nPromedioValidos ?? "—"} / ${r.resumen?.cantidadRechazos ?? 0}`]);
   } else if (record.tipo_ensayo === "proctor") {
     if (r.curva) pairs.push(["γd_max / w_opt", `${r.curva.gammaDMaxGcm3} g/cm³ / ${r.curva.wOptPct}%`]);
-    if (r.controlObra) pairs.push(["Control Obra (GC%)", `${r.controlObra.gradoCompactacionPct}% — ${r.controlObra.dictamen}`]);
+    if (r.conoArena) {
+      pairs.push(["Cono de Arena (γd_campo / Vol.)", `${r.conoArena.gammaDObraGcm3} g/cm³ / ${r.conoArena.volumenHoyoCm3} cm³`]);
+      pairs.push(["Cono de Arena (GC%)", `${r.conoArena.gradoCompactacionPct}% — ${r.conoArena.dictamen}`]);
+    }
+    if (r.controlObra) pairs.push(["Control Testigo (GC%)", `${r.controlObra.gradoCompactacionPct}% — ${r.controlObra.dictamen}`]);
   } else if (record.tipo_ensayo === "dcp") {
     pairs.push(["Prof. / CBR / σ_adm", `${formatNum(r.resumen?.profundidad_total_m, 2)} m / ${formatNum(r.resumen?.cbr_medio_pct, 1)}% / ${formatNum(r.resumen?.sigma_adm_medio_kg_cm2, 2)} kg/cm²`]);
   } else if (record.tipo_ensayo === "uscs_aashto") {
@@ -295,7 +299,15 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
       if (record.tipo_ensayo === "dcp") {
         document.querySelector(`.btn-load-dcp[data-code="${CSS.escape(record.id)}"]`)?.click();
       } else if (record.tipo_ensayo === "uscs_aashto") {
-        document.querySelector(`.btn-load-soil[data-code="${CSS.escape(record.id)}"]`)?.click();
+        if (typeof activateSubtab === "function") {
+          activateSubtab("btnSubtabSuelosGranulometria");
+        }
+        window.HormigonSuelosGranulometria?.setEntryMode?.("vial");
+        if (typeof window.loadSavedSoilRecord === "function") {
+          window.loadSavedSoilRecord(record.id);
+        } else {
+          document.querySelector(`.btn-load-soil[data-code="${CSS.escape(record.id)}"]`)?.click();
+        }
       }
       return;
     }
@@ -475,11 +487,23 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
   selTipo.addEventListener("change", refreshTable);
   inSearch.addEventListener("input", refreshTable);
 
+  const btnExportGeoJson = el("button", {
+    type: "button",
+    id: "btnExportGeoJson",
+    className: "btn btn-secondary btn-xs",
+    text: "⬇️ Respaldo DCP / Vial (.json)",
+    onClick: () => {
+      if (typeof window.exportGeotechStoreJSON === "function") {
+        window.exportGeotechStoreJSON();
+      }
+    }
+  });
+
   const backupMenu = el("details", { className: "backup-json-menu" }, [
     el("summary", { className: "btn btn-secondary btn-xs backup-json-summary", text: "Respaldo (.json) ▾" }),
     el("div", { className: "backup-json-popover" }, [
       syncBar,
-      el("div", { className: "backup-json-actions" }, [btnExportJson, btnImportJson, fileInputImport])
+      el("div", { className: "backup-json-actions" }, [btnExportJson, btnExportGeoJson, btnImportJson, fileInputImport])
     ])
   ]);
 

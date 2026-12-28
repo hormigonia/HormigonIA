@@ -19,12 +19,12 @@ export const TIPOS_ENSAYO_SUELOS = {
   base_cte: { codigo: "CTE", label: "Clasificación CTE & Presiones", tabBtnId: "btnSubtabSuelosBaseCte", legacy: false },
   fisicas: { codigo: "FIS", label: "Propiedades Físicas (Trifásico)", tabBtnId: "btnSubtabSuelosFisicas", legacy: false },
   atterberg: { codigo: "ATT", label: "Atterberg & Casagrande", tabBtnId: "btnSubtabSuelosAtterberg", legacy: false },
-  granulometria: { codigo: "GRA", label: "Granulometría USCS / UNE", tabBtnId: "btnSubtabSuelosGranulometria", legacy: false },
+  granulometria: { codigo: "GRA", label: "Granulometría & Clasificación", tabBtnId: "btnSubtabSuelosGranulometria", legacy: false },
   reconocimiento: { codigo: "REC", label: "Reconocimiento CTE", tabBtnId: "btnSubtabSuelosReconocimiento", legacy: false },
   spt: { codigo: "SPT", label: "Ensayo SPT", tabBtnId: "btnSubtabSuelosSpt", legacy: false },
-  proctor: { codigo: "PRO", label: "Proctor & Control de Obra", tabBtnId: "btnSubtabSuelosProctor", legacy: false },
+  proctor: { codigo: "PRO", label: "Proctor & Cono de Arena", tabBtnId: "btnSubtabSuelosProctor", legacy: false },
   dcp: { codigo: "DCP", label: "Sondeo Dinámico (DCP)", tabBtnId: "btnSubtabDcp", legacy: true },
-  uscs_aashto: { codigo: "SUELO", label: "USCS / AASHTO (Vial)", tabBtnId: "btnSubtabUscs", legacy: true }
+  uscs_aashto: { codigo: "SUELO", label: "USCS / AASHTO (Carga rápida vial)", tabBtnId: "btnSubtabSuelosGranulometria", legacy: true }
 };
 
 function isPlainObject(val) {
@@ -811,6 +811,11 @@ export function importSuelosBackupJson(rawText, { existingIds = [] } = {}) {
     candidates = cleanRoot.suelosLab;
   } else if (isPlainObject(cleanRoot) && Array.isArray(cleanRoot.records)) {
     candidates = cleanRoot.records;
+  } else if (
+    isPlainObject(cleanRoot) &&
+    (Array.isArray(cleanRoot.legacyGeotecnia) || Array.isArray(cleanRoot.dcpSurveys) || Array.isArray(cleanRoot.soilSamples))
+  ) {
+    candidates = [];
   }
 
   if (!Array.isArray(candidates)) {
@@ -928,7 +933,8 @@ export function buildResumenCorto(record) {
     case "proctor": {
       const parts = [];
       if (r.curva) parts.push(`γd_max=${r.curva.gammaDMaxGcm3} (${r.curva.wOptPct}%)`);
-      if (r.controlObra) parts.push(`GC=${r.controlObra.gradoCompactacionPct}% ${r.controlObra.dictamen}`);
+      if (r.conoArena) parts.push(`Cono GC=${r.conoArena.gradoCompactacionPct}% ${r.conoArena.aprobado ? "APROBADO" : "NO CONFORME"}`);
+      if (r.controlObra) parts.push(`Testigo GC=${r.controlObra.gradoCompactacionPct}% ${r.controlObra.dictamen}`);
       return parts.join(" · ") || "—";
     }
     case "dcp":

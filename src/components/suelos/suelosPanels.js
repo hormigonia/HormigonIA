@@ -114,34 +114,76 @@ function displayDensity(valGCm3, unitMode) {
   return { value: formatNum(valGCm3, 3), unit: "g/cm³" };
 }
 
+function goToProyectoObra() {
+  if (typeof window !== "undefined" && typeof window.switchTab === "function") {
+    window.switchTab("proyecto-obra");
+  } else {
+    document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
+  }
+}
+
+function getSyncedProjectMeta() {
+  const cfg = typeof window !== "undefined" ? window.HormigonProjectConfig?.getProjectConfig?.() : null;
+  return {
+    projectName: String(cfg?.projectName || "").trim(),
+    responsible: String(cfg?.responsible || "").trim()
+  };
+}
+
 /**
  * Barra reutilizable de metadatos + botón "Guardar en Historial".
- * Habilitado únicamente cuando exista un resultado válido (`ok === true`) devuelto por FastAPI.
+ * Proyecto y Responsable técnico se sincronizan en solo lectura desde `projectConfig`.
+ * Habilitado únicamente cuando exista un resultado válido (`ok === true`) devuelto por el motor.
  */
 function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
   const inProj = el("input", {
     id: `suelosMetaProj_${tipoEnsayo}`,
     type: "text",
-    className: "form-input",
-    placeholder: "Obra / Proyecto (opcional)"
+    className: "form-input input-synced-readonly",
+    readOnly: true,
+    placeholder: "Definido en Proyecto y Obra"
+  });
+  const inResp = el("input", {
+    id: `suelosMetaResp_${tipoEnsayo}`,
+    type: "text",
+    className: "form-input input-synced-readonly",
+    readOnly: true,
+    placeholder: "Definido en Proyecto y Obra"
   });
   const inMuestra = el("input", {
     id: `suelosMetaMuestra_${tipoEnsayo}`,
     type: "text",
     className: "form-input",
-    placeholder: "ID Muestra / Sondeo (ej: M-01)"
+    placeholder: "ID Muestra / Sondeo / Calicata (ej: M-01)"
   });
   const inProf = el("input", {
     id: `suelosMetaProf_${tipoEnsayo}`,
     type: "text",
     className: "form-input",
-    placeholder: "Profundidad (ej: 1.50 m)"
+    placeholder: "Profundidad / Progresiva (ej: 1,50 m)"
   });
   const inObs = el("input", {
     id: `suelosMetaObs_${tipoEnsayo}`,
     type: "text",
     className: "form-input",
     placeholder: "Observaciones (opcional)"
+  });
+
+  const syncMetaFromProject = () => {
+    const meta = getSyncedProjectMeta();
+    inProj.value = meta.projectName || "Sin definir";
+    inResp.value = meta.responsible || "Sin especificar";
+  };
+  syncMetaFromProject();
+  if (typeof window !== "undefined") {
+    window.addEventListener("projectConfig:changed", syncMetaFromProject);
+  }
+
+  const btnEditProject = el("button", {
+    type: "button",
+    className: "btn btn-secondary btn-xs btn-go-proyecto-obra",
+    text: "Editar en Proyecto y Obra ↗",
+    onClick: goToProyectoObra
   });
 
   const btnSave = el("button", {
@@ -160,12 +202,17 @@ function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
       btnSave.disabled = true;
       btnSave.textContent = "⏳ Guardando...";
       try {
+        const meta = getSyncedProjectMeta();
+        const obsRaw = inObs.value.trim();
+        const obsWithResp = meta.responsible && !obsRaw.includes(meta.responsible)
+          ? (obsRaw ? `${obsRaw} · Resp.: ${meta.responsible}` : `Resp.: ${meta.responsible}`)
+          : obsRaw;
         const res = await saveSueloRecordAsync({
           tipo_ensayo: tipoEnsayo,
-          proyecto: inProj.value,
+          proyecto: (meta.projectName || "").trim(),
           muestra: inMuestra.value,
           profundidad: inProf.value,
-          observaciones: inObs.value,
+          observaciones: obsWithResp,
           inputs: snap.inputs,
           resultados: snap.resultados,
           warnings: snap.warnings || []
@@ -208,14 +255,18 @@ function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
   });
 
   const node = el("div", { className: "geo-card-surface suelos-save-bar" }, [
-    el("div", { className: "suelos-save-bar-title" }, [
-      el("strong", { text: "🗂️ Registro en Historial & Reportes" }),
-      el("span", { text: "Metadatos opcionales para trazabilidad e informe técnico" })
+    el("div", { className: "suelos-save-bar-header-row" }, [
+      el("div", { className: "suelos-save-bar-title" }, [
+        el("strong", { text: "🗂️ Registro en Historial & Reportes" }),
+        el("span", { text: "Proyecto y responsable técnico vinculados en solo lectura desde la ficha principal" })
+      ]),
+      btnEditProject
     ]),
     el("div", { className: "suelos-save-bar-grid" }, [
       makeField("Obra / Proyecto:", inProj, `suelosMetaProj_${tipoEnsayo}`),
-      makeField("ID Muestra / Sondeo:", inMuestra, `suelosMetaMuestra_${tipoEnsayo}`),
-      makeField("Profundidad:", inProf, `suelosMetaProf_${tipoEnsayo}`),
+      makeField("Responsable técnico:", inResp, `suelosMetaResp_${tipoEnsayo}`),
+      makeField("Código de Muestra / Sondeo / Calicata:", inMuestra, `suelosMetaMuestra_${tipoEnsayo}`),
+      makeField("Profundidad / Progresiva:", inProf, `suelosMetaProf_${tipoEnsayo}`),
       makeField("Observaciones:", inObs, `suelosMetaObs_${tipoEnsayo}`)
     ]),
     el("div", { className: "suelos-save-bar-actions" }, [btnSave])
@@ -239,7 +290,10 @@ function createSaveHistoryBar({ tipoEnsayo, getSnapshot, statusBox }) {
       btnSave.disabled = true;
     },
     setMetadata: (rec = {}) => {
-      inProj.value = rec.proyecto || "";
+      syncMetaFromProject();
+      if (rec.proyecto && !getSyncedProjectMeta().projectName) {
+        inProj.value = rec.proyecto;
+      }
       inMuestra.value = rec.muestra || "";
       inProf.value = rec.profundidad || "";
       inObs.value = rec.observaciones || "";
@@ -1779,10 +1833,200 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
     saveBar.node
   );
 
+  // Vista fusionada: Modo Carga rápida vial (USCS / AASHTO) preservando todos los IDs legados
+  const vialSievesDef = [
+    { label: '3"', openingAttr: "75.0", openingText: "75,0 mm", ret: "0", retAcum: "0%", pass: "100%" },
+    { label: '1 1/2"', openingAttr: "37.5", openingText: "37,5 mm", ret: "0", retAcum: "0%", pass: "100%" },
+    { label: '3/4"', openingAttr: "19.0", openingText: "19,0 mm", ret: "0", retAcum: "0%", pass: "100%" },
+    { label: '3/8"', openingAttr: "9.5", openingText: "9,5 mm", ret: "15", retAcum: "3%", pass: "97%" },
+    { label: "#4", openingAttr: "4.75", openingText: "4,75 mm", ret: "25", retAcum: "8%", pass: "92%" },
+    { label: "#10", openingAttr: "2.00", openingText: "2,00 mm", ret: "40", retAcum: "16%", pass: "84%" },
+    { label: "#40", openingAttr: "0.425", openingText: "0,425 mm", ret: "70", retAcum: "30%", pass: "70%" },
+    { label: "#200", openingAttr: "0.075", openingText: "0,075 mm", ret: "120", retAcum: "54%", pass: "46%" }
+  ];
+
+  const inVialProjRo = el("input", {
+    id: "inputVialProjectReadonly",
+    type: "text",
+    className: "form-input input-synced-readonly",
+    readOnly: true,
+    placeholder: "Definido en Proyecto y Obra"
+  });
+  const inVialRespRo = el("input", {
+    id: "inputVialOperatorReadonly",
+    type: "text",
+    className: "form-input input-synced-readonly",
+    readOnly: true,
+    placeholder: "Definido en Proyecto y Obra"
+  });
+  const syncVialMeta = () => {
+    const meta = getSyncedProjectMeta();
+    inVialProjRo.value = meta.projectName || "Sin definir";
+    inVialRespRo.value = meta.responsible || "Sin especificar";
+  };
+  syncVialMeta();
+  if (typeof window !== "undefined") {
+    window.addEventListener("projectConfig:changed", syncVialMeta);
+  }
+
+  const vialSieveTbody = el("tbody", { id: "bodySoilSieves" }, vialSievesDef.map((row) =>
+    el("tr", { "data-opening": row.openingAttr }, [
+      el("td", { text: row.label }),
+      el("td", { text: row.openingText }),
+      el("td", {}, [
+        createDecimalInput({
+          className: "table-input soil-sieve-ret",
+          value: row.ret,
+          style: { width: "70px", textAlign: "center" }
+        })
+      ]),
+      el("td", { className: "ret-acum", text: row.retAcum }),
+      el("td", { className: "passing", text: row.pass })
+    ])
+  ));
+
+  const granVialView = el("div", { id: "granVialModeView", style: { display: "none" } }, [
+    el("div", { className: "workspace-grid", style: { marginTop: 0 } }, [
+      el("section", { className: "panel", style: { gridColumn: "span 1" } }, [
+        el("div", { className: "panel-header" }, [
+          el("span", { className: "panel-icon", text: "🔬" }),
+          el("h2", { text: "Carga Rápida Vial — USCS / AASHTO" })
+        ]),
+        el("div", { className: "panel-body" }, [
+          el("div", { className: "suelos-save-bar-header-row" }, [
+            el("span", { style: { fontSize: "0.72rem", color: "var(--text-muted)" }, text: "Proyecto y responsable técnico sincronizados en solo lectura." }),
+            el("button", { type: "button", className: "btn btn-secondary btn-xs btn-go-proyecto-obra", text: "Editar en Proyecto y Obra ↗", onClick: goToProyectoObra })
+          ]),
+          el("div", { className: "suelos-vial-meta-row" }, [
+            makeField("Proyecto / Obra:", inVialProjRo, "inputVialProjectReadonly"),
+            makeField("Responsable técnico:", inVialRespRo, "inputVialOperatorReadonly")
+          ]),
+          el("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "12px" } }, [
+            makeField("Código Muestra / Calicata / Progresiva:", el("input", { type: "text", id: "inputSoilSampleCode", className: "form-input", value: "M-01 (Prof. 0,40 - 0,90 m)" }), "inputSoilSampleCode"),
+            makeField("Humedad Natural w (%):", createDecimalInput({ id: "inputSoilMoistureNat", className: "form-input", placeholder: "ej. 14,5", value: "15.2" }), "inputSoilMoistureNat")
+          ]),
+          el("h3", { style: { fontSize: "0.82rem", fontWeight: "bold", color: "var(--accent)", margin: "12px 0 6px 0" }, text: "1. Granulometría Rápida por Tamizado (IRAM 10507 / ASTM D422)" }),
+          el("div", { style: { display: "flex", gap: "10px", alignItems: "center", marginBottom: "8px", flexWrap: "wrap" } }, [
+            el("label", { for: "inputSoilDryMass", style: { fontSize: "0.72rem", color: "var(--text-muted)" }, text: "Masa Seca Total:" }),
+            createDecimalInput({ id: "inputSoilDryMass", className: "form-input", placeholder: "ej. 500,0", style: { width: "100px", height: "30px", fontWeight: "bold" }, value: "500.0" }),
+            el("span", { style: { fontSize: "0.72rem", color: "var(--text-muted)" }, text: "gramos" }),
+            el("button", { type: "button", id: "btnLoadSoilExample", className: "btn btn-secondary btn-xs", style: { marginLeft: "auto" }, text: "Cargar Muestra Arcilla" })
+          ]),
+          el("div", { className: "table-responsive", style: { maxHeight: "240px", overflowY: "auto", marginBottom: "12px" } }, [
+            el("table", { className: "data-table", id: "tableSoilSieves", style: { width: "100%", fontSize: "0.75rem", textAlign: "center" } }, [
+              el("thead", {}, [el("tr", {}, [
+                el("th", { text: "Tamiz" }),
+                el("th", { text: "Abertura" }),
+                el("th", { text: "Retenido (g)" }),
+                el("th", { text: "% Ret. Acum." }),
+                el("th", { text: "% Pasante" })
+              ])]),
+              vialSieveTbody
+            ])
+          ]),
+          el("h3", { style: { fontSize: "0.82rem", fontWeight: "bold", color: "var(--accent)", margin: "12px 0 6px 0" }, text: "2. Límites de Consistencia Directos (IRAM 10505 / ASTM D4318)" }),
+          el("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "12px" } }, [
+            makeField("Límite Líquido LL (%):", createDecimalInput({ id: "inputQuickLL", className: "form-input", placeholder: "ej. 34,5", value: "32.0" }), "inputQuickLL"),
+            makeField("Límite Plástico LP (%):", createDecimalInput({ id: "inputQuickLP", className: "form-input", placeholder: "ej. 18,0", value: "18.5" }), "inputQuickLP")
+          ]),
+          el("div", { style: { fontSize: "0.72rem", color: "var(--text-muted)", marginBottom: "12px" } }, [
+            el("span", { text: "Índice de Plasticidad IP calculado: " }),
+            el("strong", { id: "displayQuickIP", style: { color: "var(--accent)" }, text: "13,5%" })
+          ]),
+          el("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap" } }, [
+            el("button", { type: "button", id: "btnClassifySoil", className: "btn btn-primary", style: { flexGrow: "1", fontWeight: "bold", padding: "10px" }, text: "🔬 Clasificar Suelo (USCS y AASHTO)" }),
+            el("button", { type: "button", id: "btnSaveSoilSample", className: "btn btn-secondary", style: { fontWeight: "bold", borderColor: "var(--accent)" }, text: "💾 Guardar Muestra en Historial" })
+          ])
+        ])
+      ]),
+      el("section", { className: "panel", style: { gridColumn: "span 1" } }, [
+        el("div", { className: "panel-header" }, [
+          el("span", { className: "panel-icon", text: "🏷️" }),
+          el("h2", { text: "Resultado y Carta de Plasticidad" })
+        ]),
+        el("div", { className: "panel-body" }, [
+          el("div", { style: { background: "rgba(16,185,129,0.08)", border: "1.5px solid var(--accent)", borderRadius: "10px", padding: "14px", marginBottom: "15px" } }, [
+            el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" } }, [
+              el("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: "bold" }, text: "SISTEMA UNIFICADO (USCS)" }),
+              el("span", { id: "badgeUscsSymbol", style: { fontSize: "1.4rem", fontWeight: "800", color: "var(--accent)", background: "rgba(15,23,42,0.12)", padding: "2px 14px", borderRadius: "8px", border: "1px solid var(--accent)" }, text: "-" })
+            ]),
+            el("div", { id: "textUscsDesc", style: { fontSize: "0.9rem", fontWeight: "600", color: "var(--text)", marginBottom: "10px" }, text: "Pendiente de clasificar" }),
+            el("div", { style: { borderTop: "1px solid var(--border-color)", paddingTop: "8px", display: "flex", justifyContent: "space-between", alignItems: "center" } }, [
+              el("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: "bold" }, text: "CLASIFICACIÓN AASHTO (Vialidad)" }),
+              el("span", { id: "badgeAashtoSymbol", style: { fontSize: "1.1rem", fontWeight: "700", color: "#f59e0b" }, text: "-" })
+            ])
+          ]),
+          el("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "15px", fontSize: "0.75rem", textAlign: "center" } }, [
+            el("div", { className: "geo-card-surface", style: { padding: "6px" } }, [
+              el("span", { style: { color: "var(--text-muted)", display: "block" }, text: "% Gravas" }),
+              el("strong", { id: "kpiSoilGravel", style: { color: "var(--text)", fontSize: "0.95rem" }, text: "-" })
+            ]),
+            el("div", { className: "geo-card-surface", style: { padding: "6px" } }, [
+              el("span", { style: { color: "var(--text-muted)", display: "block" }, text: "% Arenas" }),
+              el("strong", { id: "kpiSoilSand", style: { color: "var(--text)", fontSize: "0.95rem" }, text: "-" })
+            ]),
+            el("div", { className: "geo-card-surface", style: { padding: "6px" } }, [
+              el("span", { style: { color: "var(--text-muted)", display: "block" }, text: "% Finos (#200)" }),
+              el("strong", { id: "kpiSoilFines", style: { color: "var(--accent)", fontSize: "0.95rem" }, text: "-" })
+            ])
+          ]),
+          el("div", { className: "geo-card-surface", style: { padding: "10px" } }, [
+            el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px", flexWrap: "wrap", gap: "4px" } }, [
+              el("span", { style: { fontSize: "0.75rem", fontWeight: "bold", color: "var(--text)" }, text: "📈 Carta de Plasticidad (Línea A / Línea U)" }),
+              el("span", { id: "textCasagrandePosition", style: { fontSize: "0.7rem", color: "var(--accent)" }, text: "-" })
+            ]),
+            el("div", { style: { position: "relative", height: "210px", width: "100%" } }, [
+              el("canvas", { id: "chartPlasticityCasagrande" })
+            ])
+          ])
+        ])
+      ])
+    ])
+  ]);
+
+  let currentEntryMode = "lab";
+  const btnModeLab = el("button", {
+    type: "button",
+    id: "btnGranModeLab",
+    className: "btn btn-primary btn-xs active",
+    text: "🪨 Modo Laboratorio completo"
+  });
+  const btnModeVial = el("button", {
+    type: "button",
+    id: "btnGranModeVial",
+    className: "btn btn-secondary btn-xs",
+    text: "🔬 Modo Carga rápida vial (USCS / AASHTO)"
+  });
+
+  function setEntryMode(mode = "lab") {
+    const isVial = mode === "vial";
+    currentEntryMode = isVial ? "vial" : "lab";
+    grid.style.display = isVial ? "none" : "";
+    granVialView.style.display = isVial ? "block" : "none";
+    btnModeLab.className = `btn ${isVial ? "btn-secondary" : "btn-primary"} btn-xs${isVial ? "" : " active"}`;
+    btnModeVial.className = `btn ${isVial ? "btn-primary" : "btn-secondary"} btn-xs${isVial ? " active" : ""}`;
+    if (isVial) {
+      syncVialMeta();
+      setTimeout(() => window.drawPlasticityChart?.(), 50);
+    } else {
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
+    }
+  }
+  btnModeLab.addEventListener("click", () => setEntryMode("lab"));
+  btnModeVial.addEventListener("click", () => setEntryMode("vial"));
+
+  const modeSwitcherBar = el("div", { className: "suelos-mode-switcher-bar", id: "granulometriaModeSwitcher" }, [
+    el("div", { className: "suelos-mode-switcher-grid" }, [btnModeLab, btnModeVial])
+  ]);
+
   grid.appendChild(section);
-  container.appendChild(grid);
+  container.append(modeSwitcherBar, grid, granVialView);
 
   if (typeof window !== "undefined") {
+    window.HormigonSuelosGranulometria = {
+      setEntryMode,
+      getEntryMode: () => currentEntryMode
+    };
     window.HormigonSuelosNormSync = (stdCode, prevStdCode) => {
       if (granTitleEl) granTitleEl.textContent = getGranTitle(stdCode);
       btnL7.textContent = getGranExampleBtnLabel(stdCode);
@@ -1822,8 +2066,11 @@ export function mountGranulometriaPanel(container, { getEjemplos, onNavigateAtte
   }
 
   return {
+    setEntryMode,
+    getEntryMode: () => currentEntryMode,
     loadFromRecord: (record) => {
       if (!record) return;
+      setEntryMode("lab");
       saveBar.setMetadata(record);
       const inp = record.inputs || {};
       selNorma.value = (inp.norma || "ASTM").toUpperCase();
@@ -2453,25 +2700,30 @@ export function mountSptPanel(container, { getEjemplos }) {
 }
 
 // ---------------------------------------------------------------------------
-// MÓDULO 6: PROCTOR Y CONTROL DE COMPACTACIÓN EN OBRA
+// MÓDULO 6: PROCTOR & CONO DE ARENA (UNIFICADO)
 // ---------------------------------------------------------------------------
 export function mountProctorPanel(container, { getEjemplos }) {
   if (!container) return { loadFromRecord: () => {} };
   clearNode(container);
+  container.dataset.unifiedProctor = "1";
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: 0 } });
   const statusProctorBox = el("div");
   const kpiProctorBox = el("div");
+  const statusSandConeBox = el("div", { id: "sandConeStatusBox" });
   const statusObraBox = el("div");
   const kpiObraBox = el("div");
   const dictamenBox = el("div");
   const proctorCanvas = el("canvas", { id: "chartSuelosProctor" });
 
   let lastCurva = null;
+  let lastSandCone = null;
   let lastControl = null;
   let lastPayloadCurva = null;
+  let lastPayloadSandCone = null;
   let lastPayloadObra = null;
   let lastWarnings = [];
+  let sandRefLinkedToProctor = false;
 
   let proctorRows = [
     { pMoldeSueloAguaG: 6925, pMoldeG: 5230, humedadPct: 10.96 },
@@ -2507,14 +2759,16 @@ export function mountProctorPanel(container, { getEjemplos }) {
     tipoEnsayo: "proctor",
     statusBox: statusProctorBox,
     getSnapshot: () => {
-      if (!lastCurva && !lastControl) return null;
+      if (!lastCurva && !lastSandCone && !lastControl) return null;
       return {
         inputs: {
           ...(lastPayloadCurva || {}),
+          conoArena: lastPayloadSandCone || undefined,
           controlObra: lastPayloadObra || undefined
         },
         resultados: {
           curva: lastCurva || undefined,
+          conoArena: lastSandCone || undefined,
           controlObra: lastControl || undefined
         },
         warnings: lastWarnings
@@ -2553,12 +2807,136 @@ export function mountProctorPanel(container, { getEjemplos }) {
     });
   }
 
+  // Sección B — Cono de Arena (referencia Proctor siempre editable para certificado externo)
+  const sandRefBadge = el("span", {
+    id: "sandConeProctorSyncBadge",
+    className: "suelos-proctor-sync-badge is-manual",
+    text: "Referencia Proctor manual / certificado externo"
+  });
+  const btnSyncSandRef = el("button", {
+    type: "button",
+    id: "btnSyncSandRefFromProctor",
+    className: "btn btn-secondary btn-xs",
+    text: "🔗 Tomar γd,max de Sección A",
+    disabled: true
+  });
+  const inSandRefDms = createDecimalInput({
+    id: "inputSandRefDms",
+    className: "form-input",
+    value: "1,940",
+    step: "0.001",
+    min: "0.1",
+    placeholder: "ej. 1,940"
+  });
+  const inSandRefWopt = createDecimalInput({
+    id: "inputSandRefWopt",
+    className: "form-input",
+    value: "12,2",
+    step: "0.1",
+    min: "0",
+    placeholder: "Opcional (ej. 12,2)"
+  });
+
+  const inSandDensity = createDecimalInput({ id: "inputSandDensity", className: "form-input", placeholder: "ej. 1,42", value: "1,42" });
+  const inSandConeConst = createDecimalInput({ id: "inputSandConeConst", className: "form-input", placeholder: "ej. 1520", value: "1520" });
+  const inSandInitial = createDecimalInput({ id: "inputSandInitial", className: "form-input", placeholder: "ej. 6000", value: "6000" });
+  const inSandRemaining = createDecimalInput({ id: "inputSandRemaining", className: "form-input", placeholder: "ej. 2100", value: "2100" });
+  const inSandFinalHidden = el("input", {
+    type: "hidden",
+    id: "inputSandFinal",
+    value: "2100",
+    "data-workspace-ignore": "1"
+  });
+  const inSoilExtracted = createDecimalInput({ id: "inputSoilExtracted", className: "form-input", placeholder: "ej. 3450", value: "3450" });
+  const inSoilExtractedDry = createDecimalInput({ id: "inputSoilExtractedDry", className: "form-input", placeholder: "Opcional (ej. 3094,2)" });
+  const inSoilSiteMoisture = createDecimalInput({ id: "inputSoilSiteMoisture", className: "form-input", placeholder: "ej. 11,5", value: "11,5" });
+  const inReqCompaction = createDecimalInput({ id: "inputReqCompaction", className: "form-input", placeholder: "ej. 95,0", value: "95,0" });
+
+  inSandRemaining.addEventListener("input", () => {
+    inSandFinalHidden.value = inSandRemaining.value;
+  });
+
+  const syncMoistureFromDryMass = () => {
+    const mHum = parseOptionalNumber(inSoilExtracted.value);
+    const mSec = parseOptionalNumber(inSoilExtractedDry.value);
+    if (mHum !== undefined && mSec !== undefined && mSec > 0 && mHum >= mSec) {
+      const wPct = ((mHum - mSec) / mSec) * 100.0;
+      inSoilSiteMoisture.value = formatNum(wPct, 2);
+    }
+  };
+  inSoilExtractedDry.addEventListener("input", syncMoistureFromDryMass);
+  inSoilExtracted.addEventListener("input", syncMoistureFromDryMass);
+
+  const setRefBadgeState = (linked) => {
+    sandRefLinkedToProctor = Boolean(linked);
+    if (sandRefLinkedToProctor) {
+      sandRefBadge.textContent = "Vinculado con Sección A (editable para certificado externo)";
+      sandRefBadge.classList.remove("is-manual");
+    } else {
+      sandRefBadge.textContent = "Referencia Proctor manual / certificado externo";
+      sandRefBadge.classList.add("is-manual");
+    }
+  };
+
+  inSandRefDms.addEventListener("input", () => setRefBadgeState(false));
+  inSandRefWopt.addEventListener("input", () => setRefBadgeState(false));
+
+  // Control alternativo por testigo cilíndrico (plegado)
   const inObraRefMax = createDecimalInput({ id: "suelosObraRefMax", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 1,75 · > 0" });
   const inObraD = createDecimalInput({ id: "suelosObraD", className: "form-input", step: "0.1", min: "0", placeholder: "ej. 6,0 · > 0" });
   const inObraH = createDecimalInput({ id: "suelosObraH", className: "form-input", step: "0.1", min: "0", placeholder: "ej. 10,0 · > 0" });
   const inObraPNat = createDecimalInput({ id: "suelosObraPNat", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 534,94 · > 0" });
   const inObraPerdida = createDecimalInput({ id: "suelosObraPerdida", className: "form-input", step: "0.01", min: "0", placeholder: "ej. 63,0 · >= 0" });
   const inObraExig = createDecimalInput({ id: "suelosObraExig", className: "form-input", value: "95", step: "0.5", min: "50", max: "105", placeholder: "ej. 95,0 · 50–105%" });
+
+  const displayCompactionPct = el("strong", { id: "displayCompactionPct", style: { fontSize: "1.4rem", color: "#10b981" }, text: "—" });
+  const verdictCompactionBanner = el("div", {
+    id: "verdictCompactionBanner",
+    style: {
+      padding: "8px 12px",
+      borderRadius: "6px",
+      background: "rgba(148,163,184,0.12)",
+      border: "1px solid var(--border-color)",
+      color: "var(--text-muted)",
+      fontWeight: "bold",
+      fontSize: "0.8rem",
+      textAlign: "center",
+      marginBottom: "10px"
+    },
+    text: "Completá los datos y presioná Evaluar Compactación."
+  });
+  const valHoleVol = el("strong", { id: "valHoleVol", text: "—" });
+  const valWetDens = el("strong", { id: "valWetDens", text: "—" });
+  const valDryDens = el("strong", { id: "valDryDens", text: "—" });
+  const valRefDms = el("strong", { id: "valRefDms", text: "—" });
+  const valSiteMoistureDelta = el("strong", { id: "valSiteMoistureDelta", text: "—" });
+
+  function getActiveFieldOverlay() {
+    return lastSandCone || lastControl || null;
+  }
+
+  function applyProctorRefToSectionB(curva) {
+    if (!curva) return;
+    inSandRefDms.value = formatNum(curva.gammaDMaxGcm3, 3);
+    inSandRefWopt.value = formatNum(curva.wOptPct, 2);
+    inObraRefMax.value = formatNum(curva.gammaDMaxGcm3, 3);
+    btnSyncSandRef.disabled = false;
+    setRefBadgeState(true);
+    if (typeof window !== "undefined") {
+      window.lastProctorResult = {
+        densidad_maxima_seca_dms: curva.gammaDMaxGcm3,
+        humedad_optima_w_opt: curva.wOptPct
+      };
+    }
+  }
+
+  btnSyncSandRef.addEventListener("click", () => {
+    if (!lastCurva) return;
+    applyProctorRefToSectionB(lastCurva);
+    renderStatusBox(statusSandConeBox, {
+      successMsg: `Referencia Proctor vinculada desde Sección A (γd,max = ${formatNum(lastCurva.gammaDMaxGcm3, 3)} g/cm³, w_opt = ${formatNum(lastCurva.wOptPct, 2)}%).`
+    });
+  });
 
   function renderProctorKPIs() {
     if (!lastCurva) {
@@ -2575,7 +2953,38 @@ export function mountProctorPanel(container, { getEjemplos }) {
         subtext: `${lastCurva.configuracion.capas} capas × ${lastCurva.configuracion.golpesPorCapa} golpes`
       }
     ]);
-    renderProctorChart(proctorCanvas, lastCurva, lastControl, selUnit.value);
+    renderProctorChart(proctorCanvas, lastCurva, getActiveFieldOverlay(), selUnit.value);
+  }
+
+  function renderSandConeKPIs(res) {
+    if (!res) return;
+    const isApproved = Boolean(res.aprobado);
+    displayCompactionPct.textContent = `${formatNum(res.gradoCompactacionPct, 1)}%`;
+    displayCompactionPct.style.color = isApproved ? "#10b981" : "#ef4444";
+
+    verdictCompactionBanner.textContent = isApproved
+      ? `✅ APROBADO (Alcanzó ${formatNum(res.gradoCompactacionPct, 1)}% vs ${formatNum(res.exigenciaPct, 1)}% exigido)`
+      : `❌ NO CONFORME (${formatNum(res.gradoCompactacionPct, 1)}% inferior al ${formatNum(res.exigenciaPct, 1)}% exigido)`;
+    verdictCompactionBanner.style.background = isApproved ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)";
+    verdictCompactionBanner.style.borderColor = isApproved ? "#10b981" : "#ef4444";
+    verdictCompactionBanner.style.color = isApproved ? "#10b981" : "#ef4444";
+
+    const wetDisp = displayDensity(res.gammaHumedaGcm3, selUnit.value);
+    const dryDisp = displayDensity(res.gammaDObraGcm3, selUnit.value);
+    const refDisp = displayDensity(res.gammaDMaxGcm3, selUnit.value);
+
+    valHoleVol.textContent = `${formatNum(res.volumenHoyoCm3, 1)} cm³`;
+    valWetDens.textContent = `${wetDisp.value} ${wetDisp.unit}`;
+    valDryDens.textContent = `${dryDisp.value} ${dryDisp.unit}`;
+    valRefDms.textContent = `${refDisp.value} ${refDisp.unit}`;
+
+    if (res.deltaWOptPct !== null && res.deltaWOptPct !== undefined) {
+      const sign = res.deltaWOptPct >= 0 ? "+" : "";
+      valSiteMoistureDelta.textContent = `${formatNum(res.humedadObraPct, 2)}% (${sign}${formatNum(res.deltaWOptPct, 2)}% vs w_opt)`;
+    } else {
+      valSiteMoistureDelta.textContent = `${formatNum(res.humedadObraPct, 2)}%`;
+    }
+    if (lastCurva) renderProctorChart(proctorCanvas, lastCurva, getActiveFieldOverlay(), selUnit.value);
   }
 
   function renderControlKPIs() {
@@ -2600,11 +3009,12 @@ export function mountProctorPanel(container, { getEjemplos }) {
         text: `${lastControl.dictamen} — GC = ${formatNum(lastControl.gradoCompactacionPct, 2)}% (Exigido ${lastControl.exigenciaPct}%)`
       })
     );
-    if (lastCurva) renderProctorChart(proctorCanvas, lastCurva, lastControl, selUnit.value);
+    if (lastCurva) renderProctorChart(proctorCanvas, lastCurva, getActiveFieldOverlay(), selUnit.value);
   }
 
   selUnit.addEventListener("change", () => {
     renderProctorKPIs();
+    if (lastSandCone) renderSandConeKPIs(lastSandCone);
     renderControlKPIs();
   });
 
@@ -2629,7 +3039,8 @@ export function mountProctorPanel(container, { getEjemplos }) {
     if (!res.ok || !res.data?.curva) {
       lastCurva = null;
       lastPayloadCurva = null;
-      if (!lastControl) saveBar.disable();
+      btnSyncSandRef.disabled = true;
+      if (!lastSandCone && !lastControl) saveBar.disable();
       clearNode(kpiProctorBox);
       renderStatusBox(statusProctorBox, { errors: res.errors, warnings: res.warnings });
       return;
@@ -2639,14 +3050,134 @@ export function mountProctorPanel(container, { getEjemplos }) {
     lastPayloadCurva = payload;
     lastWarnings = res.warnings || [];
     saveBar.enable();
-    if (!inObraRefMax.value) {
-      inObraRefMax.value = String(lastCurva.gammaDMaxGcm3);
-    }
+    applyProctorRefToSectionB(lastCurva);
     renderStatusBox(statusProctorBox, {
       warnings: res.warnings,
-      successMsg: `Curva Proctor ajustada: γd_max = ${lastCurva.gammaDMaxGcm3} g/cm³, w_opt = ${lastCurva.wOptPct}%`
+      successMsg: `Curva Proctor ajustada: γd_max = ${formatNum(lastCurva.gammaDMaxGcm3, 3)} g/cm³, w_opt = ${formatNum(lastCurva.wOptPct, 2)}% (vinculado a Sección B).`
     });
     renderProctorKPIs();
+  }
+
+  function calcSandConeFallback(p) {
+    const arenaEnHoyo = (p.arena_inicial_g - p.arena_sobrante_g) - p.constante_cono_g;
+    if (arenaEnHoyo <= 0) throw new Error("La masa de arena en el hoyo es negativa o cero.");
+    const volHoyo = arenaEnHoyo / p.arena_patron_densidad_g_cm3;
+    const densHum = p.suelo_humedo_extraido_g / volHoyo;
+    const densSeca = densHum / (1.0 + p.humedad_sitio_pct / 100.0);
+    const gc = (densSeca / p.dms_proctor_referencia) * 100.0;
+    const ok = gc >= p.exigencia_compactacion_pct;
+    return {
+      volumen_hoyo_cm3: Number(volHoyo.toFixed(1)),
+      densidad_humeda_g_cm3: Number(densHum.toFixed(3)),
+      densidad_seca_g_cm3: Number(densSeca.toFixed(3)),
+      humedad_sitio_pct: Number(p.humedad_sitio_pct.toFixed(2)),
+      dms_proctor_referencia: Number(p.dms_proctor_referencia.toFixed(3)),
+      grado_compactacion_pct: Number(gc.toFixed(1)),
+      exigencia_compactacion_pct: p.exigencia_compactacion_pct,
+      dictamen: ok ? "APROBADO" : "NO CONFORME (Requiere mayor energía de compactación)"
+    };
+  }
+
+  async function runSandCone() {
+    inSandFinalHidden.value = inSandRemaining.value;
+    syncMoistureFromDryMass();
+
+    const refDms = parseOptionalNumber(inSandRefDms.value);
+    const refWopt = parseOptionalNumber(inSandRefWopt.value);
+    const sandDens = parseOptionalNumber(inSandDensity.value);
+    const coneConst = parseOptionalNumber(inSandConeConst.value);
+    const sandInit = parseOptionalNumber(inSandInitial.value);
+    const sandRem = parseOptionalNumber(inSandRemaining.value);
+    const soilWet = parseOptionalNumber(inSoilExtracted.value);
+    const siteMoist = parseOptionalNumber(inSoilSiteMoisture.value);
+    const reqGc = parseOptionalNumber(inReqCompaction.value);
+
+    const errs = [];
+    if (!refDms || refDms <= 0) errs.push("Ingresá una densidad seca máxima Proctor (γd,max) de referencia > 0.");
+    if (!sandDens || sandDens <= 0) errs.push("Ingresá la densidad de arena patrón > 0.");
+    if (coneConst === undefined || coneConst < 0) errs.push("Ingresá la constante del cono (>= 0).");
+    if (sandInit === undefined || sandRem === undefined || sandInit <= sandRem) errs.push("La masa inicial de arena debe ser mayor que la sobrante.");
+    if (!soilWet || soilWet <= 0) errs.push("Ingresá la masa de suelo húmedo extraído > 0.");
+    if (siteMoist === undefined || siteMoist < 0) errs.push("Ingresá la humedad in situ w (%) >= 0.");
+    if (!reqGc || reqGc <= 0) errs.push("Ingresá la exigencia mínima GC (%) > 0.");
+
+    if (errs.length > 0) {
+      lastSandCone = null;
+      lastPayloadSandCone = null;
+      if (!lastCurva && !lastControl) saveBar.disable();
+      renderStatusBox(statusSandConeBox, { errors: errs });
+      return null;
+    }
+
+    const payload = {
+      arena_patron_densidad_g_cm3: sandDens,
+      constante_cono_g: coneConst,
+      arena_inicial_g: sandInit,
+      arena_sobrante_g: sandRem,
+      suelo_humedo_extraido_g: soilWet,
+      humedad_sitio_pct: siteMoist,
+      dms_proctor_referencia: refDms,
+      exigencia_compactacion_pct: reqGc
+    };
+
+    renderStatusBox(statusSandConeBox, { loading: true });
+    let rawRes = null;
+    try {
+      const resp = await fetch("/api/geotecnia/cono-arena/calcular", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      rawRes = json.data;
+    } catch {
+      try {
+        rawRes = calcSandConeFallback(payload);
+      } catch (calcErr) {
+        lastSandCone = null;
+        lastPayloadSandCone = null;
+        if (!lastCurva && !lastControl) saveBar.disable();
+        renderStatusBox(statusSandConeBox, { errors: [calcErr?.message || "No se pudo evaluar Cono de Arena."] });
+        return null;
+      }
+    }
+
+    const aprobado = String(rawRes.dictamen || "").includes("APROBADO");
+    const deltaW = refWopt !== undefined ? Number((rawRes.humedad_sitio_pct - refWopt).toFixed(2)) : null;
+    lastSandCone = {
+      volumenHoyoCm3: rawRes.volumen_hoyo_cm3,
+      gammaHumedaGcm3: rawRes.densidad_humeda_g_cm3,
+      gammaDObraGcm3: rawRes.densidad_seca_g_cm3,
+      humedadObraPct: rawRes.humedad_sitio_pct,
+      gammaDMaxGcm3: rawRes.dms_proctor_referencia,
+      wOptRefPct: refWopt !== undefined ? refWopt : null,
+      deltaWOptPct: deltaW,
+      gradoCompactacionPct: rawRes.grado_compactacion_pct,
+      exigenciaPct: rawRes.exigencia_compactacion_pct,
+      aprobado,
+      dictamen: rawRes.dictamen
+    };
+    lastPayloadSandCone = {
+      ...payload,
+      w_opt_referencia_pct: refWopt !== undefined ? refWopt : null,
+      suelo_seco_extraido_g: parseOptionalNumber(inSoilExtractedDry.value) ?? null,
+      fuente_proctor: sandRefLinkedToProctor ? "seccion_a" : "manual_externo"
+    };
+    if (typeof window !== "undefined") {
+      window.lastSandConeResult = rawRes;
+    }
+
+    saveBar.enable();
+    renderStatusBox(statusSandConeBox, {
+      successMsg: `Cono de Arena evaluado (${sandRefLinkedToProctor ? "Proctor Sección A" : "referencia manual"}): GC = ${formatNum(lastSandCone.gradoCompactacionPct, 1)}% — ${aprobado ? "APROBADO" : "NO CONFORME"}.`
+    });
+    renderSandConeKPIs(lastSandCone);
+    return rawRes;
+  }
+
+  if (typeof window !== "undefined") {
+    window.calculateSandCone = runSandCone;
   }
 
   async function runControlObra() {
@@ -2669,7 +3200,7 @@ export function mountProctorPanel(container, { getEjemplos }) {
     if (!res.ok || !res.data?.controlObra) {
       lastControl = null;
       lastPayloadObra = null;
-      if (!lastCurva) saveBar.disable();
+      if (!lastCurva && !lastSandCone) saveBar.disable();
       clearNode(kpiObraBox);
       clearNode(dictamenBox);
       renderStatusBox(statusObraBox, { errors: res.errors, warnings: res.warnings });
@@ -2681,7 +3212,7 @@ export function mountProctorPanel(container, { getEjemplos }) {
     saveBar.enable();
     renderStatusBox(statusObraBox, {
       warnings: res.warnings,
-      successMsg: `Control en obra evaluado: ${lastControl.dictamen}`
+      successMsg: `Control por testigo cilíndrico evaluado: ${lastControl.dictamen}`
     });
     renderControlKPIs();
   }
@@ -2711,10 +3242,16 @@ export function mountProctorPanel(container, { getEjemplos }) {
       inObraPerdida.value = String(c.perdidaAguaG);
       inObraExig.value = String(c.exigenciaPct);
 
+      inSandRefDms.value = formatNum(c.gammaDMaxGcm3, 3);
+      inSandRefWopt.value = "15,2";
+      setRefBadgeState(false);
+
       lastCurva = null;
+      lastSandCone = null;
       lastControl = null;
+      btnSyncSandRef.disabled = true;
       saveBar.disable();
-      renderStatusBox(statusProctorBox, { successMsg: "Ejemplo Proctor Normal UNE y Control en Obra (GC≈95.4%) cargado." });
+      renderStatusBox(statusProctorBox, { successMsg: "Ejemplo Proctor y Control en Obra cargado. Ajustá la curva para vincularla a Sección B." });
     }
   });
 
@@ -2724,7 +3261,7 @@ export function mountProctorPanel(container, { getEjemplos }) {
   const { section: panelCurva, body: bodyCurva } = createPanelShell(
     "⚖️",
     initialProcMeta.mod6ATitle,
-    "Volumen del molde y golpes editables. Ajuste parabólico exigiendo >= 3 puntos a ambos lados del pico.",
+    "Sección A — Laboratorio: ajuste parabólico y curva ZAV para obtener γd,max y w_opt.",
     [selUnit, btnEj]
   );
   const procTitleEl = panelCurva.querySelector(".panel-header h2");
@@ -2771,41 +3308,101 @@ export function mountProctorPanel(container, { getEjemplos }) {
     statusProctorBox,
     kpiProctorBox,
     el("div", { className: "geo-card-surface suelos-chart-card", style: { marginTop: "12px" } }, [
-      el("h4", { text: "Curva Proctor (w vs γd) marcando γd_max y w_opt" }),
+      el("h4", { text: "Curva Proctor (w vs γd) marcando γd_max, w_opt y control in situ" }),
       el("div", { className: "suelos-chart-box", style: { height: "270px" } }, [proctorCanvas])
     ])
   );
 
   const { section: panelObra, body: bodyObra } = createPanelShell(
     "🎯",
-    "Módulo 6B: Control de Compactación en Obra (Testigo Cilíndrico)",
-    "Evalúa GC (%) = (γd_obra / γd_max) × 100 contra la exigencia de pliego (default 95%)."
+    initialProcMeta.sandConeTitle,
+    "Evalúa el grado de compactación GC (%) in situ. Tomá γd,max/w_opt de Sección A o ingresá un certificado Proctor externo."
   );
-  bodyObra.append(
-    el("div", { className: "suelos-form-grid" }, [
-      makeField("γd_max Referencia (g/cm³):", inObraRefMax, "suelosObraRefMax"),
-      makeField("Diámetro testigo D (cm):", inObraD, "suelosObraD"),
-      makeField("Altura testigo h (cm):", inObraH, "suelosObraH"),
-      makeField("Peso Natural P_nat (g):", inObraPNat, "suelosObraPNat"),
-      makeField("Pérdida de agua por secado (g):", inObraPerdida, "suelosObraPerdida"),
-      makeField("Exigencia mínima GC (%):", inObraExig, "suelosObraExig")
+  const sandTitleEl = panelObra.querySelector(".panel-header h2");
+  if (sandTitleEl) sandTitleEl.id = "titleLegacySandCone";
+
+  const proctorRefCard = el("div", { className: "suelos-proctor-ref-banner" }, [
+    el("div", { className: "suelos-proctor-ref-head" }, [
+      sandRefBadge,
+      btnSyncSandRef
     ]),
-    el("div", { style: { marginBottom: "12px" } }, [
+    el("div", { className: "suelos-form-grid", style: { marginBottom: 0 } }, [
+      makeField("γd,max de referencia (g/cm³):", inSandRefDms, "inputSandRefDms"),
+      makeField("Humedad óptima w_opt (%, opc.):", inSandRefWopt, "inputSandRefWopt")
+    ])
+  ]);
+
+  const sandConeResultsSection = el("div", { id: "sandConeResultsSection", className: "geo-card-surface", style: { padding: "12px", marginTop: "10px" } }, [
+    el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } }, [
+      el("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: "700" }, text: "GRADO DE COMPACTACIÓN (GC%):" }),
+      displayCompactionPct
+    ]),
+    verdictCompactionBanner,
+    el("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "8px", fontSize: "0.74rem" } }, [
+      el("div", {}, [el("span", { style: { color: "var(--text-muted)" }, text: "Volumen Hoyo: " }), valHoleVol]),
+      el("div", {}, [el("span", { style: { color: "var(--text-muted)" }, text: "Densidad Húmeda: " }), valWetDens]),
+      el("div", {}, [el("span", { style: { color: "var(--text-muted)" }, text: "Densidad Seca Campo: " }), valDryDens]),
+      el("div", {}, [el("span", { style: { color: "var(--text-muted)" }, text: "DMS Referencia: " }), valRefDms]),
+      el("div", {}, [el("span", { style: { color: "var(--text-muted)" }, text: "Humedad In Situ: " }), valSiteMoistureDelta])
+    ])
+  ]);
+
+  const detailsCilindrico = el("details", { id: "detailsProctorCilindrico", className: "bauhaus-details", style: { marginTop: "14px" } }, [
+    el("summary", { className: "bauhaus-details-summary", text: "Control alternativo por Testigo Cilíndrico / Anillo Volumétrico ▾" }),
+    el("div", { style: { paddingTop: "12px" } }, [
+      el("div", { className: "suelos-form-grid" }, [
+        makeField("γd_max Referencia (g/cm³):", inObraRefMax, "suelosObraRefMax"),
+        makeField("Diámetro testigo D (cm):", inObraD, "suelosObraD"),
+        makeField("Altura testigo h (cm):", inObraH, "suelosObraH"),
+        makeField("Peso Natural P_nat (g):", inObraPNat, "suelosObraPNat"),
+        makeField("Pérdida de agua por secado (g):", inObraPerdida, "suelosObraPerdida"),
+        makeField("Exigencia mínima GC (%):", inObraExig, "suelosObraExig")
+      ]),
+      el("div", { style: { marginBottom: "12px" } }, [
+        el("button", {
+          type: "button",
+          id: "btnCalcSuelosControlObra",
+          className: "btn btn-secondary",
+          text: "🎯 Evaluar Testigo Cilíndrico",
+          onClick: runControlObra
+        })
+      ]),
+      statusObraBox,
+      dictamenBox,
+      kpiObraBox
+    ])
+  ]);
+
+  bodyObra.append(
+    proctorRefCard,
+    el("div", { className: "suelos-form-grid" }, [
+      makeField("Densidad Arena Patrón (g/cm³):", inSandDensity, "inputSandDensity"),
+      makeField("Constante del Cono (g):", inSandConeConst, "inputSandConeConst"),
+      makeField("Masa Arena Inicial (g):", inSandInitial, "inputSandInitial"),
+      makeField("Masa Arena Final / Sobrante (g):", inSandRemaining, "inputSandRemaining"),
+      makeField("Masa Suelo Húmedo Extraído (g):", inSoilExtracted, "inputSoilExtracted"),
+      makeField("Masa Suelo Seco (g, opc. calcula w%):", inSoilExtractedDry, "inputSoilExtractedDry"),
+      makeField("Humedad In Situ w (%):", inSoilSiteMoisture, "inputSoilSiteMoisture"),
+      makeField("Exigencia de Pliego GC mínimo (%):", inReqCompaction, "inputReqCompaction")
+    ]),
+    inSandFinalHidden,
+    el("div", { style: { marginBottom: "10px" } }, [
       el("button", {
         type: "button",
-        id: "btnCalcSuelosControlObra",
+        id: "btnCalcSandCone",
         className: "btn btn-primary",
-        text: "🎯 Evaluar Compactación en Obra",
-        onClick: runControlObra
+        style: { width: "100%", fontWeight: "bold", padding: "10px" },
+        text: "🎯 Evaluar Compactación por Cono de Arena",
+        onClick: runSandCone
       })
     ]),
-    statusObraBox,
-    dictamenBox,
-    kpiObraBox,
-    saveBar.node
+    statusSandConeBox,
+    sandConeResultsSection,
+    detailsCilindrico
   );
 
-  grid.append(panelCurva, panelObra);
+  saveBar.node.style.gridColumn = "1 / -1";
+  grid.append(panelCurva, panelObra, saveBar.node);
   container.appendChild(grid);
 
   return {
@@ -2824,6 +3421,22 @@ export function mountProctorPanel(container, { getEjemplos }) {
         proctorRows = inp.puntos.map((p) => ({ ...p }));
         renderRows();
       }
+      const ca = inp.conoArena || {};
+      if (ca.dms_proctor_referencia !== undefined) inSandRefDms.value = formatNum(ca.dms_proctor_referencia, 3);
+      if (ca.w_opt_referencia_pct !== null && ca.w_opt_referencia_pct !== undefined) inSandRefWopt.value = formatNum(ca.w_opt_referencia_pct, 2);
+      if (ca.arena_patron_densidad_g_cm3 !== undefined) inSandDensity.value = formatNum(ca.arena_patron_densidad_g_cm3, 2);
+      if (ca.constante_cono_g !== undefined) inSandConeConst.value = String(ca.constante_cono_g);
+      if (ca.arena_inicial_g !== undefined) inSandInitial.value = String(ca.arena_inicial_g);
+      if (ca.arena_sobrante_g !== undefined) {
+        inSandRemaining.value = String(ca.arena_sobrante_g);
+        inSandFinalHidden.value = String(ca.arena_sobrante_g);
+      }
+      if (ca.suelo_humedo_extraido_g !== undefined) inSoilExtracted.value = String(ca.suelo_humedo_extraido_g);
+      if (ca.suelo_seco_extraido_g !== null && ca.suelo_seco_extraido_g !== undefined) inSoilExtractedDry.value = String(ca.suelo_seco_extraido_g);
+      if (ca.humedad_sitio_pct !== undefined) inSoilSiteMoisture.value = formatNum(ca.humedad_sitio_pct, 2);
+      if (ca.exigencia_compactacion_pct !== undefined) inReqCompaction.value = formatNum(ca.exigencia_compactacion_pct, 1);
+      setRefBadgeState(ca.fuente_proctor === "seccion_a");
+
       const c = inp.controlObra || {};
       inObraRefMax.value = c.gammaDMaxGcm3 !== undefined ? String(c.gammaDMaxGcm3) : "";
       inObraD.value = c.diametroCm !== undefined ? String(c.diametroCm) : "";
@@ -2834,14 +3447,18 @@ export function mountProctorPanel(container, { getEjemplos }) {
 
       const res = record.resultados || {};
       lastCurva = res.curva || null;
+      lastSandCone = res.conoArena || null;
       lastControl = res.controlObra || null;
       lastPayloadCurva = inp.puntos ? { opciones: ops, puntos: inp.puntos } : null;
+      lastPayloadSandCone = inp.conoArena || null;
       lastPayloadObra = inp.controlObra || null;
       lastWarnings = record.warnings || [];
-      if (lastCurva || lastControl) {
+      btnSyncSandRef.disabled = !lastCurva;
+      if (lastCurva || lastSandCone || lastControl) {
         saveBar.enable();
       }
       renderProctorKPIs();
+      if (lastSandCone) renderSandConeKPIs(lastSandCone);
       renderControlKPIs();
     }
   };
@@ -2864,23 +3481,59 @@ export function mountCirsoc401Panel(container) {
 
   const grid = el("div", { className: "workspace-grid", style: { marginTop: "0" } });
 
-  // Bloque A: Terzaghi analítico
+  // Geometría y Seguridad compartidas entre Terzaghi (Bloque A) y SPT N60 (Bloque B)
   const selTipoZapata = el("select", { id: "cirsoc401TipoZapata", className: "form-select" }, [
     el("option", { value: "corrida", text: "Zapata Corrida (sc=1,0 · sγ=0,5)" }),
     el("option", { value: "cuadrada", text: "Zapata Cuadrada (sc=1,3 · sγ=0,4)" }),
     el("option", { value: "circular", text: "Zapata Circular (sc=1,3 · sγ=0,3)" })
   ]);
-  const inC = createDecimalInput({ id: "cirsoc401Cohesion", className: "form-input", value: "15,0", min: "0", max: "5000", step: "0.5", placeholder: "ej. 15,0 · ≥ 0" });
-  const inPhi = createDecimalInput({ id: "cirsoc401Phi", className: "form-input", value: "30,0", min: "0", max: "50", step: "0.5", placeholder: "ej. 30,0 · 0–50°" });
-  const inGamma = createDecimalInput({ id: "cirsoc401Gamma", className: "form-input", value: "18,5", min: "0.1", max: "35", step: "0.1", placeholder: "ej. 18,5 · > 0" });
   const inDf = createDecimalInput({ id: "cirsoc401Df", className: "form-input", value: "1,5", min: "0", max: "30", step: "0.1", placeholder: "ej. 1,5 · ≥ 0" });
   const inB = createDecimalInput({ id: "cirsoc401B", className: "form-input", value: "2,0", min: "0.1", max: "50", step: "0.1", placeholder: "ej. 2,0 · > 0" });
   const inFs = createDecimalInput({ id: "cirsoc401Fs", className: "form-input", value: "3,0", min: "1", max: "10", step: "0.1", placeholder: "ej. 3,0 · ≥ 1,0" });
+
+  // Espejos ocultos para compatibilidad con snapshots/tests previos
+  const inSptB = el("input", { type: "hidden", id: "cirsoc401SptB", value: "2,0", "aria-hidden": "true", tabindex: "-1", "data-workspace-ignore": "1" });
+  const inSptDf = el("input", { type: "hidden", id: "cirsoc401SptDf", value: "1,5", "aria-hidden": "true", tabindex: "-1", "data-workspace-ignore": "1" });
+  const inSptFs = el("input", { type: "hidden", id: "cirsoc401SptFs", value: "3,0", "aria-hidden": "true", tabindex: "-1", "data-workspace-ignore": "1" });
+
+  function syncSharedGeomToMirrors() {
+    inSptB.value = inB.value;
+    inSptDf.value = inDf.value;
+    inSptFs.value = inFs.value;
+  }
+
+  const { section: secGeom, body: bodyGeom } = createPanelShell(
+    "📐",
+    "Geometría y Seguridad de la Fundación",
+    "Parámetros geométricos y factor de seguridad compartidos por el cálculo analítico de Terzaghi y la correlación SPT (CIRSOC 401)."
+  );
+  secGeom.style.gridColumn = "1 / -1";
+  bodyGeom.append(
+    el("div", { className: "suelos-form-grid" }, [
+      el("div", { className: "form-group" }, [
+        el("label", { for: "cirsoc401TipoZapata", text: "Tipo de Zapata (factor de forma Terzaghi):", style: { fontSize: "0.75rem", fontWeight: "700" } }),
+        selTipoZapata,
+        el("span", { text: "El factor de forma sc/sγ aplica al cálculo analítico de Terzaghi.", style: { fontSize: "0.68rem", color: "var(--text-muted)", marginTop: "3px", display: "block" } })
+      ]),
+      makeField("Ancho zapata B (m):", inB, "cirsoc401B"),
+      makeField("Profundidad fundación Df (m):", inDf, "cirsoc401Df"),
+      makeField("Factor de Seguridad FS:", inFs, "cirsoc401Fs")
+    ]),
+    inSptB,
+    inSptDf,
+    inSptFs
+  );
+
+  // Bloque A: Terzaghi analítico
+  const inC = createDecimalInput({ id: "cirsoc401Cohesion", className: "form-input", value: "15,0", min: "0", max: "5000", step: "0.5", placeholder: "ej. 15,0 · ≥ 0" });
+  const inPhi = createDecimalInput({ id: "cirsoc401Phi", className: "form-input", value: "30,0", min: "0", max: "50", step: "0.5", placeholder: "ej. 30,0 · 0–50°" });
+  const inGamma = createDecimalInput({ id: "cirsoc401Gamma", className: "form-input", value: "18,5", min: "0.1", max: "35", step: "0.1", placeholder: "ej. 18,5 · > 0" });
 
   const statusTerzBox = el("div", { id: "cirsoc401TerzaghiStatus" });
   const kpiTerzBox = el("div", { id: "cirsoc401TerzaghiKpis" });
 
   function runTerzaghiCalc() {
+    syncSharedGeomToMirrors();
     const res = calcularTerzaghi({
       tipoZapata: selTipoZapata.value,
       cKpa: parseOptionalNumber(inC.value),
@@ -2908,25 +3561,17 @@ export function mountCirsoc401Panel(container) {
     ]);
   }
 
-  [selTipoZapata, inC, inPhi, inGamma, inDf, inB, inFs].forEach((node) => {
-    node.addEventListener("change", runTerzaghiCalc);
-  });
-
   const { section: secTerz, body: bodyTerz } = createPanelShell(
     "📐",
     "CIRSOC 401 · Bloque A: Capacidad Portante Analítica (Terzaghi)",
-    "Falla por corte general según forma de zapata. Conversión dual kPa y kg/cm²."
+    "Falla por corte general según geometría compartida. Conversión dual kPa y kg/cm²."
   );
 
   bodyTerz.append(
     el("div", { className: "suelos-form-grid" }, [
-      makeField("Tipo de Zapata:", selTipoZapata, "cirsoc401TipoZapata"),
       makeField("Cohesión c (kPa):", inC, "cirsoc401Cohesion"),
       makeField("Ángulo de fricción φ (°):", inPhi, "cirsoc401Phi"),
-      makeField("Peso específico γ (kN/m³):", inGamma, "cirsoc401Gamma"),
-      makeField("Profundidad fundación Df (m):", inDf, "cirsoc401Df"),
-      makeField("Ancho zapata B (m):", inB, "cirsoc401B"),
-      makeField("Factor de Seguridad FS:", inFs, "cirsoc401Fs")
+      makeField("Peso específico γ (kN/m³):", inGamma, "cirsoc401Gamma")
     ]),
     el("div", { style: { marginBottom: "12px" } }, [
       el("button", {
@@ -2947,9 +3592,6 @@ export function mountCirsoc401Panel(container) {
     el("option", { value: "granular", text: "Granular — Meyerhof / Bowles (s ≤ 25 mm)" }),
     el("option", { value: "cohesivo", text: "Cohesivo — Terzaghi & Peck (qu ≈ 12,5·N60)" })
   ]);
-  const inSptB = createDecimalInput({ id: "cirsoc401SptB", className: "form-input", value: "2,0", min: "0.1", max: "50", step: "0.1", placeholder: "ej. 2,0 · > 0" });
-  const inSptDf = createDecimalInput({ id: "cirsoc401SptDf", className: "form-input", value: "1,5", min: "0", max: "30", step: "0.1", placeholder: "ej. 1,5 · ≥ 0" });
-  const inSptFs = createDecimalInput({ id: "cirsoc401SptFs", className: "form-input", value: "3,0", min: "1", max: "10", step: "0.1", placeholder: "ej. 3,0 · ≥ 1,0" });
 
   const statusSptBox = el("div", { id: "cirsoc401SptStatus" });
   const kpiSptBox = el("div", { id: "cirsoc401SptKpis" });
@@ -2960,12 +3602,13 @@ export function mountCirsoc401Panel(container) {
   });
 
   function runCirsocSptCalc() {
+    syncSharedGeomToMirrors();
     const res = calcularSptPortante({
       n60: parseOptionalNumber(inSptN60.value),
       tipoSuelo: selSptTipo.value,
-      bM: parseOptionalNumber(inSptB.value),
-      dfM: parseOptionalNumber(inSptDf.value),
-      fs: parseOptionalNumber(inSptFs.value)
+      bM: parseOptionalNumber(inB.value),
+      dfM: parseOptionalNumber(inDf.value),
+      fs: parseOptionalNumber(inFs.value)
     });
     if (!res.ok) {
       clearNode(kpiSptBox);
@@ -2990,23 +3633,34 @@ export function mountCirsoc401Panel(container) {
     noteSptEl.textContent = d.notaTecnica;
   }
 
-  [inSptN60, selSptTipo, inSptB, inSptDf, inSptFs].forEach((node) => {
+  [selTipoZapata, inB, inDf, inFs].forEach((node) => {
+    const handler = () => {
+      syncSharedGeomToMirrors();
+      runTerzaghiCalc();
+      runCirsocSptCalc();
+    };
+    node.addEventListener("input", handler);
+    node.addEventListener("change", handler);
+  });
+
+  [inC, inPhi, inGamma].forEach((node) => {
+    node.addEventListener("change", runTerzaghiCalc);
+  });
+
+  [inSptN60, selSptTipo].forEach((node) => {
     node.addEventListener("change", runCirsocSptCalc);
   });
 
   const { section: secSpt, body: bodySpt } = createPanelShell(
     "🔨",
     "CIRSOC 401 · Bloque B: Correlación Orientativa por Ensayo SPT (N60)",
-    "Estimación rápida para suelos granulares (Meyerhof/Bowles) y cohesivos (Terzaghi & Peck)."
+    "Estimación rápida para suelos granulares (Meyerhof/Bowles) y cohesivos (Terzaghi & Peck) usando B, Df y FS compartidos."
   );
 
   bodySpt.append(
     el("div", { className: "suelos-form-grid" }, [
       makeField("Golpes corregidos N60:", inSptN60, "cirsoc401SptN60"),
-      makeField("Comportamiento del suelo:", selSptTipo, "cirsoc401SptTipoSuelo"),
-      makeField("Ancho zapata B (m):", inSptB, "cirsoc401SptB"),
-      makeField("Profundidad fundación Df (m):", inSptDf, "cirsoc401SptDf"),
-      makeField("Factor de Seguridad FS:", inSptFs, "cirsoc401SptFs")
+      makeField("Comportamiento del suelo:", selSptTipo, "cirsoc401SptTipoSuelo")
     ]),
     el("div", { style: { marginBottom: "12px" } }, [
       el("button", {
@@ -3022,13 +3676,14 @@ export function mountCirsoc401Panel(container) {
     noteSptEl
   );
 
-  grid.append(secTerz, secSpt);
+  grid.append(secGeom, secTerz, secSpt);
   container.appendChild(grid);
 
+  syncSharedGeomToMirrors();
   runTerzaghiCalc();
   runCirsocSptCalc();
 
-  return { recalculate: () => { runTerzaghiCalc(); runCirsocSptCalc(); } };
+  return { recalculate: () => { syncSharedGeomToMirrors(); runTerzaghiCalc(); runCirsocSptCalc(); } };
 }
 
 // =============================================================================

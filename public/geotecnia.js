@@ -101,8 +101,39 @@ function formatGeoCode(prefix, num) {
     return `${prefix}-${String(Math.max(1, parseInt(num, 10) || 1)).padStart(4, "0")}`;
 }
 
+function syncGeotecniaProjectMetadata() {
+    const cfg = window.HormigonProjectConfig?.getProjectConfig?.();
+    const projName = String(cfg?.projectName || "").trim();
+    const respName = String(cfg?.responsible || "").trim();
+    const inProj = document.getElementById("inputDcpProject");
+    const inOp = document.getElementById("inputDcpOperator");
+    if (inProj) {
+        inProj.value = projName || "Sin definir";
+        inProj.readOnly = true;
+    }
+    if (inOp) {
+        inOp.value = respName || "Sin especificar";
+        inOp.readOnly = true;
+    }
+}
+
+function getActiveGeoProjectAndOperator() {
+    const cfg = window.HormigonProjectConfig?.getProjectConfig?.();
+    const projectName = String(cfg?.projectName || "").trim()
+        || document.getElementById("inputDcpProject")?.value.trim()
+        || "Estudio Geotécnico";
+    const operator = String(cfg?.responsible || "").trim()
+        || document.getElementById("inputDcpOperator")?.value.trim()
+        || "Sin especificar";
+    return {
+        projectName: projectName === "Sin definir" ? "Estudio Geotécnico" : projectName,
+        operator: operator === "Sin especificar" ? "Sin especificar" : operator
+    };
+}
+
 function initGeotecniaModule() {
     loadGeotecniaStore();
+    syncGeotecniaProjectMetadata();
     if (!isGeotecniaInitialized) {
         isGeotecniaInitialized = true;
         setupGeoSubtabsNavigation();
@@ -110,6 +141,12 @@ function initGeotecniaModule() {
         setupSoilHandlers();
         setupProctorHandlers();
         setupGeoHistoryHandlers();
+
+        window.addEventListener("projectConfig:changed", syncGeotecniaProjectMetadata);
+        document.getElementById("btnDcpEditProjectMeta")?.addEventListener("click", () => {
+            if (typeof window.switchTab === "function") window.switchTab("proyecto-obra");
+            else document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
+        });
 
         renderDcpTable();
         updateSoilSieveCalculations();
@@ -125,42 +162,23 @@ function initGeotecniaModule() {
 }
 
 // -----------------------------------------------------------------------------
-// 1. SUB-TAB NAVIGATION
+// 1. SUB-TAB NAVIGATION (gestionada por suelosController.js; solo utilidades de resize)
 // -----------------------------------------------------------------------------
 function setupGeoSubtabsNavigation() {
-    const subtabs = [
-        { btn: "btnSubtabDcp", content: "subtab-content-dcp" },
-        { btn: "btnSubtabUscs", content: "subtab-content-uscs" },
-        { btn: "btnSubtabProctor", content: "subtab-content-proctor" },
-        { btn: "btnSubtabHistorialGeo", content: "subtab-content-historial-geo" }
-    ];
+    // La navegación de las subpestañas de Suelos y los alias legados (btnSubtabUscs / btnSubtabProctor)
+    // se gestionan centralmente desde suelosController.js para evitar listeners duplicados.
+}
 
-    subtabs.forEach(item => {
-        const btn = document.getElementById(item.btn);
-        if (!btn) return;
-        btn.addEventListener("click", () => {
-            document.querySelectorAll(".subtab-geo-btn").forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-
-            document.querySelectorAll(".subtab-geo-content").forEach(c => {
-                c.style.display = "none";
-            });
-            const targetContent = document.getElementById(item.content);
-            if (targetContent) targetContent.style.display = "block";
-
-            if (item.btn === "btnSubtabUscs") {
-                const ll = lastSoilResult ? (lastSoilResult.atterberg?.limite_liquido || 0) : 0;
-                const ip = lastSoilResult ? (lastSoilResult.atterberg?.indice_plasticidad || 0) : 0;
-                setTimeout(() => drawPlasticityChart(ll, ip), 50);
-            } else if (item.btn === "btnSubtabDcp" && dcpChartInstance) {
-                setTimeout(() => dcpChartInstance.resize(), 50);
-            } else if (item.btn === "btnSubtabProctor" && proctorChartInstance) {
-                setTimeout(() => proctorChartInstance.resize(), 50);
-            } else if (item.btn === "btnSubtabHistorialGeo") {
-                loadGeotechHistory();
-            }
-        });
-    });
+function resizeGeotecniaCharts(kind) {
+    if (kind === "dcp" && dcpChartInstance) {
+        dcpChartInstance.resize();
+    } else if (kind === "uscs") {
+        const ll = lastSoilResult ? (lastSoilResult.atterberg?.limite_liquido || 0) : 0;
+        const ip = lastSoilResult ? (lastSoilResult.atterberg?.indice_plasticidad || 0) : 0;
+        drawPlasticityChart(ll, ip);
+    } else if (kind === "proctor" && proctorChartInstance) {
+        proctorChartInstance.resize();
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -551,9 +569,8 @@ async function saveDcpSurvey() {
     }
 
     const code = formatGeoCode("DCP", geotecniaStore.nextDcpId++);
-    const projectName = document.getElementById("inputDcpProject")?.value.trim() || "Estudio Geotécnico";
+    const { projectName, operator } = getActiveGeoProjectAndOperator();
     const pointCode = document.getElementById("inputDcpPointCode")?.value.trim() || "P-01";
-    const operator = document.getElementById("inputDcpOperator")?.value.trim() || "Operador Local";
     const hammerMass = parseFloat(document.getElementById("selectDcpHammerMass")?.value) || 8.0;
     const soilType = document.getElementById("selectDcpSoilType")?.value || "general";
 
@@ -572,8 +589,10 @@ async function saveDcpSurvey() {
 
     geotecniaStore.dcpSurveys.push(record);
     saveGeotecniaStore();
+    window.lastDcpResult = lastDcpResult;
     lastSavedDcpCode = code;
     loadGeotechHistory();
+    window.dispatchEvent(new CustomEvent("suelos:historial-actualizado"));
     geoToast(`Sondeo ${code} (${pointCode}) guardado en historial local.`, "success");
     return record;
 }
@@ -873,7 +892,7 @@ async function saveSoilSample() {
     const code = formatGeoCode("SUELO", geotecniaStore.nextSoilId++);
     const sampleCode = document.getElementById("inputSoilSampleCode")?.value.trim() || "M-01";
     const natMoist = parseGeoFloat(document.getElementById("inputSoilMoistureNat")?.value, 0.0);
-    const projectName = document.getElementById("inputDcpProject")?.value.trim() || "Estudio Geotécnico";
+    const { projectName } = getActiveGeoProjectAndOperator();
     const totalDryMass = parseGeoFloat(document.getElementById("inputSoilDryMass")?.value, 500.0);
 
     const record = {
@@ -890,8 +909,10 @@ async function saveSoilSample() {
 
     geotecniaStore.soilSamples.push(record);
     saveGeotecniaStore();
+    window.lastSoilResult = lastSoilResult;
     lastSavedSoilCode = code;
     loadGeotechHistory();
+    window.dispatchEvent(new CustomEvent("suelos:historial-actualizado"));
     geoToast(`Muestra ${code} (${lastSoilResult.clasificacion.uscs.simbolo}) guardada en historial.`, "success");
     return record;
 }
@@ -945,7 +966,10 @@ function setupProctorHandlers() {
     });
 
     document.getElementById("btnFitProctor")?.addEventListener("click", fitProctorCurve);
-    document.getElementById("btnCalcSandCone")?.addEventListener("click", calculateSandCone);
+    const unifiedProctorEl = document.getElementById("subtab-content-suelos-proctor");
+    if (unifiedProctorEl?.dataset?.unifiedProctor !== "1") {
+        document.getElementById("btnCalcSandCone")?.addEventListener("click", calculateSandCone);
+    }
 }
 
 function fitProctorLocally(puntos, tipo) {
@@ -1190,7 +1214,8 @@ function loadSavedSoilRecord(code) {
         updateQuickIp();
         displaySoilResults(lastSoilResult);
     }
-    document.getElementById("btnSubtabUscs")?.click();
+    window.HormigonSuelosGranulometria?.setEntryMode?.("vial");
+    document.getElementById("btnSubtabSuelosGranulometria")?.click();
     geoToast(`Muestra ${rec.code} cargada.`, "info");
 }
 
@@ -1283,9 +1308,8 @@ function printGeotechnicalReport() {
         return;
     }
 
-    const projName = document.getElementById("inputDcpProject")?.value || "Estudio Geotécnico de Fundación";
+    const { projectName: projName, operator } = getActiveGeoProjectAndOperator();
     const pointCode = document.getElementById("inputDcpPointCode")?.value || "P-01";
-    const operator = document.getElementById("inputDcpOperator")?.value || "Operador Local";
     const todayStr = new Date().toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" });
 
     const makeNode = (tag, attrs = {}, children = []) => {
@@ -1401,10 +1425,16 @@ function printGeotechnicalReport() {
 
 window.initGeotecniaModule = initGeotecniaModule;
 window.loadGeotechHistory = loadGeotechHistory;
+window.resizeGeotecniaCharts = resizeGeotecniaCharts;
+window.drawPlasticityChart = drawPlasticityChart;
+window.loadSavedSoilRecord = loadSavedSoilRecord;
+window.exportGeotechStoreJSON = exportGeotechStoreJSON;
 window.processDcpSurvey = processDcpSurvey;
 window.classifySoilSample = classifySoilSample;
 window.fitProctorCurve = fitProctorCurve;
-window.calculateSandCone = calculateSandCone;
+if (typeof window.calculateSandCone !== "function") {
+    window.calculateSandCone = calculateSandCone;
+}
 window.saveDcpSurvey = saveDcpSurvey;
 window.saveSoilSample = saveSoilSample;
 window.printGeotechnicalReport = printGeotechnicalReport;

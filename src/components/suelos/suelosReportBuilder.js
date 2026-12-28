@@ -101,8 +101,13 @@ function buildAssaySection(record) {
       rows.push(["Ensayo / Molde", `${r.curva.configuracion?.nombre || ""} (${r.curva.configuracion?.volumenMoldeCm3} cm³, ${r.curva.configuracion?.capas}×${r.curva.configuracion?.golpesPorCapa})`]);
       rows.push(["Densidad Seca Máxima (γd_max) / w_opt", `${r.curva.gammaDMaxGcm3} g/cm³ / ${r.curva.wOptPct} %`]);
     }
+    if (r.conoArena) {
+      rows.push(["Cono de Arena — Vol. hoyo / γ_húm / γ_d", `${formatNum(r.conoArena.volumenHoyoCm3, 1)} cm³ / ${formatNum(r.conoArena.gammaHumedaGcm3, 3)} / ${formatNum(r.conoArena.gammaDObraGcm3, 3)} g/cm³`]);
+      rows.push(["Cono de Arena — Humedad in situ / Ref. γd,max", `${formatNum(r.conoArena.humedadObraPct, 2)} % / ${formatNum(r.conoArena.gammaDMaxGcm3, 3)} g/cm³${r.conoArena.wOptRefPct !== null && r.conoArena.wOptRefPct !== undefined ? ` (w_opt ${formatNum(r.conoArena.wOptRefPct, 2)} %)` : ""}`]);
+      rows.push(["Cono de Arena — GC% / Dictamen", `${formatNum(r.conoArena.gradoCompactacionPct, 1)}% (Exig. ${formatNum(r.conoArena.exigenciaPct, 1)}%) — ${r.conoArena.dictamen}`]);
+    }
     if (r.controlObra) {
-      rows.push(["Control en Obra (γd_obra / Ref.)", `${r.controlObra.gammaDObraGcm3} g/cm³ / ${r.controlObra.gammaDMaxGcm3} g/cm³`]);
+      rows.push(["Control Testigo (γd_obra / Ref.)", `${r.controlObra.gammaDObraGcm3} g/cm³ / ${r.controlObra.gammaDMaxGcm3} g/cm³`]);
       rows.push(["Grado de Compactación / Dictamen", `${r.controlObra.gradoCompactacionPct}% (Exig. ${r.controlObra.exigenciaPct}%) — ${r.controlObra.dictamen}`]);
     }
     block.appendChild(makeKvTable(rows));
@@ -117,7 +122,8 @@ function buildAssaySection(record) {
     block.appendChild(makeKvTable([
       ["Clasificación USCS", `${r.clasificacion?.uscs?.simbolo || "—"} — ${r.clasificacion?.uscs?.descripcion || ""}`],
       ["Clasificación AASHTO", r.clasificacion?.aashto?.simbolo || "—"],
-      ["Fracciones (% Grava / Arena / Finos)", `${r.granulometria?.fracciones?.grava_pct ?? "—"}% / ${r.granulometria?.fracciones?.arena_pct ?? "—"}% / ${r.granulometria?.fracciones?.finos_no200_pct ?? "—"}%`]
+      ["Fracciones (% Grava / Arena / Finos)", `${r.granulometria?.fracciones?.grava_pct ?? "—"}% / ${r.granulometria?.fracciones?.arena_pct ?? "—"}% / ${r.granulometria?.fracciones?.finos_no200_pct ?? "—"}%`],
+      ["Límites de Consistencia (LL / LP / IP)", `${r.atterberg?.limite_liquido ?? "—"}% / ${r.atterberg?.limite_plastico ?? "—"}% / ${r.atterberg?.indice_plasticidad ?? "—"}%`]
     ]));
   }
 
@@ -260,7 +266,7 @@ export function buildConsolidatedReportNode(records = []) {
       const url = renderChartToDataUrl("spt", r);
       if (url) chartFigures.push({ title: `${rec.id} — Perfil Geotécnico SPT`, url });
     } else if (rec.tipo_ensayo === "proctor" && r.curva) {
-      const url = renderChartToDataUrl("proctor", r.curva, r.controlObra || null);
+      const url = renderChartToDataUrl("proctor", r.curva, r.conoArena || r.controlObra || null);
       if (url) chartFigures.push({ title: `${rec.id} — Curva de Compactación Proctor`, url });
     }
   }

@@ -350,7 +350,7 @@ export function getProctorNormLabels(stdCode) {
       legacyTitle: "1. Ensayo de Compactación Proctor (UNE 103500 / UNE 103501)",
       legacyStandardOpt: "Proctor Normal (3 capas · UNE 103500)",
       legacyModifiedOpt: "Proctor Modificado (5 capas · UNE 103501)",
-      sandConeTitle: "2. Densidad In Situ por Cono de Arena (UNE 103503)",
+      sandConeTitle: "Sección B: Control In Situ por Cono de Arena (UNE 103503)",
       mod6ATitle: "Módulo 6A: Ensayo de Compactación Proctor (UNE 103500 / UNE 103501)",
       allowedPresets: ["UNE_NORMAL", "UNE_MODIFICADO"],
       presetLabels: {
@@ -366,7 +366,7 @@ export function getProctorNormLabels(stdCode) {
       legacyTitle: "1. Ensayo de Compactación Proctor (ASTM D698 / D1557)",
       legacyStandardOpt: "Proctor Estándar (3 capas · ASTM D698)",
       legacyModifiedOpt: "Proctor Modificado (5 capas · ASTM D1557)",
-      sandConeTitle: "2. Densidad In Situ por Cono de Arena (ASTM D1556)",
+      sandConeTitle: "Sección B: Control In Situ por Cono de Arena (ASTM D1556)",
       mod6ATitle: "Módulo 6A: Ensayo de Compactación Proctor (ASTM D698 / D1557)",
       allowedPresets: ["ASTM_ESTANDAR", "ASTM_MODIFICADO"],
       presetLabels: {
@@ -381,7 +381,7 @@ export function getProctorNormLabels(stdCode) {
     legacyTitle: "1. Ensayo de Compactación Proctor (IRAM 10511)",
     legacyStandardOpt: "Proctor Estándar (3 capas · IRAM 10511)",
     legacyModifiedOpt: "Proctor Modificado (5 capas · IRAM 10511)",
-    sandConeTitle: "2. Densidad In Situ por Cono de Arena (IRAM 10536 / 10539)",
+    sandConeTitle: "Sección B: Control In Situ por Cono de Arena (IRAM 10539)",
     mod6ATitle: "Módulo 6A: Ensayo de Compactación Proctor (IRAM 10511)",
     allowedPresets: ["ASTM_ESTANDAR", "ASTM_MODIFICADO"],
     presetLabels: {

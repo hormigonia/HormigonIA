@@ -23,13 +23,9 @@ registerTabModuleLoader("laboratorio-hormigon", () =>
 registerTabModuleLoader("geotecnia", () =>
   Promise.all([
     ensureChartJsLoaded(),
-    ensureClassicScriptLoaded("/geotecnia.js?v=1.2.2", "geotecnia-js"),
+    ensureClassicScriptLoaded("/geotecnia.js?v=1.3.0", "geotecnia-js"),
     import("../components/suelos/suelosController.js")
-  ]).then(() => {
-    if (typeof window !== "undefined" && typeof window.initGeotecniaModule === "function") {
-      window.initGeotecniaModule();
-    }
-  })
+  ])
 );
 
 registerTabModuleLoader("laboratorio-aridos", () =>

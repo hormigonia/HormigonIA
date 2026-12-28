@@ -686,7 +686,7 @@ export function renderDetailChartsForRecord(container, record) {
     slots.push({ title: "Perfil Geotécnico SPT", cv, draw: () => renderSptChart(cv, r, "detail_spt") });
   } else if (record.tipo_ensayo === "proctor" && r.curva) {
     const cv = el("canvas");
-    slots.push({ title: "Curva Proctor (w vs γd)", cv, draw: () => renderProctorChart(cv, r.curva, r.controlObra || null, "g_cm3", "detail_proctor") });
+    slots.push({ title: "Curva Proctor (w vs γd)", cv, draw: () => renderProctorChart(cv, r.curva, r.conoArena || r.controlObra || null, "g_cm3", "detail_proctor") });
   }
 
   if (slots.length === 0) return;

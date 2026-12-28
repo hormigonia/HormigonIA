@@ -7,6 +7,7 @@
 
 import { ensureTabInitialized, registerTabInit } from "../../lib/lazyInit.js";
 import { obtenerEjemplosSuelos } from "../../lib/suelosApi.js";
+import { applyGuestSaveGuards } from "../common/projectContextBar.js";
 import { initAggressiveSoilBanner } from "./aggressiveSoilBanner.js";
 import { resizeChartsByKeys } from "./charts.js";
 import { mountSuelosHistoryPanel } from "./suelosHistoryPanel.js";
@@ -46,11 +47,25 @@ const SUBTABS_SUELOS = [
   { btn: "btnSubtabSuelosGranulometria", content: "subtab-content-suelos-granulometria", charts: ["granulometria"] },
   { btn: "btnSubtabSuelosReconocimiento", content: "subtab-content-suelos-reconocimiento", charts: [] },
   { btn: "btnSubtabSuelosSpt", content: "subtab-content-suelos-spt", charts: ["spt"] },
-  { btn: "btnSubtabSuelosProctor", content: "subtab-content-suelos-proctor", charts: ["proctor"] }
+  { btn: "btnSubtabSuelosProctor", content: "subtab-content-suelos-proctor", charts: ["proctor"] },
+  { btn: "btnSubtabDcp", content: "subtab-content-dcp", charts: [] },
+  { btn: "btnSubtabHistorialGeo", content: "subtab-content-historial-geo", charts: [] }
 ];
 
+let activeHandles = null;
+
 function activateSuelosSubtab(btnId) {
-  const item = SUBTABS_SUELOS.find((s) => s.btn === btnId);
+  let resolvedId = btnId;
+  let forceGranMode = null;
+
+  if (btnId === "btnSubtabProctor") {
+    resolvedId = "btnSubtabSuelosProctor";
+  } else if (btnId === "btnSubtabUscs") {
+    resolvedId = "btnSubtabSuelosGranulometria";
+    forceGranMode = "vial";
+  }
+
+  const item = SUBTABS_SUELOS.find((s) => s.btn === resolvedId);
   if (!item) return;
 
   const targetBtn = document.getElementById(item.btn);
@@ -68,7 +83,16 @@ function activateSuelosSubtab(btnId) {
     targetContent.style.display = "block";
   }
 
-  if (item.charts.length > 0) {
+  if (forceGranMode === "vial") {
+    activeHandles?.granulometria?.setEntryMode?.("vial");
+    window.HormigonSuelosGranulometria?.setEntryMode?.("vial");
+  }
+
+  if (item.btn === "btnSubtabDcp") {
+    setTimeout(() => window.resizeGeotecniaCharts?.("dcp"), 50);
+  } else if (item.btn === "btnSubtabHistorialGeo") {
+    window.loadGeotechHistory?.();
+  } else if (item.charts.length > 0) {
     setTimeout(() => resizeChartsByKeys(item.charts), 50);
   }
 }
@@ -79,6 +103,9 @@ function setupSuelosSubtabNavigation() {
     if (!btn) continue;
     btn.addEventListener("click", () => activateSuelosSubtab(item.btn));
   }
+  // Alias ocultos para compatibilidad con llamadas legadas
+  document.getElementById("btnSubtabProctor")?.addEventListener("click", () => activateSuelosSubtab("btnSubtabSuelosProctor"));
+  document.getElementById("btnSubtabUscs")?.addEventListener("click", () => activateSuelosSubtab("btnSubtabUscs"));
 }
 
 export function initSuelosSuite() {
@@ -100,6 +127,7 @@ function registerSuelosTasks() {
     spt: null,
     proctor: null
   };
+  activeHandles = handles;
 
   registerTabInit("geotecnia", [
     () => {
@@ -168,6 +196,15 @@ function registerSuelosTasks() {
           activateSubtab: activateSuelosSubtab
         }
       );
+    },
+    () => {
+      if (typeof window !== "undefined") {
+        window.initGeotecniaModule?.();
+        applyGuestSaveGuards();
+        window.HormigonNormUI?.applyNormativeThemeAndIsolation?.(
+          window.HormigonProjectConfig?.getProjectConfig?.()
+        );
+      }
     }
   ]);
 }

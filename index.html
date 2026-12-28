@@ -66,7 +66,7 @@
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
     <script type="module" src="/supabase-client.js?v=1.0.11"></script>
-    <link rel="stylesheet" href="index.css?v=1.0.7">
+    <link rel="stylesheet" href="index.css?v=1.0.8">
     <!-- KaTeX y Leaflet se cargan bajo demanda vía src/lib/lazyInit.js -->
 </head>
 <body>
@@ -2737,7 +2737,7 @@
                         <span>💧</span> Atterberg &amp; Casagrande
                     </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosGranulometria">
-                        <span>🪨</span> <span id="lblSubtabSuelosGranulometria">Granulometría SUCS/IRAM</span>
+                        <span>🪨</span> <span id="lblSubtabSuelosGranulometria">Granulometría &amp; Clasificación</span>
                     </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosReconocimiento">
                         <span>📋</span> Reconocimiento CTE
@@ -2746,20 +2746,19 @@
                         <span>🔨</span> Ensayo SPT
                     </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosProctor">
-                        <span>⚖️</span> Proctor &amp; Control de Obra
+                        <span>⚖️</span> <span id="lblSubtabProctor">Proctor &amp; Cono de Arena (IRAM)</span>
                     </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabDcp">
                         <span>🚜</span> Sondeo Dinámico (DCP)
                     </button>
-                    <button type="button" class="subtab-geo-btn" id="btnSubtabUscs">
-                        <span>🔬</span> USCS / AASHTO (Vial)
-                    </button>
-                    <button type="button" class="subtab-geo-btn" id="btnSubtabProctor">
-                        <span>🎯</span> <span id="lblSubtabProctor">Proctor &amp; Cono de Arena (IRAM)</span>
-                    </button>
                     <button type="button" class="subtab-geo-btn" id="btnSubtabHistorialGeo">
                         <span>📂</span> Historial &amp; Reportes
                     </button>
+                </div>
+                <!-- Alias ocultos para compatibilidad con accesos legados -->
+                <div id="suelosLegacySubtabAliases" style="display: none;" aria-hidden="true">
+                    <button type="button" id="btnSubtabUscs" tabindex="-1">USCS / AASHTO (Vial)</button>
+                    <button type="button" id="btnSubtabProctor" tabindex="-1">Proctor &amp; Cono de Arena</button>
                 </div>
 
                 <!-- NUEVOS SUBMÓDULOS LABORATORIO DE SUELOS (BACKEND FASTAPI /api/suelos) -->
@@ -2788,10 +2787,14 @@
                                 <span class="badge" style="background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid #10b981; font-weight: bold; font-size: 0.75rem; padding: 4px 10px; border-radius: 12px;">Masa TRL 8.0 kg</span>
                             </div>
                             <div class="panel-body">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                                    <span style="font-size: 0.72rem; color: var(--text-muted);">Proyecto y responsable técnico sincronizados desde la ficha principal.</span>
+                                    <button type="button" id="btnDcpEditProjectMeta" class="btn btn-secondary btn-xs btn-go-proyecto-obra">Editar en Proyecto y Obra ↗</button>
+                                </div>
                                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 15px;">
                                     <div class="form-group">
                                         <label for="inputDcpProject" style="font-size: 0.75rem; font-weight: bold;">Nombre del Proyecto / Obra:</label>
-                                        <input type="text" id="inputDcpProject" class="form-input" placeholder="Ej: Mi Casa - Platea" value="Estudio Geotécnico Inicial">
+                                        <input type="text" id="inputDcpProject" class="form-input input-synced-readonly" readonly placeholder="Definido en Proyecto y Obra">
                                     </div>
                                     <div class="form-group">
                                         <label for="inputDcpPointCode" style="font-size: 0.75rem; font-weight: bold;">Código del Punto / Sondeo:</label>
@@ -2799,7 +2802,7 @@
                                     </div>
                                     <div class="form-group">
                                         <label for="inputDcpOperator" style="font-size: 0.75rem; font-weight: bold;">Responsable / Operador:</label>
-                                        <input type="text" id="inputDcpOperator" class="form-input" placeholder="Ej: Operador local" value="Mi Estudio Local">
+                                        <input type="text" id="inputDcpOperator" class="form-input input-synced-readonly" readonly placeholder="Definido en Proyecto y Obra">
                                     </div>
                                     <div class="form-group">
                                         <label for="selectDcpHammerMass" style="font-size: 0.75rem; font-weight: bold;">Masa de Caída:</label>
@@ -2949,273 +2952,9 @@
                     </div>
                 </div>
 
-                <!-- SUB-TAB 2: CLASIFICACIÓN USCS Y AASHTO -->
-                <div id="subtab-content-uscs" class="subtab-geo-content" style="display: none;">
-                    <div class="workspace-grid" style="margin-top: 0;">
-                        <section class="panel" style="grid-column: span 1;">
-                            <div class="panel-header">
-                                <span class="panel-icon">🔬</span>
-                                <h2>Ensayos de Caracterización de Suelos</h2>
-                            </div>
-                            <div class="panel-body">
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
-                                    <div class="form-group">
-                                        <label for="inputSoilSampleCode" style="font-size: 0.75rem; font-weight: bold;">Código Muestra / Pozo:</label>
-                                        <input type="text" id="inputSoilSampleCode" class="form-input" value="M-01 (Prof. 0.40 - 0.90 m)">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputSoilMoistureNat" style="font-size: 0.75rem; font-weight: bold;">Humedad Natural w (%):</label>
-                                        <input type="text" inputmode="decimal" id="inputSoilMoistureNat" class="form-input" placeholder="ej. 14,5" value="15.2">
-                                    </div>
-                                </div>
-
-                                <h3 style="font-size: 0.82rem; font-weight: bold; color: var(--accent); margin: 12px 0 6px 0;">1. Granulometría por Tamizado (IRAM 10507)</h3>
-                                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
-                                    <label for="inputSoilDryMass" style="font-size: 0.72rem; color: var(--text-muted);">Masa Seca Total:</label>
-                                    <input type="text" inputmode="decimal" id="inputSoilDryMass" class="form-input" placeholder="ej. 500,0" style="width: 100px; height: 30px; font-weight: bold;" value="500.0">
-                                    <span style="font-size: 0.72rem; color: var(--text-muted);">gramos</span>
-                                    <button type="button" id="btnLoadSoilExample" class="btn btn-secondary btn-xs" style="margin-left: auto;">Cargar Muestra Arcilla</button>
-                                </div>
-
-                                <div class="table-responsive" style="max-height: 200px; overflow-y: auto; margin-bottom: 12px;">
-                                    <table class="data-table" id="tableSoilSieves" style="width: 100%; font-size: 0.75rem; text-align: center;">
-                                        <thead>
-                                            <tr>
-                                                <th>Tamiz</th>
-                                                <th>Abertura</th>
-                                                <th>Retenido (g)</th>
-                                                <th>% Ret. Acum.</th>
-                                                <th>% Pasante</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="bodySoilSieves">
-                                            <tr data-opening="75.0"><td>3"</td><td>75,0 mm</td><td><input type="text" inputmode="decimal" class="table-input soil-sieve-ret" value="0" style="width: 70px; text-align: center;"></td><td class="ret-acum">0%</td><td class="passing">100%</td></tr>
-                                            <tr data-opening="37.5"><td>1 1/2"</td><td>37,5 mm</td><td><input type="text" inputmode="decimal" class="table-input soil-sieve-ret" value="0" style="width: 70px; text-align: center;"></td><td class="ret-acum">0%</td><td class="passing">100%</td></tr>
-                                            <tr data-opening="19.0"><td>3/4"</td><td>19,0 mm</td><td><input type="text" inputmode="decimal" class="table-input soil-sieve-ret" value="0" style="width: 70px; text-align: center;"></td><td class="ret-acum">0%</td><td class="passing">100%</td></tr>
-                                            <tr data-opening="9.5"><td>3/8"</td><td>9,5 mm</td><td><input type="text" inputmode="decimal" class="table-input soil-sieve-ret" value="15" style="width: 70px; text-align: center;"></td><td class="ret-acum">3%</td><td class="passing">97%</td></tr>
-                                            <tr data-opening="4.75"><td>#4</td><td>4,75 mm</td><td><input type="text" inputmode="decimal" class="table-input soil-sieve-ret" value="25" style="width: 70px; text-align: center;"></td><td class="ret-acum">8%</td><td class="passing">92%</td></tr>
-                                            <tr data-opening="2.00"><td>#10</td><td>2,00 mm</td><td><input type="text" inputmode="decimal" class="table-input soil-sieve-ret" value="40" style="width: 70px; text-align: center;"></td><td class="ret-acum">16%</td><td class="passing">84%</td></tr>
-                                            <tr data-opening="0.425"><td>#40</td><td>0,425 mm</td><td><input type="text" inputmode="decimal" class="table-input soil-sieve-ret" value="70" style="width: 70px; text-align: center;"></td><td class="ret-acum">30%</td><td class="passing">70%</td></tr>
-                                            <tr data-opening="0.075"><td>#200</td><td>0,075 mm</td><td><input type="text" inputmode="decimal" class="table-input soil-sieve-ret" value="120" style="width: 70px; text-align: center;"></td><td class="ret-acum">54%</td><td class="passing">46%</td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                <h3 style="font-size: 0.82rem; font-weight: bold; color: var(--accent); margin: 12px 0 6px 0;">2. Límites de Consistencia / Atterberg (IRAM 10505)</h3>
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
-                                    <div class="form-group">
-                                        <label for="inputQuickLL" style="font-size: 0.72rem; font-weight: bold;">Límite Líquido LL (%):</label>
-                                        <input type="text" inputmode="decimal" id="inputQuickLL" class="form-input" placeholder="ej. 34,5" value="32.0">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputQuickLP" style="font-size: 0.72rem; font-weight: bold;">Límite Plástico LP (%):</label>
-                                        <input type="text" inputmode="decimal" id="inputQuickLP" class="form-input" placeholder="ej. 18,0" value="18.5">
-                                    </div>
-                                </div>
-                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 12px;">
-                                    <span>Índice de Plasticidad IP calculado: </span><strong id="displayQuickIP" style="color: var(--accent);">13.5%</strong>
-                                </div>
-
-                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                    <button type="button" id="btnClassifySoil" class="btn btn-primary" style="flex-grow: 1; font-weight: bold; padding: 10px; cursor: pointer;">
-                                        🔬 Clasificar Suelo (USCS y AASHTO)
-                                    </button>
-                                    <button type="button" id="btnSaveSoilSample" class="btn btn-secondary" style="font-weight: bold; border-color: var(--accent); cursor: pointer;">
-                                        💾 Guardar Muestra
-                                    </button>
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="panel" style="grid-column: span 1;">
-                            <div class="panel-header">
-                                <span class="panel-icon">🏷️</span>
-                                <h2>Resultado y Carta de Plasticidad</h2>
-                            </div>
-                            <div class="panel-body">
-                                <div style="background: rgba(16,185,129,0.08); border: 1.5px solid var(--accent); border-radius: 10px; padding: 14px; margin-bottom: 15px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold;">SISTEMA UNIFICADO (USCS)</span>
-                                        <span id="badgeUscsSymbol" style="font-size: 1.4rem; font-weight: 800; color: var(--accent); background: rgba(15,23,42,0.12); padding: 2px 14px; border-radius: 8px; border: 1px solid var(--accent);">-</span>
-                                    </div>
-                                    <div id="textUscsDesc" style="font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 10px;">Pendiente de clasificar</div>
-
-                                    <div style="border-top: 1px solid var(--border-color); padding-top: 8px; display: flex; justify-content: space-between; align-items: center;">
-                                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold;">CLASIFICACIÓN AASHTO (Vialidad)</span>
-                                        <span id="badgeAashtoSymbol" style="font-size: 1.1rem; font-weight: 700; color: #f59e0b;">-</span>
-                                    </div>
-                                </div>
-
-                                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; font-size: 0.75rem; text-align: center;">
-                                    <div class="geo-card-surface" style="padding: 6px;">
-                                        <span style="color: var(--text-muted); display: block;">% Gravas</span>
-                                        <strong id="kpiSoilGravel" style="color: var(--text); font-size: 0.95rem;">-</strong>
-                                    </div>
-                                    <div class="geo-card-surface" style="padding: 6px;">
-                                        <span style="color: var(--text-muted); display: block;">% Arenas</span>
-                                        <strong id="kpiSoilSand" style="color: var(--text); font-size: 0.95rem;">-</strong>
-                                    </div>
-                                    <div class="geo-card-surface" style="padding: 6px;">
-                                        <span style="color: var(--text-muted); display: block;">% Finos (#200)</span>
-                                        <strong id="kpiSoilFines" style="color: var(--accent); font-size: 0.95rem;">-</strong>
-                                    </div>
-                                </div>
-
-                                <div class="geo-card-surface" style="padding: 10px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 4px;">
-                                        <span style="font-size: 0.75rem; font-weight: bold; color: var(--text);">📈 Carta de Plasticidad (Línea A / Línea U)</span>
-                                        <span id="textCasagrandePosition" style="font-size: 0.7rem; color: var(--accent);">-</span>
-                                    </div>
-                                    <div style="position: relative; height: 210px; width: 100%;">
-                                        <canvas id="chartPlasticityCasagrande"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
-                </div>
-
-                <!-- SUB-TAB 3: COMPACTACIÓN PROCTOR & CONO DE ARENA -->
-                <div id="subtab-content-proctor" class="subtab-geo-content" style="display: none;">
-                    <div class="workspace-grid" style="margin-top: 0;">
-                        <section class="panel" style="grid-column: span 1;">
-                            <div class="panel-header">
-                                <span class="panel-icon">📐</span>
-                                <h2 id="titleLegacyProctor">1. Ensayo de Compactación Proctor (IRAM 10511)</h2>
-                            </div>
-                            <div class="panel-body">
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
-                                    <div class="form-group">
-                                        <label for="selectProctorType" style="font-size: 0.75rem; font-weight: bold;">Tipo de Ensayo:</label>
-                                        <select id="selectProctorType" class="form-select">
-                                            <option value="MODIFICADO" selected>Proctor Modificado (5 capas)</option>
-                                            <option value="ESTANDAR">Proctor Estándar (3 capas)</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputProctorLayerName" style="font-size: 0.75rem; font-weight: bold;">Capa / Subrasante:</label>
-                                        <input type="text" id="inputProctorLayerName" class="form-input" value="Subrasante / Terraplén Base">
-                                    </div>
-                                </div>
-
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                    <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold;">Puntos Ensayados (Humedad vs Densidad Seca)</span>
-                                    <button type="button" id="btnLoadProctorExample" class="btn btn-secondary btn-xs">Cargar Ejemplo</button>
-                                </div>
-
-                                <div class="table-responsive" style="max-height: 170px; overflow-y: auto; margin-bottom: 12px;">
-                                    <table class="data-table" id="tableProctorPoints" style="width: 100%; font-size: 0.75rem; text-align: center;">
-                                        <thead>
-                                            <tr>
-                                                <th>Punto #</th>
-                                                <th>Humedad w (%)</th>
-                                                <th>Densidad Seca γd (g/cm³)</th>
-                                                <th>Acción</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="bodyProctorPoints">
-                                            <tr><td>1</td><td><input type="text" inputmode="decimal" class="table-input proc-w" value="8.0" style="width:70px; text-align:center;"></td><td><input type="text" inputmode="decimal" class="table-input proc-d" value="1.78" style="width:70px; text-align:center;"></td><td><button type="button" class="btn btn-secondary btn-xs btn-remove-row">✖</button></td></tr>
-                                            <tr><td>2</td><td><input type="text" inputmode="decimal" class="table-input proc-w" value="10.0" style="width:70px; text-align:center;"></td><td><input type="text" inputmode="decimal" class="table-input proc-d" value="1.88" style="width:70px; text-align:center;"></td><td><button type="button" class="btn btn-secondary btn-xs btn-remove-row">✖</button></td></tr>
-                                            <tr><td>3</td><td><input type="text" inputmode="decimal" class="table-input proc-w" value="12.0" style="width:70px; text-align:center;"></td><td><input type="text" inputmode="decimal" class="table-input proc-d" value="1.95" style="width:70px; text-align:center;"></td><td><button type="button" class="btn btn-secondary btn-xs btn-remove-row">✖</button></td></tr>
-                                            <tr><td>4</td><td><input type="text" inputmode="decimal" class="table-input proc-w" value="14.0" style="width:70px; text-align:center;"></td><td><input type="text" inputmode="decimal" class="table-input proc-d" value="1.91" style="width:70px; text-align:center;"></td><td><button type="button" class="btn btn-secondary btn-xs btn-remove-row">✖</button></td></tr>
-                                            <tr><td>5</td><td><input type="text" inputmode="decimal" class="table-input proc-w" value="16.0" style="width:70px; text-align:center;"></td><td><input type="text" inputmode="decimal" class="table-input proc-d" value="1.81" style="width:70px; text-align:center;"></td><td><button type="button" class="btn btn-secondary btn-xs btn-remove-row">✖</button></td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-                                    <button type="button" id="btnAddProctorRow" class="btn btn-secondary btn-xs">➕ Agregar Punto</button>
-                                    <button type="button" id="btnFitProctor" class="btn btn-primary" style="margin-left: auto; font-weight: bold; padding: 6px 16px; cursor: pointer;">
-                                        📐 Ajustar Curva Proctor
-                                    </button>
-                                </div>
-
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-                                    <div style="background: rgba(16,185,129,0.1); border: 1px solid #10b981; border-radius: 8px; padding: 10px; text-align: center;">
-                                        <span style="font-size: 0.7rem; color: var(--text-muted); display: block;">Densidad Seca Máxima (DMS)</span>
-                                        <strong id="kpiProctorDms" style="font-size: 1.25rem; color: #10b981;">1.94</strong>
-                                        <span style="font-size: 0.68rem; color: var(--text-muted);">g/cm³ (o t/m³)</span>
-                                    </div>
-                                    <div class="geo-card-surface" style="padding: 10px; text-align: center;">
-                                        <span style="font-size: 0.7rem; color: var(--text-muted); display: block;">Humedad Óptima (w_opt)</span>
-                                        <strong id="kpiProctorWopt" style="font-size: 1.25rem; color: var(--accent);">12.2%</strong>
-                                        <span style="font-size: 0.68rem; color: var(--text-muted);">humedad</span>
-                                    </div>
-                                </div>
-
-                                <div style="position: relative; height: 190px; width: 100%;">
-                                    <canvas id="chartProctorCurve"></canvas>
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="panel" style="grid-column: span 1;">
-                            <div class="panel-header">
-                                <span class="panel-icon">🎯</span>
-                                <h2 id="titleLegacySandCone">2. Densidad In Situ por Cono de Arena (IRAM 10536 / 10539)</h2>
-                            </div>
-                            <div class="panel-body">
-                                <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 12px;">
-                                    Determina el grado de compactación (GC%) obtenido en el terraplén o subrasante comparado contra la Densidad Máxima Seca (DMS) del ensayo Proctor.
-                                </p>
-
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-                                    <div class="form-group">
-                                        <label for="inputSandDensity" style="font-size: 0.72rem; font-weight: bold;">Densidad Arena Patrón (g/cm³):</label>
-                                        <input type="text" inputmode="decimal" id="inputSandDensity" class="form-input" placeholder="ej. 1,42" value="1.42">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputSandConeConst" style="font-size: 0.72rem; font-weight: bold;">Constante del Cono (g):</label>
-                                        <input type="text" inputmode="decimal" id="inputSandConeConst" class="form-input" placeholder="ej. 1520" value="1520">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputSandInitial" style="font-size: 0.72rem; font-weight: bold;">Masa Arena Inicial (g):</label>
-                                        <input type="text" inputmode="decimal" id="inputSandInitial" class="form-input" placeholder="ej. 6000" value="6000">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputSandRemaining" style="font-size: 0.72rem; font-weight: bold;">Masa Arena Sobrante (g):</label>
-                                        <input type="text" inputmode="decimal" id="inputSandRemaining" class="form-input" placeholder="ej. 2100" value="2100">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputSoilExtracted" style="font-size: 0.72rem; font-weight: bold;">Suelo Húmedo Extraído (g):</label>
-                                        <input type="text" inputmode="decimal" id="inputSoilExtracted" class="form-input" placeholder="ej. 3450" value="3450">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="inputSoilSiteMoisture" style="font-size: 0.72rem; font-weight: bold;">Humedad In Situ w (%):</label>
-                                        <input type="text" inputmode="decimal" id="inputSoilSiteMoisture" class="form-input" placeholder="ej. 11,5" value="11.5">
-                                    </div>
-                                </div>
-
-                                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
-                                    <label for="inputReqCompaction" style="font-size: 0.72rem; color: var(--text-muted); font-weight: bold;">Exigencia de Pliego (GC% mínimo):</label>
-                                    <input type="text" inputmode="decimal" id="inputReqCompaction" class="form-input" placeholder="ej. 95,0" style="width: 80px; text-align: center; font-weight: bold;" value="95.0">
-                                    <span style="font-size: 0.72rem; color: var(--text-muted);">%</span>
-                                </div>
-
-                                <button type="button" id="btnCalcSandCone" class="btn btn-primary" style="width: 100%; font-weight: bold; padding: 10px; margin-bottom: 12px; cursor: pointer;">
-                                    🎯 Evaluar Grado de Compactación In Situ
-                                </button>
-
-                                <div id="sandConeResultsSection" class="geo-card-surface" style="padding: 12px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                        <span style="font-size: 0.75rem; color: var(--text-muted);">GRADO DE COMPACTACIÓN:</span>
-                                        <strong id="displayCompactionPct" style="font-size: 1.4rem; color: #10b981;">95.2%</strong>
-                                    </div>
-                                    <div id="verdictCompactionBanner" style="padding: 8px 12px; border-radius: 6px; background: rgba(16,185,129,0.15); border: 1px solid #10b981; color: #10b981; font-weight: bold; font-size: 0.8rem; text-align: center; margin-bottom: 10px;">
-                                        ✅ APROBADO (Supera el 95.0% exigido)
-                                    </div>
-                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.72rem;">
-                                        <div><span style="color: var(--text-muted);">Volumen Hoyo: </span><strong id="valHoleVol">1676 cm³</strong></div>
-                                        <div><span style="color: var(--text-muted);">Densidad Húmeda: </span><strong id="valWetDens">2.058 g/cm³</strong></div>
-                                        <div><span style="color: var(--text-muted);">Densidad Seca Campo: </span><strong id="valDryDens">1.846 g/cm³</strong></div>
-                                        <div><span style="color: var(--text-muted);">DMS Referencia: </span><strong id="valRefDms">1.940 g/cm³</strong></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
-                </div>
-
+                <!-- Contenedores legados vaciados: fusionados en Granulometría & Clasificación y Proctor & Cono de Arena -->
+                <div id="subtab-content-uscs" class="subtab-geo-content" style="display: none;" aria-hidden="true"></div>
+                <div id="subtab-content-proctor" class="subtab-geo-content" style="display: none;" aria-hidden="true"></div>
                 <!-- SUB-TAB 4: HISTORIAL Y REPORTES TÉCNICOS -->
                 <div id="subtab-content-historial-geo" class="subtab-geo-content" style="display: none;">
                     <div class="workspace-grid" style="margin-top: 0;">
@@ -3226,14 +2965,6 @@
                                     <h2>Ensayos Guardados y Emisión de Reportes Geotécnicos</h2>
                                 </div>
                                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                                    <details class="backup-json-menu">
-                                        <summary class="btn btn-secondary btn-xs backup-json-summary">Respaldo (.json) ▾</summary>
-                                        <div class="backup-json-popover">
-                                            <div class="backup-json-actions">
-                                                <button type="button" id="btnExportGeoJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬇️ Descargar Respaldo (.json)</button>
-                                            </div>
-                                        </div>
-                                    </details>
                                     <button type="button" id="btnRefreshGeoHistory" class="btn btn-secondary btn-xs" style="cursor: pointer;">🔄 Actualizar</button>
                                 </div>
                             </div>
