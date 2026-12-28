@@ -137,8 +137,61 @@ function updateFreshConcreteDates(scheduled = null) {
   if (el28) el28.textContent = fmt(d28);
 }
 
+export function getProduccionConcreteSourceMode() {
+  const sel = document.getElementById("selectProdConcreteSource");
+  return sel?.value === "external" ? "external" : "active_mix";
+}
+
+export function setProduccionConcreteSourceMode(mode, { syncNow = true, silent = true } = {}) {
+  const next = mode === "external" ? "external" : "active_mix";
+  const sel = document.getElementById("selectProdConcreteSource");
+  if (sel) sel.value = next;
+
+  const btnActive = document.getElementById("btnProdSourceActiveMix");
+  const btnExternal = document.getElementById("btnProdSourceExternal");
+  const badge = document.getElementById("lblProdConcreteSourceStatus");
+  const btnSync = document.getElementById("btnSyncFreshFromMix");
+  const isLinked = next === "active_mix";
+
+  if (btnActive) {
+    btnActive.classList.toggle("active", isLinked);
+    btnActive.setAttribute("aria-selected", isLinked ? "true" : "false");
+  }
+  if (btnExternal) {
+    btnExternal.classList.toggle("active", !isLinked);
+    btnExternal.setAttribute("aria-selected", !isLinked ? "true" : "false");
+  }
+  if (badge) {
+    badge.textContent = isLinked
+      ? "Nominales vinculados en solo lectura desde Laboratorio de Hormigón"
+      : "Modo externo activo: clase, asentamiento nominal y f'c de edición libre";
+  }
+  if (btnSync) {
+    btnSync.style.display = isLinked ? "none" : "inline-flex";
+  }
+
+  ["inputFreshClass", "inputFreshSlumpNominal", "inputProbetasFc"].forEach((id) => {
+    const inp = document.getElementById(id);
+    if (!inp) return;
+    inp.readOnly = isLinked;
+    inp.classList.toggle("input-synced-readonly", isLinked);
+    if (isLinked) {
+      inp.setAttribute("title", "Vinculado a la mezcla activa del proyecto (cambiá a Hormigón externo para editar)");
+    } else if (inp.getAttribute("title") === "Vinculado a la mezcla activa del proyecto (cambiá a Hormigón externo para editar)") {
+      inp.removeAttribute("title");
+    }
+  });
+
+  freshSyncDirty = !isLinked;
+  if (isLinked && syncNow) {
+    syncFreshConcreteFromActiveMix(silent);
+  }
+  window.dispatchEvent(new CustomEvent("produccion:origen-cambiado", { detail: { mode: next } }));
+}
+
 export function syncFreshConcreteFromActiveMix(silent = false) {
-  if (silent && freshSyncDirty) return;
+  const mode = getProduccionConcreteSourceMode();
+  if (silent && (freshSyncDirty || mode === "external")) return;
 
   const targetStrength = document.getElementById("inputTargetStrength")?.value?.trim();
   const slumpTarget = document.getElementById("inputSlumpTarget")?.value;
@@ -147,11 +200,17 @@ export function syncFreshConcreteFromActiveMix(silent = false) {
 
   const elClass = document.getElementById("inputFreshClass");
   const elSlumpNom = document.getElementById("inputFreshSlumpNominal");
+  const elProbetasFc = document.getElementById("inputProbetasFc");
   const elTempConc = document.getElementById("inputFreshTempConcrete");
   const elPourDate = document.getElementById("inputFreshPourDate");
 
   if (elClass && targetStrength) {
-    elClass.value = /^H/i.test(targetStrength) ? targetStrength.toUpperCase() : `H-${targetStrength}`;
+    const fcClean = targetStrength.replace(/^H-?/i, "").trim();
+    elClass.value = /^H/i.test(targetStrength) ? targetStrength.toUpperCase() : `H-${fcClean}`;
+  }
+  if (elProbetasFc && targetStrength) {
+    const fcNum = parseDecimal(targetStrength.replace(/^H-?/i, ""), null);
+    if (fcNum !== null) elProbetasFc.value = String(fcNum);
   }
   if (elSlumpNom && slumpTarget !== undefined && slumpTarget !== "") {
     const parsedSlump = parseDecimal(slumpTarget, null);
@@ -190,7 +249,9 @@ function sendFreshConcreteToRheology() {
     btnToggleQCAccordion.click();
   }
 
-  if (typeof window !== "undefined" && typeof window.setProduccionWorkMode === "function") {
+  if (typeof window !== "undefined" && typeof window.switchProduccionSubtab === "function") {
+    window.switchProduccionSubtab("receta-piloto");
+  } else if (typeof window !== "undefined" && typeof window.setProduccionWorkMode === "function") {
     window.setProduccionWorkMode("pilot");
   }
   document.getElementById("tabBtnRheology")?.click();
@@ -322,6 +383,7 @@ function loadSavedFreshRecord(recordId) {
     if (node && val !== undefined && val !== null) node.value = String(val);
   };
 
+  setProduccionConcreteSourceMode("external", { syncNow: false, silent: true });
   setVal("inputFreshRemito", rec.delivery_note || r.remito || "");
   setVal("inputFreshPourDate", rec.pour_date || (rec.createdAt ? rec.createdAt.slice(0, 10) : getLocalTodayISO()));
   setVal("inputFreshClass", rec.concrete_class || r.clase || "");
@@ -563,8 +625,16 @@ export function initProduccionRecepcionPanel() {
   document.getElementById("btnEvalFreshConcrete")?.addEventListener("click", evaluateFreshConcrete);
   document.getElementById("btnSaveFreshConcrete")?.addEventListener("click", saveFreshConcrete);
   document.getElementById("btnSyncFreshFromMix")?.addEventListener("click", () => {
-    freshSyncDirty = false;
-    syncFreshConcreteFromActiveMix(false);
+    setProduccionConcreteSourceMode("active_mix", { syncNow: true, silent: false });
+  });
+  document.getElementById("btnProdSourceActiveMix")?.addEventListener("click", () => {
+    setProduccionConcreteSourceMode("active_mix", { syncNow: true, silent: true });
+  });
+  document.getElementById("btnProdSourceExternal")?.addEventListener("click", () => {
+    setProduccionConcreteSourceMode("external", { syncNow: false, silent: true });
+  });
+  document.getElementById("selectProdConcreteSource")?.addEventListener("change", (e) => {
+    setProduccionConcreteSourceMode(e.target.value, { syncNow: e.target.value === "active_mix", silent: true });
   });
   document.getElementById("btnSendFreshToRheology")?.addEventListener("click", sendFreshConcreteToRheology);
   document.getElementById("btnExportFreshLogsJson")?.addEventListener("click", exportFreshLogsJSON);
@@ -594,6 +664,13 @@ export function initProduccionRecepcionPanel() {
     freshSyncDirty = true;
   });
 
+  window.addEventListener("hormigon:dosificacion-actualizada", () => {
+    if (getProduccionConcreteSourceMode() === "active_mix") {
+      syncFreshConcreteFromActiveMix(true);
+    }
+  });
+
+  setProduccionConcreteSourceMode(getProduccionConcreteSourceMode(), { syncNow: true, silent: true });
   updateFreshConcreteDates();
   renderFreshConcreteHistory();
   subscribeProduccionAuthChanges(() => {
@@ -605,6 +682,8 @@ if (typeof window !== "undefined") {
   window.evaluateFreshConcrete = evaluateFreshConcrete;
   window.saveFreshConcrete = saveFreshConcrete;
   window.syncFreshConcreteFromActiveMix = syncFreshConcreteFromActiveMix;
+  window.getProduccionConcreteSourceMode = getProduccionConcreteSourceMode;
+  window.setProduccionConcreteSourceMode = setProduccionConcreteSourceMode;
   window.renderFreshConcreteHistory = renderFreshConcreteHistory;
   window.exportFreshLogsJSON = exportFreshLogsJSON;
   window.renderProduccionCloudSyncBar = renderProduccionCloudSyncBar;

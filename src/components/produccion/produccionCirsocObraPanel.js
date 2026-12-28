@@ -348,7 +348,19 @@ export function mountProduccionCirsocObraPanel(mountEl) {
         ]
       ),
       el("div", { className: "panel-body" }, [
-        el("div", { style: { fontSize: "0.82rem", fontWeight: "700", color: "var(--primary)", marginBottom: "8px" }, text: "1. Tolerancias de Pesaje por Pastón (Tabla 4.7)" }),
+        el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "8px" } }, [
+          el("div", { style: { fontSize: "0.82rem", fontWeight: "700", color: "var(--primary)" }, text: "1. Tolerancias de Pesaje por Pastón (Tabla 4.7)" }),
+          el("button", {
+            type: "button",
+            id: "btnSyncCirsocObraNominals",
+            className: "btn btn-secondary btn-xs",
+            text: "🔄 Traer nominales de mezcla activa",
+            onClick: () => {
+              manualNominalEdited.clear();
+              syncNominalFromActiveMix({ force: true });
+            }
+          })
+        ]),
         el("div", { className: "suelos-form-grid" }, [
           makeField("Cemento nominal (kg):", inCemNom, "cirsocPesajeCementoNom"),
           makeField("Cemento medido (kg):", inCemMed, "cirsocPesajeCementoMed"),
@@ -690,7 +702,86 @@ export function mountProduccionCirsocObraPanel(mountEl) {
     ]
   );
 
+  const manualNominalEdited = new Set();
+
+  function syncNominalFromActiveMix({ force = false } = {}) {
+    const sourceMode = window.getProduccionConcreteSourceMode?.() || "active_mix";
+    if (!force && sourceMode !== "active_mix") return;
+
+    const snap =
+      typeof window !== "undefined" && typeof window.getHormigonActiveMixSnapshot === "function"
+        ? window.getHormigonActiveMixSnapshot()
+        : null;
+
+    const setNom = (inp, val) => {
+      if (!inp || val === null || val === undefined || !Number.isFinite(Number(val))) return;
+      if (force || !manualNominalEdited.has(inp.id)) {
+        inp.value = fmtAr(val, inp === inAditNom ? 2 : (inp === inTestigoFc ? 1 : 0));
+      }
+    };
+
+    if (snap) {
+      setNom(inCemNom, snap.cemento_kg);
+      const adic = Number(snap.escoria_kg || 0) + Number(snap.ceniza_kg || 0);
+      setNom(inAdicNom, adic);
+      if (Number(snap.agregado_fino_kg) > 0) setNom(inArenaNom, snap.agregado_fino_kg);
+      if (Number(snap.agregado_grueso_kg) > 0) setNom(inGravaNom, snap.agregado_grueso_kg);
+      if (Number(snap.agua_kg) > 0) setNom(inAguaNom, snap.agua_kg);
+      if (Number.isFinite(Number(snap.superplastificante_kg))) setNom(inAditNom, snap.superplastificante_kg);
+
+      const fc = Number(snap.resistencia_fc_mpa);
+      if (fc > 0) {
+        setNom(inTestigoFc, fc);
+        if (force || !manualNominalEdited.has(selCarbClase.id)) {
+          const hLabel = `H-${Math.round(fc)}`;
+          if (Array.from(selCarbClase.options).some((o) => o.value === hLabel)) {
+            selCarbClase.value = hLabel;
+          }
+        }
+      }
+      const expRaw = String(snap.cirsoc_exposure_raw || "ninguna").toUpperCase();
+      const mappedCarbExp = expRaw === "NINGUNA" ? "A1" : expRaw;
+      if ((force || !manualNominalEdited.has(selCarbExp.id)) && Array.from(selCarbExp.options).some((o) => o.value === mappedCarbExp)) {
+        selCarbExp.value = mappedCarbExp;
+      }
+    }
+
+    runPesajeCalc();
+    runTestigosCalc();
+    runRecubCarbCalc();
+  }
+
+  [inCemNom, inAdicNom, inArenaNom, inGravaNom, inAguaNom, inAditNom, inTestigoFc, selCarbClase, selCarbExp].forEach((node) => {
+    node.addEventListener("change", () => {
+      if (node.id) manualNominalEdited.add(node.id);
+    });
+  });
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("produccion:probetas-modo-cambiado", (ev) => {
+      const modo = ev?.detail?.modo;
+      if (modo === "MODO_1" || modo === "MODO_2") {
+        selLoteModo.value = modo;
+        runLoteSnCalc();
+      }
+    });
+    window.addEventListener("hormigon:dosificacion-actualizada", () => {
+      syncNominalFromActiveMix({ force: false });
+    });
+    window.addEventListener("produccion:origen-cambiado", (ev) => {
+      if (ev?.detail?.mode === "active_mix") {
+        manualNominalEdited.clear();
+        syncNominalFromActiveMix({ force: true });
+      }
+    });
+  }
+
   mountEl.append(cardPlantaLotes, cardCuradoRecub);
+  const initialProbetasModo = document.getElementById("selectProbetasModo")?.value;
+  if (initialProbetasModo === "MODO_1" || initialProbetasModo === "MODO_2") {
+    selLoteModo.value = initialProbetasModo;
+  }
+  syncNominalFromActiveMix({ force: false });
   runPesajeCalc();
   runLoteSnCalc();
   runTestigosCalc();
@@ -699,6 +790,10 @@ export function mountProduccionCirsocObraPanel(mountEl) {
   runRecubCarbCalc();
 
   return {
+    syncFromActiveMix: () => {
+      manualNominalEdited.clear();
+      syncNominalFromActiveMix({ force: true });
+    },
     recalculate: () => {
       runPesajeCalc();
       runLoteSnCalc();

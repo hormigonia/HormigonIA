@@ -1630,7 +1630,10 @@ function registerProyectoObraTasks() {
   isProyectoPanelInitialized = true;
   registerTabInit("proyecto-obra", [
     () => {
-      mountProyectoObraPanel(document.getElementById("proyectoObraMount"));
+      const handle = mountProyectoObraPanel(document.getElementById("proyectoObraMount"));
+      if (typeof window !== "undefined") {
+        window.HormigonProyectoObra = handle;
+      }
     }
   ]);
 }

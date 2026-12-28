@@ -185,42 +185,84 @@ export function mountAridosCirsocFisicaPanel(mountEl) {
     ]);
   }
 
-  function syncFromActiveAggregate() {
-    const la = document.getElementById("resLA")?.textContent?.trim();
-    const laj = document.getElementById("resLajas")?.textContent?.trim();
-    const fin = document.getElementById("resFinos")?.textContent?.trim();
-    const mfSand = document.getElementById("resSandMF")?.textContent?.trim();
+  const manualEdited = new Set();
 
-    if (la && la !== "—") inLA.value = la.replace(".", ",");
-    if (laj && laj !== "—") inLajosidad.value = laj.replace(".", ",");
+  function syncFromActiveAggregate({ force = false } = {}) {
+    const la = (document.getElementById("resLACoef")?.textContent || document.getElementById("resLA")?.textContent || "").trim();
+    const laj = (document.getElementById("resILajas")?.textContent || document.getElementById("resLajas")?.textContent || "").trim();
+    const fin = (document.getElementById("resFinosPct")?.textContent || document.getElementById("resFinos")?.textContent || "").trim();
+    const agg = document.getElementById("selectLabActiveAggregate")?.value || "arena";
+    const mfRaw = (agg === "arena"
+      ? (document.getElementById("labActiveCalculatedFM")?.textContent || document.getElementById("resSandMF")?.textContent)
+      : document.getElementById("resSandMF")?.textContent || "").trim();
+    const sandRatioRaw = document.getElementById("resSandRatio")?.textContent?.trim();
+    const targetFcRaw = document.getElementById("inputTargetStrength")?.value?.trim();
+    const aathVal = document.getElementById("selectLabAggregateAATHType")?.value || "";
+
+    const setIfSynced = (inp, val) => {
+      if (!inp || !val || val === "—") return;
+      if (force || !manualEdited.has(inp.id)) {
+        inp.value = String(val).replace(".", ",");
+      }
+    };
+
+    setIfSynced(inLA, la);
+    setIfSynced(inLajosidad, laj);
     if (fin && fin !== "—") {
-      const agg = document.getElementById("selectLabActiveAggregate")?.value || "arena";
-      if (agg === "arena") inCfaf.value = fin.replace(".", ",");
-      else inCfag.value = fin.replace(".", ",");
+      if (agg === "arena") setIfSynced(inCfaf, fin);
+      else setIfSynced(inCfag, fin);
     }
-    if (mfSand && mfSand !== "—") inMfActual.value = mfSand.replace(".", ",");
+    setIfSynced(inMfActual, mfRaw);
+    const sandRatioNum = parseOptionalNumber(sandRatioRaw);
+    if (sandRatioNum !== null && sandRatioNum > 0) {
+      setIfSynced(inPfaf, fmtAr(sandRatioNum, 1));
+    }
+    if (targetFcRaw) {
+      const fcNum = parseOptionalNumber(targetFcRaw);
+      if (fcNum !== null && fcNum >= 15 && fcNum <= 110) {
+        setIfSynced(inFcHorm, String(Math.round(fcNum)));
+      }
+    }
+    if (aathVal && (force || !manualEdited.has(selTipoGrueso.id))) {
+      if (aathVal.startsWith("rodado")) {
+        selTipoGrueso.value = "grava";
+        if (agg === "arena") chkTrituracion.checked = false;
+      } else if (aathVal.startsWith("triturado")) {
+        selTipoGrueso.value = "piedra_partida";
+        if (agg === "arena") chkTrituracion.checked = true;
+      }
+    }
     runCalc(true);
   }
 
   [inPfaf, inCfaf, inCfag, chkDesgaste, chkTrituracion, chkAbrasion, selTipoGrueso, selHusoGrueso, inMfActual, inMfDosif, inFcHorm, inLA, inLajosidad, inElongacion].forEach((node) => {
-    node.addEventListener("change", () => runCalc(true));
+    node.addEventListener("change", () => {
+      if (node.id) manualEdited.add(node.id);
+      runCalc(true);
+    });
   });
 
-  const panel = el("section", { id: "cardAridosCirsocFisica", className: "panel", style: { border: "1px solid var(--border-color)" } }, [
-    el("div", { className: "panel-header", style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" } }, [
+  const panel = el("details", { id: "cardAridosCirsocFisica", className: "panel bauhaus-panel-details", style: { border: "1px solid var(--border-color)", margin: 0 } }, [
+    el("summary", { className: "panel-header", style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", cursor: "pointer" } }, [
       el("div", { style: { display: "flex", alignItems: "center", gap: "8px" } }, [
         el("span", { className: "panel-icon", text: "📐" }),
         el("h2", { text: "Verificación Física y Compensación LFAG (CIRSOC 200-24 Cap. 3)" })
-      ]),
-      el("button", {
-        type: "button",
-        id: "btnSyncAridosCirsoc",
-        className: "btn btn-secondary btn-xs",
-        text: "🔄 Traer datos del árido activo",
-        onClick: syncFromActiveAggregate
-      })
+      ])
     ]),
     el("div", { className: "panel-body" }, [
+      el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "10px" } }, [
+        el("span", { style: { fontSize: "0.74rem", color: "var(--text-muted)" }, text: "⚡ Prealimentado desde el lote activo y la mezcla de Hormigón." }),
+        el("button", {
+          type: "button",
+          id: "btnSyncAridosCirsoc",
+          className: "btn btn-secondary btn-xs",
+          text: "🔄 Traer datos del árido activo",
+          onClick: () => {
+            manualEdited.clear();
+            syncFromActiveAggregate({ force: true });
+          }
+        })
+      ]),
       el("div", { className: "suelos-form-grid" }, [
         makeField("% Agregado Fino en mezcla PFAF (%):", inPfaf, "cirsocAridoPfaf"),
         makeField("Finos reales en Arena CFAF (%):", inCfaf, "cirsocAridoCfaf"),
@@ -254,9 +296,14 @@ export function mountAridosCirsocFisicaPanel(mountEl) {
   ]);
 
   mountEl.appendChild(panel);
-  runCalc(false);
+  syncFromActiveAggregate({ force: false });
 
-  return { recalculate: () => runCalc(true) };
+  if (typeof window !== "undefined") {
+    window.addEventListener("aridos:ensayo-actualizado", () => syncFromActiveAggregate({ force: false }));
+    window.addEventListener("hormigon:dosificacion-actualizada", () => syncFromActiveAggregate({ force: false }));
+  }
+
+  return { recalculate: () => runCalc(true), syncFromActive: () => syncFromActiveAggregate({ force: true }) };
 }
 
 export function mountAridosCirsocRasPanel(mountEl) {

@@ -130,6 +130,10 @@ function syncModeOptions(preferredMode = null) {
     modeSel.value = prev;
   }
 
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("produccion:probetas-modo-cambiado", { detail: { modo: modeSel.value, norma } }));
+  }
+
   if (knWrap) {
     knWrap.style.display =
       norma === "CODE_21_UNE" && modeSel.value === "ESTADISTICO_CASO_3" ? "flex" : "none";
@@ -559,6 +563,9 @@ function loadSavedProbetasRecord(rec) {
   const fcInp = document.getElementById("inputProbetasFc");
   const knInp = document.getElementById("inputProbetasKnOverride");
 
+  if (typeof window !== "undefined" && typeof window.setProduccionConcreteSourceMode === "function") {
+    window.setProduccionConcreteSourceMode("external", { syncNow: false, silent: true });
+  }
   if (normSel && inp.norma) normSel.value = inp.norma;
   syncModeOptions(inp.modo_control || null);
   if (fcInp && inp.fc_especificada_mpa !== undefined) fcInp.value = String(inp.fc_especificada_mpa);
@@ -681,6 +688,9 @@ export async function saveProbetas() {
 }
 
 export function loadExample() {
+  if (typeof window !== "undefined" && typeof window.setProduccionConcreteSourceMode === "function") {
+    window.setProduccionConcreteSourceMode("external", { syncNow: false, silent: true });
+  }
   const normSel = document.getElementById("selectProbetasNorma");
   const fcInp = document.getElementById("inputProbetasFc");
   if (normSel) normSel.value = "CIRSOC_201";
@@ -920,9 +930,9 @@ export function initProduccionProbetasPanel() {
         ])
       ]
     ),
-    el("div", { style: { borderTop: "1px dashed var(--border-color)", paddingTop: "12px" } }, [
-      el("h3", { style: { fontSize: "0.85rem", fontWeight: "bold", color: "var(--accent)", margin: "0 0 8px 0" }, text: "📋 Historial de Lotes de Probetas Evaluados" }),
-      el("div", { className: "table-responsive", style: { maxHeight: "190px", overflowY: "auto" } }, [
+    el("details", { id: "detailsProbetasHistory", className: "bauhaus-details", style: { marginTop: "12px" } }, [
+      el("summary", { style: { fontSize: "0.84rem", fontWeight: "bold", color: "var(--accent)", cursor: "pointer" }, text: "📋 Historial de Lotes de Probetas Evaluados ▾" }),
+      el("div", { className: "table-responsive", style: { maxHeight: "190px", overflowY: "auto", marginTop: "8px" } }, [
         el("table", { className: "data-table", style: { width: "100%", fontSize: "0.74rem", textAlign: "center" } }, [
           el("thead", {}, [
             el("tr", {}, [
@@ -943,6 +953,14 @@ export function initProduccionProbetasPanel() {
 
   mount.appendChild(body);
   syncModeOptions();
+  if (typeof window !== "undefined" && window.getProduccionConcreteSourceMode?.() === "active_mix") {
+    const fcInp = document.getElementById("inputProbetasFc");
+    if (fcInp) {
+      fcInp.readOnly = true;
+      fcInp.classList.add("input-synced-readonly");
+    }
+    window.syncFreshConcreteFromActiveMix?.(true);
+  }
   renderAmasadasDraft();
   renderSavedProbetasHistory();
   subscribeProduccionAuthChanges(() => {

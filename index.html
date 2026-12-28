@@ -66,7 +66,7 @@
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
     <script type="module" src="/supabase-client.js?v=1.0.11"></script>
-    <link rel="stylesheet" href="index.css?v=1.0.6">
+    <link rel="stylesheet" href="index.css?v=1.0.7">
     <!-- KaTeX y Leaflet se cargan bajo demanda vía src/lib/lazyInit.js -->
 </head>
 <body>
@@ -110,8 +110,8 @@
                     <span class="icon">💬</span> Soporte
                 </button>
 
-                <button id="btnExportPDF" class="btn btn-primary btn-icon">
-                    <span class="icon">📥</span> Salvar e Imprimir Reporte
+                <button id="btnExportPDF" class="btn btn-primary btn-icon" title="Imprimir Ficha de Proyecto (A4 / PDF)" aria-label="Imprimir Ficha de Proyecto">
+                    <span class="icon">📥</span> <span id="lblBtnExportPDF">Imprimir Ficha de Proyecto</span>
                 </button>
             </div>
         </header>
@@ -184,17 +184,19 @@
                     <!-- BANNER DESACOPLADO DE SUELO SALINO / AGRESIVO (MÓDULO 0 GEOTECNIA) -->
                     <div id="aggressiveSoilBanner" style="display: none;"></div>
 
-                    <!-- ASISTENTE DE IA (CHAT) -->
-                    <section class="panel panel-chat">
-                        <div class="panel-header">
+                    <!-- ASISTENTE DE IA (CHAT — COLAPSADO POR DEFECTO) -->
+                    <details class="panel panel-chat bauhaus-panel-details" id="detailsHormigonAiChat">
+                        <summary class="panel-header" style="cursor: pointer;">
                             <div class="panel-header-title">
                                 <span class="panel-icon">🤖</span>
                                 <h2>Asistente de mezcla IA</h2>
                                 <span id="aiTypingIndicator" class="typing-indicator hidden">Pensando...</span>
                             </div>
-                            <button id="btnClearChat" class="btn btn-text btn-xs" title="Limpiar conversación">Borrar Chat</button>
-                        </div>
+                        </summary>
                         <div class="panel-body chat-panel-body">
+                            <div style="display: flex; justify-content: flex-end; margin-bottom: 6px;">
+                                <button type="button" id="btnClearChat" class="btn btn-text btn-xs" title="Limpiar conversación">Borrar Chat</button>
+                            </div>
                             <div class="chat-container">
                                 <div class="chat-messages" id="chatMessages">
                                     <div class="chat-bubble ai">
@@ -220,24 +222,31 @@
                                 </div>
                             </div>
                         </div>
-                    </section>
+                    </details>
 
-                    <!-- HISTORIAL DE MEZCLAS GUARDADAS -->
-                    <section class="panel panel-saved-mixes" id="savedMixesPanel">
-                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                    <!-- HISTORIAL DE MEZCLAS GUARDADAS (COLAPSADO POR DEFECTO) -->
+                    <details class="panel panel-saved-mixes bauhaus-panel-details" id="savedMixesPanel">
+                        <summary class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; cursor: pointer;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">💾</span>
                                 <h2>Historial de Mezclas Guardadas</h2>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                <button type="button" id="btnExportMixesJson" class="btn btn-secondary btn-xs" title="Descargar respaldo JSON de mezclas guardadas">⬇️ Exportar (.json)</button>
-                                <button type="button" id="btnImportMixesJson" class="btn btn-secondary btn-xs" title="Importar respaldo JSON de mezclas (<= 5 MB)">⬆️ Importar (.json)</button>
-                                <input type="file" id="inputImportMixesJson" accept=".json,application/json" style="display: none;">
-                                <button type="button" id="btnSaveCurrentMix" class="btn btn-primary btn-xs">💾 Guardar Mezcla Actual</button>
-                            </div>
-                        </div>
+                        </summary>
                         <div class="panel-body">
-                            <div id="hormigonCloudSyncBar" class="suelos-sync-bar"></div>
+                            <div class="history-internal-toolbar">
+                                <button type="button" id="btnSaveCurrentMix" class="btn btn-primary btn-xs">💾 Guardar Mezcla Actual</button>
+                                <details class="backup-json-menu">
+                                    <summary class="btn btn-secondary btn-xs backup-json-summary">Respaldo (.json) ▾</summary>
+                                    <div class="backup-json-popover">
+                                        <div id="hormigonCloudSyncBar" class="suelos-sync-bar"></div>
+                                        <div class="backup-json-actions">
+                                            <button type="button" id="btnExportMixesJson" class="btn btn-secondary btn-xs" title="Descargar respaldo JSON de mezclas guardadas">⬇️ Exportar (.json)</button>
+                                            <button type="button" id="btnImportMixesJson" class="btn btn-secondary btn-xs" title="Importar respaldo JSON de mezclas (<= 5 MB)">⬆️ Importar (.json)</button>
+                                            <input type="file" id="inputImportMixesJson" accept=".json,application/json" style="display: none;">
+                                        </div>
+                                    </div>
+                                </details>
+                            </div>
                             <div id="hormigonImportStatusBox" style="margin-bottom: 8px;"></div>
                             <div class="table-responsive">
                                 <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
@@ -262,7 +271,7 @@
                                 No hay mezclas guardadas en el historial. ¡Diseña y guarda una mezcla!
                             </div>
                         </div>
-                    </section>
+                    </details>
 
                     <!-- MÓDULO: LABORATORIO DE HORMIGÓN Y CURVA GRANULOMÉTRICA -->
                     <div class="floor-params-config">
@@ -272,10 +281,6 @@
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <span class="panel-icon">🔬</span>
                                     <h2>Laboratorio de Hormigón</h2>
-                                </div>
-                                <div class="history-controls" style="display: flex; gap: 4px; align-items: center;">
-                                    <button type="button" id="btnUndoLab" class="btn btn-secondary btn-xs btn-history" title="Deshacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↶</button>
-                                    <button type="button" id="btnRedoLab" class="btn btn-secondary btn-xs btn-history" title="Rehacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↷</button>
                                 </div>
                             </div>
                             <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
@@ -324,56 +329,64 @@
                                         <label style="font-weight: 600; color: var(--text);">🧪 Propiedades Físicas de los Componentes</label>
                                         <button type="button" id="btnGoEditAridosLab" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">Editar en Laboratorio de Áridos</button>
                                     </div>
-                                    <div class="materials-table-wrapper" style="margin-top: 6px;">
-                                        <table id="tableDensities" class="data-table small-table" style="font-size: 0.75rem;">
-                                            <thead>
-                                                <tr>
-                                                    <th>Material</th>
-                                                    <th>Dens. (kg/m³)</th>
-                                                    <th>Coef. Ap</th>
-                                                    <th>Hum. (kg/m³)</th>
-                                                    <th>Abs. (%)</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr>
-                                                    <td><strong>Cemento</strong></td>
-                                                    <td><input type="text" inputmode="decimal" id="densCement" value="1400" placeholder="ej. 1400 · 800–2500" class="table-input"></td>
-                                                    <td><input type="text" inputmode="decimal" id="coefCement" value="0.47" placeholder="ej. 0,47 · 0,25–0,85" class="table-input"></td>
-                                                    <td class="text-muted">N/A</td>
-                                                    <td class="text-muted">N/A</td>
-                                                </tr>
-                                                <tr>
-                                                    <td><strong>Arena</strong></td>
-                                                    <td><input type="text" inputmode="decimal" id="densSand" value="1650" placeholder="ej. 1650" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="coefSand" value="0.63" placeholder="ej. 0,63" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="moistSand" value="80" placeholder="ej. 80" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="absSand" value="0.6" placeholder="ej. 0,6" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                </tr>
-                                                <tr id="trLabGravilla">
-                                                    <td><strong id="lblLabGravilla">Gravilla</strong></td>
-                                                    <td><input type="text" inputmode="decimal" id="densGravilla" value="1600" placeholder="ej. 1600" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="coefGravilla" value="0.51" placeholder="ej. 0,51" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="moistGravilla" value="50" placeholder="ej. 50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="absGravilla" value="0.5" placeholder="ej. 0,5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                </tr>
-                                                <tr id="trLabGrava">
-                                                    <td><strong>Grava</strong></td>
-                                                    <td><input type="text" inputmode="decimal" id="densGrava" value="1600" placeholder="ej. 1600" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="coefGrava" value="0.51" placeholder="ej. 0,51" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="moistGrava" value="50" placeholder="ej. 50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="absGrava" value="0.5" placeholder="ej. 0,5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                </tr>
-                                                <tr id="trLabGrava2" style="display: none;">
-                                                    <td><strong>Grava 2</strong></td>
-                                                    <td><input type="text" inputmode="decimal" id="densGrava2" value="1600" placeholder="ej. 1600" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="coefGrava2" value="0.51" placeholder="ej. 0,51" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="moistGrava2" value="50" placeholder="ej. 50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                    <td><input type="text" inputmode="decimal" id="absGrava2" value="0.5" placeholder="ej. 0,5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
+                                    <!-- Fila editable de Cemento + resumen compacto de 1 línea por lote activo -->
+                                    <div class="cement-compact-row">
+                                        <div class="form-group" style="margin-bottom: 0;">
+                                            <label for="densCement" style="font-size: 0.74rem; font-weight: 600;">Dens. Conjunto Cemento (kg/m³)</label>
+                                            <input type="text" inputmode="decimal" id="densCement" value="1400" placeholder="ej. 1400 · 800–2500" class="form-input" style="height: 34px;">
+                                        </div>
+                                        <div class="form-group" style="margin-bottom: 0;">
+                                            <label for="coefCement" style="font-size: 0.74rem; font-weight: 600;">Coef. Aporte Cemento</label>
+                                            <input type="text" inputmode="decimal" id="coefCement" value="0.47" placeholder="ej. 0,47 · 0,25–0,85" class="form-input" style="height: 34px;">
+                                        </div>
                                     </div>
+                                    <div id="mixActiveAggregatesCompactSummary" class="agg-compact-summary-list" style="margin-top: 8px;"></div>
+                                    <details id="detailsHormigonAggDensities" class="bauhaus-details" style="margin-top: 8px;">
+                                        <summary class="bauhaus-details-summary">Ver propiedades físicas completas de áridos (solo lectura) ▾</summary>
+                                        <div class="materials-table-wrapper" style="margin-top: 6px;">
+                                            <table id="tableDensities" class="data-table small-table" style="font-size: 0.75rem;">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Material</th>
+                                                        <th>Dens. (kg/m³)</th>
+                                                        <th>Coef. Ap</th>
+                                                        <th>Hum. (kg/m³)</th>
+                                                        <th>Abs. (%)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td><strong>Arena</strong></td>
+                                                        <td><input type="text" inputmode="decimal" id="densSand" value="1650" placeholder="ej. 1650" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="coefSand" value="0.63" placeholder="ej. 0,63" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="moistSand" value="80" placeholder="ej. 80" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="absSand" value="0.6" placeholder="ej. 0,6" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                    </tr>
+                                                    <tr id="trLabGravilla">
+                                                        <td><strong id="lblLabGravilla">Gravilla</strong></td>
+                                                        <td><input type="text" inputmode="decimal" id="densGravilla" value="1600" placeholder="ej. 1600" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="coefGravilla" value="0.51" placeholder="ej. 0,51" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="moistGravilla" value="50" placeholder="ej. 50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="absGravilla" value="0.5" placeholder="ej. 0,5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                    </tr>
+                                                    <tr id="trLabGrava">
+                                                        <td><strong>Grava</strong></td>
+                                                        <td><input type="text" inputmode="decimal" id="densGrava" value="1600" placeholder="ej. 1600" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="coefGrava" value="0.51" placeholder="ej. 0,51" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="moistGrava" value="50" placeholder="ej. 50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="absGrava" value="0.5" placeholder="ej. 0,5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                    </tr>
+                                                    <tr id="trLabGrava2" style="display: none;">
+                                                        <td><strong>Grava 2</strong></td>
+                                                        <td><input type="text" inputmode="decimal" id="densGrava2" value="1600" placeholder="ej. 1600" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="coefGrava2" value="0.51" placeholder="ej. 0,51" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="moistGrava2" value="50" placeholder="ej. 50" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                        <td><input type="text" inputmode="decimal" id="absGrava2" value="0.5" placeholder="ej. 0,5" class="table-input" readonly style="opacity: 0.8; cursor: not-allowed;" title="Sincronizado desde Laboratorio de Áridos"></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </details>
                                 </div>
 
                                 <!-- Tamizado Granulométrico -->
@@ -392,7 +405,9 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="sieve-table-wrapper">
+                                    <details id="detailsHormigonSieves" class="bauhaus-details">
+                                        <summary class="bauhaus-details-summary">Ver tabla completa de tamices ▾</summary>
+                                        <div class="sieve-table-wrapper" style="margin-top: 6px;">
                                         <table class="data-table" id="tableSieves" style="font-size: 0.72rem;">
                                             <thead>
                                                  <tr>
@@ -436,6 +451,7 @@
                                             </tbody>
                                         </table>
                                     </div>
+                                    </details>
                                     <div class="form-group" style="margin-top: 5px;">
                                         <span style="font-size: 0.68rem; color: var(--text-muted); display: block; line-height: 1.4;">
                                             Muestras totales: Arena: <strong id="totalSandSample">1000</strong>g | Gravilla: <strong id="totalGravillaSample">1000</strong>g | Grava: <strong id="totalGravaSample">1000</strong>g<span id="lblTotalGrava2Sample" style="display: none;"> | Grava 2: <strong id="totalGrava2Sample">1000</strong>g</span>
@@ -461,15 +477,12 @@
 
                     <!-- MÓDULO FUSIONADO: CONFIGURACIÓN MANUAL DE MEZCLA + PARÁMETROS DEL PROYECTO -->
                     <section class="panel panel-config panel-project" id="customParamsSection">
-                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between;">
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">⚙️</span>
                                 <h2>Configuración Manual de Mezcla y Parámetros del Proyecto</h2>
                             </div>
-                            <div class="history-controls" style="display: flex; gap: 4px; align-items: center;">
-                                <button type="button" id="btnUndoConfig" class="btn btn-secondary btn-xs btn-history" title="Deshacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↶</button>
-                                <button type="button" id="btnRedoConfig" class="btn btn-secondary btn-xs btn-history" title="Rehacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↷</button>
-                            </div>
+                            <button type="button" id="btnQuickSaveMixDesign" class="btn btn-secondary btn-xs" style="cursor: pointer;">💾 Guardar mezcla en historial</button>
                         </div>
                         <div class="panel-body">
                             <!-- MITAD SUPERIOR: CONFIGURACIÓN MANUAL DE MEZCLA -->
@@ -497,35 +510,6 @@
                                     <option value="CPC30">CPC30 (Compuesto 30 - K=75)</option>
                                     <option value="LC3">LC3 (Arcilla Calcinada - K=85)</option>
                                 </select>
-                            </div>
-
-                            <!-- Familia IRAM 50000 (Huella CO₂) + Acarreo A2–A3 -->
-                            <div id="rowIramCarbonConfig" class="form-grid-2" style="gap: 8px; margin-bottom: 10px;">
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label id="lblHormigonIramCement" for="selectIramCementCarbon">Familia IRAM 50000 (Huella CO₂)</label>
-                                    <select id="selectIramCementCarbon" class="form-select" style="font-size: 0.8rem;">
-                                        <option value="CPN">CPN — Portland Normal (0,83 kg CO₂/kg)</option>
-                                        <option value="CPF">CPF — Con Filler Calcáreo (0,70 kg CO₂/kg)</option>
-                                        <option value="CPC" selected>CPC — Compuesto (0,62 kg CO₂/kg)</option>
-                                        <option value="CPE">CPE — Con Escoria (0,58 kg CO₂/kg)</option>
-                                        <option value="CPP">CPP — Puzolánico (0,56 kg CO₂/kg)</option>
-                                        <option value="LC3">LC3 — Arcilla Calcinada (0,50 kg CO₂/kg)</option>
-                                        <option value="CAH">CAH — Alto Horno (0,42 kg CO₂/kg)</option>
-                                        <option value="CUSTOM">CUSTOM — EPD del Fabricante</option>
-                                    </select>
-                                     <div id="wrapCustomCementCo2Factor" style="display: none; margin-top: 6px;">
-                                         <label for="inputCustomCementCo2Factor" style="font-size: 0.72rem;">Factor EPD propio (kg CO₂/kg cemento)</label>
-                                         <input type="text" inputmode="decimal" id="inputCustomCementCo2Factor" value="0.55" placeholder="ej. 0,55 · >0–2,5" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                     </div>
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="selectCarbonTransportProfile">Acarreo y Planta (A2–A3)</label>
-                                    <select id="selectCarbonTransportProfile" class="form-select" style="font-size: 0.8rem;">
-                                        <option value="cercano">Cercano &lt; 50 km (25 kg CO₂/m³)</option>
-                                        <option value="medio" selected>Medio 50–150 km (35 kg CO₂/m³)</option>
-                                        <option value="lejano">Lejano &gt; 150 km (55 kg CO₂/m³)</option>
-                                    </select>
-                                </div>
                             </div>
 
                             <!-- Cemento, w/c, Bolomey A -->
@@ -752,13 +736,9 @@
                                 <span class="panel-icon">🧪</span>
                                 <h2>Aditivos</h2>
                             </div>
-                            <div class="history-controls" style="display: flex; gap: 4px; align-items: center;">
-                                <button type="button" id="btnUndoAdditives" class="btn btn-secondary btn-xs btn-history" title="Deshacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↶</button>
-                                <button type="button" id="btnRedoAdditives" class="btn btn-secondary btn-xs btn-history" title="Rehacer" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer;">↷</button>
-                            </div>
                         </div>
-                        <div class="panel-body panel-additives-body">
-                            <!-- Columna Izquierda: Dosificación de Aditivos -->
+                        <div class="panel-body panel-additives-body" style="grid-template-columns: minmax(0, 1fr);">
+                            <!-- Dosificación de Aditivos -->
                             <div class="project-addons-col" style="background-color: rgba(255, 255, 255, 0.01); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 10px;">
                                 <div class="additives-section" style="padding-top: 0; margin-top: 0;">
                                      <div class="section-title-with-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
@@ -771,14 +751,14 @@
                                 </div>
                             </div>
                             
-                            <!-- Columna Derecha: Información Aditivos -->
-                            <div class="additives-guide-col" style="background-color: rgba(255, 255, 255, 0.01); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 10px;">
-                                <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 5px;">📋 Información Aditivos</h3>
-                                <div id="additivesInfoGuideContainer">
+                            <!-- Información / Guía Técnica de Aditivos (colapsada por defecto) -->
+                            <details id="detailsAdditivesInfoGuide" class="bauhaus-details additives-guide-col">
+                                <summary class="bauhaus-details-summary">📋 Información y Guía Técnica de Aditivos ▾</summary>
+                                <div id="additivesInfoGuideContainer" style="margin-top: 10px;">
                                     <!-- Dynamic additive mixing guide will render here -->
                                     <p style="color: var(--text-muted); font-size: 0.8rem; line-height: 1.4;">Agregue aditivos para ver el resumen de su ficha técnica y funcionamiento.</p>
                                 </div>
-                            </div>
+                            </details>
                         </div>
                     </section>
 
@@ -816,6 +796,35 @@
                             <span id="carbonLiveStatusBadge" class="badge" style="font-size: 0.72rem; padding: 3px 9px; background: rgba(148, 163, 184, 0.18); color: var(--text-muted);">Calculando en servidor...</span>
                         </div>
                         <div class="panel-body">
+                            <!-- Familia IRAM 50000 (Huella CO₂) + Acarreo A2–A3 (desacoplado de Categoría de Cemento) -->
+                            <div id="rowIramCarbonConfig" class="form-grid-2" style="gap: 8px; margin-bottom: 12px;">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label id="lblHormigonIramCement" for="selectIramCementCarbon">Familia IRAM 50000 (Huella CO₂)</label>
+                                    <select id="selectIramCementCarbon" class="form-select" style="font-size: 0.8rem;">
+                                        <option value="CPN">CPN — Portland Normal (0,83 kg CO₂/kg)</option>
+                                        <option value="CPF">CPF — Con Filler Calcáreo (0,70 kg CO₂/kg)</option>
+                                        <option value="CPC" selected>CPC — Compuesto (0,62 kg CO₂/kg)</option>
+                                        <option value="CPE">CPE — Con Escoria (0,58 kg CO₂/kg)</option>
+                                        <option value="CPP">CPP — Puzolánico (0,56 kg CO₂/kg)</option>
+                                        <option value="LC3">LC3 — Arcilla Calcinada (0,50 kg CO₂/kg)</option>
+                                        <option value="CAH">CAH — Alto Horno (0,42 kg CO₂/kg)</option>
+                                        <option value="CUSTOM">CUSTOM — EPD del Fabricante</option>
+                                    </select>
+                                    <div id="wrapCustomCementCo2Factor" style="display: none; margin-top: 6px;">
+                                        <label for="inputCustomCementCo2Factor" style="font-size: 0.72rem;">Factor EPD propio (kg CO₂/kg cemento)</label>
+                                        <input type="text" inputmode="decimal" id="inputCustomCementCo2Factor" value="0.55" placeholder="ej. 0,55 · >0–2,5" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="selectCarbonTransportProfile">Acarreo y Planta (A2–A3)</label>
+                                    <select id="selectCarbonTransportProfile" class="form-select" style="font-size: 0.8rem;">
+                                        <option value="cercano">Cercano &lt; 50 km (25 kg CO₂/m³)</option>
+                                        <option value="medio" selected>Medio 50–150 km (35 kg CO₂/m³)</option>
+                                        <option value="lejano">Lejano &gt; 150 km (55 kg CO₂/m³)</option>
+                                    </select>
+                                </div>
+                            </div>
+
                             <div id="carbonParetoScmBanner" class="alert-card alert-info" style="display: none; margin-top: 0; margin-bottom: 10px; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 <span id="carbonParetoScmText" style="font-size: 0.78rem;"></span>
                                 <button type="button" id="btnClearParetoScm" class="btn btn-secondary btn-xs" style="font-size: 0.72rem; padding: 3px 8px; cursor: pointer;">× Quitar adiciones Pareto</button>
@@ -912,19 +921,32 @@
                 </div>
             </div>
 
-            <!-- TAB CONTENT: PRODUCCIÓN Y CURADO -->
+            <!-- TAB CONTENT: PRODUCCIÓN Y CURADO (4 SUBPESTAÑAS BAUHAUS) -->
             <div id="tab-produccion" class="tab-content">
-                <div class="workspace-grid" style="margin-top: 20px;">
-                    <!-- PISO 6: RECETA DE DOSIFICACIÓN (ABAJO DE TODO) -->
+                <div class="prod-subtab-grid" id="produccionSubtabNav" role="tablist" aria-label="Subpestañas de Producción y Curado">
+                    <button type="button" class="prod-subtab-btn active" id="btnProdSubtabRecetaPiloto" data-prod-subtab="receta-piloto" role="tab" aria-selected="true">
+                        <span>🧪</span> Receta y Pastón Piloto
+                    </button>
+                    <button type="button" class="prod-subtab-btn" id="btnProdSubtabObraCurado" data-prod-subtab="obra-curado" role="tab" aria-selected="false">
+                        <span>🌦️</span> Obra, Clima y Curado
+                    </button>
+                    <button type="button" class="prod-subtab-btn" id="btnProdSubtabRecepcionProbetas" data-prod-subtab="recepcion-probetas" role="tab" aria-selected="false">
+                        <span>🚛</span> Recepción y Probetas
+                    </button>
+                    <button type="button" class="prod-subtab-btn" id="btnProdSubtabPlantaVidaUtil" data-prod-subtab="planta-vida-util" role="tab" aria-selected="false">
+                        <span>🏭</span> Planta, Testigos, Madurez y Vida Útil
+                    </button>
+                </div>
+
+                <!-- SUBPESTAÑA 1: RECETA Y PASTÓN PILOTO -->
+                <div id="prodSubtabRecetaPiloto" class="prod-subtab-panel" style="display: flex; flex-direction: column; gap: 15px;">
                     <section class="panel panel-results" id="resultsSection">
                         <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">📊</span>
-                                <h2>Receta de Dosificación</h2>
+                                <h2>Receta de Dosificación y Despacho en Obra</h2>
                             </div>
-                            <button type="button" id="btnPrintProduccionReport" class="btn btn-secondary btn-xs" style="cursor: pointer; font-weight: 600; border-color: var(--accent); color: var(--accent);">
-                                🖨️ Imprimir Reporte de Control de Obra
-                            </button>
+                            <span id="activeCuringStatusBadge" class="badge hidden" style="background-color: var(--success); color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px;">Curado Activo</span>
                         </div>
                         <div class="panel-body">
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
@@ -937,9 +959,9 @@
                                     </div>
                                 </div>
                                 <div class="prod-volume-toolbar">
-                            <!-- Volumen de hormigón -->
+                            <!-- Volumen de despacho / colada en obra -->
                             <div class="form-group">
-                                <label style="font-weight: 600; color: var(--text); font-size: 0.95rem; display: block; margin-bottom: 6px;">Volumen de hormigón</label>
+                                <label for="inputBatchVolumeValue" style="font-weight: 600; color: var(--text); font-size: 0.95rem; display: block; margin-bottom: 6px;">Volumen de despacho / colada en obra</label>
                                 <div style="display: flex; gap: 8px; margin-bottom: 8px; max-width: 250px;">
                                     <input type="text" inputmode="decimal" id="inputBatchVolumeValue" class="form-input" value="80" placeholder="ej. 80 · >0" style="flex: 1; text-align: center; height: 38px; font-size: 0.95rem; font-weight: 500;">
                                     <select id="selectBatchVolumeUnit" class="form-select" style="width: auto; min-width: 90px; height: 38px; padding: 4px 8px; font-weight: 500;">
@@ -1046,135 +1068,15 @@
                                 </div>
                             </div>
                         </section>
-                        <!-- PISO 7: CONTROL DE CALIDAD, AJUSTE REOLÓGICO Y CURADO (UNIFICADO Y ACORDEÓN) -->
-                        <section class="panel panel-quality-control-unified" id="qualityControlPanelUnified" style="margin-top: 15px;">
-                            <div class="panel-header" id="btnToggleQCAccordion" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none;">
+                        <!-- PASTÓN PILOTO DE LABORATORIO (IRAM 1562) Y AJUSTE REOLÓGICO -->
+                        <section class="panel panel-quality-control-unified" id="qualityControlPanelUnified">
+                            <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <span class="panel-icon">🔬</span>
-                                    <h2>Control de Calidad, Ajuste Reológico y Curado</h2>
-                                </div>
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span id="activeCuringStatusBadge" class="badge hidden" style="background-color: var(--success); color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px;">Curado Activo</span>
-                                    <span id="qcAccordionArrow" style="font-size: 1.1rem; transition: transform 0.2s;">🔼</span>
+                                    <h2>Pastón Piloto de Laboratorio y Ajuste Reológico (IRAM 1562)</h2>
                                 </div>
                             </div>
                             <div class="panel-body" id="qcAccordionBody" style="display: flex; flex-direction: column; gap: 15px; width: 100%;">
-
-                                <!-- SELECTOR DE MODO: PASTÓN DE PRUEBA (LAB) VS. CONTROL DE OBRA Y CURADO -->
-                                <div class="prod-mode-switcher" id="produccionModeSwitcher" role="tablist" aria-label="Modo de trabajo en Producción">
-                                    <button type="button" class="prod-mode-btn active" id="btnProdModePilot" data-prod-mode="pilot" role="tab" aria-selected="true">
-                                        <span class="prod-mode-btn-title">Pastón de Prueba / Laboratorio</span>
-                                        <span class="prod-mode-btn-sub">Escalado 80–200 L, densidad real (IRAM 1562), reología y re-escalado a 1 m³ · Sin pronóstico climático</span>
-                                    </button>
-                                    <button type="button" class="prod-mode-btn" id="btnProdModeSiteCuring" data-prod-mode="curing" role="tab" aria-selected="false">
-                                        <span class="prod-mode-btn-title">Control de Obra y Predicción de Curado</span>
-                                        <span class="prod-mode-btn-sub">Ubicación unificada de obra, fecha/hora de colada, evaporación de Menzel y plan de curado</span>
-                                    </button>
-                                </div>
-
-                                <!-- MODO 2: CONTROL DE OBRA Y PREDICCIÓN DE CURADO (UBICACIÓN UNIFICADA + CONFIRMACIÓN DE FECHA/HORA) -->
-                                <div id="prodSectionSiteCuring" style="display: none; width: 100%;">
-                                <div class="curing-card-container" style="background-color: rgba(255, 255, 255, 0.01); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 15px; width: 100%; box-sizing: border-box;">
-                                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                                        <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin: 0; display: flex; align-items: center; gap: 8px;">Ubicación de Obra y Planificación de Curado</h3>
-                                        <span id="prodSiteLocationSyncBadge" class="prod-sync-badge">Ubicación sincronizada con Proyecto y Obra</span>
-                                    </div>
-
-                                    <!-- Ficha de solo lectura de Ubicación y Origen/Planta (fuente única en Proyecto y Obra) -->
-                                    <input type="hidden" id="inputGpsCoords" value="">
-                                    <div id="prodReadonlySiteOriginCard" class="prod-readonly-site-card">
-                                        <div class="prod-readonly-site-grid">
-                                            <div class="prod-readonly-site-item">
-                                                <span class="prod-readonly-site-lbl">Ubicación de la Obra</span>
-                                                <strong id="prodReadonlySiteSummary" class="prod-readonly-site-val">Sin ubicación fijada</strong>
-                                                <span id="prodReadonlySiteCoords" class="prod-readonly-site-sub">Fijá la dirección o coordenadas en Proyecto y Obra</span>
-                                            </div>
-                                            <div class="prod-readonly-site-item">
-                                                <span class="prod-readonly-site-lbl">Origen de la Mezcla / Etapa A4</span>
-                                                <strong id="prodReadonlyOriginSummary" class="prod-readonly-site-val">Planta externa (sin ruta)</strong>
-                                                <span id="prodReadonlyOriginMeta" class="prod-readonly-site-sub">Sincronizado con Proyecto y Obra</span>
-                                            </div>
-                                        </div>
-                                        <div class="prod-readonly-site-actions">
-                                            <div id="prodRouteSummaryCard" class="route-summary-card" style="display: none;"></div>
-                                            <button type="button" id="btnProdGoProyectoObra" class="btn btn-secondary btn-xs">Modificar en Proyecto y Obra</button>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Fila 1: Control de Producción y Planificación/Alertas de Riego (Encabezado) -->
-                                    <div class="curing-grid-top" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 15px; width: 100%; box-sizing: border-box;">
-                                        <!-- Bloque A: Control de Producción -->
-                                        <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 12px; justify-content: center; box-sizing: border-box;">
-                                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                                                <strong style="color: var(--accent); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">⏳ Control de Producción</strong>
-                                                <button type="button" id="btnStartProduction" class="btn btn-success" data-days="7" style="font-size: 0.8rem; padding: 8px 16px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background-color: var(--success); border-color: var(--success); color: #fff; transition: all 0.2s; font-weight: 600;">🚀 Iniciar Producción</button>
-                                            </div>
-                                            <div id="curingCountdownContainer" class="hidden" style="background-color: rgba(16, 185, 129, 0.05); border: 1px solid var(--success); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;">
-                                                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); align-items: center; flex-wrap: wrap; gap: 4px;">
-                                                    <span>Tiempo de Curado Restante:</span>
-                                                    <span id="curingTimerDisplay" style="font-weight: 700; color: var(--success); font-family: monospace; font-size: 0.85rem;">--d --h --m --s</span>
-                                                </div>
-                                                <div style="width: 100%; height: 8px; background-color: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
-                                                    <div id="curingProgressBar" style="width: 0%; height: 100%; background-color: var(--success); transition: width 1s linear;"></div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Bloque B: Planificación de Curado y Alertas Riego -->
-                                        <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">
-                                            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 2px;">
-                                                <strong style="color: var(--accent); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">📅 Planificación de Curado</strong>
-                                                <div style="display: flex; gap: 6px;">
-                                                    <button type="button" id="btnRequestNotify" class="btn btn-primary" style="font-size: 0.75rem; padding: 6px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; transition: all 0.2s; font-weight: 500;">🔔 Alertas Riego</button>
-                                                </div>
-                                            </div>
-                                            
-                                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.72rem; box-sizing: border-box;">
-                                                <div>
-                                                    <strong style="color: var(--text-muted);">Duración Sugerida:</strong><br>
-                                                    <span id="displayCuringDays" style="color: var(--text); font-weight: 600; font-size: 0.8rem;">7 días</span><br>
-                                                    <span id="displayCuringReason" style="font-size: 0.65rem; color: var(--text-muted); line-height: 1.3; display: block; margin-top: 2px;">Temperatura y humedad moderadas.</span>
-                                                </div>
-                                                <div>
-                                                    <strong style="color: var(--text-muted);">Frecuencia de Riego:</strong><br>
-                                                    <span id="displayWaterFrequency" style="color: var(--text); font-weight: 600; font-size: 0.8rem;">Regar 3 veces al día</span><br>
-                                                    <span id="displayEvapRate" style="font-size: 0.65rem; color: var(--text-muted); line-height: 1.3; display: block; margin-top: 2px;">Tasa de evaporación: 0.15 kg/m²/h</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Fila 2: Fecha y Hora prevista de colada -->
-                                    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background-color: rgba(255, 255, 255, 0.02); padding: 10px 15px; border-radius: 8px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box;">
-                                        <div style="display: flex; align-items: center; gap: 6px; min-width: 145px;">
-                                            <label for="inputForecastDate" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Fecha:</label>
-                                            <input type="date" id="inputForecastDate" class="form-input" style="height: 32px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color);">
-                                        </div>
-                                        <div style="display: flex; align-items: center; gap: 6px; min-width: 110px;">
-                                            <label for="inputForecastTime" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Hora:</label>
-                                            <input type="time" id="inputForecastTime" class="form-input" style="height: 32px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color);">
-                                        </div>
-                                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                            <button type="button" id="btnGetGpsWeatherManual" class="btn btn-primary" style="height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.78rem; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600;">
-                                                <span>✅ Confirmar Fecha/Hora y Consultar Clima</span>
-                                                <span id="manualGpsLoadingSpinner" class="hidden">🔄</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Fila 3: Pronóstico y Alertas de Clima (ancho completo, sin mapa duplicado) -->
-                                    <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 0;">
-                                        <strong style="color: var(--primary); font-size: 0.85rem;">🌦️ Pronóstico y Alertas Climáticas</strong>
-                                        <div id="curingWeatherInfo" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; display: flex; flex-direction: column; gap: 8px; min-height: 100px;">
-                                            <div style="font-style: italic; opacity: 0.75; text-align: center; padding: 28px 12px;">La ubicación se toma desde <strong>Proyecto y Obra</strong>. Confirmá la <strong>Fecha y Hora prevista de colada</strong> y pulsá <strong>«Confirmar Fecha/Hora y Consultar Clima»</strong> para calcular evaporación de Menzel y plan de curado.</div>
-                                        </div>
-                                        <div id="curingWeatherAlertsBlock" style="display: flex; flex-direction: column; gap: 6px; margin-top: 5px;"></div>
-                                    </div>
-                                    <div id="prodAutoNormNotice" class="prod-autonorm-notice" style="display: none;"></div>
-                                </div>
-                                </div>
-
-                                <!-- MODO 1: PASTÓN DE PRUEBA / LABORATORIO (INDEPENDIENTE DEL PRONÓSTICO CLIMÁTICO) -->
                                 <div id="prodSectionPilotLab" style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
                                 <div class="prod-pilot-note">
                                     <strong>Modo Laboratorio / Pastón de Prueba:</strong> escalado de pastones piloto (80–200 L), densidad real (IRAM 1562), ajuste reológico y re-escalado a 1 m³ operando sin consultar ni exigir pronóstico climático.
@@ -1199,7 +1101,7 @@
                                                 <input type="text" inputmode="numeric" id="inputTimeElapsed" value="15" placeholder="ej. 15 · 0–1000" class="form-input" style="height: 30px; font-size: 0.8rem;">
                                             </div>
                                             <div class="form-group">
-                                                <label for="inputPilotBatchVolumeL">Pastón Piloto (L)</label>
+                                                <label for="inputPilotBatchVolumeL">Pastón piloto de lab. (L — IRAM 1562)</label>
                                                 <input type="text" inputmode="decimal" id="inputPilotBatchVolumeL" value="80" placeholder="ej. 80 · 1–50000" class="form-input" style="height: 30px; font-size: 0.8rem;">
                                             </div>
                                         </div>
@@ -1323,9 +1225,132 @@
                             </div>
 
                     </section>
+                </div>
 
-                    <!-- PISO 8: CONTROL DE RECEPCIÓN DE HORMIGÓN FRESCO EN OBRA (IRAM 1536 / 1534 / 1666) -->
-                    <section class="panel" id="freshConcreteReceptionPanel" style="margin-top: 15px;">
+                <!-- SUBPESTAÑA 2: OBRA, CLIMA Y CURADO -->
+                <div id="prodSubtabObraCurado" class="prod-subtab-panel" style="display: none; flex-direction: column; gap: 15px;">
+                    <section class="panel">
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="panel-icon">🌦️</span>
+                                <h2>Ubicación de Obra, Pronóstico Menzel y Planificación de Curado</h2>
+                            </div>
+                            <span id="prodSiteLocationSyncBadge" class="prod-sync-badge">Ubicación sincronizada con Proyecto y Obra</span>
+                        </div>
+                        <div class="panel-body" id="prodSectionSiteCuring" style="display: flex; flex-direction: column; gap: 15px; width: 100%; box-sizing: border-box;">
+                            <input type="hidden" id="inputGpsCoords" value="">
+                            <div id="prodReadonlySiteOriginCard" class="prod-readonly-site-card">
+                                <div class="prod-readonly-site-grid">
+                                    <div class="prod-readonly-site-item">
+                                        <span class="prod-readonly-site-lbl">Ubicación de la Obra</span>
+                                        <strong id="prodReadonlySiteSummary" class="prod-readonly-site-val">Sin ubicación fijada</strong>
+                                        <span id="prodReadonlySiteCoords" class="prod-readonly-site-sub">Fijá la dirección o coordenadas en Proyecto y Obra</span>
+                                    </div>
+                                    <div class="prod-readonly-site-item">
+                                        <span class="prod-readonly-site-lbl">Origen de la Mezcla / Etapa A4</span>
+                                        <strong id="prodReadonlyOriginSummary" class="prod-readonly-site-val">Planta externa (sin ruta)</strong>
+                                        <span id="prodReadonlyOriginMeta" class="prod-readonly-site-sub">Sincronizado con Proyecto y Obra</span>
+                                    </div>
+                                </div>
+                                <div class="prod-readonly-site-actions">
+                                    <div id="prodRouteSummaryCard" class="route-summary-card" style="display: none;"></div>
+                                    <button type="button" id="btnProdGoProyectoObra" class="btn btn-secondary btn-xs">Modificar en Proyecto y Obra</button>
+                                </div>
+                            </div>
+
+                            <div class="curing-grid-top" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 15px; width: 100%; box-sizing: border-box;">
+                                <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 12px; justify-content: center; box-sizing: border-box;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                                        <strong style="color: var(--accent); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">⏳ Control de Producción</strong>
+                                        <button type="button" id="btnStartProduction" class="btn btn-success" data-days="7" style="font-size: 0.8rem; padding: 8px 16px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background-color: var(--success); border-color: var(--success); color: #fff; transition: all 0.2s; font-weight: 600;">🚀 Iniciar Producción</button>
+                                    </div>
+                                    <div id="curingCountdownContainer" class="hidden" style="background-color: rgba(16, 185, 129, 0.05); border: 1px solid var(--success); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;">
+                                        <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); align-items: center; flex-wrap: wrap; gap: 4px;">
+                                            <span>Tiempo de Curado Restante:</span>
+                                            <span id="curingTimerDisplay" style="font-weight: 700; color: var(--success); font-family: monospace; font-size: 0.85rem;">--d --h --m --s</span>
+                                        </div>
+                                        <div style="width: 100%; height: 8px; background-color: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                                            <div id="curingProgressBar" style="width: 0%; height: 100%; background-color: var(--success); transition: width 1s linear;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 2px;">
+                                        <strong style="color: var(--accent); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">📅 Planificación de Curado</strong>
+                                        <div style="display: flex; gap: 6px;">
+                                            <button type="button" id="btnRequestNotify" class="btn btn-primary" style="font-size: 0.75rem; padding: 6px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; transition: all 0.2s; font-weight: 500;">🔔 Alertas Riego</button>
+                                        </div>
+                                    </div>
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.72rem; box-sizing: border-box;">
+                                        <div>
+                                            <strong style="color: var(--text-muted);">Duración Sugerida:</strong><br>
+                                            <span id="displayCuringDays" style="color: var(--text); font-weight: 600; font-size: 0.8rem;">7 días</span><br>
+                                            <span id="displayCuringReason" style="font-size: 0.65rem; color: var(--text-muted); line-height: 1.3; display: block; margin-top: 2px;">Temperatura y humedad moderadas.</span>
+                                        </div>
+                                        <div>
+                                            <strong style="color: var(--text-muted);">Frecuencia de Riego:</strong><br>
+                                            <span id="displayWaterFrequency" style="color: var(--text); font-weight: 600; font-size: 0.8rem;">Regar 3 veces al día</span><br>
+                                            <span id="displayEvapRate" style="font-size: 0.65rem; color: var(--text-muted); line-height: 1.3; display: block; margin-top: 2px;">Tasa de evaporación: 0.15 kg/m²/h</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background-color: rgba(255, 255, 255, 0.02); padding: 10px 15px; border-radius: 8px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box;">
+                                <div style="display: flex; align-items: center; gap: 6px; min-width: 145px;">
+                                    <label for="inputForecastDate" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Fecha:</label>
+                                    <input type="date" id="inputForecastDate" class="form-input" style="height: 32px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color);">
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 6px; min-width: 110px;">
+                                    <label for="inputForecastTime" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Hora:</label>
+                                    <input type="time" id="inputForecastTime" class="form-input" style="height: 32px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color);">
+                                </div>
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                    <button type="button" id="btnGetGpsWeatherManual" class="btn btn-primary" style="height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.78rem; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600;">
+                                        <span>✅ Confirmar Fecha/Hora y Consultar Clima</span>
+                                        <span id="manualGpsLoadingSpinner" class="hidden">🔄</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 0;">
+                                <strong style="color: var(--primary); font-size: 0.85rem;">🌦️ Pronóstico y Alertas Climáticas</strong>
+                                <div id="curingWeatherInfo" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; display: flex; flex-direction: column; gap: 8px; min-height: 100px;">
+                                    <div style="font-style: italic; opacity: 0.75; text-align: center; padding: 28px 12px;">La ubicación se toma desde <strong>Proyecto y Obra</strong>. Confirmá la <strong>Fecha y Hora prevista de colada</strong> y pulsá <strong>«Confirmar Fecha/Hora y Consultar Clima»</strong> para calcular evaporación de Menzel y plan de curado.</div>
+                                </div>
+                                <div id="curingWeatherAlertsBlock" style="display: flex; flex-direction: column; gap: 6px; margin-top: 5px;"></div>
+                            </div>
+                            <div id="prodAutoNormNotice" class="prod-autonorm-notice" style="display: none;"></div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- SUBPESTAÑA 3: RECEPCIÓN Y PROBETAS -->
+                <div id="prodSubtabRecepcionProbetas" class="prod-subtab-panel" style="display: none; flex-direction: column; gap: 15px;">
+                    <div id="prodConcreteSourceBar" class="prod-source-bar">
+                        <div class="prod-source-bar-head">
+                            <strong>Origen del hormigón controlado:</strong>
+                            <span id="lblProdConcreteSourceStatus" class="prod-source-status">Nominales vinculados en solo lectura desde Laboratorio de Hormigón</span>
+                        </div>
+                        <select id="selectProdConcreteSource" style="display: none;" aria-hidden="true" tabindex="-1">
+                            <option value="active_mix" selected>active_mix</option>
+                            <option value="external">external</option>
+                        </select>
+                        <div class="prod-source-toggle-grid" role="tablist" aria-label="Origen del hormigón">
+                            <button type="button" id="btnProdSourceActiveMix" class="prod-mode-btn active" role="tab" aria-selected="true">
+                                <span class="prod-mode-btn-title">Mezcla activa del proyecto</span>
+                                <span class="prod-mode-btn-sub">Nominales vinculados en solo lectura (clase, asentamiento y f'c)</span>
+                            </button>
+                            <button type="button" id="btnProdSourceExternal" class="prod-mode-btn" role="tab" aria-selected="false">
+                                <span class="prod-mode-btn-title">Hormigón externo / terceros</span>
+                                <span class="prod-mode-btn-sub">Edición libre para controlar remitos y probetas de terceros</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- CONTROL DE RECEPCIÓN DE HORMIGÓN FRESCO EN OBRA (IRAM 1536 / 1534 / 1666) -->
+                    <section class="panel" id="freshConcreteReceptionPanel">
                         <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">🚛</span>
@@ -1423,48 +1448,60 @@
                                 </div>
                             </div>
 
-                            <div style="margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 14px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
-                                    <h3 style="font-size: 0.85rem; font-weight: bold; color: var(--accent); margin: 0;">📋 Historial de Recepciones en Obra (Trazabilidad Permanente)</h3>
-                                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                                        <button type="button" id="btnExportFreshLogsJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬇️ Exportar Respaldo (.json)</button>
-                                        <button type="button" id="btnImportProduccionJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬆️ Importar Respaldo (.json)</button>
-                                        <input type="file" id="inputImportProduccionJson" accept=".json" style="display: none;">
+                            <details id="detailsFreshHistory" class="bauhaus-details" style="margin-top: 16px;">
+                                <summary class="bauhaus-details-summary" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                    <span>📋 Historial de Recepciones en Obra (Trazabilidad Permanente) ▾</span>
+                                </summary>
+                                <div style="margin-top: 10px;">
+                                    <div class="history-internal-toolbar">
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">Registros por remito guardados en local y cuenta</span>
+                                        <details class="backup-json-menu">
+                                            <summary class="btn btn-secondary btn-xs backup-json-summary">Respaldo (.json) ▾</summary>
+                                            <div class="backup-json-popover">
+                                                <div id="produccionCloudSyncBar" class="suelos-cloud-sync-bar"></div>
+                                                <div class="backup-json-actions">
+                                                    <button type="button" id="btnExportFreshLogsJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬇️ Exportar Respaldo (.json)</button>
+                                                    <button type="button" id="btnImportProduccionJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬆️ Importar Respaldo (.json)</button>
+                                                    <input type="file" id="inputImportProduccionJson" accept=".json" style="display: none;">
+                                                </div>
+                                            </div>
+                                        </details>
+                                    </div>
+                                    <div id="produccionImportStatusBox" style="display: none; margin-bottom: 8px;"></div>
+                                    <div class="table-responsive" style="max-height: 210px; overflow-y: auto;">
+                                        <table class="data-table" id="tableSavedFreshLogs" style="width: 100%; font-size: 0.75rem; text-align: center;">
+                                            <thead>
+                                                <tr>
+                                                    <th>Código</th>
+                                                    <th>Fecha</th>
+                                                    <th>Remito</th>
+                                                    <th>Clase</th>
+                                                    <th>Asent. Med/Nom</th>
+                                                    <th>T° Horm.</th>
+                                                    <th>Probetas</th>
+                                                    <th>Dictamen</th>
+                                                    <th>Acción</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="bodySavedFreshLogs">
+                                                <tr><td colspan="9" style="color: var(--text-muted); padding: 10px;">Sin recepciones registradas aún.</td></tr>
+                                            </tbody>
+                                        </table>
                                     </div>
                                 </div>
-                                <div id="produccionCloudSyncBar" class="suelos-cloud-sync-bar" style="margin-bottom: 8px;"></div>
-                                <div id="produccionImportStatusBox" style="display: none; margin-bottom: 8px;"></div>
-                                <div class="table-responsive" style="max-height: 210px; overflow-y: auto;">
-                                    <table class="data-table" id="tableSavedFreshLogs" style="width: 100%; font-size: 0.75rem; text-align: center;">
-                                        <thead>
-                                            <tr>
-                                                <th>Código</th>
-                                                <th>Fecha</th>
-                                                <th>Remito</th>
-                                                <th>Clase</th>
-                                                <th>Asent. Med/Nom</th>
-                                                <th>T° Horm.</th>
-                                                <th>Probetas</th>
-                                                <th>Dictamen</th>
-                                                <th>Acción</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="bodySavedFreshLogs">
-                                            <tr><td colspan="9" style="color: var(--text-muted); padding: 10px;">Sin recepciones registradas aún.</td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                            </details>
                         </div>
                     </section>
 
-                    <!-- PISO 9: CONTROL DE PROBETAS Y CONFORMIDAD DE LOTE -->
-                    <section class="panel" id="produccionProbetasPanel" style="margin-top: 15px;">
+                    <!-- CONTROL DE PROBETAS Y CONFORMIDAD DE LOTE -->
+                    <section class="panel" id="produccionProbetasPanel">
                         <div id="produccionProbetasMount"></div>
                     </section>
+                </div>
 
-                    <!-- CIRSOC 200-24 ETAPA 4: CONTROL DE PLANTA, LOTES, CURADO, DESENCOFRADO Y RECUBRIMIENTOS (SOLO AR) -->
-                    <div id="produccionCirsocObraMount" style="display: flex; flex-direction: column; gap: 15px; margin-top: 15px;"></div>
+                <!-- SUBPESTAÑA 4: PLANTA, TESTIGOS, MADUREZ Y VIDA ÚTIL (CIRSOC 200-24 AR) -->
+                <div id="prodSubtabPlantaVidaUtil" class="prod-subtab-panel" style="display: none; flex-direction: column; gap: 15px;">
+                    <div id="produccionCirsocObraMount" style="display: flex; flex-direction: column; gap: 15px;"></div>
                 </div>
             </div>
 
@@ -1485,7 +1522,6 @@
                                 </select>
                                 <button type="button" id="btnStartBlankLot" class="btn btn-secondary btn-xs" style="height: 30px; padding: 0 10px; font-size: 0.75rem; cursor: pointer;">➕ Nuevo lote en blanco</button>
                                 <button type="button" id="btnLoadExampleLab" class="btn btn-secondary btn-xs" style="height: 30px; padding: 0 10px; font-size: 0.75rem; cursor: pointer;" title="Rellena el borrador actual con valores orientativos de prueba">🧪 Cargar ejemplo</button>
-                                <button type="button" id="btnPrintAridosReport" class="btn btn-secondary btn-xs" style="height: 30px; padding: 0 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer; border-color: var(--accent); color: var(--accent);">🖨️ Imprimir Informe de Áridos</button>
                             </div>
                         </div>
                         <div class="panel-body">
@@ -1557,25 +1593,32 @@
                         </div>
                     </section>
 
-                    <!-- REGISTRO PERMANENTE DE LOTES DE ÁRIDOS (SIN ELIMINACIÓN) -->
-                    <section class="panel" id="aridosLotsLibraryPanel">
-                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                    <!-- REGISTRO PERMANENTE DE LOTES DE ÁRIDOS (COLAPSADO POR DEFECTO) -->
+                    <details class="panel bauhaus-panel-details" id="aridosLotsLibraryPanel">
+                        <summary class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; cursor: pointer;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">📦</span>
                                 <h2>Registro de Lotes Individuales de Áridos (Trazabilidad Permanente)</h2>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        </summary>
+                        <div class="panel-body">
+                            <div class="history-internal-toolbar">
                                 <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; color: var(--text-muted); cursor: pointer;">
                                     <input type="checkbox" id="chkShowArchivedLots">
                                     Mostrar archivados
                                 </label>
-                                <button type="button" id="btnExportLotsJson" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.75rem; cursor: pointer;">⬇️ Descargar Respaldo (.json)</button>
-                                <button type="button" id="btnImportLotsJson" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.75rem; cursor: pointer;">⬆️ Importar Respaldo</button>
-                                <input type="file" id="inputImportLotsJson" accept=".json" style="display: none;">
+                                <details class="backup-json-menu">
+                                    <summary class="btn btn-secondary btn-xs backup-json-summary">Respaldo (.json) ▾</summary>
+                                    <div class="backup-json-popover">
+                                        <div id="aridosCloudSyncBar" class="suelos-sync-bar"></div>
+                                        <div class="backup-json-actions">
+                                            <button type="button" id="btnExportLotsJson" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.75rem; cursor: pointer;">⬇️ Descargar Respaldo (.json)</button>
+                                            <button type="button" id="btnImportLotsJson" class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 0.75rem; cursor: pointer;">⬆️ Importar Respaldo</button>
+                                            <input type="file" id="inputImportLotsJson" accept=".json" style="display: none;">
+                                        </div>
+                                    </div>
+                                </details>
                             </div>
-                        </div>
-                        <div class="panel-body">
-                            <div id="aridosCloudSyncBar" class="suelos-sync-bar"></div>
                             <div id="aridosImportStatusBox" style="margin-bottom: 8px;"></div>
                             <div class="table-responsive">
                                 <table class="data-table" id="tableAridosLots" style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
@@ -1598,7 +1641,7 @@
                                 Todavía no hay lotes guardados. Cargá los ensayos de un árido arriba y tocá "Guardar como Nuevo Lote (#0001)".
                             </div>
                         </div>
-                    </section>
+                    </details>
 
                     <!-- PANEL DE ITERACIONES Y ESTADÍSTICA DE HOMOGENEIDAD (VISIBLE CON ≥ 2 RÉPLICAS O LOTE CARGADO) -->
                     <section class="panel" id="lotIterationsStatsPanel" style="display: none;">
@@ -1799,13 +1842,14 @@
                                     <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
                                         <div>
                                             <h3 style="font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">A. Ensayo de Absorción (Ab)</h3>
-                                            <div class="form-group" style="margin-bottom: 8px;">
+                                            <div class="form-group" style="display: none;">
                                                 <label for="selectAggregateOriginType">Origen del Árido:</label>
-                                                <select id="selectAggregateOriginType" class="form-select">
+                                                <select id="selectAggregateOriginType" class="form-select" aria-hidden="true" tabindex="-1">
                                                     <option value="natural" selected>Árido Natural (Riesgo Hielo/Deshielo)</option>
                                                     <option value="reciclado">Árido Reciclado (Hormigón de RCD)</option>
                                                 </select>
                                             </div>
+                                            <div id="lblDerivedAggregateOrigin" class="derived-origin-chip">Criterio aplicado: Árido Natural (evaluar hielo-deshielo si &gt; 1,0 %)</div>
                                             <div class="form-grid-2">
                                                 <div class="form-group">
                                                     <label for="inputMsss">Masa SSS (M<sub>SSS</sub>) [g]:</label>
@@ -2144,8 +2188,8 @@
                                         <div id="badgeSulfates" class="badge-container badge-muted">Sin ensayar</div>
                                     </div>
 
-                                    <!-- Reacción Álcali-Sílice (RAS) (Módulo 7 - A) -->
-                                    <div style="background: rgba(255, 255, 255, 0.01); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                    <!-- Reacción Álcali-Sílice (RAS) (Módulo 7 - C: oculto en AR donde aplica Anexo A2-2) -->
+                                    <div id="cardAridoRasSimple" style="background: rgba(255, 255, 255, 0.01); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
                                         <h3 style="font-size: 0.88rem; font-weight: bold; color: var(--accent); margin-bottom: 8px;">C. Reacción Álcali-Sílice (RAS)</h3>
                                         <div class="form-group" style="margin-bottom: 8px;">
                                             <label for="selectRASMineralogy">Mineralogía Dominante:</label>
@@ -2213,164 +2257,189 @@
                         <button type="button" id="btnOptImportActiveMix" class="btn btn-primary btn-xs" style="height: 34px; font-weight: 700; cursor: pointer;">🔄 Traer Mezcla Activa</button>
                         <button type="button" id="btnOptExampleA" class="btn btn-secondary btn-xs" style="height: 34px; cursor: pointer;">📋 Ejemplo A (OPC)</button>
                         <button type="button" id="btnOptExampleB" class="btn btn-secondary btn-xs" style="height: 34px; cursor: pointer;">🌱 Ejemplo B (Ternaria)</button>
-                        <button type="button" id="btnPrintOptimizacionReport" class="btn btn-secondary btn-xs" style="height: 34px; font-weight: 700; cursor: pointer; border-color: var(--accent); color: var(--accent);">🖨️ Imprimir Reporte Carbono / Optimización</button>
                     </div>
                 </div>
 
-                <!-- Barra de Sincronización Supabase y Respaldo JSON -->
-                <div id="optimizacionCloudSyncBar" style="margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(255,255,255,0.02); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                    <span id="optimizacionCloudStatusText" style="font-size: 0.76rem; color: var(--text-muted);">Almacenamiento local listo. Iniciá sesión para respaldar en tu cuenta.</span>
-                    <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                        <button type="button" id="btnSyncOptCloud" class="btn btn-primary btn-xs" style="display: none; font-size: 0.74rem; padding: 4px 10px; cursor: pointer;">☁️ Sincronizar pendientes</button>
-                        <button type="button" id="btnExportOptJson" class="btn btn-secondary btn-xs" style="font-size: 0.74rem; padding: 4px 10px; cursor: pointer;">⬇️ Exportar .json</button>
-                        <button type="button" id="btnTriggerImportOptJson" class="btn btn-secondary btn-xs" style="font-size: 0.74rem; padding: 4px 10px; cursor: pointer;">⬆️ Importar .json</button>
-                        <input type="file" id="inputImportOptJson" accept=".json,application/json" style="display: none;">
-                    </div>
-                </div>
                 <div id="optimizacionImportStatusBox" style="display: none; margin-top: 6px; font-size: 0.76rem; padding: 6px 10px; border-radius: 6px;"></div>
 
                 <div class="workspace-grid opt-workspace-grid">
-                    <!-- Columna Izquierda: Dosificación y Contexto -->
+                    <!-- Columna Izquierda: Modo Compacto Sincronizado + Toggle What-If -->
                     <section class="panel" style="display: flex; flex-direction: column; gap: 12px;">
-                        <div class="panel-header">
-                            <span class="panel-icon">⚙️</span>
-                            <h2>Parámetros de Mezcla (1 m³)</h2>
+                        <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="panel-icon">⚙️</span>
+                                <h2>Parámetros de Mezcla (1 m³)</h2>
+                            </div>
+                            <span id="optMixSyncBadge" class="badge" style="font-size: 0.68rem; padding: 2px 8px; background: rgba(16, 185, 129, 0.16); color: #10b981;">⚡ Sincronizado con Mezcla Activa</span>
                         </div>
                         <div class="panel-body" style="display: flex; flex-direction: column; gap: 10px;">
-                            <div class="form-group" style="margin-bottom: 0;">
+                            <!-- Heredado de Proyecto y Obra -->
+                            <div class="form-group" style="margin-bottom: 0; display: none;">
                                 <label for="optInputProyecto">Obra / Referencia de Mezcla</label>
-                                <input type="text" id="optInputProyecto" value="Obra Personal" class="form-input" style="height: 32px; font-size: 0.8rem;">
+                                <input type="text" id="optInputProyecto" value="Obra Personal" class="form-input" style="height: 32px; font-size: 0.8rem;" aria-hidden="true" tabindex="-1">
                             </div>
 
+                            <!-- Resumen compacto de solo lectura (activo por defecto) -->
+                            <div id="optSyncedMixSummaryCard" class="opt-compact-summary-grid">
+                                <div class="opt-compact-kpi">
+                                    <span>Cemento / Familia</span>
+                                    <strong id="optSumCement">—</strong>
+                                </div>
+                                <div class="opt-compact-kpi">
+                                    <span>Agua y relación a/c</span>
+                                    <strong id="optSumWaterWc">—</strong>
+                                </div>
+                                <div class="opt-compact-kpi">
+                                    <span>Áridos (1 m³)</span>
+                                    <strong id="optSumAggregates">—</strong>
+                                </div>
+                                <div class="opt-compact-kpi">
+                                    <span>Exposición y Aire</span>
+                                    <strong id="optSumExpAir">—</strong>
+                                </div>
+                            </div>
+
+                            <!-- Controles clave siempre visibles -->
                             <div class="opt-grid-2">
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optSelectCementCat">Categoría Cemento (Abrams)</label>
-                                    <select id="optSelectCementCat" class="form-select" style="font-size: 0.78rem;">
-                                        <option value="CPC40" selected>CPC40 (K=96)</option>
-                                        <option value="CPN50">CPN50 (K=120)</option>
-                                        <option value="CPC30">CPC30 (K=75)</option>
-                                        <option value="LC3">LC3 (K=85)</option>
-                                    </select>
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label id="lblOptIramCement" for="optSelectIramCement">Familia IRAM 50000 (CO₂)</label>
-                                    <select id="optSelectIramCement" class="form-select" style="font-size: 0.78rem;">
-                                        <option value="CPN">CPN (0,83)</option>
-                                        <option value="CPF">CPF (0,70)</option>
-                                        <option value="CPC" selected>CPC (0,62)</option>
-                                        <option value="CPE">CPE (0,58)</option>
-                                        <option value="CPP">CPP (0,56)</option>
-                                        <option value="LC3">LC3 (0,50)</option>
-                                        <option value="CAH">CAH (0,42)</option>
-                                        <option value="CUSTOM">CUSTOM (EPD)</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div id="optWrapCustomFactor" class="form-group" style="display: none; margin-bottom: 0;">
-                                <label for="optInputCustomFactor">Factor EPD propio (kg CO₂-eq / kg cemento)</label>
-                                <input type="text" inputmode="decimal" id="optInputCustomFactor" value="0.55" placeholder="ej. 0,55 · >0–2,5" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                            </div>
-
-                            <div class="opt-grid-3">
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputCement">Cemento (kg)</label>
-                                    <input type="text" inputmode="decimal" id="optInputCement" value="340" placeholder="ej. 340 · 50–1000" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputEscoria">Escoria (kg)</label>
-                                    <input type="text" inputmode="decimal" id="optInputEscoria" value="0" placeholder="ej. 0 · 0–800" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputCeniza">Ceniza V. (kg)</label>
-                                    <input type="text" inputmode="decimal" id="optInputCeniza" value="0" placeholder="ej. 0 · 0–800" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                            </div>
-
-                            <div class="opt-grid-3">
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputWater">Agua (L)</label>
-                                    <input type="text" inputmode="decimal" id="optInputWater" value="175" placeholder="ej. 175 · 60–380" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputSp">Superplast. (kg)</label>
-                                    <input type="text" inputmode="decimal" id="optInputSp" value="2.5" placeholder="ej. 2,5 · 0–80" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputSilica">H. Sílice (kg)</label>
-                                    <input type="text" inputmode="decimal" id="optInputSilica" value="0" placeholder="ej. 0 · 0–200" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                            </div>
-
-                            <div class="opt-grid-2">
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputSand">Árido Fino (kg)</label>
-                                    <input type="text" inputmode="decimal" id="optInputSand" value="780" placeholder="ej. 780 · 0–2500" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputCoarse">Árido Grueso Total (kg)</label>
-                                    <input type="text" inputmode="decimal" id="optInputCoarse" value="1020" placeholder="ej. 1020 · 0–2500" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                            </div>
-
-                            <div class="opt-grid-4">
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputAge">Edad (d)</label>
-                                    <input type="text" inputmode="numeric" id="optInputAge" value="28" placeholder="ej. 28 · 1–365" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputAir">Aire (%)</label>
-                                    <input type="text" inputmode="decimal" id="optInputAir" value="1.5" placeholder="ej. 1,5 · 0–25%" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputTemp">Temp. (°C)</label>
-                                    <input type="text" inputmode="decimal" id="optInputTemp" value="20" placeholder="ej. 20,0 · -10–60" class="form-input" style="height: 30px; font-size: 0.78rem;">
-                                </div>
                                 <div class="form-group" style="margin-bottom: 0;">
                                     <label for="optInputTransit">Tránsito (min)</label>
                                     <input type="text" inputmode="numeric" id="optInputTransit" value="20" placeholder="ej. 20 · 0–300" class="form-input" style="height: 30px; font-size: 0.78rem;">
                                 </div>
-                            </div>
-
-                            <div class="opt-grid-2">
-                                <div class="form-group" style="margin-bottom: 0; display: none;">
-                                    <label for="optSelectNorma">Perfil Normativo</label>
-                                    <select id="optSelectNorma" class="form-select" style="font-size: 0.78rem;" aria-hidden="true" tabindex="-1">
-                                        <option value="CIRSOC_201" selected>CIRSOC 200-24 / 201-25</option>
-                                        <option value="CODE_21_UNE">Código Estructural 2021</option>
-                                    </select>
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0; grid-column: 1 / -1;">
-                                    <label for="optSelectExposicion">Exposición Ambiental</label>
-                                    <select id="optSelectExposicion" class="form-select" style="font-size: 0.78rem;">
-                                        <option value="A1" selected>A1 - Sin exigencia</option>
-                                        <option value="A2">A2 - Moderada</option>
-                                        <option value="A3">A3 - Severa</option>
-                                        <option value="CL1">CL1 - Cloruros moderada</option>
-                                        <option value="CL2">CL2 - Cloruros severa / Cl₂</option>
-                                        <option value="M1">M1 - Marina aérea</option>
-                                        <option value="M2">M2 - Marina sumergida</option>
-                                        <option value="M3">M3 - Marina mareas/salp.</option>
-                                        <option value="Q1">Q1 - Química leve</option>
-                                        <option value="Q2">Q2 - Sulfatos moderado</option>
-                                        <option value="Q3">Q3 - Química muy fuerte</option>
-                                        <option value="Q4">Q4 - Ácido biogénico</option>
-                                    </select>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="optInputAge">Edad (d)</label>
+                                    <input type="text" inputmode="numeric" id="optInputAge" value="28" placeholder="ej. 28 · 1–365" class="form-input" style="height: 30px; font-size: 0.78rem;">
                                 </div>
                             </div>
 
-                            <div class="opt-grid-2">
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optSelectTransport">Acarreo y Planta (A2–A3)</label>
-                                    <select id="optSelectTransport" class="form-select" style="font-size: 0.78rem;">
-                                        <option value="cercano">Cercano &lt; 50 km (25)</option>
-                                        <option value="medio" selected>Medio 50–150 km (35)</option>
-                                        <option value="lejano">Lejano &gt; 150 km (55)</option>
-                                    </select>
+                            <!-- Toggle What-If -->
+                            <label class="opt-whatif-toggle" for="optChkWhatIfMode">
+                                <input type="checkbox" id="optChkWhatIfMode" style="accent-color: var(--accent); width: 16px; height: 16px;">
+                                <span>Simular mezcla independiente (What-If)</span>
+                            </label>
+
+                            <div id="optWhatIfInputsContainer" style="display: none; flex-direction: column; gap: 10px;">
+                                <div class="opt-grid-2">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optSelectCementCat">Categoría Cemento (Abrams)</label>
+                                        <select id="optSelectCementCat" class="form-select" style="font-size: 0.78rem;">
+                                            <option value="CPC40" selected>CPC40 (K=96)</option>
+                                            <option value="CPN50">CPN50 (K=120)</option>
+                                            <option value="CPC30">CPC30 (K=75)</option>
+                                            <option value="LC3">LC3 (K=85)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label id="lblOptIramCement" for="optSelectIramCement">Familia IRAM 50000 (CO₂)</label>
+                                        <select id="optSelectIramCement" class="form-select" style="font-size: 0.78rem;">
+                                            <option value="CPN">CPN (0,83)</option>
+                                            <option value="CPF">CPF (0,70)</option>
+                                            <option value="CPC" selected>CPC (0,62)</option>
+                                            <option value="CPE">CPE (0,58)</option>
+                                            <option value="CPP">CPP (0,56)</option>
+                                            <option value="LC3">LC3 (0,50)</option>
+                                            <option value="CAH">CAH (0,42)</option>
+                                            <option value="CUSTOM">CUSTOM (EPD)</option>
+                                        </select>
+                                    </div>
                                 </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label for="optInputGwpReal">GWP EPD Real (opc. kg/m³)</label>
-                                    <input type="text" inputmode="decimal" id="optInputGwpReal" placeholder="Vacío = A1–A3 · >0–1500" class="form-input" style="height: 30px; font-size: 0.78rem;">
+
+                                <div id="optWrapCustomFactor" class="form-group" style="display: none; margin-bottom: 0;">
+                                    <label for="optInputCustomFactor">Factor EPD propio (kg CO₂-eq / kg cemento)</label>
+                                    <input type="text" inputmode="decimal" id="optInputCustomFactor" value="0.55" placeholder="ej. 0,55 · >0–2,5" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                </div>
+
+                                <div class="opt-grid-3">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputCement">Cemento (kg)</label>
+                                        <input type="text" inputmode="decimal" id="optInputCement" value="340" placeholder="ej. 340 · 50–1000" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputEscoria">Escoria (kg)</label>
+                                        <input type="text" inputmode="decimal" id="optInputEscoria" value="0" placeholder="ej. 0 · 0–800" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputCeniza">Ceniza V. (kg)</label>
+                                        <input type="text" inputmode="decimal" id="optInputCeniza" value="0" placeholder="ej. 0 · 0–800" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                </div>
+
+                                <div class="opt-grid-3">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputWater">Agua (L)</label>
+                                        <input type="text" inputmode="decimal" id="optInputWater" value="175" placeholder="ej. 175 · 60–380" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputSp">Superplast. (kg)</label>
+                                        <input type="text" inputmode="decimal" id="optInputSp" value="2.5" placeholder="ej. 2,5 · 0–80" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputSilica">H. Sílice (kg)</label>
+                                        <input type="text" inputmode="decimal" id="optInputSilica" value="0" placeholder="ej. 0 · 0–200" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                </div>
+
+                                <div class="opt-grid-2">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputSand">Árido Fino (kg)</label>
+                                        <input type="text" inputmode="decimal" id="optInputSand" value="780" placeholder="ej. 780 · 0–2500" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputCoarse">Árido Grueso Total (kg)</label>
+                                        <input type="text" inputmode="decimal" id="optInputCoarse" value="1020" placeholder="ej. 1020 · 0–2500" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                </div>
+
+                                <div class="opt-grid-2">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputAir">Aire (%)</label>
+                                        <input type="text" inputmode="decimal" id="optInputAir" value="1.5" placeholder="ej. 1,5 · 0–25%" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputTemp">Temp. (°C)</label>
+                                        <input type="text" inputmode="decimal" id="optInputTemp" value="20" placeholder="ej. 20,0 · -10–60" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
+                                </div>
+
+                                <div class="opt-grid-2">
+                                    <div class="form-group" style="margin-bottom: 0; display: none;">
+                                        <label for="optSelectNorma">Perfil Normativo</label>
+                                        <select id="optSelectNorma" class="form-select" style="font-size: 0.78rem;" aria-hidden="true" tabindex="-1">
+                                            <option value="CIRSOC_201" selected>CIRSOC 200-24 / 201-25</option>
+                                            <option value="CODE_21_UNE">Código Estructural 2021</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0; grid-column: 1 / -1;">
+                                        <label for="optSelectExposicion">Exposición Ambiental</label>
+                                        <select id="optSelectExposicion" class="form-select" style="font-size: 0.78rem;">
+                                            <option value="A1" selected>A1 - Sin exigencia</option>
+                                            <option value="A2">A2 - Moderada</option>
+                                            <option value="A3">A3 - Severa</option>
+                                            <option value="CL1">CL1 - Cloruros moderada</option>
+                                            <option value="CL2">CL2 - Cloruros severa / Cl₂</option>
+                                            <option value="M1">M1 - Marina aérea</option>
+                                            <option value="M2">M2 - Marina sumergida</option>
+                                            <option value="M3">M3 - Marina mareas/salp.</option>
+                                            <option value="Q1">Q1 - Química leve</option>
+                                            <option value="Q2">Q2 - Sulfatos moderado</option>
+                                            <option value="Q3">Q3 - Química muy fuerte</option>
+                                            <option value="Q4">Q4 - Ácido biogénico</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="opt-grid-2">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optSelectTransport">Acarreo y Planta (A2–A3)</label>
+                                        <select id="optSelectTransport" class="form-select" style="font-size: 0.78rem;">
+                                            <option value="cercano">Cercano &lt; 50 km (25)</option>
+                                            <option value="medio" selected>Medio 50–150 km (35)</option>
+                                            <option value="lejano">Lejano &gt; 150 km (55)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="optInputGwpReal">GWP EPD Real (opc. kg/m³)</label>
+                                        <input type="text" inputmode="decimal" id="optInputGwpReal" placeholder="Vacío = A1–A3 · >0–1500" class="form-input" style="height: 30px; font-size: 0.78rem;">
+                                    </div>
                                 </div>
                             </div>
 
@@ -2596,21 +2665,37 @@
                     </section>
                 </div>
 
-                <!-- Historial Guardado de Optimización, Carbono y Calibración -->
-                <section class="panel" style="margin-top: 16px;">
-                    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <!-- Historial Guardado de Optimización, Carbono y Calibración (colapsado por defecto) -->
+                <details class="panel bauhaus-panel-details" id="optHistoryDetailsPanel" style="margin-top: 16px;">
+                    <summary class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; cursor: pointer;">
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <span class="panel-icon">🗂️</span>
                             <h2>Historial Guardado de Carbono, Pareto y Calibraciones</h2>
                         </div>
-                        <select id="optHistoryFilterSelect" class="form-select" style="width: auto; font-size: 0.78rem; height: 32px;">
-                            <option value="all">Todos los registros</option>
-                            <option value="evaluacion_carbono_epd">Evaluación Carbono EPD</option>
-                            <option value="optimizacion_pareto">Optimización Pareto</option>
-                            <option value="calibracion_planta">Calibración OLS de Planta</option>
-                        </select>
-                    </div>
+                    </summary>
                     <div class="panel-body">
+                        <div class="history-internal-toolbar">
+                            <select id="optHistoryFilterSelect" class="form-select" style="width: auto; font-size: 0.78rem; height: 32px;">
+                                <option value="all">Todos los registros</option>
+                                <option value="evaluacion_carbono_epd">Evaluación Carbono EPD</option>
+                                <option value="optimizacion_pareto">Optimización Pareto</option>
+                                <option value="calibracion_planta">Calibración OLS de Planta</option>
+                            </select>
+                            <details class="backup-json-menu">
+                                <summary class="btn btn-secondary btn-xs backup-json-summary">Respaldo (.json) ▾</summary>
+                                <div class="backup-json-popover">
+                                    <div id="optimizacionCloudSyncBar" class="suelos-sync-bar">
+                                        <span id="optimizacionCloudStatusText" class="suelos-sync-note">Almacenamiento local listo. Iniciá sesión para respaldar en tu cuenta.</span>
+                                        <button type="button" id="btnSyncOptCloud" class="btn btn-primary btn-xs" style="display: none; font-size: 0.74rem; padding: 4px 10px; cursor: pointer;">☁️ Sincronizar pendientes</button>
+                                    </div>
+                                    <div class="backup-json-actions">
+                                        <button type="button" id="btnExportOptJson" class="btn btn-secondary btn-xs" style="font-size: 0.74rem; padding: 4px 10px; cursor: pointer;">⬇️ Exportar .json</button>
+                                        <button type="button" id="btnTriggerImportOptJson" class="btn btn-secondary btn-xs" style="font-size: 0.74rem; padding: 4px 10px; cursor: pointer;">⬆️ Importar .json</button>
+                                        <input type="file" id="inputImportOptJson" accept=".json,application/json" style="display: none;">
+                                    </div>
+                                </div>
+                            </details>
+                        </div>
                         <div style="overflow-x: auto;">
                             <table class="data-table small-table" style="font-size: 0.76rem; width: 100%; text-align: left;">
                                 <thead>
@@ -2627,7 +2712,7 @@
                             </table>
                         </div>
                     </div>
-                </section>
+                </details>
             </div>
 
             <!-- ESTUDIO DE SUELOS -->
@@ -3140,8 +3225,15 @@
                                     <span class="panel-icon">📂</span>
                                     <h2>Ensayos Guardados y Emisión de Reportes Geotécnicos</h2>
                                 </div>
-                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                    <button type="button" id="btnExportGeoJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬇️ Descargar Respaldo (.json)</button>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                    <details class="backup-json-menu">
+                                        <summary class="btn btn-secondary btn-xs backup-json-summary">Respaldo (.json) ▾</summary>
+                                        <div class="backup-json-popover">
+                                            <div class="backup-json-actions">
+                                                <button type="button" id="btnExportGeoJson" class="btn btn-secondary btn-xs" style="cursor: pointer;">⬇️ Descargar Respaldo (.json)</button>
+                                            </div>
+                                        </div>
+                                    </details>
                                     <button type="button" id="btnRefreshGeoHistory" class="btn btn-secondary btn-xs" style="cursor: pointer;">🔄 Actualizar</button>
                                 </div>
                             </div>
@@ -3483,7 +3575,7 @@
     <script type="module" src="/src/lib/lazyTabModules.js"></script>
     <script defer src="/ai.js?v=3.5.2"></script>
     <script type="module" src="/src/lib/siteLocation.js"></script>
-    <script defer src="/app_v2.js?v=3.9.0"></script>
+    <script defer src="/app_v2.js?v=3.10.0"></script>
     <script type="module" src="/src/components/hormigon/hormigonHistoryStore.js"></script>
     <script type="module" src="/src/lib/optimizedMixBridge.js"></script>
     <script type="module" src="/src/components/optimizacion/hormigonCarbonCard.js"></script>

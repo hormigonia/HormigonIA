@@ -15,6 +15,7 @@ import {
 import {
   clearPlantLocation,
   getPlantRoute,
+  getSiteLocation,
   subscribeSiteLocation
 } from "../../lib/siteLocation.js";
 import {
@@ -900,18 +901,122 @@ function initOptimizacionPanel() {
     if (wrap) wrap.style.display = e.target.value === "CUSTOM" ? "block" : "none";
   });
 
+  let transitManualEdited = false;
+
+  function syncProjectNameFromConfig() {
+    const inp = getEl("optInputProyecto");
+    if (!inp) return;
+    const cfgName = window.HormigonProjectConfig?.getProjectConfig?.()?.projectName;
+    inp.value = (cfgName && String(cfgName).trim()) || "Proyecto activo";
+  }
+
+  function syncTransitFromSiteLocation({ force = false } = {}) {
+    const inp = getEl("optInputTransit");
+    if (!inp || (!force && transitManualEdited)) return;
+    const loc = getSiteLocation();
+    const route = getPlantRoute();
+    if (loc?.inSitu || route?.method === "in_situ") {
+      inp.value = "0";
+    } else if (route && Number.isFinite(Number(route.durationMin))) {
+      inp.value = String(Math.max(0, Math.round(Number(route.durationMin))));
+    }
+  }
+
+  function updateSyncedMixSummaryCard() {
+    const card = getEl("optSyncedMixSummaryCard");
+    if (!card) return;
+    const snap = window.getHormigonActiveMixSnapshot?.();
+    const setTxt = (id, txt) => {
+      const node = getEl(id);
+      if (node) node.textContent = String(txt ?? "—");
+    };
+    const cemVal = parseDec(getEl("optInputCement")?.value, 0);
+    const escoria = parseDec(getEl("optInputEscoria")?.value, 0);
+    const ceniza = parseDec(getEl("optInputCeniza")?.value, 0);
+    const watVal = parseDec(getEl("optInputWater")?.value, 0);
+    const ligTot = cemVal + escoria + ceniza;
+    const wcVal = ligTot > 0 ? watVal / ligTot : (snap?.wc ?? 0.45);
+    const fineVal = parseDec(getEl("optInputSand")?.value, 0);
+    const coarseVal = parseDec(getEl("optInputCoarse")?.value, 0);
+    const iramCode = getEl("optSelectIramCement")?.value || "CPC";
+    const expCode = getEl("optSelectExposicion")?.value || "A1";
+    const airVal = parseDec(getEl("optInputAir")?.value, 1.5);
+
+    setTxt("optSumCement", `${Math.round(cemVal)} kg/m³ (${iramCode})${escoria + ceniza > 0 ? ` + SCM ${Math.round(escoria + ceniza)}` : ""}`);
+    setTxt("optSumWaterWc", `${Math.round(watVal)} L/m³ · a/c ${Number(wcVal).toFixed(2).replace(".", ",")}`);
+    setTxt("optSumAggregates", `Fino ${Math.round(fineVal)} · Grueso ${Math.round(coarseVal)} kg/m³`);
+    setTxt("optSumExpAir", `${expCode} · Aire ${Number(airVal).toFixed(1).replace(".", ",")}%`);
+  }
+
+  function applyWhatIfModeUI(isWhatIf) {
+    const chk = getEl("optChkWhatIfMode");
+    const box = getEl("optWhatIfInputsContainer");
+    const summaryCard = getEl("optSyncedMixSummaryCard");
+    const badge = getEl("optMixSyncBadge");
+    if (chk) chk.checked = Boolean(isWhatIf);
+    if (box) box.style.display = isWhatIf ? "flex" : "none";
+    if (summaryCard) summaryCard.style.display = isWhatIf ? "none" : "grid";
+    if (badge) {
+      badge.textContent = isWhatIf
+        ? "Modo What-If (simulación independiente)"
+        : "⚡ Sincronizado con Mezcla Activa";
+      badge.style.background = isWhatIf ? "rgba(245, 158, 11, 0.16)" : "rgba(16, 185, 129, 0.16)";
+      badge.style.color = isWhatIf ? "#f59e0b" : "#10b981";
+    }
+  }
+
+  function syncMixFromActiveHormigon() {
+    if (getEl("optChkWhatIfMode")?.checked) return;
+    const snap = window.getHormigonActiveMixSnapshot?.();
+    if (!snap || !(snap.cemento_kg > 0)) {
+      updateSyncedMixSummaryCard();
+      return;
+    }
+    setMixFormValues({
+      ...snap,
+      tipo_cemento: snap.tipo_cemento_iram,
+      agregado_fino_kg: Math.round(snap.agregado_fino_kg || 780),
+      agregado_grueso_kg: Math.round(snap.agregado_grueso_kg || 1020),
+      agua_kg: Math.round(snap.agua_kg || 175),
+      tiempo_transito_min: transitManualEdited
+        ? parseDec(getEl("optInputTransit")?.value, 20)
+        : undefined
+    });
+    if (getEl("optParetoTargetFck") && snap.resistencia_fc_mpa > 0) {
+      getEl("optParetoTargetFck").value = String(Math.round(snap.resistencia_fc_mpa));
+    }
+    syncTransitFromSiteLocation({ force: false });
+    updateSyncedMixSummaryCard();
+  }
+
+  getEl("optInputTransit")?.addEventListener("input", () => {
+    transitManualEdited = true;
+  });
+
+  getEl("optChkWhatIfMode")?.addEventListener("change", (e) => {
+    const isWhatIf = Boolean(e.target.checked);
+    applyWhatIfModeUI(isWhatIf);
+    if (!isWhatIf) {
+      syncMixFromActiveHormigon();
+    }
+  });
+
   getEl("btnOptImportActiveMix")?.addEventListener("click", () => {
     const snap = window.getHormigonActiveMixSnapshot?.();
     if (!snap || !snap.ready) {
       showStatusNotice("Calculá primero una dosificación en Laboratorio de Hormigón.", true);
       return;
     }
+    applyWhatIfModeUI(false);
+    transitManualEdited = false;
     setMixFormValues({
       ...snap,
       tipo_cemento: snap.tipo_cemento_iram,
       agregado_fino_kg: snap.agregado_fino_kg,
       agregado_grueso_kg: snap.agregado_grueso_kg
     });
+    syncTransitFromSiteLocation({ force: true });
+    updateSyncedMixSummaryCard();
     if (getEl("optParetoTargetFck")) {
       getEl("optParetoTargetFck").value = String(Math.round(snap.resistencia_fc_mpa || 30));
     }
@@ -919,6 +1024,7 @@ function initOptimizacionPanel() {
   });
 
   getEl("btnOptExampleA")?.addEventListener("click", () => {
+    applyWhatIfModeUI(true);
     setMixFormValues({
       cemento_kg: 360,
       escoria_kg: 0,
@@ -935,10 +1041,12 @@ function initOptimizacionPanel() {
       cement_category: "CPC40",
       tipo_cemento: "CPC"
     });
+    updateSyncedMixSummaryCard();
     runPredictAndCarbon();
   });
 
   getEl("btnOptExampleB")?.addEventListener("click", () => {
+    applyWhatIfModeUI(true);
     setMixFormValues({
       cemento_kg: 230,
       escoria_kg: 90,
@@ -955,6 +1063,7 @@ function initOptimizacionPanel() {
       cement_category: "CPC40",
       tipo_cemento: "CPC"
     });
+    updateSyncedMixSummaryCard();
     runPredictAndCarbon();
   });
 
@@ -1118,22 +1227,34 @@ function initOptimizacionPanel() {
   function renderOptA4Extension(a1a3Value) {
     const block = getEl("optEpdA4Block");
     if (!block) return;
+    const loc = getSiteLocation();
     const route = getPlantRoute();
     const baseVal = Number(a1a3Value);
-    if (!route || !Number.isFinite(baseVal)) {
+    if (!Number.isFinite(baseVal)) {
       block.style.display = "none";
       return;
     }
-    const a4Val = Number(route.gwpA4KgCo2M3) || 0;
-    const totalVal = baseVal + a4Val;
-    block.style.display = "flex";
     const lbl = getEl("optEpdA4Label");
     const val = getEl("optEpdA4Value");
     const tot = getEl("optEpdA1A4Total");
-    if (lbl) {
-      lbl.textContent = `Transporte a obra (A4 — Planta → Obra, ${Number(route.distanceKm).toFixed(1)} km · ${route.method === "osrm" ? "OSRM" : "Est. aprox."}):`;
+    if (loc?.inSitu || route?.method === "in_situ") {
+      block.style.display = "flex";
+      if (lbl) lbl.textContent = "Transporte a obra (A4 — Elaboración in situ en obra, 0,0 km · 0 min):";
+      if (val) val.textContent = "0,00 kg CO₂-eq/m³";
+      if (tot) tot.textContent = `${baseVal.toFixed(1)} kg CO₂-eq/m³`;
+      return;
     }
-    if (val) val.textContent = `+${a4Val.toFixed(1)} kg CO₂-eq/m³`;
+    if (!route) {
+      block.style.display = "none";
+      return;
+    }
+    const a4Val = route.method === "same_site" ? 0 : (Number(route.gwpA4KgCo2M3) || 0);
+    const totalVal = baseVal + a4Val;
+    block.style.display = "flex";
+    if (lbl) {
+      lbl.textContent = `Transporte a obra (A4 — Planta → Obra, ${Number(route.distanceKm).toFixed(1)} km · ${route.method === "osrm" ? "OSRM" : route.method === "same_site" ? "Misma ubicación" : "Est. aprox."}):`;
+    }
+    if (val) val.textContent = `${a4Val > 0 ? "+" : ""}${a4Val.toFixed(2)} kg CO₂-eq/m³`;
     if (tot) tot.textContent = `${totalVal.toFixed(1)} kg CO₂-eq/m³`;
   }
 
@@ -1146,7 +1267,19 @@ function initOptimizacionPanel() {
   });
 
   subscribeSiteLocation(() => {
+    transitManualEdited = false;
+    syncTransitFromSiteLocation({ force: true });
     renderOptA4Extension(lastPredictResult?.carbono?.gwp_kg_co2_m3);
+  });
+
+  window.addEventListener("projectConfig:changed", syncProjectNameFromConfig);
+  window.addEventListener("hormigon:dosificacion-actualizada", syncMixFromActiveHormigon);
+  window.addEventListener("hormigonia:tab-changed", (ev) => {
+    if (ev?.detail?.tab === "optimizacion-ia") {
+      syncProjectNameFromConfig();
+      syncTransitFromSiteLocation({ force: false });
+      syncMixFromActiveHormigon();
+    }
   });
 
   window.addEventListener(ACTIVE_CALIBRATION_EVENT, syncActiveCalCheckboxUI);
@@ -1178,6 +1311,10 @@ function initOptimizacionPanel() {
   subscribeValidatedOptimizedMix((staged) => renderValidatedMixBanner(staged));
 
   populateExposuresForNorma("CIRSOC_201", "A1");
+  syncProjectNameFromConfig();
+  applyWhatIfModeUI(false);
+  syncTransitFromSiteLocation({ force: true });
+  syncMixFromActiveHormigon();
   renderCalSamplesTable();
   syncActiveCalCheckboxUI();
   renderValidatedMixBanner();

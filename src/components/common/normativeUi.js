@@ -424,6 +424,8 @@ function applyAridosIsolation(stdCode, prevStdCode) {
 
   // Coeficiente de Forma (UNE-EN 933-4 / UNE 7238): visible únicamente bajo norma ES
   setBlockNormHidden(document.getElementById("cardAridoCoefForma"), !isES, "");
+  // Módulo 7 C simple (RAS mineralogía): oculto en AR porque se usa el Evaluador Anexo A2-2
+  setBlockNormHidden(document.getElementById("cardAridoRasSimple"), stdCode === "AR", "");
 
   // Al cambiar entre ASTM/IRAM y UNE, preservar datos por familia y heredar tamices coincidentes
   const prevFam = prevStdCode ? getSieveFamily(prevStdCode) : getSieveFamily(stdCode);
@@ -572,7 +574,25 @@ function applyProduccionIsolation(stdCode) {
       selProbetas.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
-  setBlockNormHidden(document.getElementById("produccionCirsocObraMount"), stdCode !== "AR", "flex");
+  const isAR = stdCode === "AR";
+  setBlockNormHidden(document.getElementById("produccionCirsocObraMount"), !isAR, "flex");
+  const btnPlanta = document.getElementById("btnProdSubtabPlantaVidaUtil");
+  const panelPlanta = document.getElementById("prodSubtabPlantaVidaUtil");
+  if (btnPlanta) {
+    btnPlanta.style.display = isAR ? "" : "none";
+    btnPlanta.setAttribute("data-norm-hidden", isAR ? "0" : "1");
+    if (!isAR && btnPlanta.classList.contains("active")) {
+      if (typeof window.switchProduccionSubtab === "function") {
+        window.switchProduccionSubtab("receta-piloto");
+      } else {
+        btnPlanta.classList.remove("active");
+        if (panelPlanta) panelPlanta.style.display = "none";
+      }
+    }
+  }
+  if (panelPlanta && !isAR) {
+    panelPlanta.style.display = "none";
+  }
 }
 
 function applyOptimizacionIsolation(stdCode) {

@@ -475,18 +475,23 @@ export function mountSuelosHistoryPanel(container, { panelHandles = {}, activate
   selTipo.addEventListener("change", refreshTable);
   inSearch.addEventListener("input", refreshTable);
 
+  const backupMenu = el("details", { className: "backup-json-menu" }, [
+    el("summary", { className: "btn btn-secondary btn-xs backup-json-summary", text: "Respaldo (.json) ▾" }),
+    el("div", { className: "backup-json-popover" }, [
+      syncBar,
+      el("div", { className: "backup-json-actions" }, [btnExportJson, btnImportJson, fileInputImport])
+    ])
+  ]);
+
   const wrapper = el("div", { className: "geo-card-surface", style: { padding: "14px" } }, [
     el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "8px" } }, [
       el("h3", { text: "📊 Historial Unificado de Laboratorio de Suelos (Módulos 0–6 + DCP/USCS)", style: { fontSize: "0.92rem", margin: 0, color: "var(--accent)" } }),
-      el("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap" } }, [
+      el("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" } }, [
         btnSelectSameProject,
         btnPrintConsolidated,
-        btnExportJson,
-        btnImportJson,
-        fileInputImport
+        backupMenu
       ])
     ]),
-    syncBar,
     el("div", { className: "suelos-history-toolbar" }, [selTipo, inSearch]),
     statusBox,
     el("div", { className: "table-responsive", style: { maxHeight: "260px", overflowY: "auto" } }, [

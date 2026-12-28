@@ -111,6 +111,214 @@ const TAB_KEY_MAP = {
   "optimizacion-ia": "optimizacion"
 };
 
+export const EXPORT_BTN_LABELS = {
+  "proyecto-obra": "Imprimir Ficha de Proyecto",
+  geotecnia: "Imprimir Reporte de Suelos",
+  "laboratorio-aridos": "Imprimir Informe de Áridos",
+  "laboratorio-hormigon": "Salvar e Imprimir Dosificación",
+  produccion: "Imprimir Control de Obra",
+  "optimizacion-ia": "Imprimir Reporte Carbono / IA"
+};
+
+export function updateExportPdfButtonLabel(domTabOverride = null) {
+  const activeNav = document.querySelector(".nav-tab.active");
+  const domTab = domTabOverride || activeNav?.getAttribute("data-tab") || "proyecto-obra";
+  const labelText = EXPORT_BTN_LABELS[domTab] || "Imprimir Reporte";
+  const lbl = document.getElementById("lblBtnExportPDF");
+  if (lbl) {
+    lbl.textContent = labelText;
+  }
+  const btn = document.getElementById("btnExportPDF");
+  if (btn) {
+    btn.setAttribute("title", `${labelText} (A4 / PDF)`);
+    btn.setAttribute("aria-label", labelText);
+  }
+}
+
+function makePrintKvTable(rows = []) {
+  const tbody = domEl("tbody");
+  rows.forEach(([k, v]) => {
+    tbody.appendChild(
+      domEl("tr", {}, [
+        domEl("th", { style: { width: "42%", textAlign: "left" }, text: String(k) }),
+        domEl("td", { text: v === null || v === undefined || v === "" ? "—" : String(v) })
+      ])
+    );
+  });
+  return domEl("table", { className: "soil-report-table" }, [tbody]);
+}
+
+function fmtPrintNum(val, dec = 1) {
+  const n = Number(val);
+  if (val === null || val === undefined || !Number.isFinite(n)) return "—";
+  return n.toFixed(dec).replace(".", ",");
+}
+
+export function buildProyectoObraReportNode({
+  cfgOverride = null,
+  locOverride = null,
+  regionalOverride = undefined
+} = {}) {
+  const cfg = cfgOverride || window.HormigonProjectConfig?.getProjectConfig?.() || {};
+  const loc = locOverride || window.HormigonSiteLocation?.getSiteLocation?.() || {};
+  const regional =
+    regionalOverride !== undefined
+      ? regionalOverride
+      : window.HormigonProyectoObra?.getLastResult?.() || null;
+
+  const stdCode = cfg.defaultStandard || "AR";
+  const normMeta = window.HormigonNormEngine?.getTabMeta?.(stdCode, "hormigon");
+  const normLabel =
+    normMeta?.badgeLabel ||
+    (stdCode === "ES"
+      ? "Código Estructural 2021 (UNE-EN)"
+      : stdCode === "US"
+        ? "ACI 211.1 / ACI 318 (ASTM)"
+        : "CIRSOC 200-24 / 201-25 (IRAM)");
+  const normCitation = normMeta?.citation || "";
+
+  const hasCoords = Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon)) && loc.lat !== null && loc.lon !== null;
+  const coordsText = hasCoords ? `${Number(loc.lat).toFixed(6)}, ${Number(loc.lon).toFixed(6)}` : "Sin coordenadas fijadas";
+  const placeText = loc.direccionTexto || loc.localidadPais || "Sin dirección especificada";
+  const refText = loc.referenciaSitio || loc.label || "—";
+
+  const nowStr = new Date().toLocaleString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  const root = domEl("div", { className: "soil-report-root" }, [
+    buildFormalReportHeader(
+      "Ficha Ejecutiva de Proyecto y Obra",
+      [
+        `Proyecto: ${cfg.projectName || "Proyecto activo"}`,
+        `Responsable técnico: ${cfg.responsible || "Sin asignar"}`
+      ],
+      [PRINT_BRAND_DOMAIN, `Fecha: ${nowStr}`, `Norma global: ${normLabel}`]
+    )
+  ]);
+
+  root.appendChild(
+    domEl("section", { className: "soil-report-section opt-print-keep-together" }, [
+      domEl("h2", { className: "soil-report-h2", text: "1. Datos Generales y Marco Normativo" }),
+      makePrintKvTable([
+        ["Nombre del proyecto", cfg.projectName || "Proyecto activo"],
+        ["Responsable técnico", cfg.responsible || "Sin asignar"],
+        ["Normativa global del proyecto", normLabel],
+        ...(normCitation ? [["Referencias normativas activas", normCitation]] : [])
+      ])
+    ])
+  );
+
+  root.appendChild(
+    domEl("section", { className: "soil-report-section opt-print-keep-together" }, [
+      domEl("h2", { className: "soil-report-h2", text: "2. Ubicación Geográfica de la Obra" }),
+      makePrintKvTable([
+        ["Dirección / Localidad", placeText],
+        ["Referencia del sitio", refText],
+        ["Coordenadas (Lat, Lon)", coordsText]
+      ])
+    ])
+  );
+
+  const isInSitu = Boolean(loc.inSitu || loc.route?.method === "in_situ");
+  const route = !isInSitu ? loc.route : null;
+  const originRows = isInSitu
+    ? [
+        ["Modalidad de origen", "Elaboración in situ (hormigonera / planta en obra)"],
+        ["Distancia y tiempo de traslado", "0,0 km · 0 min"],
+        ["Huella de transporte Etapa A4", "0,00 kg CO₂-eq/m³"]
+      ]
+    : route
+      ? [
+          ["Modalidad de origen", "Planta elaboradora externa"],
+          ["Ubicación de planta", loc.plant ? `${Number(loc.plant.lat).toFixed(6)}, ${Number(loc.plant.lon).toFixed(6)}${loc.plant.label ? ` (${loc.plant.label})` : ""}` : "—"],
+          ["Distancia ida / ida y vuelta", `${fmtPrintNum(route.distanceKm, 1)} km / ${fmtPrintNum(route.roundTripKm ?? route.distanceKm * 2, 1)} km (${route.method === "osrm" ? "OSRM" : "Est. aprox."})`],
+          ["Tiempo de viaje estimado", `${Math.round(Number(route.durationMin) || 0)} min`],
+          ["Capacidad mixer", `${fmtPrintNum(route.mixerCapacityM3 || 8, 1)} m³`],
+          ["Huella de transporte Etapa A4", `${fmtPrintNum(route.gwpA4KgCo2M3, 2)} kg CO₂-eq/m³`]
+        ]
+      : [
+          ["Modalidad de origen", "Planta externa (sin trayecto A4 calculado)"],
+          ["Huella de transporte Etapa A4", "No calculada en esta sesión"]
+        ];
+
+  root.appendChild(
+    domEl("section", { className: "soil-report-section opt-print-keep-together" }, [
+      domEl("h2", { className: "soil-report-h2", text: "3. Origen del Hormigón y Etapa A4" }),
+      makePrintKvTable(originRows)
+    ])
+  );
+
+  const regSec = domEl("section", { className: "soil-report-section" }, [
+    domEl("h2", { className: "soil-report-h2", text: "4. Pre-diagnóstico Regional Orientativo (SoilGrids 2.0 + Macrostrat)" })
+  ]);
+  if (!regional) {
+    regSec.appendChild(
+      domEl("p", {
+        className: "soil-report-assay-meta",
+        text: "Aún no se ejecutó la consulta regional SoilGrids 2.0 + Macrostrat para esta sesión."
+      })
+    );
+  } else {
+    const rows = [];
+    if (regional.macrostrat_ok && regional.macrostrat) {
+      const mc = regional.macrostrat;
+      rows.push(["Unidad geológica (Macrostrat)", mc.unidad || "—"]);
+      rows.push(["Edad geológica", mc.edad || "—"]);
+      rows.push(["Litología regional", mc.litologia || "—"]);
+    }
+    if (regional.soilgrids_ok && regional.soilgrids?.resumen0a200cm) {
+      const sg = regional.soilgrids.resumen0a200cm;
+      rows.push(["Textura estimada (0–2 m)", sg.texturaAproximada || "—"]);
+      rows.push(["Arena / Limo / Arcilla (0–2 m)", `${fmtPrintNum(sg.arenaPct, 1)}% / ${fmtPrintNum(sg.limoPct, 1)}% / ${fmtPrintNum(sg.arcillaPct, 1)}%`]);
+      if (sg.ph !== undefined && sg.ph !== null) rows.push(["pH del suelo (0–2 m)", fmtPrintNum(sg.ph, 2)]);
+      if (sg.densidadAparenteGCm3 !== undefined && sg.densidadAparenteGCm3 !== null) {
+        rows.push(["Densidad aparente (0–2 m)", `${fmtPrintNum(sg.densidadAparenteGCm3, 2)} g/cm³`]);
+      }
+    }
+    if (rows.length > 0) {
+      regSec.appendChild(makePrintKvTable(rows));
+    }
+    if (Array.isArray(regional.alertasCampana) && regional.alertasCampana.length > 0) {
+      const ul = domEl("ul", { style: { margin: "8px 0 0 18px", fontSize: "0.78rem", lineHeight: "1.45" } });
+      regional.alertasCampana.forEach((al) => {
+        ul.appendChild(domEl("li", { text: `${al.titulo || "Alerta"}: ${al.detalle || ""}` }));
+      });
+      regSec.appendChild(ul);
+    }
+    regSec.appendChild(
+      domEl("p", {
+        className: "soil-report-assay-meta",
+        style: { marginTop: "8px" },
+        text: "Información orientativa de planificación: no reemplaza calicatas, sondeos SPT/CPT ni ensayos de laboratorio in situ."
+      })
+    );
+  }
+  root.appendChild(regSec);
+
+  root.appendChild(
+    domEl("footer", { className: "print-validation-disclaimer" }, [
+      domEl("strong", { text: "Aviso técnico y validación obligatoria: " }),
+      `${PRINT_BRAND_TITLE} (${PRINT_BRAND_DOMAIN}) es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados, dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra.`
+    ])
+  );
+
+  return root;
+}
+
+export async function printProyectoObraReport() {
+  const printArea = document.getElementById("printCalcMemory");
+  if (!printArea) return false;
+  const node = buildProyectoObraReportNode();
+  clearNode(printArea);
+  printArea.appendChild(node);
+  return runDedicatedPrintReport(printArea);
+}
+
 let isPrintManagerInit = false;
 let liveSnapshotsInjected = false;
 
@@ -411,9 +619,11 @@ export function initPrintManager() {
   isPrintManagerInit = true;
 
   updateLivePrintHeader();
+  updateExportPdfButtonLabel();
 
-  window.addEventListener("hormigonia:tab-changed", () => {
+  window.addEventListener("hormigonia:tab-changed", (ev) => {
     updateLivePrintHeader();
+    updateExportPdfButtonLabel(ev?.detail?.tab || null);
   });
   window.addEventListener("projectConfig:changed", () => {
     updateLivePrintHeader();
@@ -453,8 +663,12 @@ export function initPrintManager() {
   window.HormigonPrintManager = {
     PRINT_BRAND_TITLE,
     PRINT_BRAND_DOMAIN,
+    EXPORT_BTN_LABELS,
     createPrintLogoSvg,
     getActivePrintMeta,
+    updateExportPdfButtonLabel,
+    buildProyectoObraReportNode,
+    printProyectoObraReport,
     canvasToWhitePngDataUrl,
     snapshotChartForPrint,
     buildFormalReportHeader,

@@ -1281,7 +1281,44 @@ function updateAggregatesSelectorUI() {
     if (typeof populateMixLotDropdowns === "function") {
         populateMixLotDropdowns();
     }
+    if (typeof updateActiveAggregatesCompactSummary === "function") {
+        updateActiveAggregatesCompactSummary();
+    }
 }
+
+function updateActiveAggregatesCompactSummary() {
+    const container = document.getElementById("mixActiveAggregatesCompactSummary");
+    if (!container) return;
+    clearDomNode(container);
+
+    const numAgg = parseInt(document.getElementById("selectNumAggregates")?.value || "3", 10);
+    const slotDefs = [
+        { slot: "arena", label: "Arena", dens: "densSand", coef: "coefSand", moist: "moistSand", abs: "absSand" },
+        { slot: "gravilla", label: numAgg === 2 ? "Piedra" : "Gravilla", dens: "densGravilla", coef: "coefGravilla", moist: "moistGravilla", abs: "absGravilla" },
+        ...(numAgg >= 3 ? [{ slot: "grava", label: numAgg === 4 ? "Grava 1" : "Grava", dens: "densGrava", coef: "coefGrava", moist: "moistGrava", abs: "absGrava" }] : []),
+        ...(numAgg === 4 ? [{ slot: "grava2", label: "Grava 2", dens: "densGrava2", coef: "coefGrava2", moist: "moistGrava2", abs: "absGrava2" }] : [])
+    ];
+
+    slotDefs.forEach(def => {
+        const lotCode = (typeof aridosLotsStore !== "undefined" && aridosLotsStore?.selectedMixLots)
+            ? aridosLotsStore.selectedMixLots[def.slot]
+            : "";
+        const lotObj = (lotCode && typeof findAggregateLotByCode === "function") ? findAggregateLotByCode(lotCode) : null;
+        const badgeTxt = lotObj ? `#${lotObj.code}` : "Estándar";
+        const densVal = document.getElementById(def.dens)?.value || "—";
+        const coefVal = String(document.getElementById(def.coef)?.value || "—").replace(".", ",");
+        const moistVal = String(document.getElementById(def.moist)?.value || "—").replace(".", ",");
+        const absVal = String(document.getElementById(def.abs)?.value || "—").replace(".", ",");
+
+        container.appendChild(
+            aridosEl("div", { className: "agg-compact-row" }, [
+                aridosEl("strong", { text: `${def.label} (${badgeTxt}):` }),
+                aridosEl("span", { text: `ρ ${densVal} kg/m³ · Coef. ${coefVal} · Hum. ${moistVal} L/m³ · Abs. ${absVal}%` })
+            ])
+        );
+    });
+}
+window.updateActiveAggregatesCompactSummary = updateActiveAggregatesCompactSummary;
 
 const PREDEFINED_ADDITIVES = {
     "sikacrete_plus": {
@@ -3779,8 +3816,63 @@ function setupEventListeners() {
 
     // Tamaño Máx. D (mm) es de solo lectura y se actualiza automáticamente desde los tamices activos.
 
-    // Additive buttons
-    document.getElementById("btnExportPDF")?.addEventListener("click", () => {
+    // Additive buttons & contextual single PDF export button in header
+    document.getElementById("btnQuickSaveMixDesign")?.addEventListener("click", () => {
+        document.getElementById("btnSaveCurrentMix")?.click();
+    });
+
+    document.getElementById("btnExportPDF")?.addEventListener("click", async () => {
+        const activeNav = document.querySelector(".nav-tab.active");
+        const domTab = activeNav?.getAttribute("data-tab") || "proyecto-obra";
+
+        if (domTab === "proyecto-obra") {
+            await window.HormigonPrintManager?.printProyectoObraReport?.();
+            return;
+        }
+        if (domTab === "laboratorio-aridos") {
+            await window.HormigonLazyInit?.ensureTabLoadedAsync?.("laboratorio-aridos");
+            if (typeof window.printAridosReport === "function") {
+                await window.printAridosReport();
+            } else {
+                window.print();
+            }
+            return;
+        }
+        if (domTab === "produccion") {
+            await window.HormigonLazyInit?.ensureTabLoadedAsync?.("produccion");
+            if (typeof window.printProduccionReport === "function") {
+                await window.printProduccionReport();
+            } else {
+                window.print();
+            }
+            return;
+        }
+        if (domTab === "optimizacion-ia") {
+            await window.HormigonLazyInit?.ensureTabLoadedAsync?.("optimizacion-ia");
+            if (typeof window.printOptimizacionReport === "function") {
+                await window.printOptimizacionReport();
+            } else {
+                window.print();
+            }
+            return;
+        }
+        if (domTab === "geotecnia") {
+            await window.HormigonLazyInit?.ensureTabLoadedAsync?.("geotecnia");
+            const btnCons = document.getElementById("btnPrintConsolidatedSoilReport");
+            if (btnCons && !btnCons.disabled) {
+                btnCons.click();
+                return;
+            }
+            if (typeof window.printGeotechnicalReport === "function" && (window.lastDcpResult || window.lastSoilResult)) {
+                window.printGeotechnicalReport();
+                return;
+            }
+            window.HormigonPrintManager?.updateLivePrintHeader?.();
+            window.HormigonPrintManager?.injectLiveCanvasSnapshots?.();
+            window.print();
+            return;
+        }
+
         const triggerPrint = async (reportTitle) => {
             const safeTitle = String(reportTitle || currentCustomName || "Memoria_Calculo_HormigonIA");
             if (window.HormigonCarbonCard && (window.HormigonCarbonCard.isPending?.() || !window.HormigonCarbonCard.getLastEvaluation?.())) {
@@ -3801,7 +3893,7 @@ function setupEventListeners() {
             const originalTitle = document.title;
             document.title = safeTitle;
             window.print();
-        setTimeout(() => {
+            setTimeout(() => {
                 document.body.classList.remove("printing-active");
                 document.body.classList.remove("printing-dedicated-report");
                 document.title = originalTitle;
@@ -5734,6 +5826,9 @@ async function calculateAndUpdate() {
             if (typeof updateProdActiveLotsBadge === "function") {
                 updateProdActiveLotsBadge();
             }
+            if (typeof updateActiveAggregatesCompactSummary === "function") {
+                updateActiveAggregatesCompactSummary();
+            }
 
             if (typeof window.getHormigonActiveMixSnapshot === "function") {
                 window.dispatchEvent(new CustomEvent("hormigon:dosificacion-actualizada", {
@@ -6165,27 +6260,44 @@ function showProduccionWeatherPendingHint(messageText) {
     }));
 }
 
-function setProduccionWorkMode(mode) {
-    const nextMode = mode === "curing" ? "curing" : "pilot";
-    const secPilot = document.getElementById("prodSectionPilotLab");
-    const secCuring = document.getElementById("prodSectionSiteCuring");
-    const btnPilot = document.getElementById("btnProdModePilot");
-    const btnCuring = document.getElementById("btnProdModeSiteCuring");
+const PROD_SUBTAB_MAP = {
+    "receta-piloto": { btnId: "btnProdSubtabRecetaPiloto", panelId: "prodSubtabRecetaPiloto" },
+    "obra-curado": { btnId: "btnProdSubtabObraCurado", panelId: "prodSubtabObraCurado" },
+    "recepcion-probetas": { btnId: "btnProdSubtabRecepcionProbetas", panelId: "prodSubtabRecepcionProbetas" },
+    "planta-vida-util": { btnId: "btnProdSubtabPlantaVidaUtil", panelId: "prodSubtabPlantaVidaUtil" }
+};
 
-    if (secPilot) secPilot.style.display = nextMode === "pilot" ? "flex" : "none";
-    if (secCuring) secCuring.style.display = nextMode === "curing" ? "block" : "none";
-    if (btnPilot) {
-        btnPilot.classList.toggle("active", nextMode === "pilot");
-        btnPilot.setAttribute("aria-selected", nextMode === "pilot" ? "true" : "false");
-    }
-    if (btnCuring) {
-        btnCuring.classList.toggle("active", nextMode === "curing");
-        btnCuring.setAttribute("aria-selected", nextMode === "curing" ? "true" : "false");
+function switchProduccionSubtab(key) {
+    let targetKey = PROD_SUBTAB_MAP[key] ? key : "receta-piloto";
+    const targetBtn = document.getElementById(PROD_SUBTAB_MAP[targetKey].btnId);
+    if (targetBtn && (targetBtn.style.display === "none" || targetBtn.getAttribute("data-norm-hidden") === "1")) {
+        targetKey = "receta-piloto";
     }
 
-    if (nextMode === "curing" && window.HormigonSiteLocation?.getSiteLocation) {
+    Object.entries(PROD_SUBTAB_MAP).forEach(([k, meta]) => {
+        const btn = document.getElementById(meta.btnId);
+        const panel = document.getElementById(meta.panelId);
+        const isActive = k === targetKey;
+        if (btn) {
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        }
+        if (panel) {
+            panel.style.display = isActive ? "flex" : "none";
+        }
+    });
+
+    if (targetKey === "obra-curado" && window.HormigonSiteLocation?.getSiteLocation) {
         renderProduccionReadonlySiteCard(window.HormigonSiteLocation.getSiteLocation());
     }
+    if (targetKey === "recepcion-probetas") {
+        window.syncFreshConcreteFromActiveMix?.(true);
+    }
+}
+window.switchProduccionSubtab = switchProduccionSubtab;
+
+function setProduccionWorkMode(mode) {
+    switchProduccionSubtab(mode === "curing" ? "obra-curado" : "receta-piloto");
 }
 window.setProduccionWorkMode = setProduccionWorkMode;
 
@@ -6283,10 +6395,10 @@ function initProduccionModeAndLocation() {
     if (__produccionModeInitDone) return;
     __produccionModeInitDone = true;
 
-    const btnPilot = document.getElementById("btnProdModePilot");
-    const btnCuring = document.getElementById("btnProdModeSiteCuring");
-    if (btnPilot) btnPilot.addEventListener("click", () => setProduccionWorkMode("pilot"));
-    if (btnCuring) btnCuring.addEventListener("click", () => setProduccionWorkMode("curing"));
+    Object.entries(PROD_SUBTAB_MAP).forEach(([key, meta]) => {
+        const btn = document.getElementById(meta.btnId);
+        if (btn) btn.addEventListener("click", () => switchProduccionSubtab(key));
+    });
 
     document.getElementById("btnProdGoProyectoObra")?.addEventListener("click", () => {
         if (typeof window.switchTab === "function") window.switchTab("proyecto-obra");
@@ -6300,7 +6412,7 @@ function initProduccionModeAndLocation() {
         });
     }
 
-    setProduccionWorkMode("pilot");
+    switchProduccionSubtab("receta-piloto");
 }
 window.initProduccionModeAndLocation = initProduccionModeAndLocation;
 
@@ -10533,6 +10645,9 @@ function applySelectedMixLotsToCalculator(shouldRecalc = true) {
 
     updateActiveLotStatusBar();
     updateProdActiveLotsBadge();
+    if (typeof updateActiveAggregatesCompactSummary === "function") {
+        updateActiveAggregatesCompactSummary();
+    }
     if (shouldRecalc && typeof calculateAndUpdate === "function") {
         calculateAndUpdate();
     }
@@ -11471,8 +11586,17 @@ function calculateAridosLab() {
     }
     setElText("resMoistEquivalent", ev.equivMoist !== null ? ev.equivMoist.toFixed(1) : "—");
 
-    // Módulo 5: Absorción
-    const aggregateOriginType = document.getElementById("selectAggregateOriginType")?.value || "natural";
+    // Módulo 5: Absorción (derivado automáticamente de Clasificación / Origen del Árido)
+    const aathSelVal = document.getElementById("selectLabAggregateAATHType")?.value || "";
+    const aggregateOriginType = aathSelVal === "especial_reciclado" ? "reciclado" : "natural";
+    const selOriginHidden = document.getElementById("selectAggregateOriginType");
+    if (selOriginHidden) selOriginHidden.value = aggregateOriginType;
+    const lblDerivedOrigin = document.getElementById("lblDerivedAggregateOrigin");
+    if (lblDerivedOrigin) {
+        lblDerivedOrigin.textContent = aggregateOriginType === "reciclado"
+            ? "Criterio aplicado: Árido Reciclado RCD (límite absorción ≤ 7,0 %)"
+            : "Criterio aplicado: Árido Natural (evaluar hielo-deshielo si > 1,0 %)";
+    }
     const badgeAbsorcion = document.getElementById("badgeAbsorcion");
     if (ev.absCoef === null) {
         setElText("resAbsCoef", "—");
@@ -11860,6 +11984,9 @@ function calculateAridosLab() {
         saveAridosLabStateFromUI(activeLabAggregate);
         saveAridosLotToLocalStorage();
         updateActiveLotStatusBar();
+    }
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("aridos:ensayo-actualizado", { detail: { aggregate: activeLabAggregate } }));
     }
 }
 
@@ -12350,8 +12477,27 @@ window.getHormigonActiveMixSnapshot = function() {
     const cementBase = resp ? Number(resp.cementBaseM3 || 0) : parseNumInput(document.getElementById("inputCustomCement")?.value, 350);
     const waterM3 = resp ? Number(resp.waterTargetM3 || 0) : (cementBase * parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45));
     const sandM3 = resp ? (Number.isFinite(Number(resp.sandDryM3)) ? Number(resp.sandDryM3) : Number(resp.sandDryWeight || 0) / volM3) : 0;
-    const coarseM3 = resp ? (Number.isFinite(Number(resp.coarseDryTotalM3)) ? Number(resp.coarseDryTotalM3) : (Number(resp.gravillaDryWeight || 0) + Number(resp.gravaDryWeight || 0) + Number(resp.grava2DryWeight || 0)) / volM3) : 0;
+    const gravillaM3 = resp ? Number(resp.gravillaDryWeight || 0) / volM3 : 0;
+    const gravaM3 = resp ? Number(resp.gravaDryWeight || 0) / volM3 : 0;
+    const grava2M3 = resp ? Number(resp.grava2DryWeight || 0) / volM3 : 0;
+    const coarseM3 = resp ? (Number.isFinite(Number(resp.coarseDryTotalM3)) ? Number(resp.coarseDryTotalM3) : (gravillaM3 + gravaM3 + grava2M3)) : 0;
     const spM3 = resp ? (Number.isFinite(Number(resp.superplasticizerKgM3)) ? Number(resp.superplasticizerKgM3) : 0) : 0;
+
+    // Agua libre por m³ (misma fórmula exacta que dosificación: bulk * (moistHeq - dens * abs/100))
+    const calcSlotFreeWaterM3 = (dryKgM3, densId, moistId, absId) => {
+        if (!(dryKgM3 > 0)) return 0;
+        const dens = Math.max(1, parseNumInput(document.getElementById(densId)?.value, 1600));
+        const moistHeq = Math.max(0, parseNumInput(document.getElementById(moistId)?.value, 0));
+        const absPct = Math.max(0, parseNumInput(document.getElementById(absId)?.value, 0));
+        const bulk = dryKgM3 / dens;
+        return bulk * (moistHeq - (dens * absPct / 100.0));
+    };
+    const wSandFreeM3 = calcSlotFreeWaterM3(sandM3, "densSand", "moistSand", "absSand");
+    const wGravillaFreeM3 = calcSlotFreeWaterM3(gravillaM3, "densGravilla", "moistGravilla", "absGravilla");
+    const wGravaFreeM3 = calcSlotFreeWaterM3(gravaM3, "densGrava", "moistGrava", "absGrava");
+    const wGrava2FreeM3 = calcSlotFreeWaterM3(grava2M3, "densGrava2", "moistGrava2", "absGrava2");
+    const wCoarseFreeM3 = wGravillaFreeM3 + wGravaFreeM3 + wGrava2FreeM3;
+    const wTotalFreeM3 = wSandFreeM3 + wCoarseFreeM3;
 
     return {
         ready: Boolean(resp && Number(resp.cementBaseM3) > 0),
@@ -12359,6 +12505,9 @@ window.getHormigonActiveMixSnapshot = function() {
         escoria_kg: scm ? Number(scm.escoria_kg || 0) : 0,
         ceniza_kg: scm ? Number(scm.ceniza_kg || 0) : 0,
         agua_kg: waterM3,
+        agua_libre_fino_kg: Number(Math.max(0, wSandFreeM3).toFixed(2)),
+        agua_libre_grueso_kg: Number(Math.max(0, wCoarseFreeM3).toFixed(2)),
+        agua_neta_mezclado_kg: Number(Math.max(0, waterM3 - wTotalFreeM3).toFixed(2)),
         agregado_fino_kg: sandM3,
         agregado_grueso_kg: coarseM3,
         superplastificante_kg: scm && Number(scm.superplastificante_kg) > 0 ? Number(scm.superplastificante_kg) : spM3,
@@ -12366,6 +12515,10 @@ window.getHormigonActiveMixSnapshot = function() {
         resistencia_fcm_mpa: Number(resp?.resistenciaTeorica?.fcmMpa || 27.6),
         aire_pct: parseNumInput(document.getElementById("inputAirPercentage")?.value, 1.5),
         wc: Number(resp?.effectiveWC || parseNumInput(document.getElementById("inputCustomWC")?.value, 0.45)),
+        asentamiento_nominal_cm: parseNumInput(document.getElementById("inputSlumpTarget")?.value, 10),
+        tmn_mm: parseNumInput(document.getElementById("inputMaxSieveSize")?.value, 19),
+        cirsoc_concrete_type: document.getElementById("selectCirsocConcreteType")?.value || "armado",
+        cirsoc_exposure_raw: document.getElementById("selectExposureClass")?.value || "ninguna",
         norma,
         clases_exposicion: Array.isArray(env?.clases) ? env.clases : [],
         cement_category: cementCat,

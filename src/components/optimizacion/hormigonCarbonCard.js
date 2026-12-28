@@ -9,12 +9,41 @@ import { clearPlantLocation, getPlantRoute, getSiteLocation, subscribeSiteLocati
 
 const DEBOUNCE_MS = 250;
 
-const CEMENT_TO_IRAM_DEFAULT = {
+export const CEMENT_TO_IRAM_DEFAULT = {
   CPC40: "CPC",
   CPC30: "CPC",
   CPN50: "CPN",
   LC3: "LC3"
 };
+
+const CEMENT_TO_ALLOWED_IRAM = {
+  LC3: ["LC3", "CUSTOM"],
+  CPN50: ["CPN", "CPF", "CUSTOM"],
+  CPC40: ["CPC", "CPF", "CPE", "CPP", "CAH", "CUSTOM"],
+  CPC30: ["CPC", "CPF", "CPE", "CPP", "CAH", "CUSTOM"]
+};
+
+export function getAllowedIramFamiliesForCategory(cementCategory) {
+  const key = String(cementCategory || "CPC40").trim().toUpperCase();
+  return CEMENT_TO_ALLOWED_IRAM[key] || CEMENT_TO_ALLOWED_IRAM.CPC40;
+}
+
+export function syncIramSelectForCementCategory(selCat, selIram, wrapCustom, { forceDefault = false } = {}) {
+  if (!selIram) return;
+  const catVal = selCat?.value || "CPC40";
+  const allowed = getAllowedIramFamiliesForCategory(catVal);
+  const allowedSet = new Set(allowed);
+  Array.from(selIram.options).forEach((opt) => {
+    opt.disabled = !allowedSet.has(opt.value);
+  });
+  const mappedDefault = CEMENT_TO_IRAM_DEFAULT[catVal] || allowed[0] || "CPC";
+  if (forceDefault || !allowedSet.has(selIram.value)) {
+    selIram.value = mappedDefault;
+  }
+  if (wrapCustom) {
+    wrapCustom.style.display = selIram.value === "CUSTOM" ? "block" : "none";
+  }
+}
 
 const SEMAPHORE_STYLES = {
   green: { bg: "rgba(16, 185, 129, 0.18)", fg: "#10b981", markerLeft: "15%" },
@@ -296,11 +325,11 @@ function initHormigonCarbonCard() {
   const selTransp = getEl("selectCarbonTransportProfile");
 
   if (selCat && selIram) {
+    syncIramSelectForCementCategory(selCat, selIram, wrapCustom, { forceDefault: false });
     selCat.addEventListener("change", () => {
+      syncIramSelectForCementCategory(selCat, selIram, wrapCustom, { forceDefault: true });
       if (window.__suppressAutoCarbonHook) return;
-      const mapped = CEMENT_TO_IRAM_DEFAULT[selCat.value] || "CPC";
-      selIram.value = mapped;
-      if (wrapCustom) wrapCustom.style.display = "none";
+      scheduleRefresh();
     });
   }
 
@@ -346,6 +375,7 @@ function initHormigonCarbonCard() {
   });
 
   window.addEventListener("hormigon:dosificacion-actualizada", () => {
+    syncIramSelectForCementCategory(selCat, selIram, wrapCustom, { forceDefault: false });
     if (window.__suppressAutoCarbonHook) return;
     scheduleRefresh();
   });
