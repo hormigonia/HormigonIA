@@ -375,4 +375,184 @@ describe("workspaceManager: snapshot, Undo/Redo y auto-guardado", () => {
     expect(opened).toBe(true);
     expect(env.wcInput.value).toBe("0.38");
   });
+
+  it("regresión crítica: preserva campos de Estudio de Suelos no montado, re-hidrata maestros→hijos vía lazyInit y protege snapshot local frente a nube vieja", async () => {
+    const sharedStorage = createMemoryStorage();
+    const sharedSession = createMemoryStorage();
+
+    function buildSessionDom({ mountSuelos = false, defaultSuelosValues = {} } = {}) {
+      const elements = new Map();
+      const docListeners = new Map();
+      const winListeners = new Map();
+      const suelosControls = [];
+
+      const projectNameInput = createFakeControl({
+        id: "inputProyectoNombre",
+        tagName: "INPUT",
+        type: "text",
+        value: "Obra Inicial",
+        labelText: "Nombre del proyecto",
+        parentTab: "tab-proyecto-obra"
+      });
+      elements.set("inputProyectoNombre", projectNameInput);
+
+      const proyectoTab = {
+        id: "tab-proyecto-obra",
+        querySelectorAll: (sel) => (sel === "tbody" ? [] : [projectNameInput])
+      };
+      elements.set("tab-proyecto-obra", proyectoTab);
+
+      const attachSuelosControls = () => {
+        suelosControls.length = 0;
+        const specs = [
+          { id: "cirsoc401TipoZapata", tagName: "SELECT", value: defaultSuelosValues.tipo ?? "corrida", options: [{ value: "corrida" }, { value: "platea" }, { value: "pilotin" }] },
+          { id: "cirsoc401B", tagName: "INPUT", type: "text", value: defaultSuelosValues.b ?? "2,0" },
+          { id: "cirsoc401L", tagName: "INPUT", type: "text", value: defaultSuelosValues.l ?? "3,0" },
+          { id: "cirsoc401Df", tagName: "INPUT", type: "text", value: defaultSuelosValues.df ?? "1,5" },
+          { id: "cirsoc401Cohesion", tagName: "INPUT", type: "text", value: defaultSuelosValues.c ?? "15,0" },
+          { id: "cirsoc401Phi", tagName: "INPUT", type: "text", value: defaultSuelosValues.phi ?? "30,0" }
+        ];
+        for (const sp of specs) {
+          const ctrl = createFakeControl({ ...sp, parentTab: "tab-geotecnia" });
+          if (sp.options) ctrl.options = sp.options;
+          suelosControls.push(ctrl);
+          elements.set(sp.id, ctrl);
+        }
+      };
+
+      if (mountSuelos) attachSuelosControls();
+
+      const suelosTab = {
+        id: "tab-geotecnia",
+        querySelectorAll: (sel) => (sel === "tbody" ? [] : suelosControls)
+      };
+      elements.set("tab-geotecnia", suelosTab);
+
+      class FakeEvent {
+        constructor(type, init = {}) {
+          this.type = type;
+          this.bubbles = Boolean(init.bubbles);
+          this.defaultPrevented = false;
+        }
+        preventDefault() {
+          this.defaultPrevented = true;
+        }
+      }
+      class FakeCustomEvent extends FakeEvent {
+        constructor(type, init = {}) {
+          super(type, init);
+          this.detail = init.detail;
+        }
+      }
+
+      globalThis.Event = FakeEvent;
+      globalThis.CustomEvent = FakeCustomEvent;
+      globalThis.localStorage = sharedStorage;
+      globalThis.sessionStorage = sharedSession;
+      globalThis.document = {
+        getElementById: (id) => elements.get(id) || null,
+        querySelector: (sel) => (sel === ".nav-tab.active" ? { getAttribute: () => "proyecto-obra" } : null),
+        addEventListener: (t, fn) => {
+          if (!docListeners.has(t)) docListeners.set(t, []);
+          docListeners.get(t).push(fn);
+        },
+        dispatchEvent: (ev) => {
+          for (const fn of docListeners.get(ev.type) || []) fn(ev);
+          return true;
+        },
+        defaultView: { Event: FakeEvent }
+      };
+      globalThis.window = {
+        localStorage: sharedStorage,
+        sessionStorage: sharedSession,
+        addEventListener: (t, fn) => {
+          if (!winListeners.has(t)) winListeners.set(t, []);
+          winListeners.get(t).push(fn);
+        },
+        dispatchEvent: (ev) => {
+          for (const fn of winListeners.get(ev.type) || []) fn(ev);
+          return true;
+        }
+      };
+
+      return { elements, attachSuelosControls, projectNameInput };
+    }
+
+    // (1) Arrancar en Proyecto y Obra sin montar Estudio de Suelos
+    const dom1 = buildSessionDom({ mountSuelos: false });
+    const pc1 = await import("../src/lib/projectConfig.js");
+    pc1.updateProjectConfig({ projectName: "Obra Test", isGuest: true, configured: true }, { emit: false });
+    const wm1 = await import("../src/lib/workspaceManager.js");
+    const lazy1 = await import("../src/lib/lazyInit.js");
+    wm1.initWorkspaceManager();
+
+    // (2) Montar Estudio de Suelos, editar a Platea con B=8,5 L=12,0 Df=2,4 c=35,0 phi=22,0 y esperar autosave
+    dom1.attachSuelosControls();
+    const tipo = dom1.elements.get("cirsoc401TipoZapata");
+    const b = dom1.elements.get("cirsoc401B");
+    const l = dom1.elements.get("cirsoc401L");
+    const df = dom1.elements.get("cirsoc401Df");
+    const coh = dom1.elements.get("cirsoc401Cohesion");
+    const phi = dom1.elements.get("cirsoc401Phi");
+    tipo.value = "platea";
+    globalThis.document.dispatchEvent({ type: "change", target: tipo });
+    b.value = "8,5";
+    globalThis.document.dispatchEvent({ type: "change", target: b });
+    l.value = "12,0";
+    globalThis.document.dispatchEvent({ type: "change", target: l });
+    df.value = "2,4";
+    globalThis.document.dispatchEvent({ type: "change", target: df });
+    coh.value = "35,0";
+    globalThis.document.dispatchEvent({ type: "change", target: coh });
+    phi.value = "22,0";
+    globalThis.document.dispatchEvent({ type: "change", target: phi });
+    await vi.advanceTimersByTimeAsync(1000);
+    lazy1.resetLazyInitForTests();
+
+    // (3) Simular recarga completa desde cero en Proyecto y Obra (Suelos desmontado) y disparar otro autosave
+    vi.resetModules();
+    const dom2 = buildSessionDom({ mountSuelos: false });
+    const pc2 = await import("../src/lib/projectConfig.js");
+    pc2.updateProjectConfig({ projectName: "Obra Test", isGuest: true, configured: true }, { emit: false });
+    const wm2 = await import("../src/lib/workspaceManager.js");
+    const lazy2 = await import("../src/lib/lazyInit.js");
+    wm2.initWorkspaceManager();
+
+    dom2.projectNameInput.value = "Obra Editada Recarga";
+    globalThis.document.dispatchEvent({ type: "change", target: dom2.projectNameInput });
+    await vi.advanceTimersByTimeAsync(1000);
+
+    // Verificar en localStorage que tabs.suelos.fields NO se perdió
+    const storedAfterReload = JSON.parse(sharedStorage.getItem(wm2.WORKSPACES_STORAGE_KEY));
+    const savedSuelos = storedAfterReload.projects[storedAfterReload.activeProjectId].snapshot.tabs.suelos.fields;
+    expect(savedSuelos.cirsoc401TipoZapata.value).toBe("platea");
+    expect(savedSuelos.cirsoc401B.value).toBe("8,5");
+    expect(savedSuelos.cirsoc401L.value).toBe("12,0");
+    expect(savedSuelos.cirsoc401Df.value).toBe("2,4");
+
+    // (4) Recién ahora montar Estudio de Suelos vía lazyInit con valores por defecto (corrida / 2,0 / 1,5)
+    lazy2.registerTabInit("geotecnia", () => {
+      dom2.attachSuelosControls();
+    });
+    lazy2.ensureTabInitialized("geotecnia");
+
+    expect(dom2.elements.get("cirsoc401TipoZapata").value).toBe("platea");
+    expect(dom2.elements.get("cirsoc401B").value).toBe("8,5");
+    expect(dom2.elements.get("cirsoc401L").value).toBe("12,0");
+    expect(dom2.elements.get("cirsoc401Df").value).toBe("2,4");
+    expect(dom2.elements.get("cirsoc401Cohesion").value).toBe("35,0");
+    expect(dom2.elements.get("cirsoc401Phi").value).toBe("22,0");
+
+    // (5) Protección contra sobreescritura desde nube más vieja o igual
+    expect(
+      wm2.shouldPreferCloudEntry({ updatedAt: "2026-12-29T16:40:00.000Z" }, "2026-12-29T16:39:00.000Z")
+    ).toBe(false);
+    expect(
+      wm2.shouldPreferCloudEntry({ updatedAt: "2026-12-29T16:40:00.000Z" }, "2026-12-29T16:40:00.000Z")
+    ).toBe(false);
+    expect(
+      wm2.shouldPreferCloudEntry({ updatedAt: "2026-12-29T16:40:00.000Z" }, "2026-12-29T16:41:00.000Z")
+    ).toBe(true);
+    expect(wm2.shouldPreferCloudEntry(null, "2026-12-29T16:41:00.000Z")).toBe(true);
+  });
 });

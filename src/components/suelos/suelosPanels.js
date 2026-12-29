@@ -3684,16 +3684,19 @@ export function mountCirsoc401Panel(container) {
     }
   }
 
-  function applyTipologiaLayout() {
+  function applyTipologiaLayout({ allowDefaultDimensionAdjust = false } = {}) {
     const tip = obtenerTipologiaCirsoc401(selTipoZapata.value);
     const isDeep = tip.familia === "profunda";
     const needsL = isDeep || tip.id === "rectangular" || tip.id === "platea";
+    const isRestoringNow = typeof window !== "undefined" && Boolean(window.HormigonWorkspace?.isRestoring?.());
 
     if (isDeep) {
       lblB.textContent = "Diámetro D (m):";
       lblL.textContent = "Longitud empotrada L (m):";
-      if (parseOptionalNumber(inB.value) >= 1.5) inB.value = "0,6";
-      if (parseOptionalNumber(inL.value) < 3) inL.value = "8,0";
+      if (allowDefaultDimensionAdjust && !isRestoringNow) {
+        if (parseOptionalNumber(inB.value) >= 1.5) inB.value = "0,6";
+        if (parseOptionalNumber(inL.value) < 3) inL.value = "8,0";
+      }
     } else if (tip.id === "circular") {
       lblB.textContent = "Diámetro D (m):";
     } else if (tip.id === "cuadrada") {
@@ -3883,7 +3886,7 @@ export function mountCirsoc401Panel(container) {
   btnCalcBlockB.addEventListener("click", runBlockBCalc);
 
   selTipoZapata.addEventListener("change", () => {
-    applyTipologiaLayout();
+    applyTipologiaLayout({ allowDefaultDimensionAdjust: true });
     runBlockACalc();
     runBlockBCalc();
   });

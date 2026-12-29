@@ -60,6 +60,19 @@ const SILENT_RESTORE_FIELD_IDS = new Set([
   "inputForecastDate",
   "inputForecastTime"
 ]);
+const MASTER_CONTROL_ORDER = [
+  "cirsoc401TipoZapata",
+  "cirsoc401EnsayoCarga",
+  "cirsoc401SptTipoSuelo",
+  "cirsoc401DqTipoSuelo",
+  "chkProyectoInSitu",
+  "optChkWhatIfMode",
+  "selectProdConcreteSource",
+  "selectProbetasModo",
+  "selectDesignMethod",
+  "selectLabActiveAggregate"
+];
+const MASTER_CONTROL_SET = new Set(MASTER_CONTROL_ORDER);
 
 export function sanitizePlainObject(value, depth = 0) {
   if (depth > 32) return null;
@@ -345,13 +358,34 @@ export function describeControlAction(el, tabKey = "hormigon", doc = typeof docu
   return `${prefix}: ${fieldName} · ${hhmm}`;
 }
 
+function getActiveStoredSnapshot() {
+  const fromHist = historyStack.getCurrentEntry?.()?.snapshot;
+  if (fromHist && typeof fromHist === "object") return fromHist;
+  if (activeProjectId) {
+    const store = loadWorkspacesStore();
+    const saved = store.projects?.[activeProjectId]?.snapshot;
+    if (saved && typeof saved === "object") return saved;
+  }
+  return null;
+}
+
+export function shouldPreferCloudEntry(localEntry, cloudUpdatedAt) {
+  if (!localEntry || typeof localEntry !== "object") return true;
+  const localTs = Date.parse(localEntry.updatedAt || "");
+  const cloudTs = Date.parse(cloudUpdatedAt || "");
+  if (!Number.isFinite(cloudTs)) return false;
+  if (!Number.isFinite(localTs)) return true;
+  return cloudTs > localTs;
+}
+
 export function captureWorkspaceSnapshot(
   doc = typeof document !== "undefined" ? document : null,
-  { flushLazy = true } = {}
+  { flushLazy = true, preserveUnmounted = true } = {}
 ) {
   if (flushLazy && typeof window !== "undefined") {
     window.HormigonLazyInit?.flushAllPendingInits?.();
   }
+  const prevSnap = preserveUnmounted ? getActiveStoredSnapshot() : null;
   const cfg = getProjectConfig();
   const snapshot = {
     version: 2,
@@ -370,36 +404,50 @@ export function captureWorkspaceSnapshot(
     extras: {}
   };
 
+  // Preservar pestañas previas no incluidas en WORKSPACE_TAB_CONTAINERS si existieran
+  if (prevSnap?.tabs && typeof prevSnap.tabs === "object") {
+    for (const [k, v] of Object.entries(prevSnap.tabs)) {
+      snapshot.tabs[k] = safeClone(v) || { fields: {}, tables: {} };
+    }
+  }
+
   if (doc) {
     for (const [tabKey, containerId] of Object.entries(WORKSPACE_TAB_CONTAINERS)) {
+      const prevTab = prevSnap?.tabs?.[tabKey];
+      const fields = prevTab?.fields && typeof prevTab.fields === "object"
+        ? safeClone(prevTab.fields) || {}
+        : {};
+      const tables = prevTab?.tables && typeof prevTab.tables === "object"
+        ? safeClone(prevTab.tables) || {}
+        : {};
+
       const container = doc.getElementById(containerId);
-      if (!container) continue;
-
-      const fields = {};
-      container.querySelectorAll("input, select, textarea").forEach((ctrl) => {
-        if (!ctrl.id || !isTrackableControl(ctrl)) return;
-        fields[ctrl.id] = readControlState(ctrl);
-      });
-
-      const tables = {};
-      const tbodies = container.querySelectorAll("tbody");
-      tbodies.forEach((tb, tbIdx) => {
-        const key = getTbodyKey(tb, container, tbIdx);
-        const rows = [];
-        let hasAnonControls = false;
-        tb.querySelectorAll("tr").forEach((tr) => {
-          const rowVals = [];
-          tr.querySelectorAll("input, select, textarea").forEach((ctrl) => {
-            if (ctrl.id || !isTrackableControl(ctrl)) return;
-            hasAnonControls = true;
-            rowVals.push(readControlState(ctrl));
-          });
-          rows.push(rowVals);
+      if (container) {
+        const ctrls = container.querySelectorAll("input, select, textarea");
+        ctrls.forEach((ctrl) => {
+          if (!ctrl.id || !isTrackableControl(ctrl)) return;
+          fields[ctrl.id] = readControlState(ctrl);
         });
-        if (hasAnonControls && rows.length > 0) {
-          tables[key] = rows;
-        }
-      });
+
+        const tbodies = container.querySelectorAll("tbody");
+        tbodies.forEach((tb, tbIdx) => {
+          const key = getTbodyKey(tb, container, tbIdx);
+          const rows = [];
+          let hasAnonControls = false;
+          tb.querySelectorAll("tr").forEach((tr) => {
+            const rowVals = [];
+            tr.querySelectorAll("input, select, textarea").forEach((ctrl) => {
+              if (ctrl.id || !isTrackableControl(ctrl)) return;
+              hasAnonControls = true;
+              rowVals.push(readControlState(ctrl));
+            });
+            rows.push(rowVals);
+          });
+          if (hasAnonControls && rows.length > 0) {
+            tables[key] = rows;
+          }
+        });
+      }
 
       snapshot.tabs[tabKey] = { fields, tables };
     }
@@ -407,6 +455,8 @@ export function captureWorkspaceSnapshot(
 
   if (typeof window !== "undefined" && window.aridosLabData && typeof window.aridosLabData === "object") {
     snapshot.extras.aridosLabData = safeClone(window.aridosLabData);
+  } else if (prevSnap?.extras?.aridosLabData) {
+    snapshot.extras.aridosLabData = safeClone(prevSnap.extras.aridosLabData);
   }
 
   return sanitizePlainObject(snapshot);
@@ -419,6 +469,7 @@ export function captureWorkspaceSnapshot(
 const historyStack = new WorkspaceHistoryStack(MAX_HISTORY_ENTRIES);
 
 let isRestoring = false;
+let suppressDepth = 0;
 let initialized = false;
 let listenersBound = false;
 let initialBlankSnapshot = null;
@@ -606,41 +657,10 @@ export function restoreWorkspaceSnapshot(snapshot, doc = typeof document !== "un
         const container = doc.getElementById(containerId);
         const tabState = snapshot.tabs[tabKey];
         if (!container || !tabState) continue;
-
-        const fields = tabState.fields || {};
         // En Hormigón evitamos despachar listeners en cascada que ejecuten autoAdjustCustomParamsFromStrength
         // y pisen el w/c o cemento restaurados; luego calculateAndUpdate() recalcula directo desde el DOM.
         const shouldDispatch = tabKey !== "hormigon";
-        for (const [fieldId, fieldState] of Object.entries(fields)) {
-          if (NORM_MANAGED_FIELD_IDS.has(fieldId)) continue;
-          const ctrl = doc.getElementById(fieldId);
-          if (!ctrl || !isTrackableControl(ctrl)) continue;
-          if (ctrl.dataset?.normLocked === "1" || ctrl.disabled) continue;
-          const fieldShouldDispatch = shouldDispatch && !SILENT_RESTORE_FIELD_IDS.has(fieldId);
-          applyControlValue(ctrl, fieldState, doc, fieldShouldDispatch);
-        }
-
-        const tables = tabState.tables || {};
-        const tbodies = container.querySelectorAll("tbody");
-        tbodies.forEach((tb, tbIdx) => {
-          const key = getTbodyKey(tb, container, tbIdx);
-          const savedRows = tables[key];
-          if (!Array.isArray(savedRows)) return;
-          const trs = tb.querySelectorAll("tr");
-          savedRows.forEach((rowVals, rowIdx) => {
-            const tr = trs[rowIdx];
-            if (!tr || !Array.isArray(rowVals)) return;
-            const anonCtrls = Array.from(tr.querySelectorAll("input, select, textarea")).filter(
-              (c) => !c.id && isTrackableControl(c)
-            );
-            rowVals.forEach((cellState, colIdx) => {
-              const ctrl = anonCtrls[colIdx];
-              if (ctrl && !ctrl.disabled) {
-                applyControlValue(ctrl, cellState, doc);
-              }
-            });
-          });
-        });
+        restoreTabStateOrdered(container, tabState, doc, shouldDispatch);
       }
     }
 
@@ -666,8 +686,126 @@ export function restoreWorkspaceSnapshot(snapshot, doc = typeof document !== "un
   }
 }
 
+function restoreTabStateOrdered(container, tabState, doc, shouldDispatch) {
+  if (!container || !tabState || typeof tabState !== "object") return false;
+  const fields = tabState.fields || {};
+  let appliedAny = false;
+
+  const applyFieldById = (fieldId) => {
+    if (NORM_MANAGED_FIELD_IDS.has(fieldId)) return;
+    const fieldState = fields[fieldId];
+    if (!fieldState) return;
+    const ctrl = doc?.getElementById(fieldId);
+    if (!ctrl || !isTrackableControl(ctrl)) return;
+    if (ctrl.dataset?.normLocked === "1" || ctrl.disabled) return;
+    const fieldShouldDispatch = shouldDispatch && !SILENT_RESTORE_FIELD_IDS.has(fieldId);
+    if (applyControlValue(ctrl, fieldState, doc, fieldShouldDispatch)) {
+      appliedAny = true;
+    }
+  };
+
+  // Fase A — Controles maestros (visibilidad, etiquetas y modos)
+  for (const masterId of MASTER_CONTROL_ORDER) {
+    if (Object.prototype.hasOwnProperty.call(fields, masterId)) {
+      applyFieldById(masterId);
+    }
+  }
+  for (const fieldId of Object.keys(fields)) {
+    if (MASTER_CONTROL_SET.has(fieldId)) continue;
+    const ctrl = doc?.getElementById(fieldId);
+    if (!ctrl || !isTrackableControl(ctrl)) continue;
+    const tag = String(ctrl.tagName || "").toUpperCase();
+    const t = tag === "INPUT" ? String(ctrl.type || "text").toLowerCase() : "";
+    if (tag === "SELECT" || t === "checkbox" || t === "radio") {
+      applyFieldById(fieldId);
+    }
+  }
+
+  // Fase B — Inputs hijos y tablas dinámicas
+  for (const fieldId of Object.keys(fields)) {
+    if (MASTER_CONTROL_SET.has(fieldId)) continue;
+    const ctrl = doc?.getElementById(fieldId);
+    if (!ctrl || !isTrackableControl(ctrl)) continue;
+    const tag = String(ctrl.tagName || "").toUpperCase();
+    const t = tag === "INPUT" ? String(ctrl.type || "text").toLowerCase() : "";
+    if (tag === "SELECT" || t === "checkbox" || t === "radio") continue;
+    applyFieldById(fieldId);
+  }
+
+  const tables = tabState.tables || {};
+  const tbodies = container.querySelectorAll("tbody");
+  tbodies.forEach((tb, tbIdx) => {
+    const key = getTbodyKey(tb, container, tbIdx);
+    const savedRows = tables[key];
+    if (!Array.isArray(savedRows)) return;
+    const trs = tb.querySelectorAll("tr");
+    savedRows.forEach((rowVals, rowIdx) => {
+      const tr = trs[rowIdx];
+      if (!tr || !Array.isArray(rowVals)) return;
+      const anonCtrls = Array.from(tr.querySelectorAll("input, select, textarea")).filter(
+        (c) => !c.id && isTrackableControl(c)
+      );
+      rowVals.forEach((cellState, colIdx) => {
+        const ctrl = anonCtrls[colIdx];
+        if (ctrl && !ctrl.disabled) {
+          if (applyControlValue(ctrl, cellState, doc, shouldDispatch)) {
+            appliedAny = true;
+          }
+        }
+      });
+    });
+  });
+
+  return appliedAny;
+}
+
 export function isWorkspaceRestoring() {
   return isRestoring;
+}
+
+export function runWithSuppressedAutosave(fn) {
+  if (typeof fn !== "function") return undefined;
+  suppressDepth += 1;
+  const prevRestoring = isRestoring;
+  isRestoring = true;
+  try {
+    return fn();
+  } finally {
+    suppressDepth = Math.max(0, suppressDepth - 1);
+    isRestoring = suppressDepth > 0 ? true : prevRestoring;
+  }
+}
+
+export function rehydrateMountedContainer(
+  container,
+  doc = typeof document !== "undefined" ? document : null
+) {
+  if (!container || !container.id || !doc) return false;
+  const tabEntry = Object.entries(WORKSPACE_TAB_CONTAINERS).find(([, cid]) => cid === container.id);
+  if (!tabEntry) return false;
+  const [tabKey] = tabEntry;
+  const snap = getActiveStoredSnapshot();
+  const tabState = snap?.tabs?.[tabKey];
+  if (!tabState || typeof tabState !== "object") return false;
+
+  const shouldDispatch = tabKey !== "hormigon";
+  return Boolean(
+    runWithSuppressedAutosave(() => {
+      const changed = restoreTabStateOrdered(container, tabState, doc, shouldDispatch);
+      if (changed && typeof window !== "undefined") {
+        try {
+          if (tabKey === "hormigon" && typeof window.calculateAndUpdate === "function") {
+            window.calculateAndUpdate();
+          } else if (tabKey === "aridos" && typeof window.calculateAridosLab === "function") {
+            window.calculateAridosLab();
+          }
+        } catch {
+          // No bloquear hidratación por errores parciales
+        }
+      }
+      return changed;
+    })
+  );
 }
 
 function getFieldCoalesceKey(ctrl, tabKey) {
@@ -1119,7 +1257,7 @@ export async function listSavedProjectsAsync() {
             const projId = row.codigo || `cloud_${row.id}`;
             const localMatch = merged.get(projId);
             const cloudTime = row.updated_at || row.created_at || new Date().toISOString();
-            const useCloud = !localMatch || new Date(cloudTime).getTime() >= new Date(localMatch.updatedAt || 0).getTime();
+            const useCloud = shouldPreferCloudEntry(localMatch, cloudTime);
 
             if (useCloud) {
               merged.set(projId, {
@@ -1376,7 +1514,7 @@ export function initWorkspaceManager() {
 
   if (!initialized) {
     initialized = true;
-    const domSnap = captureWorkspaceSnapshot(document, { flushLazy: false });
+    const domSnap = captureWorkspaceSnapshot(document, { flushLazy: false, preserveUnmounted: false });
     const store = loadWorkspacesStore();
     if (!store.blankTemplate) {
       store.blankTemplate = safeClone(domSnap);
@@ -1441,15 +1579,23 @@ export function refreshWorkspaceAuthState() {
   if (isGuestMode()) {
     setSaveStatus({
       state: "local_guest",
-      label: `Modo local · ${hhmm}`,
+      label: `Modo local · Guardado ${hhmm}`,
       source: "local"
     });
   } else {
+    const localTs = Date.parse(active?.updatedAt || "");
+    const syncedTs = Date.parse(active?.lastSyncedAt || "");
+    const needsCloudPush = Boolean(
+      active && (active.dirty || !active.cloudRecordId || (Number.isFinite(localTs) && (!Number.isFinite(syncedTs) || localTs > syncedTs)))
+    );
     setSaveStatus({
-      state: active?.cloudRecordId ? "saved_cloud" : "idle",
-      label: active?.cloudRecordId ? `☁️ Guardado ${hhmm}` : `Modo local · ${hhmm}`,
-      source: active?.cloudRecordId ? "cloud" : "local"
+      state: needsCloudPush ? "offline_local" : "saved_cloud",
+      label: needsCloudPush ? `Modo local · Guardado ${hhmm}` : `☁️ Guardado ${hhmm}`,
+      source: needsCloudPush ? "local" : "cloud"
     });
+    if (needsCloudPush) {
+      scheduleAutosave();
+    }
   }
 }
 
@@ -1475,6 +1621,7 @@ export function resetWorkspaceManagerForTests() {
   pendingInputTimer = null;
   pendingInputMeta = null;
   isRestoring = false;
+  suppressDepth = 0;
   initialized = false;
   listenersBound = false;
   initialBlankSnapshot = null;
@@ -1490,6 +1637,9 @@ if (typeof window !== "undefined") {
   window.HormigonWorkspace = {
     captureWorkspaceSnapshot,
     restoreWorkspaceSnapshot,
+    rehydrateMountedContainer,
+    runWithSuppressedAutosave,
+    shouldPreferCloudEntry,
     saveWorkspaceNow,
     flushAutosaveImmediately,
     createNewProject,

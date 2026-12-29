@@ -350,6 +350,41 @@ function scheduleSilentBackgroundRetry(domTab) {
   pendingRecoveryTabs.set(domTab, { attempts: attempts + 1, timerId });
 }
 
+const TAB_DOM_TO_CONTAINER_ID = {
+  "proyecto-obra": "tab-proyecto-obra",
+  geotecnia: "tab-geotecnia",
+  "laboratorio-aridos": "tab-laboratorio-aridos",
+  "laboratorio-hormigon": "tab-laboratorio-hormigon",
+  produccion: "tab-produccion",
+  "optimizacion-ia": "tab-optimizacion-ia"
+};
+
+function runTasksWithSuppressedAutosave(tasks, domTab) {
+  const exec = () => {
+    for (const fn of tasks) {
+      runTaskSafely(fn, domTab);
+    }
+  };
+  if (typeof window !== "undefined" && typeof window.HormigonWorkspace?.runWithSuppressedAutosave === "function") {
+    window.HormigonWorkspace.runWithSuppressedAutosave(exec);
+  } else {
+    exec();
+  }
+}
+
+function rehydrateTabContainer(domTab) {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+  const containerId = TAB_DOM_TO_CONTAINER_ID[domTab];
+  if (!containerId) return;
+  const containerEl = document.getElementById(containerId);
+  if (!containerEl) return;
+  try {
+    window.HormigonWorkspace?.rehydrateMountedContainer?.(containerEl, document);
+  } catch (err) {
+    console.warn(`Error re-hidratando pestaña ${domTab}:`, err?.message || err);
+  }
+}
+
 export function registerTabInit(domTab, tasks) {
   if (!domTab) return;
   const list = Array.isArray(tasks) ? tasks : [tasks];
@@ -357,7 +392,8 @@ export function registerTabInit(domTab, tasks) {
   if (valid.length === 0) return;
 
   if (initializedTabs.has(domTab)) {
-    for (const fn of valid) runTaskSafely(fn, domTab);
+    runTasksWithSuppressedAutosave(valid, domTab);
+    rehydrateTabContainer(domTab);
     dispatchWindowEvent("hormigonia:tab-initialized", { tab: domTab });
     return;
   }
@@ -383,9 +419,8 @@ export function ensureTabInitialized(domTab) {
     const snapshot = queue.splice(0, queue.length);
     pendingTabTasks.delete(domTab);
     initializedTabs.add(domTab);
-    for (const fn of snapshot) {
-      runTaskSafely(fn, domTab);
-    }
+    runTasksWithSuppressedAutosave(snapshot, domTab);
+    rehydrateTabContainer(domTab);
     dispatchWindowEvent("hormigonia:tab-initialized", { tab: domTab });
     return true;
   }
