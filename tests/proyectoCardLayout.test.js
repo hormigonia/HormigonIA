@@ -66,11 +66,26 @@ describe("Proyecto y Obra: layout sin huecos vacíos y Vite open: false", () => 
     expect(panelSrc).toContain('id: "proyectoWsToolbar"');
     expect(panelSrc).toContain('id: "proyectoWsSharedSlot"');
     expect(panelSrc).toContain('text: "Origen del Hormigón y Traslado a Obra (Carbono A4)"');
+    expect(panelSrc).toContain("createLocatorMap");
+    expect(panelSrc).toContain('id: "proyectoPlantMap"');
+    expect(panelSrc).toContain('id: "inputProyectoPlantAddressSearch"');
+    expect(panelSrc).toContain('id: "btnProyectoPlantSearchAddress"');
+    expect(panelSrc).toContain('id: "btnProyectoPlantUseGps"');
+    expect(panelSrc).toContain('id: "btnProyectoRunRegional"');
+    expect(panelSrc).toContain('id: "btnProyectoHideRegional"');
+    expect(panelSrc).toContain('id: "proyectoRegionalBody"');
+    expect(panelSrc).toMatch(/el\("section",\s*\{\s*className:\s*"proyecto-card",\s*id:\s*"proyectoRegionalSection"/);
     expect(panelSrc).not.toContain("Origen de la Mezcla y Etapa A4");
+    expect(panelSrc).not.toContain("btnProyectoApplyCoords");
+    expect(panelSrc).not.toContain("map-click-mode-bar");
+    expect(panelSrc).not.toContain("btnProyectoMapClickObra");
+    expect(panelSrc).not.toContain("btnProyectoMapClickPlanta");
+    expect(panelSrc).not.toContain("btnProyectoCalcRoute");
     expect(panelSrc).not.toContain("btnProyectoSaveConfig");
     expect(panelSrc).not.toContain("btnProyectoResetConfig");
     expect(panelSrc).not.toContain("proyectoActiveNormChip");
     expect(panelSrc).not.toMatch(/innerHTML\s*=/);
+    expect(panelSrc).not.toMatch(/type:\s*"number"/);
 
     expect(barSrc).not.toContain("btnOpenProjectConfig");
     expect(barSrc).not.toContain("ctxSessionBadge");
@@ -78,6 +93,6 @@ describe("Proyecto y Obra: layout sin huecos vacíos y Vite open: false", () => 
     expect(barSrc).not.toMatch(/innerHTML\s*=/);
 
     const indexHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    expect(indexHtml).toContain('href="index.css?v=1.0.10"');
+    expect(indexHtml).toContain('href="index.css?v=1.0.11"');
   });
 });

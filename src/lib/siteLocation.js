@@ -239,6 +239,7 @@ function sanitizePlant(raw) {
     lat: roundCoord(lat, 6),
     lon: roundCoord(lon, 6),
     label: typeof raw.label === "string" ? raw.label.trim().slice(0, 140) : "",
+    direccionTexto: typeof raw.direccionTexto === "string" ? raw.direccionTexto.trim().slice(0, 240) : "",
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : null
   };
 }
@@ -662,6 +663,21 @@ export function setPlantLocation(plant = {}, { source = "manual", emit = true } 
       ? normStr(plant.label, 140)
       : current.plant?.label || "";
 
+  const prevPlantLat = current.plant?.lat;
+  const prevPlantLon = current.plant?.lon;
+  const coordsChanged =
+    prevPlantLat === undefined ||
+    prevPlantLon === undefined ||
+    Math.abs(prevPlantLat - roundCoord(lat, 6)) > 1e-6 ||
+    Math.abs(prevPlantLon - roundCoord(lon, 6)) > 1e-6;
+
+  const direccionTexto =
+    plant.direccionTexto !== undefined
+      ? normStr(plant.direccionTexto, 240)
+      : coordsChanged
+        ? ""
+        : current.plant?.direccionTexto || "";
+
   const record = {
     ...current,
     inSitu: false,
@@ -669,6 +685,7 @@ export function setPlantLocation(plant = {}, { source = "manual", emit = true } 
       lat: roundCoord(lat, 6),
       lon: roundCoord(lon, 6),
       label,
+      direccionTexto,
       updatedAt: new Date().toISOString()
     }
   };

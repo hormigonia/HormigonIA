@@ -25,6 +25,13 @@ import urllib.parse
 import urllib.request
 from typing import Any, Optional
 
+from .macrostrat_i18n import (
+    format_age_ranges_es,
+    translate_macrostrat_age,
+    translate_macrostrat_description,
+    translate_macrostrat_lith,
+    translate_macrostrat_unit_name,
+)
 from .validators import make_result, round_safe, to_finite_float
 
 logger = logging.getLogger(__name__)
@@ -519,9 +526,13 @@ def _parse_macrostrat(raw: Any) -> Optional[dict[str, Any]]:
     if primary is None:
         return None
 
-    unidad = str(primary.get("name") or primary.get("strat_name") or "Unidad sin nombre").strip()
-    formacion = str(primary.get("strat_name") or "").strip() or None
-    litologia = _format_lithology(primary.get("lith")) or "No especificada"
+    unidad_raw = str(primary.get("name") or primary.get("strat_name") or "Unidad sin nombre").strip()
+    formacion_raw = str(primary.get("strat_name") or "").strip() or None
+    litologia_raw = _format_lithology(primary.get("lith")) or ""
+
+    unidad = translate_macrostrat_unit_name(unidad_raw) or "Unidad sin nombre"
+    formacion = translate_macrostrat_unit_name(formacion_raw) if formacion_raw else None
+    litologia = translate_macrostrat_lith(litologia_raw) if litologia_raw else "No especificada"
 
     t_int = str(primary.get("t_int_name") or "").strip()
     b_int = str(primary.get("b_int_name") or "").strip()
@@ -529,27 +540,36 @@ def _parse_macrostrat(raw: Any) -> Optional[dict[str, Any]]:
     b_age = to_finite_float(primary.get("b_age"), None)
 
     if t_int and b_int and t_int.lower() != b_int.lower():
-        edad = f"{b_int} – {t_int}"
+        edad_raw = f"{b_int} – {t_int}"
     else:
-        edad = b_int or t_int or "No especificada"
+        edad_raw = b_int or t_int or "No especificada"
+    edad = translate_macrostrat_age(edad_raw)
     if t_age is not None and b_age is not None:
         if abs(b_age - t_age) < 0.05:
-            edad = f"{edad} (~{round_safe(t_age, 1)} Ma)"
+            edad = f"{edad} (~{round_safe(t_age, 1):.1f} Ma)".replace(".", ",")
         else:
-            edad = f"{edad} ({round_safe(b_age, 1)}–{round_safe(t_age, 1)} Ma)"
+            edad = f"{edad} ({round_safe(b_age, 1):.1f}–{round_safe(t_age, 1):.1f} Ma)".replace(".", ",")
+    else:
+        edad = format_age_ranges_es(edad)
 
     descrip_raw = str(primary.get("descrip") or "").strip()
-    descripcion = (descrip_raw[:357] + "...") if len(descrip_raw) > 360 else (descrip_raw or None)
+    descrip_es = translate_macrostrat_description(descrip_raw) if descrip_raw else ""
+    descripcion = (descrip_es[:357] + "...") if len(descrip_es) > 360 else (descrip_es or None)
 
     secundarias: list[str] = []
     for u in units:
         if u is primary or not isinstance(u, dict):
             continue
-        nm = str(u.get("name") or u.get("strat_name") or "").strip()
+        nm_raw = str(u.get("name") or u.get("strat_name") or "").strip()
+        nm = translate_macrostrat_unit_name(nm_raw) if nm_raw else ""
         if nm and nm != unidad and nm not in secundarias:
             secundarias.append(nm)
         if len(secundarias) >= 2:
             break
+
+    raw_geo_blob = " ".join(
+        p for p in (unidad_raw, formacion_raw or "", litologia_raw, descrip_raw) if p
+    )
 
     return {
         "fuente": "Macrostrat",
@@ -560,6 +580,7 @@ def _parse_macrostrat(raw: Any) -> Optional[dict[str, Any]]:
         "descripcion": descripcion,
         "unidadesSecundarias": secundarias,
         "escalaMapa": str(primary.get("source_id") or "").strip() or None,
+        "_rawGeoText": raw_geo_blob,
     }
 
 
@@ -571,7 +592,7 @@ def _generar_alertas_campana(
 
     geo_text_parts: list[str] = []
     if macrostrat:
-        for k in ("unidad", "formacion", "litologia", "descripcion"):
+        for k in ("unidad", "formacion", "litologia", "descripcion", "_rawGeoText"):
             val = macrostrat.get(k)
             if isinstance(val, str) and val:
                 geo_text_parts.append(val)
@@ -771,6 +792,8 @@ def consultar_prediagnostico_regional(lat: float, lon: float) -> dict[str, Any]:
         executor.shutdown(wait=False, cancel_futures=True)
 
     alertas = _generar_alertas_campana(soilgrids_data, macrostrat_data)
+    if isinstance(macrostrat_data, dict):
+        macrostrat_data.pop("_rawGeoText", None)
 
     if not soilgrids_ok and not macrostrat_ok:
         warnings.append(
