@@ -65,6 +65,8 @@ describe("Proyecto y Obra: layout sin huecos vacíos y Vite open: false", () => 
     expect(panelSrc).toContain('text: "Proyecto y Normativa"');
     expect(panelSrc).toContain('id: "proyectoWsToolbar"');
     expect(panelSrc).toContain('id: "proyectoWsSharedSlot"');
+    expect(panelSrc).toContain('text: "Origen del Hormigón y Traslado a Obra (Carbono A4)"');
+    expect(panelSrc).not.toContain("Origen de la Mezcla y Etapa A4");
     expect(panelSrc).not.toContain("btnProyectoSaveConfig");
     expect(panelSrc).not.toContain("btnProyectoResetConfig");
     expect(panelSrc).not.toContain("proyectoActiveNormChip");

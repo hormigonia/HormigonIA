@@ -367,7 +367,11 @@ export function mountProyectoObraPanel(container) {
         el("strong", { id: "proyectoInSituTimeVal", text: "0 min" })
       ]),
       el("div", { className: "route-metric-item" }, [
-        el("span", { className: "route-metric-lbl", text: "Etapa A4 (mixer)" }),
+        el("span", {
+          className: "route-metric-lbl",
+          text: "Carbono traslado A4 (mixer)",
+          title: "Etapa A4 (EN 15804): emisiones de CO₂ del transporte en camión mixer desde planta hasta obra."
+        }),
         el("strong", { id: "proyectoInSituA4Val", text: "0,00 kg CO₂/m³" })
       ])
     ])
@@ -457,7 +461,7 @@ export function mountProyectoObraPanel(container) {
   const origenSection = el("section", { className: "proyecto-card", id: "proyectoOrigenSection" }, [
     el("div", { className: "proyecto-card-head" }, [
       el("div", { className: "proyecto-card-title-group" }, [
-        el("h2", { className: "proyecto-card-title", text: "Origen de la Mezcla y Etapa A4" }),
+        el("h2", { className: "proyecto-card-title", text: "Origen del Hormigón y Traslado a Obra (Carbono A4)" }),
         el("p", {
           className: "proyecto-card-subtitle",
           text: "Sincronizado con Laboratorio de Hormigón, Producción y Curado y Optimización y Carbono."
@@ -880,7 +884,11 @@ function renderRouteSummary(route) {
           })
         ]),
         el("div", { className: "route-metric-item" }, [
-          el("span", { className: "route-metric-lbl", text: "Etapa A4 (mixer)" }),
+          el("span", {
+          className: "route-metric-lbl",
+          text: "Carbono traslado A4 (mixer)",
+          title: "Etapa A4 (EN 15804): emisiones de CO₂ del transporte en camión mixer desde planta hasta obra."
+        }),
           el("strong", { text: `${route.gwpA4KgCo2M3 > 0 ? "+" : ""}${formatNumEs(route.gwpA4KgCo2M3, 2)} kg CO₂/m³` }),
           el("span", { className: "route-metric-sub", text: `${methodBadge} · ${formatNumEs(route.mixerCapacityM3, 1)} m³` })
         ])

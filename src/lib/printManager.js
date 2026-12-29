@@ -248,7 +248,7 @@ export function buildProyectoObraReportNode({
 
   root.appendChild(
     domEl("section", { className: "soil-report-section opt-print-keep-together" }, [
-      domEl("h2", { className: "soil-report-h2", text: "3. Origen del Hormigón y Etapa A4" }),
+      domEl("h2", { className: "soil-report-h2", text: "3. Origen del Hormigón y Traslado a Obra (Carbono A4)" }),
       makePrintKvTable(originRows)
     ])
   );
