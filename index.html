@@ -66,7 +66,7 @@
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
     <script type="module" src="/supabase-client.js?v=1.0.11"></script>
-    <link rel="stylesheet" href="index.css?v=1.0.8">
+    <link rel="stylesheet" href="index.css?v=1.0.9">
     <!-- KaTeX y Leaflet se cargan bajo demanda vía src/lib/lazyInit.js -->
 </head>
 <body>
@@ -116,10 +116,7 @@
             </div>
         </header>
 
-        <!-- BARRA DE CONTEXTO ACTIVO Y NORMATIVA -->
-        <div id="projectContextBar" class="project-context-bar"></div>
-
-        <!-- NAVIGATION TABS -->
+        <!-- NAVIGATION TABS (inmediatamente debajo del header) -->
         <nav class="app-nav">
             <button class="nav-tab active" data-tab="proyecto-obra">Proyecto y Obra</button>
             <button class="nav-tab" data-tab="geotecnia">Estudio de Suelos</button>
@@ -129,6 +126,9 @@
             <button class="nav-tab" data-tab="optimizacion-ia">Optimización y Carbono <span class="nav-beta-pill">BETA</span></button>
             <button class="nav-tab" data-tab="admin-soporte" id="tabNavAdminSoporte" style="display: none;">Adm. Soporte</button>
         </nav>
+
+        <!-- TIRA COMPACTA DE CONTEXTO (visible en las 5 pestañas operativas, oculta en Proyecto y Obra) -->
+        <div id="projectContextBar" class="project-context-bar project-context-strip" style="display: none;"></div>
 
         <!-- GLOBAL SERVER ERROR BANNER (VISIBLE ACROSS ALL TABS) -->
         <div id="globalServerErrorBanner" style="display: none; margin: 10px 20px 0 20px;"></div>
@@ -475,12 +475,12 @@
                         </section>
                     </div>
 
-                    <!-- MÓDULO FUSIONADO: CONFIGURACIÓN MANUAL DE MEZCLA + PARÁMETROS DEL PROYECTO -->
+                    <!-- MÓDULO FUSIONADO: CONFIGURACIÓN MANUAL DE MEZCLA + REQUISITOS DE DISEÑO Y EXPOSICIÓN -->
                     <section class="panel panel-config panel-project" id="customParamsSection">
                         <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="panel-icon">⚙️</span>
-                                <h2>Configuración Manual de Mezcla y Parámetros del Proyecto</h2>
+                                <h2>Configuración Manual de Mezcla y Requisitos de Diseño y Exposición</h2>
                             </div>
                             <button type="button" id="btnQuickSaveMixDesign" class="btn btn-secondary btn-xs" style="cursor: pointer;">💾 Guardar mezcla en historial</button>
                         </div>
@@ -513,7 +513,7 @@
                             </div>
 
                             <!-- Cemento, w/c, Bolomey A -->
-                            <div id="rowCustomParams" class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <div id="rowCustomParams" class="form-grid-3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
                                 <div class="form-group">
                                     <label for="inputCustomCement">Cto. Base (kg/m³)</label>
                                     <input type="text" inputmode="decimal" id="inputCustomCement" value="350" placeholder="ej. 350 · 100–1000" class="form-input">
@@ -529,7 +529,7 @@
                             </div>
 
                             <!-- Tamiz, Aire y Asentamiento Objetivo -->
-                            <div class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <div class="form-grid-3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
                                 <div class="form-group">
                                     <label for="inputMaxSieveSize">Tamaño Máx. D (mm) <span style="font-size: 0.7rem; color: var(--accent); font-weight: 600;">(Auto)</span></label>
                                     <input type="text" inputmode="decimal" id="inputMaxSieveSize" value="37.5" placeholder="ej. 37,5" class="form-input lab-sieve-readonly" readonly tabindex="-1" title="Calculado automáticamente desde la granulometría de tus lotes activos (solo lectura)">
@@ -547,10 +547,10 @@
                             <!-- Alertas de Diseño Manual -->
                             <div id="manualDesignAlerts" style="display: none; margin-top: 10px; border-top: 1px dashed var(--border-color); padding-top: 10px;"></div>
 
-                            <!-- MITAD INFERIOR: PARÁMETROS DEL PROYECTO -->
+                            <!-- MITAD INFERIOR: REQUISITOS DE DISEÑO Y EXPOSICIÓN -->
                             <div style="border-top: 1px dashed var(--border-color); margin: 14px 0 12px 0; padding-top: 12px;">
                                 <h3 style="font-size: 0.92rem; font-weight: 700; color: var(--accent); margin: 0 0 10px 0; display: flex; align-items: center; gap: 6px;">
-                                    <span>🔧</span> Parámetros del Proyecto
+                                    <span>🔧</span> Requisitos de Diseño y Exposición
                                 </h3>
                                 <div class="form-grid-2" style="gap: 14px; margin-bottom: 10px;">
                                     <!-- Selector de Perfil Normativo (oculto: fuente única global en Proyecto y Obra) -->
@@ -597,8 +597,8 @@
                                     <!-- Resistencia de diseño (f'c) -->
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label for="inputTargetStrength">Resistencia de diseño (f'<sub>c</sub>) [MPa]</label>
-                                        <div style="display: flex; gap: 10px; align-items: center;">
-                                            <input type="text" inputmode="decimal" id="inputTargetStrength" value="25" list="cirsocConcreteClassesList" placeholder="ej. 25 · 15–110" class="form-input" style="font-size: 1.15rem; font-weight: bold; text-align: center; height: 36px; width: 100px;">
+                                        <div class="target-strength-row">
+                                            <input type="text" inputmode="decimal" id="inputTargetStrength" value="25" list="cirsocConcreteClassesList" placeholder="ej. 25 · 15–110" class="form-input target-strength-input">
                                             <datalist id="cirsocConcreteClassesList">
                                                 <option value="15">H-15 (Simple · Tabla 2.8)</option>
                                                 <option value="20">H-20 (Tabla 2.8)</option>
@@ -615,7 +615,7 @@
                                                 <option value="100">H-100 (Tabla 2.8)</option>
                                                 <option value="110">H-110 (Tabla 2.8)</option>
                                             </datalist>
-                                            <div style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.35; flex: 1;">
+                                            <div class="target-strength-meta">
                                                 Resistencia Teórica Lograda: <br>
                                                 f'<sub>c</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFc">25.0</span> MPa</strong> | f'<sub>cm</sub> = <strong style="color: var(--accent); font-size: 0.92rem;"><span id="valTheoreticalStrengthFcm">31.6</span> MPa</strong>
                                                 <div id="valStrengthGoverningNote" style="font-size: 0.72rem; color: #f59e0b; font-weight: 600; margin-top: 2px; display: none;"></div>
@@ -656,9 +656,9 @@
                                             <option value="q3">Q3 - Ataque Químico Muy Fuerte (Cem. ≥ 380 kg/m³)</option>
                                             <option value="q4">Q4 - Ácido Biogénico Cloacal a Pelo Libre (Cem. ≥ 380 kg/m³)</option>
                                         </select>
-                                        <div id="wrapCirsocConcreteType" style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
-                                            <label for="selectCirsocConcreteType" style="font-size: 0.72rem; margin: 0; white-space: nowrap; color: var(--text-muted);">Tipo de Hormigón (Tabla 2.5):</label>
-                                            <select id="selectCirsocConcreteType" class="form-select" style="height: 28px; font-size: 0.74rem; padding: 2px 6px;">
+                                        <div id="wrapCirsocConcreteType" class="cirsoc-concrete-type-row">
+                                            <label for="selectCirsocConcreteType" class="cirsoc-concrete-type-lbl">Tipo de Hormigón (Tabla 2.5):</label>
+                                            <select id="selectCirsocConcreteType" class="form-select" style="height: 32px; font-size: 0.78rem; padding: 4px 8px;">
                                                 <option value="armado" selected>Armado (cem. ≥ 280 kg/m³)</option>
                                                 <option value="pretensado">Pretensado (cem. ≥ 280 kg/m³)</option>
                                                 <option value="simple">Simple (H-15+)</option>

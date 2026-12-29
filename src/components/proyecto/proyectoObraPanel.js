@@ -40,6 +40,8 @@ import {
   consultarTrayectoPlanta
 } from "../../lib/suelosApi.js";
 import { ensureTabInitialized, registerTabInit } from "../../lib/lazyInit.js";
+import { openNewProjectModal, openProjectsListModal } from "../common/workspaceModals.js";
+import { syncWorkspaceControlsPlacement } from "../common/projectContextBar.js";
 import { clearNode, el, formatNum, parseOptionalNumber } from "../suelos/domUtils.js";
 
 const PROGRESS_DURATION_MS = 20000;
@@ -126,36 +128,42 @@ export function mountProyectoObraPanel(container) {
     style: { display: "none" }
   });
 
-  const btnResetCfg = el("button", {
+  const btnWsNew = el("button", {
     type: "button",
-    id: "btnProyectoResetConfig",
-    className: "btn btn-secondary proyecto-btn",
-    text: "Restablecer"
+    id: "btnWsNew",
+    className: "btn btn-secondary btn-xs ctx-btn",
+    text: "Nuevo",
+    title: "Crear un proyecto nuevo"
   });
 
-  const btnSaveCfg = el("button", {
+  const btnWsOpen = el("button", {
     type: "button",
-    id: "btnProyectoSaveConfig",
-    className: "btn btn-primary proyecto-btn",
-    text: "Guardar configuración"
+    id: "btnWsOpen",
+    className: "btn btn-secondary btn-xs ctx-btn",
+    text: "Abrir",
+    title: "Abrir un proyecto guardado"
   });
+
+  const proyectoWsSharedSlot = el("div", {
+    id: "proyectoWsSharedSlot",
+    className: "proyecto-ws-shared-slot"
+  });
+
+  const proyectoWsToolbar = el("div", { id: "proyectoWsToolbar", className: "proyecto-ws-toolbar" }, [
+    el("div", { className: "ctx-group ctx-ws-file-group" }, [btnWsNew, btnWsOpen]),
+    proyectoWsSharedSlot
+  ]);
 
   const configSection = el("section", { className: "proyecto-card", id: "proyectoConfigSection" }, [
-    el("div", { className: "proyecto-card-head" }, [
+    el("div", { className: "proyecto-card-head proyecto-card-head-stacked" }, [
       el("div", { className: "proyecto-card-title-group" }, [
-        el("h2", { className: "proyecto-card-title", text: "Datos del Proyecto y Normativa" }),
+        el("h2", { className: "proyecto-card-title", text: "Proyecto y Normativa" }),
         el("p", {
           className: "proyecto-card-subtitle",
-          text: "Cada proyecto trabaja bajo una única normativa global en todas sus pestañas."
+          text: "Gestión del proyecto y marco normativo único en todas las pestañas."
         })
       ]),
-      el("div", { className: "proyecto-chips-row" }, [
-        buildStatusChip(
-          STANDARD_PROFILES[initialCfg.defaultStandard || "AR"].shortLabel,
-          "accent",
-          "proyectoActiveNormChip"
-        )
-      ])
+      proyectoWsToolbar
     ]),
     el("div", { className: "proyecto-form-grid proyecto-grid-2" }, [
       el("div", { className: "form-group" }, [
@@ -173,11 +181,7 @@ export function mountProyectoObraPanel(container) {
         selectNormaDefault
       ])
     ]),
-    cfgFeedback,
-    el("div", { className: "modal-footer-symmetric proyecto-card-footer" }, [
-      btnResetCfg,
-      btnSaveCfg
-    ])
+    cfgFeedback
   ]);
 
   // =========================================================================
@@ -932,11 +936,6 @@ function renderRouteSummary(route) {
     if (document.activeElement !== selectNormaDefault) {
       selectNormaDefault.value = cfg.defaultStandard || "AR";
     }
-    const chip = document.getElementById("proyectoActiveNormChip");
-    if (chip) {
-      const prof = STANDARD_PROFILES[cfg.defaultStandard || "AR"] || STANDARD_PROFILES.AR;
-      chip.textContent = prof.shortLabel;
-    }
   }
 
   function syncUiFromLocation(loc, { moveMap = true } = {}) {
@@ -1425,7 +1424,10 @@ function renderRouteSummary(route) {
   // =========================================================================
   // EVENTOS
   // =========================================================================
-  btnSaveCfg.addEventListener("click", () => {
+  btnWsNew.addEventListener("click", () => openNewProjectModal());
+  btnWsOpen.addEventListener("click", () => openProjectsListModal());
+
+  const applyReactiveProjectConfig = () => {
     const chosenStd = selectNormaDefault.value || "AR";
     updateProjectConfig({
       projectName: inputProjectName.value.trim(),
@@ -1433,16 +1435,10 @@ function renderRouteSummary(route) {
       defaultStandard: chosenStd,
       configured: true
     });
-    showMsg(cfgFeedback, "Configuración de proyecto y normativa global guardada.", "ok");
-  });
-
-  btnResetCfg.addEventListener("click", () => {
-    const cfg = getProjectConfig();
-    inputProjectName.value = cfg.projectName || "";
-    inputResponsible.value = cfg.responsible || "";
-    selectNormaDefault.value = cfg.defaultStandard || "AR";
-    showMsg(cfgFeedback, "");
-  });
+  };
+  inputProjectName.addEventListener("change", applyReactiveProjectConfig);
+  inputResponsible.addEventListener("change", applyReactiveProjectConfig);
+  selectNormaDefault.addEventListener("change", applyReactiveProjectConfig);
 
   btnSearchAddress.addEventListener("click", () => {
     if (addressDebounceId) clearTimeout(addressDebounceId);
@@ -1579,10 +1575,11 @@ function renderRouteSummary(route) {
   };
   window.addEventListener("hormigonia:tab-changed", onTabChanged);
 
-  // Estado inicial
+  // Estado inicial y ubicación de controles compartidos de guardado/historial
   renderRegionalIdle();
   syncUiFromConfig(initialCfg);
   syncUiFromLocation(initialLoc, { moveMap: false });
+  syncWorkspaceControlsPlacement();
 
   // Carga estrictamente diferida de Leaflet para proteger FCP/LCP/TBT en 4G inicial
   let deferredMapScheduled = false;

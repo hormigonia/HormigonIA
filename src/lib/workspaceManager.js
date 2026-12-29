@@ -395,7 +395,7 @@ let initialized = false;
 let listenersBound = false;
 let initialBlankSnapshot = null;
 let activeProjectId = null;
-let saveStatus = { state: "idle", label: "Guardado local", lastSavedAt: null, source: "local" };
+let saveStatus = { state: "idle", label: "Modo local", lastSavedAt: null, source: "local" };
 let autosaveTimer = null;
 let pendingInputTimer = null;
 let pendingInputMeta = null;
@@ -822,7 +822,7 @@ export async function saveWorkspaceNow({ forceCloud = true } = {}) {
   if (isGuestMode() || !forceCloud) {
     setSaveStatus({
       state: "local_guest",
-      label: `Guardado local (invitado) ${hhmm}`,
+      label: `Modo local · ${hhmm}`,
       lastSavedAt: nowIso,
       source: "local"
     });
@@ -834,13 +834,13 @@ export async function saveWorkspaceNow({ forceCloud = true } = {}) {
   }
 
   cloudSyncInFlight = true;
-  setSaveStatus({ state: "saving", label: "Guardando…", source: "cloud" });
+  setSaveStatus({ state: "saving", label: "☁️ Guardando…", source: "cloud" });
   try {
     const syncRes = await syncProjectSnapshotToCloud(entry);
     if (syncRes.status === "guest") {
       setSaveStatus({
         state: "local_guest",
-        label: `Guardado local (invitado) ${hhmm}`,
+        label: `Modo local · ${hhmm}`,
         lastSavedAt: nowIso,
         source: "local"
       });
@@ -858,7 +858,7 @@ export async function saveWorkspaceNow({ forceCloud = true } = {}) {
 
     setSaveStatus({
       state: "saved_cloud",
-      label: `Guardado ${hhmm}`,
+      label: `☁️ Guardado ${hhmm}`,
       lastSavedAt: nowIso,
       source: "cloud"
     });
@@ -871,7 +871,7 @@ export async function saveWorkspaceNow({ forceCloud = true } = {}) {
     }
     setSaveStatus({
       state: "offline_local",
-      label: `Sin conexión / Local ${hhmm}`,
+      label: `Modo local · ${hhmm}`,
       lastSavedAt: nowIso,
       source: "local"
     });
@@ -1101,7 +1101,7 @@ export async function openProjectById(projectId) {
   const hhmm = formatTimeHHMM(target.updatedAt || new Date());
   setSaveStatus({
     state: isGuestMode() ? "local_guest" : "saved_cloud",
-    label: isGuestMode() ? `Guardado local (invitado) ${hhmm}` : `Guardado ${hhmm}`,
+    label: isGuestMode() ? `Modo local · ${hhmm}` : `☁️ Guardado ${hhmm}`,
     lastSavedAt: target.updatedAt || null,
     source: target.source || "local"
   });
@@ -1275,7 +1275,7 @@ export function initWorkspaceManager() {
       const hhmm = formatTimeHHMM(savedProj.updatedAt || new Date());
       setSaveStatus({
         state: isGuestMode() ? "local_guest" : (savedProj.dirty ? "offline_local" : "saved_cloud"),
-        label: isGuestMode() ? `Guardado local (invitado) ${hhmm}` : `Guardado ${hhmm}`,
+        label: isGuestMode() ? `Modo local · ${hhmm}` : (savedProj.dirty ? `Modo local · ${hhmm}` : `☁️ Guardado ${hhmm}`),
         lastSavedAt: savedProj.updatedAt || null,
         source: savedProj.cloudRecordId ? "cloud" : "local"
       });
@@ -1303,7 +1303,7 @@ export function initWorkspaceManager() {
       const hhmm = formatTimeHHMM(nowIso);
       setSaveStatus({
         state: isGuestMode() ? "local_guest" : "idle",
-        label: isGuestMode() ? `Guardado local (invitado) ${hhmm}` : `Guardado ${hhmm}`,
+        label: isGuestMode() ? `Modo local · ${hhmm}` : `☁️ Guardado ${hhmm}`,
         lastSavedAt: nowIso,
         source: "local"
       });
@@ -1320,13 +1320,13 @@ export function refreshWorkspaceAuthState() {
   if (isGuestMode()) {
     setSaveStatus({
       state: "local_guest",
-      label: `Guardado local (invitado) ${hhmm}`,
+      label: `Modo local · ${hhmm}`,
       source: "local"
     });
   } else {
     setSaveStatus({
       state: active?.cloudRecordId ? "saved_cloud" : "idle",
-      label: active?.cloudRecordId ? `Guardado ${hhmm}` : `Listo para nube · ${hhmm}`,
+      label: active?.cloudRecordId ? `☁️ Guardado ${hhmm}` : `Modo local · ${hhmm}`,
       source: active?.cloudRecordId ? "cloud" : "local"
     });
   }

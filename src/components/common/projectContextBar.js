@@ -9,9 +9,9 @@ import {
   TAB_DOM_TO_CONFIG_KEY,
   getProjectConfig,
   isGuestMode,
-  setDefaultStandard
+  setDefaultStandard,
+  updateProjectConfig
 } from "../../lib/projectConfig.js";
-import { openNewProjectModal, openProjectsListModal } from "./workspaceModals.js";
 import {
   TAB_SHORT_LABELS,
   WORKSPACE_EVENT,
@@ -48,6 +48,7 @@ const SAVE_BUTTON_IDS = [
 
 let activeTabKey = "proyecto";
 let isSyncingNormUI = false;
+let sharedControls = null;
 
 function dom(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -79,7 +80,7 @@ export function resolveActiveTabKey() {
 export function setActiveTabFromDom(domTabName) {
   if (TAB_DOM_TO_CONFIG_KEY[domTabName]) {
     activeTabKey = TAB_DOM_TO_CONFIG_KEY[domTabName];
-    renderContextBar();
+    renderContextBar(activeTabKey);
     applyGuestSaveGuards(isGuestMode());
   }
 }
@@ -204,7 +205,63 @@ export function applyGuestSaveGuards(guest = isGuestMode()) {
   }
 }
 
-export function renderContextBar() {
+export function syncWorkspaceControlsPlacement(tabKey = resolveActiveTabKey()) {
+  if (typeof document === "undefined") return;
+  const host = document.getElementById("projectContextBar");
+  const proyectoSlot = document.getElementById("proyectoWsSharedSlot");
+  const stripSlot = document.getElementById("ctxStripWsSharedSlot");
+
+  if (!sharedControls) return;
+  const isProyecto = tabKey === "proyecto";
+
+  if (host) {
+    host.style.display = isProyecto ? "none" : "flex";
+  }
+
+  const targetSlot = isProyecto ? (proyectoSlot || stripSlot) : stripSlot;
+  if (!targetSlot) return;
+
+  const nodes = [
+    sharedControls.btnSave,
+    sharedControls.historyGroup,
+    sharedControls.statusBadge
+  ];
+  for (const node of nodes) {
+    if (node && node.parentNode !== targetSlot) {
+      targetSlot.appendChild(node);
+    }
+  }
+}
+
+export async function performAtomicWorkspaceSave() {
+  if (typeof document !== "undefined") {
+    const inpName = document.getElementById("inputProyectoNombre");
+    const inpResp = document.getElementById("inputProyectoResponsable");
+    const selNorm = document.getElementById("selectProyectoNormaDefault");
+    if (inpName || inpResp || selNorm) {
+      const cur = getProjectConfig();
+      const nextName = inpName ? inpName.value.trim() : cur.projectName;
+      const nextResp = inpResp ? inpResp.value.trim() : cur.responsible;
+      const nextStd = selNorm ? (selNorm.value || cur.defaultStandard || "AR") : (cur.defaultStandard || "AR");
+      if (
+        nextName !== (cur.projectName || "") ||
+        nextResp !== (cur.responsible || "") ||
+        nextStd !== (cur.defaultStandard || "AR") ||
+        !cur.configured
+      ) {
+        updateProjectConfig({
+          projectName: nextName,
+          responsible: nextResp,
+          defaultStandard: nextStd,
+          configured: true
+        });
+      }
+    }
+  }
+  return saveWorkspaceNow({ forceCloud: true });
+}
+
+export function renderContextBar(forcedTabKey = null) {
   const host = document.getElementById("projectContextBar");
   if (!host) return;
 
@@ -212,32 +269,29 @@ export function renderContextBar() {
   const activeStd = cfg.defaultStandard || "AR";
   const prof = STANDARD_PROFILES[activeStd] || STANDARD_PROFILES.AR;
 
+  const compactBtn = document.getElementById("ctxCompactProjectNormBtn");
   const projEl = document.getElementById("ctxProjectName");
-  const tabLblEl = document.getElementById("ctxActiveTabLabel");
   const stdSelectEl = document.getElementById("ctxTabStandardSelect");
   const stdBadgeEl = document.getElementById("ctxProjectStandardBadge");
-  const guestBadge = document.getElementById("ctxGuestBadge");
-  const sessionBadge = document.getElementById("ctxSessionBadge");
 
+  const baseName = cfg.projectName || "Sin proyecto definido";
+  const summaryText = `${baseName} · ${prof.shortLabel}`;
   if (projEl) {
-    const loc = cfg.location?.region || cfg.location?.country || "";
-    const baseName = cfg.projectName || "Sin proyecto definido";
-    projEl.textContent = loc ? `${baseName} · ${loc}` : baseName;
-  }
-  if (tabLblEl) {
-    tabLblEl.textContent = "Norma:";
-  }
-  if (stdSelectEl) {
-    stdSelectEl.value = activeStd;
+    projEl.textContent = baseName;
   }
   if (stdBadgeEl) {
     stdBadgeEl.textContent = prof.shortLabel;
     stdBadgeEl.setAttribute("data-norm-code", activeStd);
   }
+  if (compactBtn) {
+    compactBtn.setAttribute("title", `${summaryText} — Clic para editar en Proyecto y Obra`);
+    compactBtn.setAttribute("aria-label", `${summaryText}. Editar en Proyecto y Obra`);
+  }
+  if (stdSelectEl) {
+    stdSelectEl.value = activeStd;
+  }
 
-  const guest = Boolean(cfg.isGuest);
-  if (guestBadge) guestBadge.style.display = guest ? "inline-flex" : "none";
-  if (sessionBadge) sessionBadge.style.display = guest ? "none" : "inline-flex";
+  syncWorkspaceControlsPlacement(forcedTabKey || resolveActiveTabKey());
 }
 
 let wsHistoryOutsideBound = false;
@@ -255,7 +309,7 @@ export function renderWorkspaceBarControls() {
   if (btnUndo) btnUndo.disabled = !st.canUndo;
   if (btnRedo) btnRedo.disabled = !st.canRedo;
   if (badgeStatus) {
-    badgeStatus.textContent = st.saveStatus?.label || "Guardado local";
+    badgeStatus.textContent = st.saveStatus?.label || "Modo local";
     badgeStatus.setAttribute("data-ws-state", st.saveStatus?.state || "idle");
   }
 
@@ -291,93 +345,22 @@ export function renderWorkspaceBarControls() {
   }
 }
 
-export function mountProjectContextBar() {
-  const host = document.getElementById("projectContextBar");
-  if (!host) return;
-
-  while (host.firstChild) host.removeChild(host.firstChild);
-
-  const goToProyectoConfig = () => {
-    if (typeof window !== "undefined" && typeof window.switchTab === "function") {
-      window.switchTab("proyecto-obra");
-    } else {
-      document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
-    }
-    setTimeout(() => {
-      document.getElementById("proyectoConfigSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 160);
-  };
-
-  // Select oculto sincronizado por compatibilidad con scripts/tests heredados
-  const stdSelect = dom(
-    "select",
-    {
-      id: "ctxTabStandardSelect",
-      className: "ctx-std-select",
-      style: { display: "none" },
-      "aria-hidden": "true",
-      tabindex: "-1",
-      onChange: (e) => {
-        const chosen = e.target.value;
-        setDefaultStandard(chosen);
-        syncAllTabsStandardsToUI(getProjectConfig());
-      }
-    },
-    Object.values(STANDARD_PROFILES).map((p) =>
-      dom("option", { value: p.code, text: p.shortLabel })
-    )
-  );
-
-  // Badge informativo de solo lectura (clic lleva a Proyecto y Obra)
-  const stdBadge = dom("button", {
-    type: "button",
-    id: "ctxProjectStandardBadge",
-    className: "ctx-std-badge-readonly",
-    text: STANDARD_PROFILES[getProjectConfig().defaultStandard || "AR"].shortLabel,
-    title: "Normativa global del proyecto (clic para editar en Proyecto y Obra o crear un Nuevo Proyecto)",
-    onClick: goToProyectoConfig
-  });
-
-  const btnConfig = dom("button", {
-    type: "button",
-    id: "btnOpenProjectConfig",
-    className: "btn btn-secondary btn-xs ctx-btn",
-    text: "Configurar",
-    title: "Editar datos del proyecto y normativa en Proyecto y Obra",
-    onClick: goToProyectoConfig
-  });
-
-  const btnWsNew = dom("button", {
-    type: "button",
-    id: "btnWsNew",
-    className: "btn btn-secondary btn-xs ctx-btn",
-    text: "Nuevo",
-    title: "Crear un proyecto nuevo",
-    onClick: () => openNewProjectModal()
-  });
-
-  const btnWsOpen = dom("button", {
-    type: "button",
-    id: "btnWsOpen",
-    className: "btn btn-secondary btn-xs ctx-btn",
-    text: "Abrir",
-    title: "Abrir un proyecto guardado",
-    onClick: () => openProjectsListModal()
-  });
+function ensureSharedControls() {
+  if (sharedControls) return sharedControls;
 
   const btnWsSave = dom("button", {
     type: "button",
     id: "btnWsSave",
-    className: "btn btn-secondary btn-xs ctx-btn",
+    className: "btn btn-primary btn-xs ctx-btn",
     text: "Guardar",
-    title: "Guardar estado actual del proyecto",
-    onClick: () => saveWorkspaceNow({ forceCloud: true })
+    title: "Guardar datos del proyecto y estado actual",
+    onClick: () => performAtomicWorkspaceSave()
   });
 
   const wsStatusBadge = dom("span", {
     id: "wsSaveStatusBadge",
     className: "ws-status-pill",
-    text: "Guardado local"
+    text: "Modo local"
   });
 
   const btnWsUndo = dom("button", {
@@ -422,6 +405,85 @@ export function mountProjectContextBar() {
   });
 
   const historyWrap = dom("div", { className: "ws-history-wrap" }, [btnWsHistoryToggle, historyDropdown]);
+  const historyGroup = dom("div", { className: "ctx-group ctx-history-group" }, [
+    btnWsUndo,
+    btnWsRedo,
+    historyWrap
+  ]);
+
+  sharedControls = {
+    btnSave: btnWsSave,
+    historyGroup,
+    statusBadge: wsStatusBadge
+  };
+  return sharedControls;
+}
+
+export function mountProjectContextBar() {
+  const host = document.getElementById("projectContextBar");
+  if (!host) return;
+
+  ensureSharedControls();
+
+  while (host.firstChild) host.removeChild(host.firstChild);
+
+  const goToProyectoConfig = () => {
+    if (typeof window !== "undefined" && typeof window.switchTab === "function") {
+      window.switchTab("proyecto-obra");
+    } else {
+      document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
+    }
+    setTimeout(() => {
+      document.getElementById("proyectoConfigSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 160);
+  };
+
+  // Select oculto sincronizado por compatibilidad con scripts/tests heredados
+  const stdSelect = dom(
+    "select",
+    {
+      id: "ctxTabStandardSelect",
+      className: "ctx-std-select",
+      style: { display: "none" },
+      "aria-hidden": "true",
+      tabindex: "-1",
+      onChange: (e) => {
+        const chosen = e.target.value;
+        setDefaultStandard(chosen);
+        syncAllTabsStandardsToUI(getProjectConfig());
+      }
+    },
+    Object.values(STANDARD_PROFILES).map((p) =>
+      dom("option", { value: p.code, text: p.shortLabel })
+    )
+  );
+
+  // Tira compacta de solo lectura (1 fila clickeable a Proyecto y Obra)
+  const compactLink = dom(
+    "button",
+    {
+      type: "button",
+      id: "ctxCompactProjectNormBtn",
+      className: "ctx-compact-link",
+      title: "Ir a Proyecto y Obra",
+      onClick: goToProyectoConfig
+    },
+    [
+      dom("span", { className: "ctx-kicker", text: "📁" }),
+      dom("strong", { id: "ctxProjectName", className: "ctx-project-name", text: "Sin proyecto definido" }),
+      dom("span", { className: "ctx-sep", text: "·" }),
+      dom("span", {
+        id: "ctxProjectStandardBadge",
+        className: "ctx-std-inline",
+        text: STANDARD_PROFILES[getProjectConfig().defaultStandard || "AR"].shortLabel
+      })
+    ]
+  );
+
+  const stripActionsSlot = dom("div", {
+    id: "ctxStripWsSharedSlot",
+    className: "ctx-strip-actions"
+  });
 
   if (!wsHistoryOutsideBound && typeof document !== "undefined") {
     wsHistoryOutsideBound = true;
@@ -451,55 +513,7 @@ export function mountProjectContextBar() {
     });
   }
 
-  const leftGroup = dom("div", { className: "ctx-group ctx-project-group" }, [
-    dom("span", { className: "ctx-kicker", text: "📁 Proyecto:" }),
-    dom("strong", { id: "ctxProjectName", className: "ctx-project-name", text: "Sin proyecto definido" }),
-    btnConfig
-  ]);
-
-  const workspaceGroup = dom("div", { className: "ctx-group ctx-ws-group" }, [
-    btnWsNew,
-    btnWsOpen,
-    btnWsSave,
-    wsStatusBadge
-  ]);
-
-  const historyGroup = dom("div", { className: "ctx-group ctx-history-group" }, [
-    btnWsUndo,
-    btnWsRedo,
-    historyWrap
-  ]);
-
-  const centerGroup = dom("div", { className: "ctx-group ctx-norm-group" }, [
-    dom("span", { id: "ctxActiveTabLabel", className: "ctx-kicker", text: "Norma:" }),
-    stdBadge,
-    stdSelect
-  ]);
-
-  const rightGroup = dom("div", { className: "ctx-group ctx-session-group" }, [
-    dom("button", {
-      type: "button",
-      id: "ctxGuestBadge",
-      className: "guest-badge guest-badge-btn",
-      text: "Modo invitado · Iniciar sesión",
-      title: "Trabajás sin cuenta. Clic para iniciar sesión y guardar en la nube.",
-      onClick: () => {
-        const authModal = document.getElementById("authModal");
-        if (authModal) {
-          authModal.open = true;
-          authModal.classList.add("open");
-        }
-      }
-    }),
-    dom("span", {
-      id: "ctxSessionBadge",
-      className: "ctx-session-badge",
-      text: "☁️ Guardado activo",
-      style: { display: "none" }
-    })
-  ]);
-
-  host.append(leftGroup, workspaceGroup, historyGroup, centerGroup, rightGroup);
+  host.append(compactLink, stdSelect, stripActionsSlot);
   renderContextBar();
   renderWorkspaceBarControls();
   applyGuestSaveGuards(isGuestMode());

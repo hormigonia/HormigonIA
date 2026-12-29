@@ -234,14 +234,14 @@ body {
 
 .panel-body-project {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 25px;
     padding: 20px;
 }
 
 @media (max-width: 900px) {
     .panel-body-project {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -256,55 +256,55 @@ body {
 /* Floor 3: Params & Config */
 .floor-params-config {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
     align-items: start;
 }
 
 @media (max-width: 900px) {
     .floor-params-config {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 /* Floor 5: Lab & Sieve Chart */
 .floor-lab-chart {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     align-items: start;
 }
 
 @media (max-width: 900px) {
     .floor-lab-chart {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 /* Floor 4: Additives Panel Layout */
 .panel-additives-body {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 25px;
     align-items: start;
 }
 
 @media (max-width: 900px) {
     .panel-additives-body {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 .panel-quality-body {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: 15px;
     align-items: start;
 }
 
 @media (max-width: 900px) {
     .panel-quality-body {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -443,13 +443,13 @@ body {
 
 .form-group-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 12px;
 }
 
 .form-grid-3 {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
 }
 
@@ -806,7 +806,7 @@ label {
 
 .recipe-cards-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
 }
 
@@ -1005,7 +1005,7 @@ label {
 
 .indicator-grid-2 {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
 }
 
@@ -1137,7 +1137,7 @@ label {
 /* RESPONSIVE DESIGN */
 @media (max-width: 1200px) {
     .workspace-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
     
     .panel-results {
@@ -1157,7 +1157,7 @@ label {
 
 @media (max-width: 768px) {
     .workspace-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .panel-results {
         grid-column: span 1;
@@ -1201,7 +1201,7 @@ label {
     .form-grid-3,
     .form-grid-2,
     .form-grid-4 {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
         gap: 10px;
     }
     #gpsWeatherSection .panel-body > div {
@@ -1213,7 +1213,7 @@ label {
         width: 100% !important;
     }
     .volume-presets {
-        grid-template-columns: repeat(3, 1fr) !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 6px !important;
     }
 }
@@ -1770,7 +1770,7 @@ body.printing-active .print-only {
 
 @media (max-width: 900px) {
     .curing-grid-top, .curing-grid-bottom {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 }
 
@@ -1801,13 +1801,13 @@ body.printing-active .print-only {
 /* RESPONSIVE LAYOUT FOR AGGREGATES LABORATORY */
 .lab-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
 }
 
 @media (max-width: 900px) {
     .lab-grid {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
     }
     .sub-nav-tabs {
         flex-wrap: wrap;
@@ -1823,13 +1823,13 @@ body.printing-active .print-only {
 
 .form-grid-2 {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
 }
 
 @media (max-width: 600px) {
     .form-grid-2 {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 }
 
@@ -2055,7 +2055,7 @@ body.printing-active .print-only {
 }
 @media (max-width: 900px) {
     .geo-grid-2 {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 }
 
@@ -2175,7 +2175,7 @@ body.printing-active .print-only {
 }
 .suelos-charts-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 14px;
     margin-top: 12px;
 }
@@ -2528,7 +2528,7 @@ input[inputmode="numeric"]:disabled {
     }
     .opt-print-bw-scale {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         border: 1px solid #0f172a !important;
         margin: 8px 0 !important;
         font-size: 0.76rem;
@@ -3135,7 +3135,7 @@ button.guest-save-disabled {
 
 .ws-history-item {
     display: grid;
-    grid-template-columns: auto auto 1fr;
+    grid-template-columns: auto auto minmax(0, 1fr);
     align-items: center;
     gap: 6px;
     width: 100%;
@@ -4110,7 +4110,7 @@ button.guest-save-disabled {
 
 .ws-history-item {
     display: grid;
-    grid-template-columns: auto auto 1fr;
+    grid-template-columns: auto auto minmax(0, 1fr);
     align-items: center;
     gap: 6px;
     width: 100%;
@@ -5635,7 +5635,7 @@ a:focus-visible,
 
 .proyecto-layout {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
 }
 
@@ -6053,7 +6053,7 @@ a:focus-visible,
 
 .proyecto-address-suggestions {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     max-height: 240px;
     overflow-y: auto;
@@ -6275,7 +6275,27 @@ a:focus-visible,
 
 @media screen and (max-width: 639px) {
     .app-nav {
+        display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        gap: 6px;
+        padding: 6px 0;
+        overflow-x: visible;
+        white-space: normal;
+        align-items: stretch;
+    }
+
+    .app-nav .nav-tab {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 46px;
+        white-space: normal;
+        overflow-wrap: break-word;
+        padding: 8px 10px;
+        font-size: 0.78rem;
+        line-height: 1.2;
+        box-sizing: border-box;
     }
 
     .proyecto-card {
@@ -6294,6 +6314,13 @@ a:focus-visible,
 
     .proyecto-btn {
         width: 100%;
+        white-space: normal;
+        height: auto;
+        min-height: 40px;
+        padding: 8px 12px;
+        line-height: 1.25;
+        text-align: center;
+        overflow-wrap: break-word;
     }
 
     .suelos-compact-ctx-bar {
@@ -6312,10 +6339,6 @@ a:focus-visible,
 }
 
 @media screen and (max-width: 479px) {
-    .app-nav {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .suelos-subtab-grid,
     #tab-geotecnia[data-norm-theme="ES"] .suelos-subtab-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6347,21 +6370,9 @@ a:focus-visible,
     }
 }
 
-/* Reserva de altura estable para evitar CLS al hidratar la barra de contexto */
+/* Tira compacta de contexto (oculta en Proyecto y Obra, 1 fila en las otras 5 pestañas) */
 #projectContextBar {
-    min-height: 54px;
-}
-
-@media screen and (max-width: 768px) {
-    #projectContextBar {
-        min-height: 156px;
-    }
-}
-
-@media screen and (max-width: 480px) {
-    #projectContextBar {
-        min-height: 280px;
-    }
+    min-height: 0;
 }
 
 /* Optimización de layout y pintura solo para paneles debajo del pliegue */
@@ -6673,9 +6684,21 @@ a:focus-visible,
         grid-template-columns: minmax(0, 1fr);
     }
 
+    .backup-json-menu {
+        width: 100%;
+        display: block;
+    }
+
     .backup-json-popover {
-        left: 0;
+        position: static;
+        left: auto;
         right: auto;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        margin-top: 6px;
+        box-shadow: none;
+        box-sizing: border-box;
     }
 }
 
@@ -6777,5 +6800,273 @@ a:focus-visible,
     .suelos-mode-switcher-bar,
     .btn-go-proyecto-obra {
         display: none !important;
+    }
+}
+
+/* ============================================================================
+   FUSIÓN PROYECTO Y NORMATIVA + TIRA COMPACTA + ANTI-CLIPPING GLOBAL BAUHAUS
+   ============================================================================ */
+
+/* Encabezado apilado de Proyecto y Normativa con toolbar integrada sin huecos */
+.proyecto-card-head-stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.proyecto-ws-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ctx-ws-file-group,
+.proyecto-ws-shared-slot,
+.ctx-strip-actions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.proyecto-ws-toolbar .btn,
+.project-context-strip .btn {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 0.76rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+.proyecto-ws-toolbar .ctx-hist-icon,
+.project-context-strip .ctx-hist-icon {
+    min-width: 32px;
+    padding: 0 8px;
+}
+
+/* Tira compacta de 1 fila debajo de .app-nav (visible en las 5 pestañas operativas) */
+.project-context-bar.project-context-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 12px;
+    margin: 0 0 10px 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: none;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ctx-compact-link {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px 8px;
+    color: var(--text-main);
+    font-size: 0.8rem;
+    line-height: 1.25;
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+
+.ctx-compact-link:hover,
+.ctx-compact-link:focus-visible {
+    background: rgba(56, 189, 248, 0.10);
+    border-color: rgba(56, 189, 248, 0.35);
+    outline: none;
+}
+
+.ctx-compact-link .ctx-project-name {
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.ctx-std-inline {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.76rem;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.ctx-sep {
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+/* Resistencia de diseño y Tipo de Hormigón (Tabla 2.5) sin clipping */
+.target-strength-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.target-strength-input {
+    font-size: 1.15rem;
+    font-weight: bold;
+    text-align: center;
+    height: 36px;
+    width: 100px;
+    max-width: 100%;
+    flex: 0 0 100px;
+}
+
+.target-strength-meta {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+    flex: 1 1 180px;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.norm-strength-designation {
+    white-space: normal;
+    overflow-wrap: break-word;
+    max-width: 100%;
+}
+
+.cirsoc-concrete-type-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.cirsoc-concrete-type-lbl {
+    font-size: 0.74rem;
+    margin: 0;
+    color: var(--text-muted);
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.25;
+}
+
+/* Anti-clipping global en tarjetas, paneles, grids, flex items y controles */
+.panel,
+.panel-body,
+.proyecto-card,
+.suelos-card,
+.suelos-subtab-panel,
+.opt-card,
+.workspace-grid > *,
+.form-grid-2 > *,
+.form-grid-3 > *,
+.form-grid-4 > *,
+.form-group,
+.suelos-field,
+.input-group,
+.panel-body > div,
+.panel-header,
+.panel-header > div {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.panel-header h2,
+.panel-header h3,
+.proyecto-card-title,
+.proyecto-card-subtitle,
+label {
+    white-space: normal;
+    overflow-wrap: break-word;
+    min-width: 0;
+    max-width: 100%;
+}
+
+select,
+.form-select,
+input:not([type="checkbox"]):not([type="radio"]),
+.form-input,
+textarea {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+select,
+.form-select {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media screen and (max-width: 639px) {
+    .cirsoc-concrete-type-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .target-strength-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+    }
+
+    .target-strength-input {
+        width: 100%;
+        flex: 1 1 auto;
+    }
+
+    .project-context-bar.project-context-strip {
+        padding: 8px 10px;
+        gap: 6px;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ctx-compact-link {
+        width: 100%;
+        padding: 4px 2px;
+    }
+
+    .ctx-strip-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .ws-status-pill,
+    .proyecto-status-chip {
+        white-space: normal;
+        overflow-wrap: break-word;
+        max-width: 100%;
     }
 }

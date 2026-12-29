@@ -246,7 +246,7 @@ describe("workspaceManager: snapshot, Undo/Redo y auto-guardado", () => {
     await vi.advanceTimersByTimeAsync(2100);
     st = wm.getWorkspaceState();
     expect(st.saveStatus.state).toBe("local_guest");
-    expect(st.saveStatus.label).toContain("Guardado local (invitado)");
+    expect(st.saveStatus.label).toContain("Modo local ·");
   });
 
   it("auto-guardado en usuario logueado sincroniza con Supabase y hace fallback si falla red", async () => {
@@ -319,7 +319,7 @@ describe("workspaceManager: snapshot, Undo/Redo y auto-guardado", () => {
 
     expect(updates.length).toBe(1);
     expect(wm.getWorkspaceState().saveStatus.state).toBe("offline_local");
-    expect(wm.getWorkspaceState().saveStatus.label).toContain("Sin conexión / Local");
+    expect(wm.getWorkspaceState().saveStatus.label).toContain("Modo local ·");
 
     // Crear proyecto nuevo y volver al primero
     const firstId = wm.getWorkspaceState().activeProjectId;
