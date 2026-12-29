@@ -11,7 +11,10 @@ import { applyGuestSaveGuards } from "../common/projectContextBar.js";
 import { initAggressiveSoilBanner } from "./aggressiveSoilBanner.js";
 import { resizeChartsByKeys } from "./charts.js";
 import { mountSuelosHistoryPanel } from "./suelosHistoryPanel.js";
-import { mountSuelosRegionalPanel } from "./suelosRegionalPanel.js";
+import {
+  mountSuelosPrediagnosticoCard,
+  mountSuelosRegionalPanel
+} from "./suelosRegionalPanel.js";
 import {
   mountAtterbergPanel,
   mountBaseCtePanel,
@@ -132,6 +135,12 @@ function registerSuelosTasks() {
   registerTabInit("geotecnia", [
     () => {
       mountSuelosRegionalPanel(document.getElementById("suelosRegionalLocationMount"));
+      const prediagHandle = mountSuelosPrediagnosticoCard(
+        document.getElementById("suelosPrediagnosticoMount")
+      );
+      if (typeof window !== "undefined") {
+        window.HormigonSuelosPrediagnostico = prediagHandle;
+      }
       setupSuelosSubtabNavigation();
     },
     () => {

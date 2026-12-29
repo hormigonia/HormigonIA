@@ -59,10 +59,12 @@ function createFakeDom() {
       this._textContent = "";
       this._id = "";
       this.value = "";
+      this.type = "";
+      this.title = "";
       this.checked = false;
       this.disabled = false;
       this.offsetWidth = 600;
-      this.offsetHeight = 240;
+      this.offsetHeight = 280;
       this._listeners = new Map();
       this.classList = new FakeClassList(this);
     }
@@ -95,10 +97,13 @@ function createFakeDom() {
       this.attrs[k] = String(v);
       if (k === "id") this.id = v;
       if (k === "class") this.className = v;
+      if (k === "type") this.type = String(v);
+      if (k === "title") this.title = String(v);
     }
     getAttribute(k) {
       if (k === "id") return this.id || null;
       if (k === "class") return this.className || null;
+      if (k === "type") return this.type || null;
       return this.attrs[k] ?? null;
     }
     appendChild(child) {
@@ -132,6 +137,7 @@ function createFakeDom() {
       return true;
     }
     click() {
+      if (this.disabled) return;
       this.dispatchEvent({ type: "click", preventDefault() {} });
     }
     querySelectorAllByClass(cls, acc = []) {
@@ -162,8 +168,10 @@ function createFakeDom() {
   }
 
   const localStorage = new FakeLocalStorage();
-  const root = new FakeNode(1, "div");
-  root.id = "proyectoObraMount";
+  const proyectoRoot = new FakeNode(1, "div");
+  proyectoRoot.id = "proyectoObraMount";
+  const suelosPrediagRoot = new FakeNode(1, "div");
+  suelosPrediagRoot.id = "suelosPrediagnosticoMount";
 
   const fakeDoc = {
     readyState: "complete",
@@ -175,6 +183,7 @@ function createFakeDom() {
       return n;
     },
     getElementById: (id) => byId.get(id) || null,
+    querySelector: () => null,
     addEventListener: () => {},
     removeEventListener: () => {}
   };
@@ -224,7 +233,6 @@ function createFakeDom() {
     },
     marker(latlng) {
       let pos = { lat: latlng[0], lng: latlng[1] };
-      const handlers = new Map();
       const m = {
         addTo: () => m,
         setLatLng(ll) {
@@ -234,10 +242,7 @@ function createFakeDom() {
         getLatLng: () => pos,
         bindTooltip: () => m,
         getElement: () => null,
-        on(t, fn) {
-          handlers.set(t, fn);
-          return m;
-        }
+        on: () => m
       };
       return m;
     },
@@ -297,17 +302,30 @@ function createFakeDom() {
     }
   };
 
-  return { root, byId, localStorage, fakeDoc, fakeWin, FakeNode, FakeCustomEvent, mapInstances };
+  return {
+    proyectoRoot,
+    suelosPrediagRoot,
+    byId,
+    localStorage,
+    fakeDoc,
+    fakeWin,
+    FakeNode,
+    FakeCustomEvent,
+    mapInstances
+  };
 }
 
-describe("Proyecto y Obra reactivo (localizadores Obra/Planta, ruta A4 500ms y Pre-diagnóstico 1 clic)", () => {
+describe("Proyecto y Obra (ancho completo, Compartir ubicación) y Pre-diagnóstico en Estudio de Suelos", () => {
   let env;
   let origWindow;
   let origDocument;
   let origNode;
   let origCustomEvent;
   let origFetch;
+  let origShareDescriptor;
+  let origClipboardDescriptor;
   let handle;
+  let suelosPrediagHandle;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -352,6 +370,8 @@ describe("Proyecto y Obra reactivo (localizadores Obra/Planta, ruta A4 500ms y P
     origNode = globalThis.Node;
     origCustomEvent = globalThis.CustomEvent;
     origFetch = globalThis.fetch;
+    origShareDescriptor = Object.getOwnPropertyDescriptor(globalThis.navigator, "share");
+    origClipboardDescriptor = Object.getOwnPropertyDescriptor(globalThis.navigator, "clipboard");
 
     globalThis.window = env.fakeWin;
     globalThis.document = env.fakeDoc;
@@ -360,51 +380,76 @@ describe("Proyecto y Obra reactivo (localizadores Obra/Planta, ruta A4 500ms y P
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
 
     const { mountProyectoObraPanel } = await import("../src/components/proyecto/proyectoObraPanel.js");
-    handle = mountProyectoObraPanel(env.root);
+    const { mountSuelosPrediagnosticoCard } = await import("../src/components/suelos/suelosRegionalPanel.js");
+    handle = mountProyectoObraPanel(env.proyectoRoot);
+    suelosPrediagHandle = mountSuelosPrediagnosticoCard(env.suelosPrediagRoot);
   });
 
   afterEach(() => {
     handle?.destroy();
     handle = null;
+    suelosPrediagHandle?.destroy();
+    suelosPrediagHandle = null;
     vi.useRealTimers();
     globalThis.window = origWindow;
     globalThis.document = origDocument;
     globalThis.Node = origNode;
     globalThis.CustomEvent = origCustomEvent;
     globalThis.fetch = origFetch;
+    if (origShareDescriptor) {
+      Object.defineProperty(globalThis.navigator, "share", origShareDescriptor);
+    } else {
+      delete globalThis.navigator.share;
+    }
+    if (origClipboardDescriptor) {
+      Object.defineProperty(globalThis.navigator, "clipboard", origClipboardDescriptor);
+    } else {
+      delete globalThis.navigator.clipboard;
+    }
   });
 
-  it("omite #btnProyectoApplyCoords, .map-click-mode-bar y #btnProyectoCalcRoute del DOM real", () => {
+  it("apila las 3 tarjetas a ancho completo en el orden correcto sin #proyectoRegionalSection en Proyecto y Obra", () => {
+    const rootGrid = env.fakeDoc.getElementById("proyectoObraRoot");
+    expect(rootGrid.className).toBe("proyecto-layout");
+    expect(rootGrid.children.map((c) => c.id)).toEqual([
+      "proyectoConfigSection",
+      "proyectoUbicacionSection",
+      "proyectoOrigenSection"
+    ]);
+    expect(env.fakeDoc.getElementById("proyectoTopGrid")).toBeNull();
     expect(env.fakeDoc.getElementById("btnProyectoApplyCoords")).toBeNull();
-    expect(env.fakeDoc.getElementById("btnProyectoMapClickObra")).toBeNull();
-    expect(env.fakeDoc.getElementById("btnProyectoMapClickPlanta")).toBeNull();
     expect(env.fakeDoc.getElementById("btnProyectoCalcRoute")).toBeNull();
-    expect(env.root.querySelectorAllByClass("map-click-mode-bar")).toHaveLength(0);
+    expect(env.proyectoRoot.querySelectorAllByClass("map-click-mode-bar")).toHaveLength(0);
+
+    // Las coordenadas existen solo como inputs hidden
+    expect(env.fakeDoc.getElementById("inputProyectoSiteCoords").getAttribute("type")).toBe("hidden");
+    expect(env.fakeDoc.getElementById("inputProyectoPlantCoords").getAttribute("type")).toBe("hidden");
+
+    // Pre-diagnóstico Regional vive ahora dentro de suelosPrediagnosticoMount
+    expect(env.suelosPrediagRoot.children[0].id).toBe("proyectoRegionalSection");
   });
 
-  it("auto-guarda coordenadas de obra tras 600 ms y recalcula A4 automáticamente tras 500 ms", async () => {
-    const { getSiteLocation } = await import("../src/lib/siteLocation.js");
-    const siteCoords = env.fakeDoc.getElementById("inputProyectoSiteCoords");
-    const plantCoords = env.fakeDoc.getElementById("inputProyectoPlantCoords");
+  it("centra #proyectoPlantMap en la Obra (zoom 12) cuando aún no hay planta y recalcula A4 tras 500 ms", async () => {
+    const { setSiteLocation, setPlantLocation } = await import("../src/lib/siteLocation.js");
+    setSiteLocation({ lat: -34.6037, lon: -58.3816, isUserSet: true }, { source: "externo" });
 
-    siteCoords.value = "-34.603700, -58.381600";
-    siteCoords.dispatchEvent("input");
+    // Al tocar el mapa de planta sin planta fijada, se centra en la zona de la Obra con zoom 12
+    const plantMapEl = env.fakeDoc.getElementById("proyectoPlantMap");
+    plantMapEl.dispatchEvent("pointerdown");
+    await Promise.resolve();
 
-    await vi.advanceTimersByTimeAsync(599);
-    expect(getSiteLocation().lat).toBeNull();
+    const plantInst = env.mapInstances.find((m) => m.container === plantMapEl);
+    expect(plantInst).toBeTruthy();
+    expect(plantInst.view.zoom).toBe(12);
+    expect(plantInst.view.center[0]).toBeCloseTo(-34.6037, 4);
+    expect(plantInst.view.center[1]).toBeCloseTo(-58.3816, 4);
 
-    await vi.advanceTimersByTimeAsync(2);
-    expect(getSiteLocation().lat).toBeCloseTo(-34.6037, 4);
-    expect(getSiteLocation().lon).toBeCloseTo(-58.3816, 4);
-
-    // Ahora ingresar coordenadas de planta externa: debe disparar OSRM/A4 automáticamente tras 500 ms
-    plantCoords.value = "-34.650000, -58.420000";
-    plantCoords.dispatchEvent("input");
-
-    await vi.advanceTimersByTimeAsync(600); // aplica coords de planta
+    // Fijar planta externa -> recálculo automático A4 tras 500 ms
+    setPlantLocation({ lat: -34.65, lon: -58.42, label: "Planta Sur" }, { source: "externo" });
+    await vi.advanceTimersByTimeAsync(499);
     expect(apiMocks.consultarTrayectoPlanta).not.toHaveBeenCalled();
 
-    await vi.advanceTimersByTimeAsync(500); // debounce automático de ruta A4
+    await vi.advanceTimersByTimeAsync(2);
     expect(apiMocks.consultarTrayectoPlanta).toHaveBeenCalledTimes(1);
 
     // Cambiar capacidad del mixer también dispara recálculo automático tras 500 ms
@@ -414,31 +459,68 @@ describe("Proyecto y Obra reactivo (localizadores Obra/Planta, ruta A4 500ms y P
     await vi.advanceTimersByTimeAsync(505);
     expect(apiMocks.consultarTrayectoPlanta).toHaveBeenCalledTimes(2);
     expect(apiMocks.consultarTrayectoPlanta.mock.calls[1][0].mixerCapacityM3).toBe(10);
-  });
 
-  it("monta #proyectoPlantMap perezosamente cuando !inSitu y lo destruye (.remove) al volver a inSitu", async () => {
+    // Activar elaboración in situ destruye la instancia de mapa de planta
     const chkInSitu = env.fakeDoc.getElementById("chkProyectoInSitu");
-    const plantMapEl = env.fakeDoc.getElementById("proyectoPlantMap");
-    const extWrap = env.fakeDoc.getElementById("proyectoExternalPlantFields");
-
-    // Desmarcado inicialmente: al interactuar con el mapa de planta se monta su instancia Leaflet
-    chkInSitu.checked = false;
-    chkInSitu.dispatchEvent("change");
-    await Promise.resolve();
-
-    const plantInst = env.mapInstances.find((m) => m.container === plantMapEl);
-    expect(plantInst).toBeTruthy();
-    expect(plantInst.removed).toBe(false);
-    expect(extWrap.style.display).toBe("flex");
-
-    // Activar elaboración in situ: oculta el bloque y destruye la instancia de mapa de planta
     chkInSitu.checked = true;
     chkInSitu.dispatchEvent("change");
-    expect(extWrap.style.display).toBe("none");
     expect(plantInst.removed).toBe(true);
   });
 
-  it("abre Pre-diagnóstico Regional en 1 solo clic y permite ocultarlo con #btnProyectoHideRegional", async () => {
+  it("gestiona #btnShareSiteLocation y #btnSharePlantLocation (disabled sin coords, navigator.share y fallback clipboard)", async () => {
+    const { setSiteLocation, setPlantLocation } = await import("../src/lib/siteLocation.js");
+    const btnShareSite = env.fakeDoc.getElementById("btnShareSiteLocation");
+    const btnSharePlant = env.fakeDoc.getElementById("btnSharePlantLocation");
+    const siteMsg = env.fakeDoc.getElementById("proyectoLocationFeedback");
+    const plantMsg = env.fakeDoc.getElementById("proyectoRouteMsg");
+
+    expect(btnShareSite.disabled).toBe(true);
+    expect(btnSharePlant.disabled).toBe(true);
+
+    setSiteLocation(
+      { lat: -34.6037, lon: -58.3816, referenciaSitio: "Obra Centro", isUserSet: true },
+      { source: "externo" }
+    );
+    expect(btnShareSite.disabled).toBe(false);
+    expect(btnSharePlant.disabled).toBe(true);
+
+    setPlantLocation(
+      { lat: -34.65, lon: -58.42, label: "Planta Sur" },
+      { source: "externo" }
+    );
+    expect(btnSharePlant.disabled).toBe(false);
+
+    // Caso 1: navigator.share disponible (móvil)
+    const shareMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(globalThis.navigator, "share", { value: shareMock, configurable: true });
+    btnShareSite.click();
+    await Promise.resolve();
+    expect(shareMock).toHaveBeenCalledTimes(1);
+    expect(shareMock.mock.calls[0][0].url).toBe("https://www.google.com/maps?q=-34.603700,-58.381600");
+
+    // Caso 2: sin navigator.share -> fallback clipboard.writeText + toast breve
+    Object.defineProperty(globalThis.navigator, "share", { value: undefined, configurable: true });
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(globalThis.navigator, "clipboard", {
+      value: { writeText: writeTextMock },
+      configurable: true
+    });
+
+    btnShareSite.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(writeTextMock).toHaveBeenCalledWith("https://www.google.com/maps?q=-34.603700,-58.381600");
+    expect(siteMsg.textContent).toBe("Enlace de ubicación copiado al portapapeles");
+
+    btnSharePlant.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(writeTextMock).toHaveBeenCalledWith("https://www.google.com/maps?q=-34.650000,-58.420000");
+    expect(plantMsg.textContent).toBe("Enlace de ubicación copiado al portapapeles");
+  });
+
+  it("abre Pre-diagnóstico Regional en 1 solo clic dentro de Estudio de Suelos y permite ocultarlo", async () => {
+    const { setSiteLocation } = await import("../src/lib/siteLocation.js");
     const section = env.fakeDoc.getElementById("proyectoRegionalSection");
     const body = env.fakeDoc.getElementById("proyectoRegionalBody");
     const btnRun = env.fakeDoc.getElementById("btnProyectoRunRegional");
@@ -447,11 +529,7 @@ describe("Proyecto y Obra reactivo (localizadores Obra/Planta, ruta A4 500ms y P
     expect(section.tagName).toBe("SECTION");
     expect(body.style.display).toBe("none");
 
-    // Fijar ubicación mínima para que ejecute la consulta
-    const siteCoords = env.fakeDoc.getElementById("inputProyectoSiteCoords");
-    siteCoords.value = "-34.603700, -58.381600";
-    siteCoords.dispatchEvent("blur");
-
+    setSiteLocation({ lat: -34.6037, lon: -58.3816, isUserSet: true }, { source: "externo" });
     btnRun.click();
     expect(body.style.display).toBe("flex");
     await vi.advanceTimersByTimeAsync(600);

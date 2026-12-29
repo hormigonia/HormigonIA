@@ -1,13 +1,12 @@
 /**
  * Panel central `Proyecto y Obra` (primera pestaña de navegación principal).
- * Unifica en un único flujo ortogonal (estética Bauhaus):
- *   A) Datos generales del proyecto y paquete normativo único (mismo store `projectConfig`).
- *   B) Ubicación unificada de la obra 100% reactiva (búsqueda postal Nominatim, GPS,
- *      coordenadas Lat/Lon con auto-aplicado, referencia y mapa Leaflet dedicado).
- *   C) Modalidad de origen del hormigón: «Elaboración in situ» vs. planta elaboradora externa
- *      con localizador propio (búsqueda, GPS, mapa dedicado y ruta A4 automática con debounce).
- *   D) Pre-diagnóstico regional orientativo en 1 clic (SoilGrids 2.0 + Macrostrat en español).
+ * Layout ortogonal de 1 columna a ancho completo (`minmax(0, 1fr)`):
+ *   1) `Proyecto y Normativa` (Nombre, Responsable técnico y Normativa en 1 fila de 3 columnas).
+ *   2) `Ubicación de la Obra` (búsqueda postal, GPS, mapa Leaflet y botón Compartir ubicación).
+ *   3) `Origen del Hormigón y Traslado a Obra (Carbono A4)` (in situ vs. planta externa con
+ *      buscador, GPS, mapa dedicado centrado en la Obra, Compartir ubicación y ruta A4 automática).
  *
+ * El Pre-diagnóstico Regional de Suelos vive en `Estudio de Suelos` (`suelosRegionalPanel.js`).
  * Seguridad: 0 usos de innerHTML/outerHTML/insertAdjacentHTML, 0 <input type="number">.
  * Terminología: siempre "hormigón" (jamás "concreto").
  */
@@ -36,45 +35,20 @@ import {
   setSiteLocation,
   subscribeSiteLocation
 } from "../../lib/siteLocation.js";
-import {
-  consultarPrediagnosticoRegional,
-  consultarTrayectoPlanta
-} from "../../lib/suelosApi.js";
+import { consultarTrayectoPlanta } from "../../lib/suelosApi.js";
 import { ensureTabInitialized, registerTabInit } from "../../lib/lazyInit.js";
 import { openNewProjectModal, openProjectsListModal } from "../common/workspaceModals.js";
 import { syncWorkspaceControlsPlacement } from "../common/projectContextBar.js";
 import { clearNode, el, formatNum, parseOptionalNumber } from "../suelos/domUtils.js";
 
-const PROGRESS_DURATION_MS = 20000;
-const PROGRESS_MAX_WAIT_PCT = 95;
 const ADDRESS_DEBOUNCE_MS = 450;
 const REVERSE_DEBOUNCE_MS = 450;
-const COORDS_AUTO_DEBOUNCE_MS = 600;
 const AUTO_ROUTE_DEBOUNCE_MS = 500;
+const TOAST_AUTO_HIDE_MS = 3500;
 const DEFAULT_MAP_CENTER = [-25, -58];
 const DEFAULT_MAP_ZOOM = 3;
 const FOCUSED_MAP_ZOOM = 15;
-const DEFAULT_DISCLAIMER =
-  "Información regional orientativa (SoilGrids 2.0: perfil 0–2 m a 250 m de resolución + Macrostrat: cartografía geológica regional). Útil exclusivamente para planificar la campaña de reconocimiento; NO reemplaza calicatas, sondeos SPT/CPT ni ensayos de laboratorio in situ, y NO se inyecta en cálculos de capacidad portante ni durabilidad.";
-
-const MACROSTRAT_FALLBACK_MAP = new Map([
-  ["quaternary siliciclastic", "Silicoclástico del Cuaternario"],
-  ["siliciclastic", "Silicoclástico"],
-  ["cenozoic sedimentary rocks", "Rocas sedimentarias cenozoicas"],
-  ["holocene alluvium", "Aluvión del Holoceno"],
-  ["pleistocene loess", "Loess del Pleistoceno"],
-  ["quaternary unconsolidated deposits", "Depósitos no consolidados del Cuaternario"]
-]);
-
-function formatMacrostratTextFallback(val) {
-  const raw = String(val || "").trim();
-  if (!raw) return "";
-  const exact = MACROSTRAT_FALLBACK_MAP.get(raw.toLowerCase());
-  if (exact) return exact;
-  return raw
-    .replace(/\bQuaternary\s*\((\d+)\.(\d+)\s*[-–]\s*(\d+)\.(\d+)\s*Ma\)/gi, "Cuaternario ($1,$2–$3,$4 Ma)")
-    .replace(/(\d+)\.(\d+)\s*[-–]\s*(\d+)\.(\d+)\s*Ma\b/g, "$1,$2–$3,$4 Ma");
-}
+const PLANT_FALLBACK_OBRA_ZOOM = 12;
 
 function buildStatusChip(text, tone = "neutral", id = undefined) {
   return el("span", {
@@ -82,15 +56,6 @@ function buildStatusChip(text, tone = "neutral", id = undefined) {
     className: `proyecto-status-chip proyecto-chip-${tone}`,
     text
   });
-}
-
-function formatUncertaintyBand(band, decimals = 1, unit = "") {
-  if (!band || typeof band !== "object") return "—";
-  const q05 = formatNum(band.q05, decimals, null);
-  const q95 = formatNum(band.q95, decimals, null);
-  if (q05 === null && q95 === null) return "—";
-  const suffix = unit ? ` ${unit}` : "";
-  return `P05–P95: ${q05 ?? "—"} – ${q95 ?? "—"}${suffix}`;
 }
 
 function formatNumEs(val, decimals = 1) {
@@ -313,17 +278,26 @@ function createLocatorMap({
   return {
     ensureReady,
     isMounted: () => Boolean(map && !destroyed),
+    focusOn(lat, lon, zoom = PLANT_FALLBACK_OBRA_ZOOM) {
+      if (!destroyed && map && typeof map.setView === "function") {
+        map.setView([lat, lon], zoom);
+      }
+    },
     setPin(lat, lon, opts = {}) {
       pendingPin = { lat, lon, pan: Boolean(opts.pan), zoom: opts.zoom || FOCUSED_MAP_ZOOM };
       if (map && window.L && !destroyed) {
         applyPinToMap(window.L, pendingPin);
       }
     },
-    clearPin() {
+    clearPin(opts = {}) {
       pendingPin = null;
       if (map && window.L && !destroyed) {
         applyPinToMap(window.L, null);
-        map.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+        if (opts.center) {
+          map.setView(opts.center, opts.zoom || PLANT_FALLBACK_OBRA_ZOOM);
+        } else {
+          map.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+        }
       }
     },
     setReferencePin(lat, lon, opts = {}) {
@@ -395,29 +369,24 @@ export function mountProyectoObraPanel(container) {
 
   let siteMap = null;
   let plantMap = null;
-  let activeAbort = null;
   let routeAbort = null;
   let addressAbort = null;
   let plantAddressAbort = null;
   let addressDebounceId = null;
   let plantAddressDebounceId = null;
-  let siteCoordsDebounceId = null;
-  let plantCoordsDebounceId = null;
   let reverseDebounceId = null;
   let autoRouteDebounceId = null;
+  let siteToastTimerId = null;
+  let plantToastTimerId = null;
   let reverseRequestSeq = 0;
   let routeRequestSeq = 0;
   let lastRouteSignature = "";
-  let rafId = null;
-  let finishTimerId = null;
-  let hideTimerId = null;
-  let lastResultData = null;
 
   const initialCfg = getProjectConfig();
   const initialLoc = getSiteLocation();
 
   // =========================================================================
-  // SECCIÓN A — DATOS GENERALES DEL PROYECTO Y NORMATIVA
+  // TARJETA 1 — PROYECTO Y NORMATIVA (ANCHO COMPLETO, 3 COLUMNAS EN DESKTOP)
   // =========================================================================
   const inputProjectName = el("input", {
     type: "text",
@@ -491,7 +460,7 @@ export function mountProyectoObraPanel(container) {
       ]),
       proyectoWsToolbar
     ]),
-    el("div", { className: "proyecto-form-grid proyecto-grid-2" }, [
+    el("div", { className: "proyecto-form-grid proyecto-grid-3" }, [
       el("div", { className: "form-group" }, [
         el("label", { for: "inputProyectoNombre", text: "Nombre del proyecto" }),
         inputProjectName
@@ -499,9 +468,7 @@ export function mountProyectoObraPanel(container) {
       el("div", { className: "form-group" }, [
         el("label", { for: "inputProyectoResponsable", text: "Responsable técnico" }),
         inputResponsible
-      ])
-    ]),
-    el("div", { className: "proyecto-form-grid proyecto-grid-1" }, [
+      ]),
       el("div", { className: "form-group" }, [
         el("label", { for: "selectProyectoNormaDefault", text: "Normativa global del proyecto" }),
         selectNormaDefault
@@ -511,7 +478,7 @@ export function mountProyectoObraPanel(container) {
   ]);
 
   // =========================================================================
-  // SECCIÓN B — UBICACIÓN UNIFICADA DE OBRA (100% REACTIVA)
+  // TARJETA 2 — UBICACIÓN DE LA OBRA (ANCHO COMPLETO, COORDS OCULTAS)
   // =========================================================================
   const initialAddrRaw = initialLoc.direccionTexto || initialLoc.localidadPais || "";
   const addressInput = el("input", {
@@ -553,13 +520,9 @@ export function mountProyectoObraPanel(container) {
 
   const initialHasCoords = hasValidSiteCoordinates(initialLoc);
   const coordsInput = el("input", {
-    type: "text",
+    type: "hidden",
     id: "inputProyectoSiteCoords",
-    className: "form-input",
-    placeholder: "ej. -34.603700, -58.381600",
-    value: initialHasCoords ? formatCoordinatesPair(initialLoc.lat, initialLoc.lon, 6) : "",
-    autocomplete: "off",
-    inputmode: "decimal"
+    value: initialHasCoords ? formatCoordinatesPair(initialLoc.lat, initialLoc.lon, 6) : ""
   });
 
   const labelInput = el("input", {
@@ -572,16 +535,22 @@ export function mountProyectoObraPanel(container) {
     maxlength: "140"
   });
 
+  const btnShareSiteLocation = el("button", {
+    type: "button",
+    id: "btnShareSiteLocation",
+    className: "btn btn-secondary proyecto-btn proyecto-share-btn",
+    text: "📍 Compartir ubicación",
+    disabled: !initialHasCoords,
+    title: initialHasCoords
+      ? "Compartir ubicación de la obra en Google Maps"
+      : "Fijá primero la ubicación de la obra para compartirla."
+  });
+
   const siteMapContainer = el("div", {
     id: "proyectoSiteMap",
     className: "proyecto-map-canvas"
   });
 
-  const siteCoordsChip = buildStatusChip(
-    initialHasCoords ? formatCoordinatesPair(initialLoc.lat, initialLoc.lon, 4) : "Sin ubicación",
-    initialHasCoords ? "neutral" : "warn",
-    "proyectoSiteCoordsChip"
-  );
   const sitePlaceChip = buildStatusChip(
     initialLoc.localidadPais || initialLoc.referenciaSitio || (initialHasCoords ? "Ubicación fijada" : "Sin ubicación fijada"),
     initialHasCoords ? "ok" : "warn",
@@ -603,10 +572,7 @@ export function mountProyectoObraPanel(container) {
           text: "Fuente única sincronizada con Estudio de Suelos, Laboratorio de Hormigón, Producción y Curado, Optimización y Carbono y reportes A4."
         })
       ]),
-      el("div", { className: "proyecto-chips-row" }, [
-        sitePlaceChip,
-        siteCoordsChip
-      ])
+      el("div", { className: "proyecto-chips-row" }, [sitePlaceChip])
     ]),
     el("div", { className: "proyecto-address-grid" }, [
       el("div", { className: "form-group" }, [
@@ -624,20 +590,20 @@ export function mountProyectoObraPanel(container) {
       className: "proyecto-map-hint",
       text: "Hacé clic en el mapa o arrastrá el marcador para ubicar la obra. Los cambios se guardan automáticamente."
     }),
+    coordsInput,
     el("div", { className: "proyecto-form-grid proyecto-grid-2" }, [
       el("div", { className: "form-group" }, [
         el("label", { for: "inputProyectoSiteLabel", text: "Referencia del sitio" }),
         labelInput
       ]),
       el("div", { className: "form-group" }, [
-        el("label", { for: "inputProyectoSiteCoords", text: "Coordenadas (Lat, Lon)" }),
-        coordsInput
+        btnShareSiteLocation
       ])
     ])
   ]);
 
   // =========================================================================
-  // SECCIÓN C — ORIGEN DEL HORMIGÓN Y TRASLADO A OBRA (CARBONO A4)
+  // TARJETA 3 — ORIGEN DEL HORMIGÓN Y TRASLADO A OBRA (ANCHO COMPLETO)
   // =========================================================================
   const chkInSitu = el("input", {
     type: "checkbox",
@@ -715,16 +681,13 @@ export function mountProyectoObraPanel(container) {
     className: "proyecto-plant-map-canvas"
   });
 
+  const initialHasPlant = Boolean(initialLoc.plant && !initialLoc.inSitu);
   const plantCoordsInput = el("input", {
-    type: "text",
+    type: "hidden",
     id: "inputProyectoPlantCoords",
-    className: "form-input",
-    placeholder: "ej. -34.580000, -58.420000",
-    value: initialLoc.plant && !initialLoc.inSitu
+    value: initialHasPlant
       ? formatCoordinatesPair(initialLoc.plant.lat, initialLoc.plant.lon, 6)
-      : "",
-    autocomplete: "off",
-    inputmode: "decimal"
+      : ""
   });
 
   const plantLabelInput = el("input", {
@@ -749,12 +712,23 @@ export function mountProyectoObraPanel(container) {
     inputmode: "decimal"
   });
 
+  const btnSharePlantLocation = el("button", {
+    type: "button",
+    id: "btnSharePlantLocation",
+    className: "btn btn-secondary proyecto-btn proyecto-share-btn",
+    text: "📍 Compartir ubicación",
+    disabled: !initialHasPlant,
+    title: initialHasPlant
+      ? "Compartir ubicación de la planta en Google Maps"
+      : "Fijá primero la ubicación de la planta para compartirla."
+  });
+
   const btnClearPlant = el("button", {
     type: "button",
     id: "btnProyectoClearPlant",
     className: "btn btn-secondary proyecto-btn proyecto-btn-subtle",
     text: "Quitar planta",
-    style: { display: initialLoc.plant && !initialLoc.inSitu ? "inline-flex" : "none" }
+    style: { display: initialHasPlant ? "inline-flex" : "none" }
   });
 
   const routeMsg = el("div", {
@@ -774,15 +748,13 @@ export function mountProyectoObraPanel(container) {
     className: "proyecto-external-plant",
     style: { display: initialLoc.inSitu ? "none" : "flex" }
   }, [
-    el("div", { className: "proyecto-plant-search-grid" }, [
+    el("div", { className: "proyecto-address-grid" }, [
       el("div", { className: "form-group" }, [
         el("label", { for: "inputProyectoPlantAddressSearch", text: "Buscar dirección o localidad de la planta elaboradora" }),
         plantAddressInput
       ]),
-      el("div", { className: "proyecto-plant-search-btns" }, [
-        btnPlantSearchAddress,
-        btnPlantGps
-      ])
+      btnPlantSearchAddress,
+      btnPlantGps
     ]),
     plantAddressStatus,
     plantAddressSuggestions,
@@ -791,20 +763,18 @@ export function mountProyectoObraPanel(container) {
       className: "proyecto-map-hint",
       text: "Hacé clic en el mapa o arrastrá el pin «P» para ubicar la planta. El trayecto y Etapa A4 se recalculan automáticamente."
     }),
-    el("div", { className: "proyecto-form-grid proyecto-grid-1" }, [
+    plantCoordsInput,
+    el("div", { className: "proyecto-form-grid proyecto-grid-3" }, [
       el("div", { className: "form-group" }, [
         el("label", { for: "inputProyectoPlantLabel", text: "Nombre de planta (opcional)" }),
         plantLabelInput
-      ])
-    ]),
-    el("div", { className: "proyecto-form-grid proyecto-grid-2" }, [
+      ]),
       el("div", { className: "form-group" }, [
         el("label", { for: "inputProyectoMixerCap", text: "Capacidad mixer (m³)" }),
         mixerCapInput
       ]),
       el("div", { className: "form-group" }, [
-        el("label", { for: "inputProyectoPlantCoords", text: "Coordenadas de planta (Lat, Lon)" }),
-        plantCoordsInput
+        btnSharePlantLocation
       ])
     ]),
     routeMsg,
@@ -839,105 +809,17 @@ export function mountProyectoObraPanel(container) {
     externalPlantWrap
   ]);
 
-  // =========================================================================
-  // SECCIÓN D — PRE-DIAGNÓSTICO REGIONAL DE SUELOS (1 SOLO CLIC)
-  // =========================================================================
-  const btnRunRegional = el("button", {
-    type: "button",
-    id: "btnProyectoRunRegional",
-    className: "btn btn-primary proyecto-btn",
-    text: "Consultar Pre-diagnóstico"
-  });
-
-  const btnHideRegional = el("button", {
-    type: "button",
-    id: "btnProyectoHideRegional",
-    className: "btn btn-secondary btn-xs proyecto-hide-regional-btn",
-    text: "Ocultar resultados"
-  });
-
-  const regionalStatusChip = buildStatusChip("Listo para consultar", "neutral", "proyectoRegionalStatus");
-
-  const progressStatusText = el("span", {
-    id: "proyectoRegionalProgressText",
-    className: "suelos-reg-progress-text",
-    text: "Consultando perfil edáfico y geología regional..."
-  });
-  const progressPctText = el("span", {
-    id: "proyectoRegionalProgressPct",
-    className: "suelos-reg-progress-pct",
-    text: "0%"
-  });
-  const progressFill = el("div", {
-    id: "proyectoRegionalProgressFill",
-    className: "suelos-reg-progress-fill",
-    style: { width: "0%" }
-  });
-  const progressWrap = el("div", {
-    id: "proyectoRegionalProgressWrap",
-    className: "suelos-reg-progress-wrap",
-    style: { display: "none" }
-  }, [
-    el("div", { className: "suelos-reg-progress-head" }, [
-      progressStatusText,
-      progressPctText
-    ]),
-    el("div", { className: "suelos-reg-progress-track" }, [progressFill]),
-    el("div", {
-      className: "suelos-reg-progress-sub",
-      text: "Las bases globales SoilGrids 2.0 y Macrostrat pueden demorar hasta ~18–20 s según la zona."
-    })
-  ]);
-
-  const regionalResults = el("div", {
-    id: "proyectoRegionalResults",
-    className: "suelos-reg-results"
-  });
-
-  const regionalBody = el("div", {
-    id: "proyectoRegionalBody",
-    className: "proyecto-regional-body",
-    style: { display: "none" }
-  }, [
-    el("div", { className: "proyecto-regional-body-bar" }, [
-      regionalStatusChip,
-      btnHideRegional
-    ]),
-    progressWrap,
-    regionalResults
-  ]);
-
-  const regionalSection = el("section", { className: "proyecto-card", id: "proyectoRegionalSection" }, [
-    el("div", { className: "proyecto-card-head proyecto-regional-head" }, [
-      el("div", { className: "proyecto-card-title-group" }, [
-        el("h2", { className: "proyecto-card-title", text: "Pre-diagnóstico Regional de Suelos" }),
-        el("p", {
-          className: "proyecto-card-subtitle",
-          text: "Perfil edafológico SoilGrids 2.0 (0–200 cm) y geología regional Macrostrat para la ubicación de obra."
-        })
-      ]),
-      el("div", { className: "proyecto-chips-row proyecto-regional-head-actions" }, [
-        buildStatusChip("Solo orientativo", "warn"),
-        btnRunRegional
-      ])
-    ]),
-    regionalBody
-  ]);
-
-  // Montaje en retícula Bauhaus
-  const topGrid = el("div", { className: "proyecto-top-grid", id: "proyectoTopGrid" }, [
-    configSection,
-    origenSection
-  ]);
+  // Montaje estrictamente en 1 columna a ancho completo y en orden lógico:
+  // 1) Proyecto y Normativa -> 2) Ubicación de la Obra -> 3) Origen del Hormigón y Traslado a Obra
   const rootGrid = el("div", { className: "proyecto-layout", id: "proyectoObraRoot" }, [
-    topGrid,
+    configSection,
     ubicacionSection,
-    regionalSection
+    origenSection
   ]);
   container.appendChild(rootGrid);
 
   // =========================================================================
-  // HELPERS DE FEEDBACK / PROGRESO / MAPAS
+  // HELPERS DE FEEDBACK / COMPARTIR / MAPAS
   // =========================================================================
   function showMsg(node, text, tone = "info") {
     if (!node) return;
@@ -951,267 +833,98 @@ export function mountProyectoObraPanel(container) {
     node.textContent = text;
   }
 
-  function clearProgressTimers() {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    if (finishTimerId !== null) {
-      clearTimeout(finishTimerId);
-      finishTimerId = null;
-    }
-    if (hideTimerId !== null) {
-      clearTimeout(hideTimerId);
-      hideTimerId = null;
-    }
-  }
-
-  let currentProgressPct = 0;
-
-  function setProgressVisual(pct, statusText) {
-    const clamped = Math.max(0, Math.min(100, pct));
-    currentProgressPct = clamped;
-    progressFill.style.width = `${clamped.toFixed(1)}%`;
-    progressPctText.textContent = `${Math.round(clamped)}%`;
-    if (statusText) progressStatusText.textContent = statusText;
-  }
-
-  function startProgressBar() {
-    clearProgressTimers();
-    progressFill.style.transition = "none";
-    progressWrap.style.display = "flex";
-    regionalStatusChip.textContent = "Consultando...";
-    regionalStatusChip.className = "proyecto-status-chip proyecto-chip-info";
-    setProgressVisual(2, "Consultando perfil edáfico y geología regional...");
-    const startTs = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const tick = (now) => {
-      const ts = typeof now === "number" ? now : Date.now();
-      const elapsed = Math.max(0, ts - startTs);
-      const t = Math.min(1, elapsed / PROGRESS_DURATION_MS);
-      const eased = 1 - Math.pow(1 - t, 2.2);
-      const targetPct = Math.max(2, eased * PROGRESS_MAX_WAIT_PCT);
-      const elapsedS = (elapsed / 1000).toFixed(0);
-      setProgressVisual(
-        targetPct,
-        elapsed > 10000
-          ? `Consultando perfil edáfico y geología regional... (${elapsedS} s)`
-          : "Consultando perfil edáfico y geología regional..."
-      );
-      if (t < 1 && typeof requestAnimationFrame === "function") {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        rafId = null;
+  function showTransientShareToast(node, text, tone = "ok", isPlant = false) {
+    showMsg(node, text, tone);
+    const prevTimer = isPlant ? plantToastTimerId : siteToastTimerId;
+    if (prevTimer) clearTimeout(prevTimer);
+    const timer = setTimeout(() => {
+      if (node.textContent === text) {
+        showMsg(node, "");
       }
-    };
-    if (typeof requestAnimationFrame === "function") {
-      rafId = requestAnimationFrame(tick);
-    }
+      if (isPlant) plantToastTimerId = null;
+      else siteToastTimerId = null;
+    }, TOAST_AUTO_HIDE_MS);
+    if (isPlant) plantToastTimerId = timer;
+    else siteToastTimerId = timer;
   }
 
-  function completeProgressBar(onHidden) {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
+  function updateShareButtonsState(loc) {
+    const hasSite = hasValidSiteCoordinates(loc);
+    btnShareSiteLocation.disabled = !hasSite;
+    btnShareSiteLocation.title = hasSite
+      ? "Compartir ubicación de la obra en Google Maps"
+      : "Fijá primero la ubicación de la obra para compartirla.";
+
+    const hasPlant = Boolean(!loc?.inSitu && loc?.plant);
+    btnSharePlantLocation.disabled = !hasPlant;
+    btnSharePlantLocation.title = hasPlant
+      ? "Compartir ubicación de la planta en Google Maps"
+      : "Fijá primero la ubicación de la planta para compartirla.";
+  }
+
+  async function copyTextFallback(url) {
+    if (typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function") {
+      await navigator.clipboard.writeText(url);
+      return true;
     }
-    progressFill.style.transition = "width 280ms cubic-bezier(0.22, 1, 0.36, 1)";
-    if (typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(() => {
-        setProgressVisual(Math.max(currentProgressPct, 100), "Pre-diagnóstico regional completado.");
-      });
+    return false;
+  }
+
+  async function handleShareLocation({ isPlant = false } = {}) {
+    const loc = getSiteLocation();
+    const cfg = getProjectConfig();
+    const targetNode = isPlant ? routeMsg : locationFeedback;
+
+    let lat = null;
+    let lon = null;
+    let title = "";
+    let desc = "";
+
+    if (isPlant) {
+      if (loc.inSitu || !loc.plant) return;
+      lat = loc.plant.lat;
+      lon = loc.plant.lon;
+      const plantName = loc.plant.label || cfg.projectName || "Planta elaboradora";
+      title = `Planta de Hormigón — ${plantName}`;
+      desc = loc.plant.direccionTexto || loc.plant.label || "Ubicación de planta elaboradora de hormigón";
     } else {
-      setProgressVisual(100, "Pre-diagnóstico regional completado.");
-    }
-    finishTimerId = setTimeout(() => {
-      hideTimerId = setTimeout(() => {
-        progressWrap.style.display = "none";
-        progressFill.style.transition = "none";
-        if (typeof onHidden === "function") onHidden();
-      }, 180);
-    }, 300);
-  }
-
-  function cancelProgressBarImmediate() {
-    clearProgressTimers();
-    progressWrap.style.display = "none";
-    progressFill.style.transition = "none";
-    setProgressVisual(0, "Consultando perfil edáfico y geología regional...");
-  }
-
-  function renderRegionalResults(data, warnings = [], errors = []) {
-    clearNode(regionalResults);
-    if (errors && errors.length > 0 && !data) {
-      regionalStatusChip.textContent = "Error de consulta";
-      regionalStatusChip.className = "proyecto-status-chip proyecto-chip-warn";
-      regionalResults.appendChild(
-        el("div", { className: "suelos-status-card suelos-status-error" }, [
-          el("strong", { text: "No se pudo consultar el pre-diagnóstico regional:" }),
-          el("ul", { className: "suelos-status-list" }, errors.map((e) => el("li", { text: String(e) })))
-        ])
-      );
-      return;
-    }
-    if (!data) {
-      regionalStatusChip.textContent = "Listo para consultar";
-      regionalStatusChip.className = "proyecto-status-chip proyecto-chip-neutral";
-      return;
-    }
-    lastResultData = data;
-    regionalStatusChip.textContent =
-      data.soilgrids_ok || data.macrostrat_ok ? "Consulta completada" : "Sin cobertura regional";
-    regionalStatusChip.className = `proyecto-status-chip proyecto-chip-${
-      data.soilgrids_ok || data.macrostrat_ok ? "ok" : "warn"
-    }`;
-
-    regionalResults.appendChild(
-      el("div", { className: "suelos-reg-status-row" }, [
-        buildStatusChip(
-          data.soilgrids_ok ? "SoilGrids 2.0: OK" : "SoilGrids 2.0: Sin datos",
-          data.soilgrids_ok ? "ok" : "warn"
-        ),
-        buildStatusChip(
-          data.macrostrat_ok ? "Macrostrat: OK" : "Macrostrat: Sin datos",
-          data.macrostrat_ok ? "ok" : "warn"
-        ),
-        data.cache_hit ? buildStatusChip("Caché (~110 m)", "neutral") : null,
-        typeof data.duracion_ms === "number"
-          ? buildStatusChip(`${(data.duracion_ms / 1000).toFixed(1)} s`, "neutral")
-          : null
-      ])
-    );
-
-    if (Array.isArray(warnings) && warnings.length > 0) {
-      regionalResults.appendChild(
-        el("div", { className: "suelos-reg-warnings" }, [
-          el("ul", { className: "suelos-status-list" }, warnings.map((w) => el("li", { text: String(w) })))
-        ])
-      );
+      if (!hasValidSiteCoordinates(loc)) return;
+      lat = loc.lat;
+      lon = loc.lon;
+      const obraName = cfg.projectName || loc.referenciaSitio || loc.localidadPais || "Obra";
+      title = `Ubicación de Obra — ${obraName}`;
+      desc = loc.direccionTexto || loc.localidadPais || loc.referenciaSitio || "Ubicación de obra";
     }
 
-    if (Array.isArray(data.alertasCampana) && data.alertasCampana.length > 0) {
-      regionalResults.appendChild(
-        el(
-          "div",
-          { className: "suelos-reg-alerts-wrap" },
-          data.alertasCampana.map((al) =>
-            el("div", { className: `suelos-reg-alert suelos-reg-alert-${al.nivel === "warning" ? "warning" : "info"}` }, [
-              el("div", { className: "suelos-reg-alert-title", text: al.titulo || "Observación de campaña" }),
-              el("div", { className: "suelos-reg-alert-detail", text: al.detalle || "" }),
-              al.accionCampana
-                ? el("div", { className: "suelos-reg-alert-action", text: `Sugerencia para campaña: ${al.accionCampana}` })
-                : null
-            ])
-          )
-        )
-      );
+    const url = `https://www.google.com/maps?q=${Number(lat).toFixed(6)},${Number(lon).toFixed(6)}`;
+    const sharePayload = {
+      title,
+      text: `${title}${desc ? ` · ${desc}` : ""}`,
+      url
+    };
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share(sharePayload);
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          return;
+        }
+        // Fallback al portapapeles ante cualquier otro error
+      }
     }
 
-    if (data.macrostrat_ok && data.macrostrat) {
-      const mc = data.macrostrat;
-      const unidadTxt = formatMacrostratTextFallback(mc.unidad) || "—";
-      const formacionTxt = mc.formacion ? formatMacrostratTextFallback(mc.formacion) : "";
-      const edadTxt = formatMacrostratTextFallback(mc.edad) || "—";
-      const litologiaTxt = formatMacrostratTextFallback(mc.litologia) || "—";
-      const descTxt = mc.descripcion ? formatMacrostratTextFallback(mc.descripcion) : "";
-      const secundarias = Array.isArray(mc.unidadesSecundarias)
-        ? mc.unidadesSecundarias.map((u) => formatMacrostratTextFallback(u)).filter(Boolean)
-        : [];
-
-      const mcRows = [
-        ["Unidad", unidadTxt],
-        formacionTxt && formacionTxt !== unidadTxt ? ["Formación", formacionTxt] : null,
-        ["Edad", edadTxt],
-        ["Litología", litologiaTxt],
-        secundarias.length > 0 ? ["Otras unidades", secundarias.join(" · ")] : null
-      ].filter(Boolean);
-
-      regionalResults.appendChild(
-        el("div", { className: "suelos-reg-card" }, [
-          el("div", { className: "suelos-reg-card-title", text: "Geología Regional (Macrostrat)" }),
-          el("div", { className: "suelos-reg-kv-grid" }, mcRows.flatMap(([k, v]) => [
-            el("span", { className: "suelos-reg-k", text: k }),
-            el("span", { className: "suelos-reg-v", text: v })
-          ])),
-          descTxt ? el("p", { className: "suelos-reg-desc", text: descTxt }) : null
-        ])
-      );
+    try {
+      const copied = await copyTextFallback(url);
+      if (copied) {
+        showTransientShareToast(targetNode, "Enlace de ubicación copiado al portapapeles", "ok", isPlant);
+      } else {
+        showTransientShareToast(targetNode, `Enlace de ubicación: ${url}`, "info", isPlant);
+      }
+    } catch {
+      showTransientShareToast(targetNode, `No se pudo copiar automáticamente. Enlace: ${url}`, "warning", isPlant);
     }
-
-    if (data.soilgrids_ok && data.soilgrids) {
-      const sg = data.soilgrids;
-      const res = sg.resumen0a200cm || {};
-      const band = res.bandaIncertidumbre || {};
-      const kpiItems = [
-        { label: "Arena (0–2 m)", val: formatNum(res.arenaPct, 1), unit: "%", sub: formatUncertaintyBand(band.arenaPct, 1, "%") },
-        { label: "Limo (0–2 m)", val: formatNum(res.limoPct, 1), unit: "%", sub: res.texturaAproximada || "Textura aprox." },
-        { label: "Arcilla (0–2 m)", val: formatNum(res.arcillaPct, 1), unit: "%", sub: formatUncertaintyBand(band.arcillaPct, 1, "%") },
-        { label: "Dens. aparente", val: formatNum(res.densidadAparenteGcm3, 2), unit: "g/cm³", sub: formatUncertaintyBand(band.densidadAparenteGcm3, 2) },
-        { label: "pH (H₂O)", val: formatNum(res.ph, 2), unit: "", sub: formatUncertaintyBand(band.ph, 2) },
-        { label: "CEC", val: formatNum(res.cecCmolKg, 1), unit: "cmol/kg", sub: formatUncertaintyBand(band.cecCmolKg, 1) }
-      ];
-
-      const kpiGrid = el("div", { className: "suelos-reg-kpi-grid" }, kpiItems.map((it) =>
-        el("div", { className: "suelos-reg-kpi" }, [
-          el("span", { className: "suelos-reg-kpi-lbl", text: it.label }),
-          el("div", { className: "suelos-reg-kpi-val" }, [
-            el("strong", { text: it.val }),
-            it.unit ? el("span", { className: "suelos-reg-kpi-unit", text: ` ${it.unit}` }) : null
-          ]),
-          el("span", { className: "suelos-reg-kpi-sub", text: it.sub })
-        ])
-      ));
-
-      const horizontes = Array.isArray(sg.horizontes) ? sg.horizontes : [];
-      const tbody = el("tbody", {}, horizontes.map((h) => {
-        const inc = h.incertidumbre || {};
-        return el("tr", {}, [
-          el("td", { text: h.profundidad || "—" }),
-          el("td", { text: formatNum(h.arenaPct, 1) }),
-          el("td", { text: formatNum(h.limoPct, 1) }),
-          el("td", { text: formatNum(h.arcillaPct, 1), title: formatUncertaintyBand(inc.arcillaPct, 1, "%") }),
-          el("td", { text: formatNum(h.densidadAparenteGcm3, 2) }),
-          el("td", { text: formatNum(h.ph, 2), title: formatUncertaintyBand(inc.ph, 2) }),
-          el("td", { text: formatNum(h.cecCmolKg, 1), title: formatUncertaintyBand(inc.cecCmolKg, 1) })
-        ]);
-      }));
-
-      regionalResults.appendChild(
-        el("div", { className: "suelos-reg-card" }, [
-          el("div", { className: "suelos-reg-card-title" }, [
-            el("span", { text: "Perfil Edáfico Estimado (SoilGrids 2.0 · 250 m)" }),
-            res.texturaAproximada
-              ? el("span", { className: "suelos-reg-texture-tag", text: res.texturaAproximada })
-              : null
-          ]),
-          kpiGrid,
-          el("details", { className: "suelos-reg-details" }, [
-            el("summary", { text: "Ver perfil estimado por profundidad (6 horizontes · 0–200 cm)" }),
-            el("div", { className: "table-responsive suelos-reg-table-wrap" }, [
-              el("table", { className: "data-table small-table suelos-reg-table" }, [
-                el("thead", {}, [
-                  el("tr", {}, [
-                    el("th", { text: "Prof." }),
-                    el("th", { text: "Arena %" }),
-                    el("th", { text: "Limo %" }),
-                    el("th", { text: "Arcilla %" }),
-                    el("th", { text: "ρd g/cm³" }),
-                    el("th", { text: "pH" }),
-                    el("th", { text: "CEC" })
-                  ])
-                ]),
-                tbody
-              ])
-            ])
-          ])
-        ])
-      );
-    }
-
-    regionalResults.appendChild(
-      el("div", { className: "suelos-reg-disclaimer" }, [
-        el("strong", { text: "Aviso técnico obligatorio: " }),
-        el("span", { text: data.avisoObligatorio || DEFAULT_DISCLAIMER })
-      ])
-    );
   }
 
   function renderRouteSummary(route) {
@@ -1350,7 +1063,7 @@ export function mountProyectoObraPanel(container) {
         getInitialCenter: () => {
           const loc = getSiteLocation();
           if (loc.plant) return { center: [loc.plant.lat, loc.plant.lon], zoom: 13 };
-          if (hasValidSiteCoordinates(loc)) return { center: [loc.lat, loc.lon], zoom: 12 };
+          if (hasValidSiteCoordinates(loc)) return { center: [loc.lat, loc.lon], zoom: PLANT_FALLBACK_OBRA_ZOOM };
           return { center: DEFAULT_MAP_CENTER, zoom: DEFAULT_MAP_ZOOM };
         },
         onPick: (lat, lng) => {
@@ -1364,6 +1077,9 @@ export function mountProyectoObraPanel(container) {
       const latest = getSiteLocation();
       if (!latest.inSitu) {
         syncPlantMapOverlays(latest, { fitBounds: Boolean(latest.route?.geometry?.length >= 2) });
+        if (!latest.plant && hasValidSiteCoordinates(latest)) {
+          plantMap?.focusOn(latest.lat, latest.lon, PLANT_FALLBACK_OBRA_ZOOM);
+        }
         plantMap?.invalidate();
       }
     });
@@ -1374,6 +1090,8 @@ export function mountProyectoObraPanel(container) {
     if (!plantMap || !loc || loc.inSitu) return;
     if (loc.plant) {
       plantMap.setPin(loc.plant.lat, loc.plant.lon, { pan: !fitBounds && !plantMap.isMounted(), zoom: 13 });
+    } else if (hasValidSiteCoordinates(loc)) {
+      plantMap.clearPin({ center: [loc.lat, loc.lon], zoom: PLANT_FALLBACK_OBRA_ZOOM });
     } else {
       plantMap.clearPin();
     }
@@ -1400,7 +1118,6 @@ export function mountProyectoObraPanel(container) {
     plantAddressInput.disabled = flag;
     btnPlantSearchAddress.disabled = flag;
     btnPlantGps.disabled = flag;
-    plantCoordsInput.disabled = flag;
     plantLabelInput.disabled = flag;
     mixerCapInput.disabled = flag;
     btnClearPlant.disabled = flag;
@@ -1438,11 +1155,8 @@ export function mountProyectoObraPanel(container) {
     if (!loc) return;
     const hasCoords = hasValidSiteCoordinates(loc);
     const formattedFull = hasCoords ? formatCoordinatesPair(loc.lat, loc.lon, 6) : "";
-    const formattedShort = hasCoords ? formatCoordinatesPair(loc.lat, loc.lon, 4) : "Sin ubicación";
 
-    if (document.activeElement !== coordsInput) {
-      coordsInput.value = formattedFull;
-    }
+    coordsInput.value = formattedFull;
     if (document.activeElement !== labelInput) {
       labelInput.value = loc.referenciaSitio || loc.label || "";
     }
@@ -1450,19 +1164,16 @@ export function mountProyectoObraPanel(container) {
       const addrText = loc.direccionTexto || loc.localidadPais || "";
       if (addrText && !isPureCountryText(addrText)) addressInput.value = addrText;
     }
-    siteCoordsChip.textContent = formattedShort;
-    siteCoordsChip.className = `proyecto-status-chip proyecto-chip-${hasCoords ? "neutral" : "warn"}`;
     sitePlaceChip.textContent =
       loc.localidadPais || loc.referenciaSitio || (hasCoords ? "Ubicación fijada" : "Sin ubicación fijada");
     sitePlaceChip.className = `proyecto-status-chip proyecto-chip-${hasCoords ? "ok" : "warn"}`;
 
     applyInSituUiState(loc.inSitu);
+    updateShareButtonsState(loc);
 
     if (!loc.inSitu) {
       if (loc.plant) {
-        if (document.activeElement !== plantCoordsInput) {
-          plantCoordsInput.value = formatCoordinatesPair(loc.plant.lat, loc.plant.lon, 6);
-        }
+        plantCoordsInput.value = formatCoordinatesPair(loc.plant.lat, loc.plant.lon, 6);
         if (document.activeElement !== plantLabelInput) {
           plantLabelInput.value = loc.plant.label || "";
         }
@@ -1471,7 +1182,7 @@ export function mountProyectoObraPanel(container) {
         }
         btnClearPlant.style.display = "inline-flex";
       } else {
-        if (document.activeElement !== plantCoordsInput) plantCoordsInput.value = "";
+        plantCoordsInput.value = "";
         if (document.activeElement !== plantLabelInput) plantLabelInput.value = "";
         btnClearPlant.style.display = "none";
       }
@@ -1570,8 +1281,7 @@ export function mountProyectoObraPanel(container) {
 
   async function executeAutoRouteCalculation({ force = false } = {}) {
     const cur = getSiteLocation();
-    if (cur.inSitu) return;
-    if (!cur.plant) return;
+    if (cur.inSitu || !cur.plant) return;
     if (!hasValidSiteCoordinates(cur)) {
       showMsg(routeMsg, "Ubicá primero la obra para calcular automáticamente el trayecto y Etapa A4.", "info");
       return;
@@ -1658,7 +1368,7 @@ export function mountProyectoObraPanel(container) {
 
     const saved = setSiteLocation(patch, { source: "proyecto" });
     if (!saved) {
-      showMsg(locationFeedback, "Coordenadas inválidas. Usá latitud ∈ [-90, 90] y longitud ∈ [-180, 180].", "error");
+      showMsg(locationFeedback, "Coordenadas inválidas.", "error");
       return null;
     }
     showMsg(locationFeedback, "");
@@ -1696,13 +1406,12 @@ export function mountProyectoObraPanel(container) {
 
     const saved = setPlantLocation(patch, { source: "proyecto" });
     if (!saved) {
-      showMsg(routeMsg, "Coordenadas de planta inválidas. Usá lat ∈ [-90, 90] y lon ∈ [-180, 180].", "error");
+      showMsg(routeMsg, "Coordenadas de planta inválidas.", "error");
       return null;
     }
+    plantCoordsInput.value = formatCoordinatesPair(saved.plant.lat, saved.plant.lon, 6);
     btnClearPlant.style.display = "inline-flex";
-    if (document.activeElement !== plantCoordsInput) {
-      plantCoordsInput.value = formatCoordinatesPair(saved.plant.lat, saved.plant.lon, 6);
-    }
+    updateShareButtonsState(saved);
     if (moveMap && plantMap) {
       plantMap.setPin(saved.plant.lat, saved.plant.lon, { pan: true, zoom: 13 });
     }
@@ -1822,117 +1531,6 @@ export function mountProyectoObraPanel(container) {
     suggestionsEl.style.display = "grid";
   }
 
-  async function runRegionalPrediagnosis() {
-    // Abrir el panel inferior de inmediato en el mismo clic
-    regionalBody.style.display = "flex";
-
-    const loc = getSiteLocation();
-    if (!hasValidSiteCoordinates(loc)) {
-      cancelProgressBarImmediate();
-      regionalStatusChip.textContent = "Falta ubicación de obra";
-      regionalStatusChip.className = "proyecto-status-chip proyecto-chip-warn";
-      clearNode(regionalResults);
-      regionalResults.appendChild(
-        el("div", { className: "proyecto-inline-msg proyecto-msg-warning" }, [
-          el("span", {
-            text: "Fijá primero la ubicación de la obra (dirección postal, GPS, coordenadas o clic en el mapa) antes de consultar el pre-diagnóstico regional."
-          })
-        ])
-      );
-      return;
-    }
-    if (activeAbort) {
-      try { activeAbort.abort(); } catch { /* noop */ }
-      activeAbort = null;
-    }
-    const controller = new AbortController();
-    activeAbort = controller;
-    btnRunRegional.disabled = true;
-    clearNode(regionalResults);
-    startProgressBar();
-
-    const resp = await consultarPrediagnosticoRegional(
-      { lat: loc.lat, lon: loc.lon },
-      { signal: controller.signal }
-    );
-
-    if (activeAbort !== controller) return;
-    activeAbort = null;
-    btnRunRegional.disabled = false;
-
-    if (resp?.aborted) {
-      cancelProgressBarImmediate();
-      return;
-    }
-
-    completeProgressBar(() => {
-      if (resp?.ok && resp.data) {
-        if (resp.data.ubicacionDetectada) {
-          const det = resp.data.ubicacionDetectada;
-          applyDetectedLocationToProject({
-            country: det.country || "",
-            localidadPais: [det.region, det.country].filter(Boolean).join(", "),
-            countryCode: det.countryCode || "",
-            normaSugerida: det.normaSugerida || ""
-          }, { quiet: true });
-        }
-        renderRegionalResults(resp.data, resp.warnings, []);
-      } else {
-        renderRegionalResults(null, resp?.warnings || [], resp?.errors || ["Error al consultar el servicio."]);
-      }
-    });
-  }
-
-  function handleCoordsAutoInput(inputEl, isPlant, { immediate = false } = {}) {
-    const raw = inputEl.value;
-    const trimmed = String(raw || "").trim();
-    const prevTimer = isPlant ? plantCoordsDebounceId : siteCoordsDebounceId;
-    if (prevTimer) {
-      clearTimeout(prevTimer);
-      if (isPlant) plantCoordsDebounceId = null;
-      else siteCoordsDebounceId = null;
-    }
-
-    const commit = () => {
-      if (!trimmed) return;
-      const parsed = parseCoordinatesPair(trimmed);
-      if (!parsed) {
-        if (immediate) {
-          showMsg(
-            isPlant ? routeMsg : locationFeedback,
-            "Ingresá coordenadas válidas en formato Lat, Lon (lat ∈ [-90, 90], lon ∈ [-180, 180]).",
-            "error"
-          );
-        }
-        return;
-      }
-      if (isPlant) {
-        applyPlantCoordinates(parsed.lat, parsed.lon, { doReverse: true, moveMap: true });
-      } else {
-        applySiteCoordinates(parsed.lat, parsed.lon, {
-          label: labelInput.value,
-          doReverse: true,
-          moveMap: true
-        });
-      }
-    };
-
-    if (immediate) {
-      commit();
-      return;
-    }
-
-    // Solo auto-disparar con debounce si el texto ya parece un par válido
-    if (!parseCoordinatesPair(trimmed)) return;
-    const timer = setTimeout(() => {
-      if (isPlant) plantCoordsDebounceId = null;
-      else siteCoordsDebounceId = null;
-      commit();
-    }, COORDS_AUTO_DEBOUNCE_MS);
-    if (isPlant) plantCoordsDebounceId = timer;
-    else siteCoordsDebounceId = timer;
-  }
-
   // =========================================================================
   // EVENTOS
   // =========================================================================
@@ -2001,16 +1599,6 @@ export function mountProyectoObraPanel(container) {
     }
   });
 
-  // Coordenadas Obra reactivas
-  coordsInput.addEventListener("input", () => handleCoordsAutoInput(coordsInput, false, { immediate: false }));
-  coordsInput.addEventListener("blur", () => handleCoordsAutoInput(coordsInput, false, { immediate: true }));
-  coordsInput.addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter") {
-      ev.preventDefault();
-      handleCoordsAutoInput(coordsInput, false, { immediate: true });
-    }
-  });
-
   // Referencia de sitio Obra
   const persistSiteLabel = () => {
     const cur = getSiteLocation();
@@ -2043,12 +1631,16 @@ export function mountProyectoObraPanel(container) {
         const msg =
           err?.code === 1
             ? "Permiso de GPS denegado. Podés buscar la dirección o hacer clic en el mapa."
-            : "No se pudo obtener la posición GPS. Probá buscar la dirección o pegar Lat, Lon.";
+            : "No se pudo obtener la posición GPS. Probá buscar la dirección o marcarla en el mapa.";
         showMsg(locationFeedback, msg, "warning");
       },
       { timeout: 12000, enableHighAccuracy: false }
     );
   });
+
+  // Compartir ubicación (Obra y Planta)
+  btnShareSiteLocation.addEventListener("click", () => handleShareLocation({ isPlant: false }));
+  btnSharePlantLocation.addEventListener("click", () => handleShareLocation({ isPlant: true }));
 
   // Búsqueda postal Planta
   btnPlantSearchAddress.addEventListener("click", () => {
@@ -2127,16 +1719,6 @@ export function mountProyectoObraPanel(container) {
     );
   });
 
-  // Coordenadas Planta reactivas
-  plantCoordsInput.addEventListener("input", () => handleCoordsAutoInput(plantCoordsInput, true, { immediate: false }));
-  plantCoordsInput.addEventListener("blur", () => handleCoordsAutoInput(plantCoordsInput, true, { immediate: true }));
-  plantCoordsInput.addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter") {
-      ev.preventDefault();
-      handleCoordsAutoInput(plantCoordsInput, true, { immediate: true });
-    }
-  });
-
   // Nombre de planta
   const persistPlantLabel = () => {
     const p = getPlantLocation();
@@ -2194,21 +1776,22 @@ export function mountProyectoObraPanel(container) {
     showMsg(routeMsg, "");
     syncUiFromLocation(cleared, { moveMap: true });
     if (plantMap) {
-      plantMap.clearPin();
+      if (hasValidSiteCoordinates(cleared)) {
+        plantMap.clearPin({ center: [cleared.lat, cleared.lon], zoom: PLANT_FALLBACK_OBRA_ZOOM });
+      } else {
+        plantMap.clearPin();
+      }
       plantMap.clearPolyline();
     }
-  });
-
-  // Pre-diagnóstico regional en 1 clic
-  btnRunRegional.addEventListener("click", runRegionalPrediagnosis);
-  btnHideRegional.addEventListener("click", () => {
-    regionalBody.style.display = "none";
   });
 
   // Suscripciones globales
   const unsubLoc = subscribeSiteLocation(({ location, source }) => {
     if (source === "proyecto") return;
     syncUiFromLocation(location, { moveMap: true });
+    if (!location.inSitu && location.plant && hasValidSiteCoordinates(location)) {
+      scheduleAutoRouteRecalc();
+    }
   });
 
   const onCfgChange = (ev) => syncUiFromConfig(ev?.detail?.config || getProjectConfig());
@@ -2265,7 +1848,9 @@ export function mountProyectoObraPanel(container) {
   plantMapContainer.addEventListener("focusin", () => ensurePlantMap(), { once: true });
 
   return {
-    getLastResult: () => lastResultData,
+    getLastResult: () =>
+      typeof window !== "undefined" ? window.HormigonSuelosPrediagnostico?.getLastResult?.() || null : null,
+    parseCoordsInternal: parseCoordinatesPair,
     invalidateMap: () => {
       ensureSiteMap();
       siteMap?.invalidate();
@@ -2277,12 +1862,10 @@ export function mountProyectoObraPanel(container) {
     destroy: () => {
       if (addressDebounceId) clearTimeout(addressDebounceId);
       if (plantAddressDebounceId) clearTimeout(plantAddressDebounceId);
-      if (siteCoordsDebounceId) clearTimeout(siteCoordsDebounceId);
-      if (plantCoordsDebounceId) clearTimeout(plantCoordsDebounceId);
       if (reverseDebounceId) clearTimeout(reverseDebounceId);
       if (autoRouteDebounceId) clearTimeout(autoRouteDebounceId);
-      clearProgressTimers();
-      try { activeAbort?.abort(); } catch { /* noop */ }
+      if (siteToastTimerId) clearTimeout(siteToastTimerId);
+      if (plantToastTimerId) clearTimeout(plantToastTimerId);
       try { routeAbort?.abort(); } catch { /* noop */ }
       try { addressAbort?.abort(); } catch { /* noop */ }
       try { plantAddressAbort?.abort(); } catch { /* noop */ }

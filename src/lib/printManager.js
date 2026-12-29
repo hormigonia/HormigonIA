@@ -164,7 +164,9 @@ export function buildProyectoObraReportNode({
   const regional =
     regionalOverride !== undefined
       ? regionalOverride
-      : window.HormigonProyectoObra?.getLastResult?.() || null;
+      : window.HormigonSuelosPrediagnostico?.getLastResult?.() ||
+        window.HormigonProyectoObra?.getLastResult?.() ||
+        null;
 
   const stdCode = cfg.defaultStandard || "AR";
   const normMeta = window.HormigonNormEngine?.getTabMeta?.(stdCode, "hormigon");

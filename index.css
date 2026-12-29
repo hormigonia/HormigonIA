@@ -5641,7 +5641,7 @@ a:focus-visible,
 
 .proyecto-top-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     align-items: start;
 }
@@ -5915,12 +5915,32 @@ a:focus-visible,
 
 .proyecto-plant-map-canvas {
     width: 100%;
-    height: 240px;
-    min-height: 240px;
+    height: 280px;
+    min-height: 280px;
     border-radius: 8px;
     border: 1px solid var(--border-color);
     background: rgba(15, 23, 42, 0.35);
     z-index: 1;
+}
+
+.proyecto-share-btn {
+    width: 100%;
+    height: var(--control-height);
+    min-height: var(--control-height);
+}
+
+.proyecto-share-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.suelos-prediagnostico-mount {
+    max-width: 1400px;
+    margin: 0 auto var(--space-2) auto;
+}
+
+.suelos-reg-missing-loc {
+    margin-bottom: 8px;
 }
 
 .proyecto-plant-actions-row {

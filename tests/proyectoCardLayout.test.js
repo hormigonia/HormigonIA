@@ -4,7 +4,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(process.cwd());
 
-describe("Proyecto y Obra: layout sin huecos vacíos y Vite open: false", () => {
+describe("Proyecto y Obra: ancho completo 1fr, coords ocultas, Compartir ubicación y mudanza de Pre-diagnóstico", () => {
   it("vite.config.js define explícitamente open: false en server y preview (sin open: true)", () => {
     const viteCfg = fs.readFileSync(path.join(ROOT, "vite.config.js"), "utf8");
     expect(viteCfg).not.toMatch(/open\s*:\s*true/);
@@ -17,11 +17,16 @@ describe("Proyecto y Obra: layout sin huecos vacíos y Vite open: false", () => 
     }
   });
 
-  it("index.css elimina el hueco vertical de flex-basis en .proyecto-card-head-stacked y alinea .proyecto-top-grid arriba", () => {
+  it("index.css define layout de ancho completo minmax(0, 1fr) y mantiene encabezado apilado sin huecos", () => {
     const css = fs.readFileSync(path.join(ROOT, "index.css"), "utf8");
+
+    const layoutMatch = css.match(/\.proyecto-layout\s*\{[^}]*\}/);
+    expect(layoutMatch).not.toBeNull();
+    expect(layoutMatch[0]).toContain("grid-template-columns: minmax(0, 1fr)");
 
     const topGridMatch = css.match(/\.proyecto-top-grid\s*\{[^}]*\}/);
     expect(topGridMatch).not.toBeNull();
+    expect(topGridMatch[0]).toContain("grid-template-columns: minmax(0, 1fr)");
     expect(topGridMatch[0]).toContain("align-items: start");
     expect(topGridMatch[0]).not.toContain("align-items: stretch");
 
@@ -51,7 +56,7 @@ describe("Proyecto y Obra: layout sin huecos vacíos y Vite open: false", () => 
     expect(toolbarMatch[0]).toContain("flex: 0 0 auto");
   });
 
-  it("proyectoObraPanel.js y projectContextBar.js mantienen #proyectoConfigSection limpio y sin innerHTML", () => {
+  it("proyectoObraPanel.js oculta coords, agrega Compartir ubicación y retira Pre-diagnóstico Regional hacia Estudio de Suelos", () => {
     const panelSrc = fs.readFileSync(
       path.join(ROOT, "src/components/proyecto/proyectoObraPanel.js"),
       "utf8"
@@ -60,26 +65,28 @@ describe("Proyecto y Obra: layout sin huecos vacíos y Vite open: false", () => 
       path.join(ROOT, "src/components/common/projectContextBar.js"),
       "utf8"
     );
+    const suelosRegSrc = fs.readFileSync(
+      path.join(ROOT, "src/components/suelos/suelosRegionalPanel.js"),
+      "utf8"
+    );
+    const indexHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 
     expect(panelSrc).toContain('id: "proyectoConfigSection"');
     expect(panelSrc).toContain('text: "Proyecto y Normativa"');
     expect(panelSrc).toContain('id: "proyectoWsToolbar"');
     expect(panelSrc).toContain('id: "proyectoWsSharedSlot"');
     expect(panelSrc).toContain('text: "Origen del Hormigón y Traslado a Obra (Carbono A4)"');
+    expect(panelSrc).toContain('id: "btnShareSiteLocation"');
+    expect(panelSrc).toContain('id: "btnSharePlantLocation"');
+    expect(panelSrc).toMatch(/type:\s*"hidden",\s*id:\s*"inputProyectoSiteCoords"/);
+    expect(panelSrc).toMatch(/type:\s*"hidden",\s*id:\s*"inputProyectoPlantCoords"/);
     expect(panelSrc).toContain("createLocatorMap");
     expect(panelSrc).toContain('id: "proyectoPlantMap"');
-    expect(panelSrc).toContain('id: "inputProyectoPlantAddressSearch"');
-    expect(panelSrc).toContain('id: "btnProyectoPlantSearchAddress"');
-    expect(panelSrc).toContain('id: "btnProyectoPlantUseGps"');
-    expect(panelSrc).toContain('id: "btnProyectoRunRegional"');
-    expect(panelSrc).toContain('id: "btnProyectoHideRegional"');
-    expect(panelSrc).toContain('id: "proyectoRegionalBody"');
-    expect(panelSrc).toMatch(/el\("section",\s*\{\s*className:\s*"proyecto-card",\s*id:\s*"proyectoRegionalSection"/);
+    expect(panelSrc).not.toContain('id: "proyectoRegionalSection"');
+    expect(panelSrc).not.toContain('id: "btnProyectoRunRegional"');
     expect(panelSrc).not.toContain("Origen de la Mezcla y Etapa A4");
     expect(panelSrc).not.toContain("btnProyectoApplyCoords");
     expect(panelSrc).not.toContain("map-click-mode-bar");
-    expect(panelSrc).not.toContain("btnProyectoMapClickObra");
-    expect(panelSrc).not.toContain("btnProyectoMapClickPlanta");
     expect(panelSrc).not.toContain("btnProyectoCalcRoute");
     expect(panelSrc).not.toContain("btnProyectoSaveConfig");
     expect(panelSrc).not.toContain("btnProyectoResetConfig");
@@ -87,12 +94,27 @@ describe("Proyecto y Obra: layout sin huecos vacíos y Vite open: false", () => 
     expect(panelSrc).not.toMatch(/innerHTML\s*=/);
     expect(panelSrc).not.toMatch(/type:\s*"number"/);
 
+    // Pre-diagnóstico Regional vive ahora en suelosRegionalPanel.js y se monta debajo de .suelos-subtab-grid y antes de cirsoc401
+    expect(suelosRegSrc).toContain("export function mountSuelosPrediagnosticoCard");
+    expect(suelosRegSrc).toContain('id: "proyectoRegionalSection"');
+    expect(suelosRegSrc).toContain('id: "btnProyectoRunRegional"');
+    expect(suelosRegSrc).toContain('id: "btnProyectoHideRegional"');
+    expect(suelosRegSrc).toContain('id: "proyectoRegionalBody"');
+    expect(suelosRegSrc).not.toMatch(/innerHTML\s*=/);
+    expect(suelosRegSrc).not.toMatch(/type:\s*"number"/);
+
+    const idxGrid = indexHtml.indexOf('id="suelosSubtabGrid"');
+    const idxPrediag = indexHtml.indexOf('id="suelosPrediagnosticoMount"');
+    const idxCirsoc401 = indexHtml.indexOf('id="subtab-content-suelos-cirsoc401"');
+    expect(idxGrid).toBeGreaterThan(-1);
+    expect(idxPrediag).toBeGreaterThan(idxGrid);
+    expect(idxCirsoc401).toBeGreaterThan(idxPrediag);
+
     expect(barSrc).not.toContain("btnOpenProjectConfig");
     expect(barSrc).not.toContain("ctxSessionBadge");
     expect(barSrc).not.toContain("ctxGuestBadge");
     expect(barSrc).not.toMatch(/innerHTML\s*=/);
 
-    const indexHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    expect(indexHtml).toContain('href="index.css?v=1.0.11"');
+    expect(indexHtml).toContain('href="index.css?v=1.0.12"');
   });
 });
