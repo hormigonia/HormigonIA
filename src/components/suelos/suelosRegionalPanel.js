@@ -280,20 +280,14 @@ export function mountSuelosPrediagnosticoCard(container) {
   let finishTimerId = null;
   let hideTimerId = null;
   let lastResultData = null;
+  let lastQueriedKey = null;
   let currentProgressPct = 0;
 
   const btnRunRegional = el("button", {
     type: "button",
     id: "btnProyectoRunRegional",
-    className: "btn btn-primary proyecto-btn",
-    text: "Consultar Pre-diagnóstico"
-  });
-
-  const btnHideRegional = el("button", {
-    type: "button",
-    id: "btnProyectoHideRegional",
-    className: "btn btn-secondary btn-xs proyecto-hide-regional-btn",
-    text: "Ocultar resultados"
+    className: "btn btn-secondary btn-xs proyecto-refresh-regional-btn",
+    text: "↻ Actualizar pre-diagnóstico"
   });
 
   const regionalStatusChip = buildStatusChip("Listo para consultar", "neutral", "proyectoRegionalStatus");
@@ -337,17 +331,16 @@ export function mountSuelosPrediagnosticoCard(container) {
   const regionalBody = el("div", {
     id: "proyectoRegionalBody",
     className: "proyecto-regional-body",
-    style: { display: "none" }
+    style: { display: "flex" }
   }, [
     el("div", { className: "proyecto-regional-body-bar" }, [
-      regionalStatusChip,
-      btnHideRegional
+      regionalStatusChip
     ]),
     progressWrap,
     regionalResults
   ]);
 
-  const regionalHead = el("div", { className: "proyecto-card-head proyecto-regional-head is-collapsed", id: "proyectoRegionalHead" }, [
+  const regionalHead = el("div", { className: "proyecto-card-head proyecto-regional-head", id: "proyectoRegionalHead" }, [
     el("div", { className: "proyecto-card-title-group" }, [
       el("h2", { className: "proyecto-card-title", text: "Pre-diagnóstico Integral del Terreno" }),
       el("p", {
@@ -367,9 +360,32 @@ export function mountSuelosPrediagnosticoCard(container) {
 
   container.appendChild(regionalSection);
 
-  function setExpanded(open) {
-    regionalBody.style.display = open ? "flex" : "none";
-    regionalHead.classList.toggle("is-collapsed", !open);
+  function coordCacheKey(loc) {
+    if (!hasValidSiteCoordinates(loc)) return null;
+    return `${Number(loc.lat).toFixed(3)},${Number(loc.lon).toFixed(3)}`;
+  }
+
+  function renderEmptyLocationState() {
+    cancelProgressBarImmediate();
+    regionalStatusChip.textContent = "Falta ubicación de obra";
+    regionalStatusChip.className = "proyecto-status-chip proyecto-chip-warn";
+    clearNode(regionalResults);
+    const btnGo = el("button", {
+      type: "button",
+      id: "btnPrediagGoProyecto",
+      className: "btn btn-primary btn-xs",
+      text: "Fijar ubicación en Proyecto y Obra",
+      onClick: goToProyectoObra
+    });
+    regionalResults.appendChild(
+      el("div", { className: "suelos-prediag-empty", id: "suelosPrediagnosticoEmptyState" }, [
+        el("strong", { text: "Ubicación de obra no fijada todavía" }),
+        el("p", {
+          text: "Definí la ubicación en «Proyecto y Obra» y volvé a esta subpestaña para obtener automáticamente topografía, hidrografía, clima de 10 años, susceptibilidad a napa somera, suelos SoilGrids 2.0 y geología Macrostrat."
+        }),
+        btnGo
+      ])
+    );
   }
 
   function clearProgressTimers() {
@@ -641,30 +657,18 @@ export function mountSuelosPrediagnosticoCard(container) {
     );
   }
 
-  async function runRegionalPrediagnosis() {
-    setExpanded(true);
-
+  async function runRegionalPrediagnosis({ force = false } = {}) {
     const loc = getSiteLocation();
     if (!hasValidSiteCoordinates(loc)) {
-      cancelProgressBarImmediate();
-      regionalStatusChip.textContent = "Falta ubicación de obra";
-      regionalStatusChip.className = "proyecto-status-chip proyecto-chip-warn";
-      clearNode(regionalResults);
-      const btnGo = el("button", {
-        type: "button",
-        className: "btn btn-secondary btn-xs",
-        text: "Ir a Proyecto y Obra",
-        onClick: goToProyectoObra
-      });
-      regionalResults.appendChild(
-        el("div", { className: "proyecto-inline-msg proyecto-msg-warning" }, [
-          el("div", {
-            className: "suelos-reg-missing-loc",
-            text: "Fijá primero la ubicación de la obra en «Proyecto y Obra» antes de consultar el pre-diagnóstico integral."
-          }),
-          btnGo
-        ])
-      );
+      lastQueriedKey = null;
+      renderEmptyLocationState();
+      return;
+    }
+    const key = coordCacheKey(loc);
+    if (!force && key && key === lastQueriedKey && lastResultData) {
+      return;
+    }
+    if (!force && activeAbort) {
       return;
     }
 
@@ -694,6 +698,7 @@ export function mountSuelosPrediagnosticoCard(container) {
 
     completeProgressBar(() => {
       if (resp?.ok && resp.data) {
+        lastQueriedKey = key;
         if (resp.data.ubicacionDetectada) {
           const det = resp.data.ubicacionDetectada;
           const code = det.normaSugerida;
@@ -718,13 +723,29 @@ export function mountSuelosPrediagnosticoCard(container) {
     });
   }
 
-  btnRunRegional.addEventListener("click", runRegionalPrediagnosis);
-  btnHideRegional.addEventListener("click", () => {
-    setExpanded(false);
-  });
+  function onSubtabActivated() {
+    const loc = getSiteLocation();
+    if (!hasValidSiteCoordinates(loc)) {
+      lastQueriedKey = null;
+      renderEmptyLocationState();
+      return;
+    }
+    const key = coordCacheKey(loc);
+    if (key !== lastQueriedKey || !lastResultData) {
+      runRegionalPrediagnosis({ force: false });
+    }
+  }
+
+  btnRunRegional.addEventListener("click", () => runRegionalPrediagnosis({ force: true }));
+
+  if (!hasValidSiteCoordinates(getSiteLocation())) {
+    renderEmptyLocationState();
+  }
 
   return {
     getLastResult: () => lastResultData,
+    onSubtabActivated,
+    refresh: () => runRegionalPrediagnosis({ force: true }),
     destroy: () => {
       clearProgressTimers();
       try { activeAbort?.abort(); } catch { /* noop */ }

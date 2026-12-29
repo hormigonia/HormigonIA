@@ -42,6 +42,7 @@ async function getEjemplosCached() {
 }
 
 const SUBTABS_SUELOS = [
+  { btn: "btnSubtabSuelosPrediagnostico", content: "subtab-content-suelos-prediagnostico", charts: [] },
   { btn: "btnSubtabSuelosBaseCte", content: "subtab-content-suelos-base-cte", charts: [] },
   { btn: "btnSubtabSuelosCirsoc401", content: "subtab-content-suelos-cirsoc401", charts: [] },
   { btn: "btnSubtabSuelosIbc1806", content: "subtab-content-suelos-ibc1806", charts: [] },
@@ -91,7 +92,9 @@ function activateSuelosSubtab(btnId) {
     window.HormigonSuelosGranulometria?.setEntryMode?.("vial");
   }
 
-  if (item.btn === "btnSubtabDcp") {
+  if (item.btn === "btnSubtabSuelosPrediagnostico") {
+    activeHandles?.prediagnostico?.onSubtabActivated?.();
+  } else if (item.btn === "btnSubtabDcp") {
     setTimeout(() => window.resizeGeotecniaCharts?.("dcp"), 50);
   } else if (item.btn === "btnSubtabHistorialGeo") {
     window.loadGeotechHistory?.();
@@ -122,6 +125,7 @@ function registerSuelosTasks() {
   initAggressiveSoilBanner();
 
   const handles = {
+    prediagnostico: null,
     base_cte: null,
     fisicas: null,
     atterberg: null,
@@ -138,6 +142,7 @@ function registerSuelosTasks() {
       const prediagHandle = mountSuelosPrediagnosticoCard(
         document.getElementById("suelosPrediagnosticoMount")
       );
+      handles.prediagnostico = prediagHandle;
       if (typeof window !== "undefined") {
         window.HormigonSuelosPrediagnostico = prediagHandle;
       }

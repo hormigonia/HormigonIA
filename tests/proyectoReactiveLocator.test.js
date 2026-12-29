@@ -553,24 +553,30 @@ describe("Proyecto y Obra (ancho completo, Compartir ubicación) y Pre-diagnóst
     expect(plantMsg.textContent).toBe("Enlace de ubicación copiado al portapapeles");
   });
 
-  it("abre Pre-diagnóstico Integral del Terreno en 1 clic, renderiza 4 tarjetas y oculta divisor al cerrar", async () => {
+  it("subpestaña Pre-diagnóstico del Terreno: sin botón Ocultar, estado vacío sin coords, auto-consulta con caché y refresco manual", async () => {
     const { setSiteLocation } = await import("../src/lib/siteLocation.js");
     const section = env.fakeDoc.getElementById("proyectoRegionalSection");
     const head = env.fakeDoc.getElementById("proyectoRegionalHead");
     const body = env.fakeDoc.getElementById("proyectoRegionalBody");
     const btnRun = env.fakeDoc.getElementById("btnProyectoRunRegional");
-    const btnHide = env.fakeDoc.getElementById("btnProyectoHideRegional");
 
     expect(section.tagName).toBe("SECTION");
-    expect(body.style.display).toBe("none");
-    expect(head.classList.contains("is-collapsed")).toBe(true);
-    expect(head.textContent).toContain("Pre-diagnóstico Integral del Terreno");
-    expect(head.textContent).not.toContain("Solo orientativo");
-
-    setSiteLocation({ lat: -34.6037, lon: -58.3816, isUserSet: true }, { source: "externo" });
-    btnRun.click();
     expect(body.style.display).toBe("flex");
     expect(head.classList.contains("is-collapsed")).toBe(false);
+    expect(head.textContent).toContain("Pre-diagnóstico Integral del Terreno");
+    expect(head.textContent).not.toContain("Solo orientativo");
+    expect(env.fakeDoc.getElementById("btnProyectoHideRegional")).toBeNull();
+    expect(btnRun.textContent).toContain("Actualizar pre-diagnóstico");
+
+    // Sin coordenadas: muestra estado vacío con botón directo a Proyecto y Obra sin llamar a la API
+    suelosPrediagHandle.onSubtabActivated();
+    expect(env.fakeDoc.getElementById("suelosPrediagnosticoEmptyState")).toBeTruthy();
+    expect(env.fakeDoc.getElementById("btnPrediagGoProyecto")).toBeTruthy();
+    expect(apiMocks.consultarPrediagnosticoRegional).not.toHaveBeenCalled();
+
+    // Con coordenadas: auto-consulta al abrir la subpestaña (1 sola llamada)
+    setSiteLocation({ lat: -34.6037, lon: -58.3816, isUserSet: true }, { source: "externo" });
+    suelosPrediagHandle.onSubtabActivated();
     await vi.advanceTimersByTimeAsync(600);
     expect(apiMocks.consultarPrediagnosticoRegional).toHaveBeenCalledTimes(1);
 
@@ -580,8 +586,14 @@ describe("Proyecto y Obra (ancho completo, Compartir ubicación) y Pre-diagnóst
     expect(env.fakeDoc.getElementById("suelosCardNapa")).toBeTruthy();
     expect(env.fakeDoc.getElementById("suelosCardNapa").textContent).toContain("freatímetro in situ");
 
-    btnHide.click();
-    expect(body.style.display).toBe("none");
-    expect(head.classList.contains("is-collapsed")).toBe(true);
+    // Re-activar la subpestaña sin cambiar coordenadas reutiliza la caché local
+    suelosPrediagHandle.onSubtabActivated();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(apiMocks.consultarPrediagnosticoRegional).toHaveBeenCalledTimes(1);
+
+    // Botón manual fuerza actualización
+    btnRun.click();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(apiMocks.consultarPrediagnosticoRegional).toHaveBeenCalledTimes(2);
   });
 });

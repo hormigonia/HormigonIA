@@ -269,7 +269,8 @@ function applySuelosIsolation(stdCode, prevStdCode) {
 
   const prevActiveId = document.getElementById("tab-geotecnia")?.querySelector(".subtab-geo-btn.active")?.id || null;
 
-  // Ocultamiento dinámico limpio de sub-pestañas exclusivas por país (Proctor & Cono de Arena unificado visible en AR, ES y US)
+  // Ocultamiento dinámico limpio de sub-pestañas exclusivas por país (Pre-diagnóstico y Proctor & Cono de Arena visibles en AR, ES y US)
+  setSuelosSubtabVisible("btnSubtabSuelosPrediagnostico", "subtab-content-suelos-prediagnostico", true);
   setSuelosSubtabVisible("btnSubtabSuelosBaseCte", "subtab-content-suelos-base-cte", isES);
   setSuelosSubtabVisible("btnSubtabSuelosReconocimiento", "subtab-content-suelos-reconocimiento", isES);
   setSuelosSubtabVisible("btnSubtabSuelosCirsoc401", "subtab-content-suelos-cirsoc401", stdCode === "AR");
@@ -278,6 +279,15 @@ function applySuelosIsolation(stdCode, prevStdCode) {
   // Botones/contenedores legados fusionados siempre ocultos
   setSuelosSubtabVisible("btnSubtabUscs", "subtab-content-uscs", false);
   setSuelosSubtabVisible("btnSubtabProctor", "subtab-content-proctor", false);
+
+  // Actualizar contador exacto de subpestañas visibles para la grilla Bauhaus sin huérfanos (9 en AR/US, 10 en ES)
+  const subtabGrid = document.getElementById("suelosSubtabGrid");
+  if (subtabGrid) {
+    const visibleGridCount = Array.from(subtabGrid.querySelectorAll(".subtab-geo-btn")).filter(
+      (b) => b.style.display !== "none" && b.getAttribute("data-norm-hidden") !== "1"
+    ).length;
+    subtabGrid.setAttribute("data-visible-count", String(visibleGridCount));
+  }
 
   // Etiquetas normativas dinámicas para Proctor (AR: IRAM 10511, ES: UNE 103500/103501, US: ASTM D698/D1557)
   const procMeta = getProctorNormLabels(stdCode);
@@ -352,14 +362,14 @@ function applySuelosIsolation(stdCode, prevStdCode) {
         (b) => b.style.display !== "none" && b.getAttribute("data-norm-hidden") !== "1"
       );
       let nextBtn = null;
-      if (prevActiveId && BEARING_BTNS.has(prevActiveId) && BEARING_EQUIV[stdCode]) {
+      if (BEARING_EQUIV[stdCode] && (!prevActiveId || BEARING_BTNS.has(prevActiveId))) {
         const cand = document.getElementById(BEARING_EQUIV[stdCode].btn);
         if (cand && cand.style.display !== "none" && cand.getAttribute("data-norm-hidden") !== "1") {
           nextBtn = cand;
         }
       }
       if (!nextBtn && visibleBtns.length > 0) {
-        nextBtn = visibleBtns[0];
+        nextBtn = visibleBtns.find((b) => b.id !== "btnSubtabSuelosPrediagnostico") || visibleBtns[0];
       }
 
       if (nextBtn) {

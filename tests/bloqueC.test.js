@@ -31,8 +31,38 @@ describe("Bloque C — Estudio de Suelos (estructura, higiene y trazabilidad)", 
     const gridHtml = html.slice(gridStart, gridEnd);
     expect(gridHtml).not.toContain('id="btnSubtabUscs"');
     expect(gridHtml).not.toContain('id="btnSubtabProctor"');
+    expect(gridHtml).toContain('id="btnSubtabSuelosPrediagnostico"');
     expect(gridHtml).toContain('id="btnSubtabSuelosGranulometria"');
     expect(gridHtml).toContain('id="btnSubtabSuelosProctor"');
+    expect(gridHtml.indexOf('id="btnSubtabSuelosPrediagnostico"')).toBeLessThan(
+      gridHtml.indexOf('id="btnSubtabSuelosBaseCte"')
+    );
+    expect(gridHtml).not.toMatch(/id="btnSubtabSuelosPrediagnostico"[^>]*active/);
+
+    // #suelosPrediagnosticoMount debe vivir exclusivamente dentro de #subtab-content-suelos-prediagnostico
+    const prediagStart = html.indexOf('id="subtab-content-suelos-prediagnostico"');
+    const prediagMount = html.indexOf('id="suelosPrediagnosticoMount"');
+    const baseCteStart = html.indexOf('id="subtab-content-suelos-base-cte"');
+    expect(prediagStart).toBeGreaterThan(-1);
+    expect(prediagMount).toBeGreaterThan(prediagStart);
+    expect(prediagMount).toBeLessThan(baseCteStart);
+
+    // normativeUi.js debe actualizar data-visible-count dinámicamente (9 en AR/US, 10 en ES)
+    const normUiSrc = fs.readFileSync(
+      path.join(root, "src", "components", "common", "normativeUi.js"),
+      "utf8"
+    );
+    expect(normUiSrc).toContain('setSuelosSubtabVisible("btnSubtabSuelosPrediagnostico", "subtab-content-suelos-prediagnostico", true)');
+    expect(normUiSrc).toContain('subtabGrid.setAttribute("data-visible-count", String(visibleGridCount))');
+
+    // suelosController.js registra la subpestaña propia y oculta todos los .subtab-geo-content al alternar
+    const ctrlSrc = fs.readFileSync(
+      path.join(root, "src", "components", "suelos", "suelosController.js"),
+      "utf8"
+    );
+    expect(ctrlSrc).toContain('{ btn: "btnSubtabSuelosPrediagnostico", content: "subtab-content-suelos-prediagnostico", charts: [] }');
+    expect(ctrlSrc).toContain("activeHandles?.prediagnostico?.onSubtabActivated?.()");
+    expect(ctrlSrc).toContain('document.querySelectorAll(".subtab-geo-content").forEach((c) => {');
 
     const aliasSection = html.slice(gridEnd, html.indexOf("</div>", gridEnd));
     expect(aliasSection).toContain('id="btnSubtabUscs"');

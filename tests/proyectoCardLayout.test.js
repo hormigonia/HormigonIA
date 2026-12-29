@@ -98,10 +98,13 @@ describe("Proyecto y Obra: ancho completo 1fr, coords ocultas, Compartir ubicaci
     expect(suelosRegSrc).toContain("export function mountSuelosPrediagnosticoCard");
     expect(suelosRegSrc).toContain('id: "proyectoRegionalSection"');
     expect(suelosRegSrc).toContain('text: "Pre-diagnóstico Integral del Terreno"');
+    expect(suelosRegSrc).toContain("↻ Actualizar pre-diagnóstico");
+    expect(suelosRegSrc).toContain("Fijar ubicación en Proyecto y Obra");
+    expect(suelosRegSrc).toContain("onSubtabActivated");
     expect(suelosRegSrc).not.toContain('buildStatusChip("Solo orientativo"');
-    expect(suelosRegSrc).toContain("is-collapsed");
+    expect(suelosRegSrc).not.toContain("btnProyectoHideRegional");
+    expect(suelosRegSrc).not.toContain("is-collapsed");
     expect(suelosRegSrc).toContain('id: "btnProyectoRunRegional"');
-    expect(suelosRegSrc).toContain('id: "btnProyectoHideRegional"');
     expect(suelosRegSrc).toContain('id: "proyectoRegionalBody"');
     expect(suelosRegSrc).not.toMatch(/innerHTML\s*=/);
     expect(suelosRegSrc).not.toMatch(/type:\s*"number"/);
@@ -117,12 +120,26 @@ describe("Proyecto y Obra: ancho completo 1fr, coords ocultas, Compartir ubicaci
     expect(suelosPanelsSrc).toContain('id: "cirsoc401FsReadonly"');
     expect(suelosPanelsSrc).toContain('id: "cirsoc401EnsayoCarga"');
 
+    // Subpestaña propia #btnSubtabSuelosPrediagnostico (primera en #suelosSubtabGrid) y mount dentro de su contenedor
     const idxGrid = indexHtml.indexOf('id="suelosSubtabGrid"');
-    const idxPrediag = indexHtml.indexOf('id="suelosPrediagnosticoMount"');
-    const idxCirsoc401 = indexHtml.indexOf('id="subtab-content-suelos-cirsoc401"');
+    const idxPrediagBtn = indexHtml.indexOf('id="btnSubtabSuelosPrediagnostico"');
+    const idxBaseCteBtn = indexHtml.indexOf('id="btnSubtabSuelosBaseCte"');
+    const idxPrediagContent = indexHtml.indexOf('id="subtab-content-suelos-prediagnostico"');
+    const idxPrediagMount = indexHtml.indexOf('id="suelosPrediagnosticoMount"');
+    const idxBaseCteContent = indexHtml.indexOf('id="subtab-content-suelos-base-cte"');
     expect(idxGrid).toBeGreaterThan(-1);
-    expect(idxPrediag).toBeGreaterThan(idxGrid);
-    expect(idxCirsoc401).toBeGreaterThan(idxPrediag);
+    expect(idxPrediagBtn).toBeGreaterThan(idxGrid);
+    expect(idxPrediagBtn).toBeLessThan(idxBaseCteBtn);
+    expect(idxPrediagMount).toBeGreaterThan(idxPrediagContent);
+    expect(idxPrediagMount).toBeLessThan(idxBaseCteContent);
+
+    // Reglas CSS de grilla exacta 3x3 (9 visibles) y 5x2 / 2x5 (10 visibles)
+    const css = fs.readFileSync(path.join(ROOT, "index.css"), "utf8");
+    expect(css).toContain('.suelos-subtab-grid[data-visible-count="9"]');
+    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(css).toContain('.suelos-subtab-grid[data-visible-count="10"]');
+    expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
+    expect(css).toContain("grid-column: 1 / -1;");
 
     expect(barSrc).not.toContain("btnWsSave");
     expect(barSrc).not.toContain("btnOpenProjectConfig");
@@ -130,6 +147,6 @@ describe("Proyecto y Obra: ancho completo 1fr, coords ocultas, Compartir ubicaci
     expect(barSrc).not.toContain("ctxGuestBadge");
     expect(barSrc).not.toMatch(/innerHTML\s*=/);
 
-    expect(indexHtml).toContain('href="index.css?v=1.0.13"');
+    expect(indexHtml).toContain('href="index.css?v=1.0.14"');
   });
 });

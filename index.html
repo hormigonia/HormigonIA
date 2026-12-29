@@ -66,7 +66,7 @@
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
     <script type="module" src="/supabase-client.js?v=1.0.11"></script>
-    <link rel="stylesheet" href="index.css?v=1.0.13">
+    <link rel="stylesheet" href="index.css?v=1.0.14">
     <!-- KaTeX y Leaflet se cargan bajo demanda vía src/lib/lazyInit.js -->
 </head>
 <body>
@@ -2720,7 +2720,10 @@
                 <!-- Barra compacta de contexto de obra -->
                 <div id="suelosRegionalLocationMount" class="suelos-compact-ctx-mount"></div>
                 <!-- Grilla Bauhaus de sub-módulos de Estudio de Suelos -->
-                <div class="suelos-subtab-grid" id="suelosSubtabGrid">
+                <div class="suelos-subtab-grid" id="suelosSubtabGrid" data-visible-count="9">
+                    <button type="button" class="subtab-geo-btn" id="btnSubtabSuelosPrediagnostico">
+                        <span>🌍</span> Pre-diagnóstico del Terreno
+                    </button>
                     <button type="button" class="subtab-geo-btn active" id="btnSubtabSuelosBaseCte">
                         <span>🧭</span> Clasificación CTE &amp; Presiones
                     </button>
@@ -2761,10 +2764,10 @@
                     <button type="button" id="btnSubtabProctor" tabindex="-1">Proctor &amp; Cono de Arena</button>
                 </div>
 
-                <!-- PRE-DIAGNÓSTICO REGIONAL DE SUELOS (SoilGrids 2.0 + Macrostrat) sobre Geometría y Seguridad de la Fundación -->
-                <div id="suelosPrediagnosticoMount" class="suelos-prediagnostico-mount"></div>
-
                 <!-- NUEVOS SUBMÓDULOS LABORATORIO DE SUELOS (BACKEND FASTAPI /api/suelos) -->
+                <div id="subtab-content-suelos-prediagnostico" class="subtab-geo-content" style="display: none;">
+                    <div id="suelosPrediagnosticoMount" class="suelos-prediagnostico-mount"></div>
+                </div>
                 <div id="subtab-content-suelos-base-cte" class="subtab-geo-content"></div>
                 <div id="subtab-content-suelos-cirsoc401" class="subtab-geo-content" style="display: none;"></div>
                 <div id="subtab-content-suelos-ibc1806" class="subtab-geo-content" style="display: none;"></div>
