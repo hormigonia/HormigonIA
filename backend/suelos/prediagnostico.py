@@ -12,6 +12,7 @@ criterios de durabilidad (Q2) hacia Hormigón.
 
 from __future__ import annotations
 
+import asyncio
 import concurrent.futures
 import copy
 import json
@@ -31,6 +32,19 @@ from .macrostrat_i18n import (
     translate_macrostrat_description,
     translate_macrostrat_lith,
     translate_macrostrat_unit_name,
+)
+from .terreno_integral import (
+    ELEVATION_TIMEOUT_S,
+    ERA5_TIMEOUT_S,
+    OVERPASS_TIMEOUT_S,
+    build_dem_sample_grid,
+    evaluar_napa_freatica,
+    fetch_elevation_batch,
+    fetch_era5_climatologia,
+    fetch_overpass_hidrografia,
+    parse_climatologia_era5,
+    parse_hidrografia,
+    parse_topografia,
 )
 from .validators import make_result, round_safe, to_finite_float
 
@@ -697,10 +711,27 @@ def _generar_alertas_campana(
     return alertas
 
 
-def consultar_prediagnostico_regional(lat: float, lon: float) -> dict[str, Any]:
+def _fetch_elevation(lats: list[float], lons: list[float], timeout: float = ELEVATION_TIMEOUT_S) -> dict[str, Any]:
+    return fetch_elevation_batch(lats, lons, timeout=timeout)
+
+
+def _fetch_overpass(lat: float, lon: float, timeout: float = OVERPASS_TIMEOUT_S) -> dict[str, Any]:
+    return fetch_overpass_hidrografia(lat, lon, radius_m=1000, timeout=timeout)
+
+
+def _fetch_era5(lat: float, lon: float, timeout: float = ERA5_TIMEOUT_S) -> dict[str, Any]:
+    return fetch_era5_climatologia(lat, lon, timeout=timeout)
+
+
+async def _run_source(coro_fn, timeout_s: float):
+    return await asyncio.wait_for(asyncio.to_thread(coro_fn), timeout=timeout_s)
+
+
+async def consultar_prediagnostico_regional_async(lat: float, lon: float) -> dict[str, Any]:
     """
-    Consulta en paralelo SoilGrids 2.0 y Macrostrat con timeout total acotado (18 s),
-    caché en memoria por coordenadas redondeadas a 3 decimales y tolerancia a fallos parciales.
+    Ejecuta todas las fuentes del Pre-diagnóstico Integral del Terreno en paralelo
+    vía asyncio.gather(..., return_exceptions=True) con timeouts independientes y
+    tolerancia total a fallos parciales (jamás retorna HTTP 500 si una API cae).
     """
     t0 = time.monotonic()
     lat_f = round_safe(lat, 6)
@@ -716,86 +747,116 @@ def consultar_prediagnostico_regional(lat: float, lon: float) -> dict[str, Any]:
         cached["coordenadas"] = {"lat": lat_f, "lon": lon_f, "cacheKey": key}
         return make_result(True, cached, [], [])
 
+    dem_lats, dem_lons = build_dem_sample_grid(lat_f, lon_f)
+
+    results = await asyncio.gather(
+        _run_source(lambda: _fetch_soilgrids(lat_f, lon_f, PER_SOURCE_TIMEOUT_S), PER_SOURCE_TIMEOUT_S + 0.5),
+        _run_source(lambda: _fetch_macrostrat(lat_f, lon_f, PER_SOURCE_TIMEOUT_S), PER_SOURCE_TIMEOUT_S + 0.5),
+        _run_source(lambda: detectar_pais_y_norma(lat_f, lon_f), NOMINATIM_TIMEOUT_S + 1.5),
+        _run_source(lambda: _fetch_elevation(dem_lats, dem_lons, ELEVATION_TIMEOUT_S), ELEVATION_TIMEOUT_S + 0.5),
+        _run_source(lambda: _fetch_overpass(lat_f, lon_f, OVERPASS_TIMEOUT_S), OVERPASS_TIMEOUT_S + 0.5),
+        _run_source(lambda: _fetch_era5(lat_f, lon_f, ERA5_TIMEOUT_S), ERA5_TIMEOUT_S + 0.5),
+        return_exceptions=True,
+    )
+
+    raw_sg, raw_mc, raw_geo, raw_elev, raw_overpass, raw_era5 = results
     warnings: list[str] = []
+
+    ubicacion_detectada: dict[str, Any] = _infer_country_by_bbox(lat_f, lon_f)
+    if not isinstance(raw_geo, BaseException) and isinstance(raw_geo, dict):
+        ubicacion_detectada = raw_geo
+
     soilgrids_data: Optional[dict[str, Any]] = None
-    macrostrat_data: Optional[dict[str, Any]] = None
     soilgrids_ok = False
+    if isinstance(raw_sg, BaseException):
+        logger.warning("SoilGrids 2.0 fallo (%s) para %s", type(raw_sg).__name__, key)
+        warnings.append(f"No se pudo obtener respuesta de SoilGrids 2.0 ({type(raw_sg).__name__}).")
+    else:
+        soilgrids_data = _parse_soilgrids(raw_sg)
+        if soilgrids_data is not None:
+            soilgrids_ok = True
+        else:
+            warnings.append(
+                "SoilGrids 2.0 no devolvió datos edáficos válidos para este punto (posible zona urbana densa o cuerpo de agua)."
+            )
+
+    macrostrat_data: Optional[dict[str, Any]] = None
     macrostrat_ok = False
-
-    ubicacion_detectada: dict[str, Any] = {
-        "countryCode": "",
-        "country": "",
-        "region": "",
-        "normaSugerida": None,
-        "fuente": "unresolved",
-    }
-
-    executor = concurrent.futures.ThreadPoolExecutor(max_workers=3)
-    try:
-        f_sg = executor.submit(_fetch_soilgrids, lat_f, lon_f, PER_SOURCE_TIMEOUT_S)
-        f_mc = executor.submit(_fetch_macrostrat, lat_f, lon_f, PER_SOURCE_TIMEOUT_S)
-        f_geo = executor.submit(detectar_pais_y_norma, lat_f, lon_f)
-        done, not_done = concurrent.futures.wait([f_sg, f_mc, f_geo], timeout=TOTAL_TIMEOUT_S)
-
-        if f_geo in done:
-            try:
-                ubicacion_detectada = f_geo.result()
-            except Exception:
-                ubicacion_detectada = _infer_country_by_bbox(lat_f, lon_f)
+    if isinstance(raw_mc, BaseException):
+        logger.warning("Macrostrat fallo (%s) para %s", type(raw_mc).__name__, key)
+        warnings.append(f"No se pudo obtener respuesta de Macrostrat ({type(raw_mc).__name__}).")
+    else:
+        macrostrat_data = _parse_macrostrat(raw_mc)
+        if macrostrat_data is not None:
+            macrostrat_ok = True
         else:
-            f_geo.cancel()
-            ubicacion_detectada = _infer_country_by_bbox(lat_f, lon_f)
+            warnings.append(
+                "Macrostrat no registró unidades geológicas cartografiadas para estas coordenadas."
+            )
 
-        if f_sg in done:
-            try:
-                raw_sg = f_sg.result()
-                soilgrids_data = _parse_soilgrids(raw_sg)
-                if soilgrids_data is not None:
-                    soilgrids_ok = True
-                else:
-                    warnings.append(
-                        "SoilGrids 2.0 no devolvió datos edáficos válidos para este punto (posible zona urbana densa o cuerpo de agua)."
+    topografia_data: Optional[dict[str, Any]] = None
+    topografia_ok = False
+    if isinstance(raw_elev, BaseException):
+        logger.warning("Elevation API fallo (%s) para %s", type(raw_elev).__name__, key)
+        warnings.append("No se pudo obtener topografía DEM 30 m (Open-Meteo Elevation).")
+    else:
+        topografia_data = parse_topografia(raw_elev)
+        if topografia_data is not None:
+            topografia_ok = True
+
+    hidrografia_data: Optional[dict[str, Any]] = None
+    hidrografia_ok = False
+    if isinstance(raw_overpass, BaseException):
+        logger.warning("Overpass API fallo (%s) para %s", type(raw_overpass).__name__, key)
+        warnings.append("No se pudo consultar hidrografía cercana (OpenStreetMap Overpass).")
+    else:
+        cota_lote = topografia_data.get("cotaMsnm") if topografia_data else None
+        hidrografia_data = parse_hidrografia(raw_overpass, lat_f, lon_f, cota_lote=cota_lote)
+        if hidrografia_data is not None:
+            hidrografia_ok = True
+            # Si hay agua cercana y cota disponible, intentar consultar elevación de hasta 3 elementos cercanos
+            if cota_lote is not None and hidrografia_data["elementos"]:
+                near = hidrografia_data["elementos"][:3]
+                try:
+                    n_elev = await _run_source(
+                        lambda: _fetch_elevation(
+                            [e["lat"] for e in near],
+                            [e["lon"] for e in near],
+                            4.5,
+                        ),
+                        5.0,
                     )
-            except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
-                logger.warning("SoilGrids 2.0 fallo (%s) para %s", type(exc).__name__, key)
-                warnings.append(f"No se pudo obtener respuesta de SoilGrids 2.0 ({type(exc).__name__}).")
-            except Exception as exc:  # pragma: no cover - defensa extra sin 500
-                logger.warning("SoilGrids 2.0 error inesperado (%s) para %s", type(exc).__name__, key)
-                warnings.append("SoilGrids 2.0 devolvió un error temporal.")
-        else:
-            f_sg.cancel()
-            warnings.append("SoilGrids 2.0 excedió el tiempo de espera (18 s).")
+                    if isinstance(n_elev, dict) and isinstance(n_elev.get("elevation"), list):
+                        for elem, z_w in zip(near, n_elev["elevation"]):
+                            zw = to_finite_float(z_w, None)
+                            if zw is not None:
+                                elem["deltaHM"] = round_safe(cota_lote - zw, 1)
+                except Exception:
+                    pass
 
-        if f_mc in done:
-            try:
-                raw_mc = f_mc.result()
-                macrostrat_data = _parse_macrostrat(raw_mc)
-                if macrostrat_data is not None:
-                    macrostrat_ok = True
-                else:
-                    warnings.append(
-                        "Macrostrat no registró unidades geológicas cartografiadas para estas coordenadas."
-                    )
-            except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
-                logger.warning("Macrostrat fallo (%s) para %s", type(exc).__name__, key)
-                warnings.append(f"No se pudo obtener respuesta de Macrostrat ({type(exc).__name__}).")
-            except Exception as exc:  # pragma: no cover - defensa extra sin 500
-                logger.warning("Macrostrat error inesperado (%s) para %s", type(exc).__name__, key)
-                warnings.append("Macrostrat devolvió un error temporal.")
-        else:
-            f_mc.cancel()
-            warnings.append("Macrostrat excedió el tiempo de espera (18 s).")
-
-        if not_done:
-            logger.info("Consultas regionales canceladas por timeout global: %d", len(not_done))
-    finally:
-        executor.shutdown(wait=False, cancel_futures=True)
+    climatologia_data: Optional[dict[str, Any]] = None
+    climatologia_ok = False
+    if isinstance(raw_era5, BaseException):
+        logger.warning("ERA5-Land API fallo (%s) para %s", type(raw_era5).__name__, key)
+        warnings.append("No se pudo obtener climatología histórica 10 años (ERA5-Land).")
+    else:
+        climatologia_data = parse_climatologia_era5(raw_era5)
+        if climatologia_data is not None:
+            climatologia_ok = True
 
     alertas = _generar_alertas_campana(soilgrids_data, macrostrat_data)
     if isinstance(macrostrat_data, dict):
         macrostrat_data.pop("_rawGeoText", None)
 
-    if not soilgrids_ok and not macrostrat_ok:
+    napa_data = evaluar_napa_freatica(
+        topografia_data,
+        hidrografia_data,
+        climatologia_data,
+        soilgrids_data,
+        macrostrat_data,
+    )
+
+    if not soilgrids_ok and not macrostrat_ok and not topografia_ok and not hidrografia_ok and not climatologia_ok:
         warnings.append(
             "No fue posible recuperar datos de ninguna fuente regional en este momento. Podés reintentar en unos segundos o continuar cargando ensayos de campaña."
         )
@@ -805,16 +866,28 @@ def consultar_prediagnostico_regional(lat: float, lon: float) -> dict[str, Any]:
         "ubicacionDetectada": ubicacion_detectada,
         "soilgrids_ok": soilgrids_ok,
         "macrostrat_ok": macrostrat_ok,
+        "topografia_ok": topografia_ok,
+        "hidrografia_ok": hidrografia_ok,
+        "climatologia_ok": climatologia_ok,
         "cache_hit": False,
         "duracion_ms": int(round((time.monotonic() - t0) * 1000)),
         "soilgrids": soilgrids_data,
         "macrostrat": macrostrat_data,
+        "topografia": topografia_data,
+        "hidrografia": hidrografia_data,
+        "climatologia": climatologia_data,
+        "napaFreatica": napa_data,
         "alertasCampana": alertas,
         "avisoObligatorio": AVISO_PREDIAGNOSTICO_REGIONAL,
         "soloOrientativo": True,
     }
 
-    if soilgrids_ok or macrostrat_ok:
+    if soilgrids_ok or macrostrat_ok or topografia_ok or hidrografia_ok or climatologia_ok:
         _cache_set(key, payload)
 
     return make_result(True, payload, [], list(dict.fromkeys(warnings)))
+
+
+def consultar_prediagnostico_regional(lat: float, lon: float) -> dict[str, Any]:
+    """Wrapper síncrono compatible con llamadas existentes."""
+    return asyncio.run(consultar_prediagnostico_regional_async(lat, lon))

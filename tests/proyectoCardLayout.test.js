@@ -97,11 +97,25 @@ describe("Proyecto y Obra: ancho completo 1fr, coords ocultas, Compartir ubicaci
     // Pre-diagnóstico Regional vive ahora en suelosRegionalPanel.js y se monta debajo de .suelos-subtab-grid y antes de cirsoc401
     expect(suelosRegSrc).toContain("export function mountSuelosPrediagnosticoCard");
     expect(suelosRegSrc).toContain('id: "proyectoRegionalSection"');
+    expect(suelosRegSrc).toContain('text: "Pre-diagnóstico Integral del Terreno"');
+    expect(suelosRegSrc).not.toContain('buildStatusChip("Solo orientativo"');
+    expect(suelosRegSrc).toContain("is-collapsed");
     expect(suelosRegSrc).toContain('id: "btnProyectoRunRegional"');
     expect(suelosRegSrc).toContain('id: "btnProyectoHideRegional"');
     expect(suelosRegSrc).toContain('id: "proyectoRegionalBody"');
     expect(suelosRegSrc).not.toMatch(/innerHTML\s*=/);
     expect(suelosRegSrc).not.toMatch(/type:\s*"number"/);
+
+    const suelosPanelsSrc = fs.readFileSync(
+      path.join(ROOT, "src/components/suelos/suelosPanels.js"),
+      "utf8"
+    );
+    expect(suelosPanelsSrc).toContain("Tipología de Fundación:");
+    expect(suelosPanelsSrc).toContain("Fundaciones Superficiales (CIRSOC 401 Cap. 3)");
+    expect(suelosPanelsSrc).toContain("Fundaciones Profundas (CIRSOC 401 Cap. 4)");
+    expect(suelosPanelsSrc).toMatch(/type:\s*"hidden",\s*id:\s*"cirsoc401Fs"/);
+    expect(suelosPanelsSrc).toContain('id: "cirsoc401FsReadonly"');
+    expect(suelosPanelsSrc).toContain('id: "cirsoc401EnsayoCarga"');
 
     const idxGrid = indexHtml.indexOf('id="suelosSubtabGrid"');
     const idxPrediag = indexHtml.indexOf('id="suelosPrediagnosticoMount"');
@@ -110,11 +124,12 @@ describe("Proyecto y Obra: ancho completo 1fr, coords ocultas, Compartir ubicaci
     expect(idxPrediag).toBeGreaterThan(idxGrid);
     expect(idxCirsoc401).toBeGreaterThan(idxPrediag);
 
+    expect(barSrc).not.toContain("btnWsSave");
     expect(barSrc).not.toContain("btnOpenProjectConfig");
     expect(barSrc).not.toContain("ctxSessionBadge");
     expect(barSrc).not.toContain("ctxGuestBadge");
     expect(barSrc).not.toMatch(/innerHTML\s*=/);
 
-    expect(indexHtml).toContain('href="index.css?v=1.0.12"');
+    expect(indexHtml).toContain('href="index.css?v=1.0.13"');
   });
 });

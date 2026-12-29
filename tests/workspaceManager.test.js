@@ -242,11 +242,55 @@ describe("workspaceManager: snapshot, Undo/Redo y auto-guardado", () => {
     env.doc.dispatchEvent(evCtrlY);
     expect(env.dcpInput.value).toBe("28");
 
-    // En modo invitado auto-guarda tras 2s solo en localStorage
-    await vi.advanceTimersByTimeAsync(2100);
+    // En modo invitado auto-guarda tras 900ms solo en localStorage
+    await vi.advanceTimersByTimeAsync(950);
     st = wm.getWorkspaceState();
     expect(st.saveStatus.state).toBe("local_guest");
-    expect(st.saveStatus.label).toContain("Modo local ·");
+    expect(st.saveStatus.label).toContain("Modo local · Guardado");
+  });
+
+  it("autosave agrupa ediciones del mismo campo (coalescing 1,5 s), restaura siteLocation/6 pestañas y hace flush en visibilitychange/pagehide", async () => {
+    const env = setupSyntheticEnv();
+    const { setSiteLocation, getSiteLocation } = await import("../src/lib/siteLocation.js");
+    const { updateProjectConfig } = await import("../src/lib/projectConfig.js");
+    updateProjectConfig({ projectName: "Obra Integral", isGuest: true, configured: true }, { emit: false });
+
+    const wm = await import("../src/lib/workspaceManager.js");
+    wm.initWorkspaceManager();
+
+    // Fijar ubicación inicial y verificar que el snapshot la captura y restaura
+    setSiteLocation({ lat: -34.6037, lon: -58.3816, referenciaSitio: "Lote A", isUserSet: true }, { source: "proyecto" });
+    expect(wm.captureWorkspaceSnapshot().siteLocation.lat).toBeCloseTo(-34.6037, 4);
+
+    // Coalescing sobre mismo campo: escribir '0.', '0.4', '0.48' rápido -> 1 sola entrada legible
+    env.wcInput.value = "0.";
+    env.doc.dispatchEvent({ type: "input", target: env.wcInput });
+    await vi.advanceTimersByTimeAsync(400);
+    env.wcInput.value = "0.4";
+    env.doc.dispatchEvent({ type: "input", target: env.wcInput });
+    await vi.advanceTimersByTimeAsync(400);
+    env.wcInput.value = "0.48";
+    env.doc.dispatchEvent({ type: "change", target: env.wcInput });
+
+    const entries = wm.getWorkspaceState().historyEntries;
+    const hormEntries = entries.filter((e) => e.label.startsWith("Hormigón:"));
+    expect(hormEntries.length).toBe(1);
+    expect(hormEntries[0].label).toMatch(/^Hormigón: Relación a\/c · \d{2}:\d{2}$/);
+
+    // Cambiar ubicación y hacer undo -> restaura la anterior
+    setSiteLocation({ lat: -31.42, lon: -64.18, referenciaSitio: "Córdoba", isUserSet: true }, { source: "proyecto" });
+    expect(getSiteLocation().lat).toBeCloseTo(-31.42, 2);
+    wm.undo();
+    expect(getSiteLocation().lat).toBeCloseTo(-34.6037, 4);
+
+    // Flush inmediato al ocultar la pestaña (visibilitychange = hidden) sin esperar los 900 ms
+    env.dcpInput.value = "33";
+    env.doc.dispatchEvent({ type: "change", target: env.dcpInput });
+    expect(wm.getWorkspaceState().hasUnsavedChanges).toBe(true);
+    env.doc.visibilityState = "hidden";
+    env.doc.dispatchEvent({ type: "visibilitychange" });
+    await Promise.resolve();
+    expect(wm.getWorkspaceState().saveStatus.label).toContain("Modo local · Guardado");
   });
 
   it("auto-guardado en usuario logueado sincroniza con Supabase y hace fallback si falla red", async () => {

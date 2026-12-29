@@ -102,7 +102,12 @@ def _mock_macrostrat_payload(
 @pytest.fixture(autouse=True)
 def _clean_cache():
     clear_prediagnostico_cache()
-    yield
+    with (
+        patch("backend.suelos.prediagnostico._fetch_elevation", side_effect=TimeoutError("mock-skip")),
+        patch("backend.suelos.prediagnostico._fetch_overpass", side_effect=TimeoutError("mock-skip")),
+        patch("backend.suelos.prediagnostico._fetch_era5", side_effect=TimeoutError("mock-skip")),
+    ):
+        yield
     clear_prediagnostico_cache()
 
 

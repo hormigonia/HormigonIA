@@ -13,13 +13,19 @@ import {
   isGuestMode,
   updateProjectConfig
 } from "./projectConfig.js";
+import {
+  SITE_LOCATION_CHANGED_EVENT,
+  clearSiteLocation,
+  getSiteLocation,
+  setSiteLocation
+} from "./siteLocation.js";
 
 export const WORKSPACES_STORAGE_KEY = "hormigonia_workspaces_v1";
 export const WORKSPACE_TIPO_ENSAYO = "workspace_snapshot";
 export const WORKSPACE_DISCIPLINA = "hormigon";
 export const MAX_HISTORY_ENTRIES = 50;
-export const AUTOSAVE_DEBOUNCE_MS = 2000;
-export const INPUT_COALESCE_MS = 350;
+export const AUTOSAVE_DEBOUNCE_MS = 900;
+export const INPUT_COALESCE_MS = 1500;
 export const WORKSPACE_EVENT = "hormigonia:workspace-changed";
 
 export const WORKSPACE_TAB_CONTAINERS = {
@@ -172,6 +178,26 @@ export class WorkspaceHistoryStack {
     return true;
   }
 
+  replaceCurrent({ tab = "hormigon", label = "Edición", snapshot }) {
+    const cleanSnap = safeClone(snapshot);
+    if (!cleanSnap || this.cursor < 0 || !this.entries[this.cursor]) {
+      return this.push({ tab, label, snapshot });
+    }
+    const hash = JSON.stringify(cleanSnap);
+    if (this.entries[this.cursor].hash === hash) {
+      return false;
+    }
+    this.entries[this.cursor] = {
+      ...this.entries[this.cursor],
+      timestamp: new Date().toISOString(),
+      tab: tab || this.entries[this.cursor].tab,
+      label: String(label || this.entries[this.cursor].label),
+      snapshot: cleanSnap,
+      hash
+    };
+    return true;
+  }
+
   canUndo() {
     return this.cursor > 0;
   }
@@ -277,7 +303,8 @@ function cleanLabelText(raw) {
 
 export function describeControlAction(el, tabKey = "hormigon", doc = typeof document !== "undefined" ? document : null) {
   const prefix = TAB_SHORT_LABELS[tabKey] || "Proyecto";
-  if (!el) return `${prefix} · Cambio en parámetro`;
+  const hhmm = formatTimeHHMM(new Date());
+  if (!el) return `${prefix}: Cambio en parámetro · ${hhmm}`;
 
   let fieldName = "";
   if (el.id && doc) {
@@ -315,7 +342,7 @@ export function describeControlAction(el, tabKey = "hormigon", doc = typeof docu
   }
 
   if (!fieldName) fieldName = "campo";
-  return `${prefix} · Modificado ${fieldName}`;
+  return `${prefix}: ${fieldName} · ${hhmm}`;
 }
 
 export function captureWorkspaceSnapshot(
@@ -327,7 +354,7 @@ export function captureWorkspaceSnapshot(
   }
   const cfg = getProjectConfig();
   const snapshot = {
-    version: 1,
+    version: 2,
     activeTab: resolveDomTabKey(doc),
     projectConfig: {
       projectName: cfg.projectName || "",
@@ -338,6 +365,7 @@ export function captureWorkspaceSnapshot(
       tabOverrides: safeClone(cfg.tabOverrides) || {},
       configured: Boolean(cfg.configured)
     },
+    siteLocation: safeClone(getSiteLocation()),
     tabs: {},
     extras: {}
   };
@@ -399,6 +427,8 @@ let saveStatus = { state: "idle", label: "Modo local", lastSavedAt: null, source
 let autosaveTimer = null;
 let pendingInputTimer = null;
 let pendingInputMeta = null;
+let lastCommittedFieldKey = null;
+let lastCommittedAt = 0;
 let cloudSyncInFlight = false;
 
 function dispatchWorkspaceEvent() {
@@ -542,6 +572,20 @@ export function restoreWorkspaceSnapshot(snapshot, doc = typeof document !== "un
       }
     }
 
+    if (snapshot.siteLocation && typeof snapshot.siteLocation === "object") {
+      const sLoc = snapshot.siteLocation;
+      const hasAnyLoc =
+        (sLoc.lat !== null && sLoc.lat !== undefined && sLoc.lon !== null && sLoc.lon !== undefined) ||
+        Boolean(sLoc.inSitu) ||
+        Boolean(sLoc.plant) ||
+        Boolean(sLoc.referenciaSitio || sLoc.label || sLoc.direccionTexto || sLoc.localidadPais);
+      if (hasAnyLoc) {
+        setSiteLocation(safeClone(sLoc), { source: "workspace_restore", emit: true });
+      } else {
+        clearSiteLocation({ emit: true });
+      }
+    }
+
     if (typeof window !== "undefined" && snapshot.extras?.aridosLabData) {
       const clonedAridos = safeClone(snapshot.extras.aridosLabData);
       if (window.aridosLabData && typeof window.aridosLabData === "object" && clonedAridos) {
@@ -626,6 +670,12 @@ export function isWorkspaceRestoring() {
   return isRestoring;
 }
 
+function getFieldCoalesceKey(ctrl, tabKey) {
+  if (!ctrl) return null;
+  if (ctrl.id) return `${tabKey}:${ctrl.id}`;
+  return null;
+}
+
 function flushPendingInput() {
   if (pendingInputTimer) {
     clearTimeout(pendingInputTimer);
@@ -635,18 +685,31 @@ function flushPendingInput() {
     pendingInputMeta = null;
     return false;
   }
-  const { tabKey, label } = pendingInputMeta;
+  const { ctrl, tabKey, label } = pendingInputMeta;
   pendingInputMeta = null;
   const snap = captureWorkspaceSnapshot();
-  const pushed = historyStack.push({ tab: tabKey, label, snapshot: snap });
+  const fieldKey = getFieldCoalesceKey(ctrl, tabKey);
+  const now = Date.now();
+  const shouldReplace =
+    Boolean(fieldKey) &&
+    fieldKey === lastCommittedFieldKey &&
+    now - lastCommittedAt <= INPUT_COALESCE_MS &&
+    historyStack.getCursor() > 0;
+
+  const pushed = shouldReplace
+    ? historyStack.replaceCurrent({ tab: tabKey, label, snapshot: snap })
+    : historyStack.push({ tab: tabKey, label, snapshot: snap });
+
   if (pushed) {
+    lastCommittedFieldKey = fieldKey;
+    lastCommittedAt = now;
     markDirtyAndScheduleAutosave();
     dispatchWorkspaceEvent();
   }
   return pushed;
 }
 
-function recordImmediateAction(tabKey, label) {
+function recordImmediateAction(tabKey, label, ctrl = null) {
   if (isRestoring) return false;
   if (pendingInputTimer) {
     clearTimeout(pendingInputTimer);
@@ -654,12 +717,37 @@ function recordImmediateAction(tabKey, label) {
     pendingInputMeta = null;
   }
   const snap = captureWorkspaceSnapshot();
-  const pushed = historyStack.push({ tab: tabKey, label, snapshot: snap });
+  const fieldKey = getFieldCoalesceKey(ctrl, tabKey);
+  const now = Date.now();
+  const shouldReplace =
+    Boolean(fieldKey) &&
+    fieldKey === lastCommittedFieldKey &&
+    now - lastCommittedAt <= INPUT_COALESCE_MS &&
+    historyStack.getCursor() > 0;
+
+  const pushed = shouldReplace
+    ? historyStack.replaceCurrent({ tab: tabKey, label, snapshot: snap })
+    : historyStack.push({ tab: tabKey, label, snapshot: snap });
+
   if (pushed) {
+    lastCommittedFieldKey = fieldKey;
+    lastCommittedAt = now;
     markDirtyAndScheduleAutosave();
     dispatchWorkspaceEvent();
   }
   return pushed;
+}
+
+export function flushAutosaveImmediately() {
+  const hadPending = Boolean(pendingInputTimer || autosaveTimer);
+  flushPendingInput();
+  if (!hadPending) {
+    const store = loadWorkspacesStore();
+    if (!activeProjectId || !store.projects[activeProjectId]?.dirty) {
+      return null;
+    }
+  }
+  return saveWorkspaceNow({ forceCloud: true });
 }
 
 function markDirtyAndScheduleAutosave() {
@@ -822,7 +910,7 @@ export async function saveWorkspaceNow({ forceCloud = true } = {}) {
   if (isGuestMode() || !forceCloud) {
     setSaveStatus({
       state: "local_guest",
-      label: `Modo local · ${hhmm}`,
+      label: `Modo local · Guardado ${hhmm}`,
       lastSavedAt: nowIso,
       source: "local"
     });
@@ -834,13 +922,13 @@ export async function saveWorkspaceNow({ forceCloud = true } = {}) {
   }
 
   cloudSyncInFlight = true;
-  setSaveStatus({ state: "saving", label: "☁️ Guardando…", source: "cloud" });
+  setSaveStatus({ state: "saving", label: "Guardando…", source: "cloud" });
   try {
     const syncRes = await syncProjectSnapshotToCloud(entry);
     if (syncRes.status === "guest") {
       setSaveStatus({
         state: "local_guest",
-        label: `Modo local · ${hhmm}`,
+        label: `Modo local · Guardado ${hhmm}`,
         lastSavedAt: nowIso,
         source: "local"
       });
@@ -871,7 +959,7 @@ export async function saveWorkspaceNow({ forceCloud = true } = {}) {
     }
     setSaveStatus({
       state: "offline_local",
-      label: `Modo local · ${hhmm}`,
+      label: `Modo local · Guardado ${hhmm}`,
       lastSavedAt: nowIso,
       source: "local"
     });
@@ -1179,13 +1267,46 @@ function bindGlobalWorkspaceListeners() {
     const type = tag === "INPUT" ? String(ctrl.type || "text").toLowerCase() : tag.toLowerCase();
 
     if (tag === "SELECT" || type === "checkbox" || type === "radio") {
-      recordImmediateAction(tabKey, describeControlAction(ctrl, tabKey, document));
+      recordImmediateAction(tabKey, describeControlAction(ctrl, tabKey, document), ctrl);
     } else if (pendingInputMeta && pendingInputMeta.ctrl === ctrl) {
       flushPendingInput();
     } else {
-      recordImmediateAction(tabKey, describeControlAction(ctrl, tabKey, document));
+      recordImmediateAction(tabKey, describeControlAction(ctrl, tabKey, document), ctrl);
     }
   }, false);
+
+  window.addEventListener(SITE_LOCATION_CHANGED_EVENT, (ev) => {
+    if (isRestoring) return;
+    const source = String(ev?.detail?.source || "");
+    if (source === "workspace_restore") return;
+    const hhmm = formatTimeHHMM(new Date());
+    const loc = ev?.detail?.location || {};
+    const fieldDesc = loc.inSitu
+      ? "Elaboración in situ"
+      : loc.plant
+        ? "Planta / Trayecto A4"
+        : "Ubicación de obra";
+    const pushed = historyStack.push({
+      tab: "proyecto",
+      label: `Proyecto: ${fieldDesc} · ${hhmm}`,
+      snapshot: captureWorkspaceSnapshot()
+    });
+    if (pushed) {
+      lastCommittedFieldKey = null;
+      markDirtyAndScheduleAutosave();
+      dispatchWorkspaceEvent();
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      flushAutosaveImmediately();
+    }
+  });
+
+  window.addEventListener("pagehide", () => {
+    flushAutosaveImmediately();
+  });
 
   window.addEventListener("projectConfig:changed", (ev) => {
     if (isRestoring) return;
@@ -1359,6 +1480,8 @@ export function resetWorkspaceManagerForTests() {
   initialBlankSnapshot = null;
   activeProjectId = null;
   cloudSyncInFlight = false;
+  lastCommittedFieldKey = null;
+  lastCommittedAt = 0;
   historyStack.entries = [];
   historyStack.cursor = -1;
 }
@@ -1368,6 +1491,7 @@ if (typeof window !== "undefined") {
     captureWorkspaceSnapshot,
     restoreWorkspaceSnapshot,
     saveWorkspaceNow,
+    flushAutosaveImmediately,
     createNewProject,
     listSavedProjectsAsync,
     openProjectById,

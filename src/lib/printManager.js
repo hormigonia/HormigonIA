@@ -256,17 +256,41 @@ export function buildProyectoObraReportNode({
   );
 
   const regSec = domEl("section", { className: "soil-report-section" }, [
-    domEl("h2", { className: "soil-report-h2", text: "4. Pre-diagnóstico Regional Orientativo (SoilGrids 2.0 + Macrostrat)" })
+    domEl("h2", { className: "soil-report-h2", text: "4. Pre-diagnóstico Integral del Terreno" })
   ]);
   if (!regional) {
     regSec.appendChild(
       domEl("p", {
         className: "soil-report-assay-meta",
-        text: "Aún no se ejecutó la consulta regional SoilGrids 2.0 + Macrostrat para esta sesión."
+        text: "Aún no se ejecutó la consulta integral del terreno para esta sesión."
       })
     );
   } else {
     const rows = [];
+    if (regional.topografia_ok && regional.topografia) {
+      const tp = regional.topografia;
+      rows.push(["Topografía (DEM 30 m)", `${fmtPrintNum(tp.cotaMsnm, 1)} m s.n.m. · Pendiente ${fmtPrintNum(tp.pendientePct, 2)} %`]);
+      rows.push(["Escurrimiento y TPI (500 m)", `${tp.rumboEscurrimiento || "—"} · TPI ${fmtPrintNum(tp.tpiM, 2)} m (${tp.clasificacionTpi || "—"})`]);
+    }
+    if (regional.hidrografia_ok && regional.hidrografia) {
+      const elems = Array.isArray(regional.hidrografia.elementos) ? regional.hidrografia.elementos : [];
+      rows.push([
+        "Hidrografía cercana (≤ 1.000 m)",
+        elems.length > 0
+          ? elems.map((e) => `${e.tipo} ${e.nombre} (${e.distanciaM} m${e.deltaHM !== null && e.deltaHM !== undefined ? `, Δh ${fmtPrintNum(e.deltaHM, 1)} m` : ""})`).join(" · ")
+          : "Sin cursos ni humedales registrados en 1.000 m"
+      ]);
+    }
+    if (regional.climatologia_ok && regional.climatologia) {
+      const cl = regional.climatologia;
+      rows.push(["Climatología (10 años · ERA5-Land)", `Lluvia ${fmtPrintNum(cl.lluviaMediaAnualMm, 0)} mm/año · Máx 24 h: ${fmtPrintNum(cl.tormentaMax24hMm, 1)} mm`]);
+      rows.push(["Meses lluviosos / secos", `${cl.mesesMasLluviosos || "—"} / ${cl.mesesMasSecos || "—"}`]);
+      rows.push(["Viento y ráfaga máx.", `${cl.direccionVientoPredominante || "—"} · Ráfaga máx. ${fmtPrintNum(cl.rafagaMaxKmh, 1)} km/h`]);
+      rows.push(["Heladas / Calor extremo", `${fmtPrintNum(cl.diasHeladaAnual, 1)} d/año (< 0 °C) · ${fmtPrintNum(cl.diasCalorExtremoAnual, 1)} d/año (> 32 °C)`]);
+    }
+    if (regional.napaFreatica) {
+      rows.push(["Susceptibilidad a napa somera", regional.napaFreatica.etiqueta || regional.napaFreatica.nivel || "—"]);
+    }
     if (regional.macrostrat_ok && regional.macrostrat) {
       const mc = regional.macrostrat;
       rows.push(["Unidad geológica (Macrostrat)", mc.unidad || "—"]);
@@ -278,8 +302,9 @@ export function buildProyectoObraReportNode({
       rows.push(["Textura estimada (0–2 m)", sg.texturaAproximada || "—"]);
       rows.push(["Arena / Limo / Arcilla (0–2 m)", `${fmtPrintNum(sg.arenaPct, 1)}% / ${fmtPrintNum(sg.limoPct, 1)}% / ${fmtPrintNum(sg.arcillaPct, 1)}%`]);
       if (sg.ph !== undefined && sg.ph !== null) rows.push(["pH del suelo (0–2 m)", fmtPrintNum(sg.ph, 2)]);
-      if (sg.densidadAparenteGCm3 !== undefined && sg.densidadAparenteGCm3 !== null) {
-        rows.push(["Densidad aparente (0–2 m)", `${fmtPrintNum(sg.densidadAparenteGCm3, 2)} g/cm³`]);
+      const bd = sg.densidadAparenteGcm3 ?? sg.densidadAparenteGCm3;
+      if (bd !== undefined && bd !== null) {
+        rows.push(["Densidad aparente (0–2 m)", `${fmtPrintNum(bd, 2)} g/cm³`]);
       }
     }
     if (rows.length > 0) {
@@ -296,7 +321,7 @@ export function buildProyectoObraReportNode({
       domEl("p", {
         className: "soil-report-assay-meta",
         style: { marginTop: "8px" },
-        text: "Información orientativa de planificación: no reemplaza calicatas, sondeos SPT/CPT ni ensayos de laboratorio in situ."
+        text: "Información orientativa de planificación: no reemplaza calicatas, sondeos SPT/CPT, freatímetro in situ ni ensayos de laboratorio."
       })
     );
   }

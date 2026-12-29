@@ -222,7 +222,6 @@ export function syncWorkspaceControlsPlacement(tabKey = resolveActiveTabKey()) {
   if (!targetSlot) return;
 
   const nodes = [
-    sharedControls.btnSave,
     sharedControls.historyGroup,
     sharedControls.statusBadge
   ];
@@ -321,6 +320,14 @@ export function renderWorkspaceBarControls() {
     } else {
       for (const entry of entries) {
         const cls = `ws-history-item${entry.isCurrent ? " is-current" : ""}${entry.isFuture ? " is-future" : ""}`;
+        const hasInlineTime = /·\s*\d{2}:\d{2}\b/.test(String(entry.label || ""));
+        const children = hasInlineTime
+          ? [dom("span", { className: "ws-history-desc", text: entry.label })]
+          : [
+              dom("span", { className: "ws-history-time", text: formatTimeHHMMSS(entry.timestamp) }),
+              dom("span", { className: "ws-history-tab", text: TAB_SHORT_LABELS[entry.tab] || entry.tab || "Proyecto" }),
+              dom("span", { className: "ws-history-desc", text: entry.label })
+            ];
         const itemBtn = dom(
           "button",
           {
@@ -333,11 +340,7 @@ export function renderWorkspaceBarControls() {
               dropdown.classList.remove("open");
             }
           },
-          [
-            dom("span", { className: "ws-history-time", text: formatTimeHHMMSS(entry.timestamp) }),
-            dom("span", { className: "ws-history-tab", text: TAB_SHORT_LABELS[entry.tab] || entry.tab || "Proyecto" }),
-            dom("span", { className: "ws-history-desc", text: entry.label })
-          ]
+          children
         );
         dropdown.appendChild(itemBtn);
       }
@@ -347,15 +350,6 @@ export function renderWorkspaceBarControls() {
 
 function ensureSharedControls() {
   if (sharedControls) return sharedControls;
-
-  const btnWsSave = dom("button", {
-    type: "button",
-    id: "btnWsSave",
-    className: "btn btn-primary btn-xs ctx-btn",
-    text: "Guardar",
-    title: "Guardar datos del proyecto y estado actual",
-    onClick: () => performAtomicWorkspaceSave()
-  });
 
   const wsStatusBadge = dom("span", {
     id: "wsSaveStatusBadge",
@@ -412,7 +406,6 @@ function ensureSharedControls() {
   ]);
 
   sharedControls = {
-    btnSave: btnWsSave,
     historyGroup,
     statusBadge: wsStatusBadge
   };

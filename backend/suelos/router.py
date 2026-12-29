@@ -16,7 +16,10 @@ from .base_cte import clasificar_terreno_cte, consultar_presion_admisible
 from .ejemplos import obtener_ejemplos_suelos
 from .fisicas import calcular_propiedades_fisicas
 from .granulometria import analizar_granulometria
-from .prediagnostico import consultar_prediagnostico_regional, detectar_pais_y_norma
+from .prediagnostico import (
+    consultar_prediagnostico_regional_async,
+    detectar_pais_y_norma,
+)
 from .proctor import (
     ajustar_curva_proctor,
     calcular_punto_proctor,
@@ -324,10 +327,11 @@ def endpoint_proctor(req: ProctorRequest) -> Response:
     return _safe_json_response(make_result(True, data_out, [], list(dict.fromkeys(warnings_out))))
 
 
+@router.post("/prediagnostico")
 @router.post("/prediagnostico-regional")
-def endpoint_prediagnostico_regional(req: PrediagnosticoRegionalRequest) -> Response:
+async def endpoint_prediagnostico_regional(req: PrediagnosticoRegionalRequest) -> Response:
     return _safe_json_response(
-        consultar_prediagnostico_regional(float(req.lat), float(req.lon))
+        await consultar_prediagnostico_regional_async(float(req.lat), float(req.lon))
     )
 
 

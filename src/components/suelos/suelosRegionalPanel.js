@@ -1,10 +1,11 @@
 /**
- * Contexto compacto de Obra y tarjeta de Pre-diagnóstico Regional de Suelos
+ * Contexto compacto de Obra y tarjeta de Pre-diagnóstico Integral del Terreno
  * dentro de la pestaña `Estudio de Suelos`.
  *
  * - `mountSuelosRegionalPanel(container)`: barra compacta de contexto (Proyecto, Obra, Origen).
  * - `mountSuelosPrediagnosticoCard(container)`: tarjeta compacta en 1 clic (`#proyectoRegionalSection`)
- *   con SoilGrids 2.0 + Macrostrat en español, alertas orientativas y aviso obligatorio.
+ *   con Topografía/DEM, Hidrografía (1000 m), Climatología 10 años (ERA5-Land), Susceptibilidad
+ *   a Napa Freática Somera, Perfil Edáfico SoilGrids 2.0 y Geología Macrostrat en español.
  *
  * Construcción 100% DOM segura (cero innerHTML, cero <input type="number">).
  */
@@ -23,7 +24,7 @@ import { clearNode, el, formatNum } from "./domUtils.js";
 const PROGRESS_DURATION_MS = 20000;
 const PROGRESS_MAX_WAIT_PCT = 95;
 const DEFAULT_DISCLAIMER =
-  "Información regional orientativa (SoilGrids 2.0: perfil 0–2 m a 250 m de resolución + Macrostrat: cartografía geológica regional). Útil exclusivamente para planificar la campaña de reconocimiento; NO reemplaza calicatas, sondeos SPT/CPT ni ensayos de laboratorio in situ, y NO se inyecta en cálculos de capacidad portante ni durabilidad.";
+  "Información regional orientativa (Copernicus DEM 30 m, OSM Overpass, ERA5-Land 10 años, SoilGrids 2.0 y Macrostrat). Útil exclusivamente para planificar la campaña de reconocimiento; NO reemplaza calicatas, sondeos SPT/CPT, freatímetro in situ ni ensayos de laboratorio.";
 
 const MACROSTRAT_FALLBACK_MAP = new Map([
   ["quaternary siliciclastic", "Silicoclástico del Cuaternario"],
@@ -44,6 +45,12 @@ function formatMacrostratTextFallback(val) {
     .replace(/(\d+)\.(\d+)\s*[-–]\s*(\d+)\.(\d+)\s*Ma\b/g, "$1,$2–$3,$4 Ma");
 }
 
+function fmtEs(val, decimals = 1, fallback = "—") {
+  const s = formatNum(val, decimals, null);
+  if (s === null) return fallback;
+  return String(s).replace(".", ",");
+}
+
 function buildStatusChip(text, tone = "neutral", id = undefined) {
   return el("span", {
     id,
@@ -54,8 +61,8 @@ function buildStatusChip(text, tone = "neutral", id = undefined) {
 
 function formatUncertaintyBand(band, decimals = 1, unit = "") {
   if (!band || typeof band !== "object") return "—";
-  const q05 = formatNum(band.q05, decimals, null);
-  const q95 = formatNum(band.q95, decimals, null);
+  const q05 = fmtEs(band.q05, decimals, null);
+  const q95 = fmtEs(band.q95, decimals, null);
   if (q05 === null && q95 === null) return "—";
   const suffix = unit ? ` ${unit}` : "";
   return `P05–P95: ${q05 ?? "—"} – ${q95 ?? "—"}${suffix}`;
@@ -146,6 +153,124 @@ export function mountSuelosRegionalPanel(container) {
   };
 }
 
+function renderIntegralCards(data) {
+  const cards = [];
+
+  // 1) Topografía, Pendiente y Escurrimiento
+  if (data.topografia_ok && data.topografia) {
+    const tp = data.topografia;
+    const tpiVal = tp.tpiM !== undefined && tp.tpiM !== null
+      ? `${tp.tpiM > 0 ? "+" : ""}${fmtEs(tp.tpiM, 2)} m`
+      : "—";
+    const tone = tp.categoriaTpi === "alta" ? "ok" : tp.categoriaTpi === "baja" ? "warn" : "info";
+    cards.push(
+      el("div", { className: "suelos-reg-card suelos-integral-card", id: "suelosCardTopografia" }, [
+        el("div", { className: "suelos-reg-card-title" }, [
+          el("span", { text: "Topografía, Pendiente y Escurrimiento" }),
+          buildStatusChip("DEM 30 m", tone)
+        ]),
+        el("div", { className: "suelos-reg-kv-grid" }, [
+          el("span", { className: "suelos-reg-k", text: "Cota del lote" }),
+          el("span", { className: "suelos-reg-v", text: `${fmtEs(tp.cotaMsnm, 1)} m s.n.m.` }),
+          el("span", { className: "suelos-reg-k", text: "Pendiente media" }),
+          el("span", { className: "suelos-reg-v", text: `${fmtEs(tp.pendientePct, 2)} %` }),
+          el("span", { className: "suelos-reg-k", text: "Escurrimiento" }),
+          el("span", { className: "suelos-reg-v", text: tp.rumboEscurrimiento || "—" }),
+          el("span", { className: "suelos-reg-k", text: "TPI (500 m)" }),
+          el("span", { className: "suelos-reg-v", text: tpiVal }),
+          el("span", { className: "suelos-reg-k", text: "Clasificación" }),
+          el("span", { className: "suelos-reg-v", text: tp.clasificacionTpi || "—" })
+        ])
+      ])
+    );
+  }
+
+  // 2) Hidrografía Cercana (radio 1000 m)
+  if (data.hidrografia_ok && data.hidrografia) {
+    const hd = data.hidrografia;
+    const elems = Array.isArray(hd.elementos) ? hd.elementos : [];
+    const listNode = elems.length > 0
+      ? el(
+          "ul",
+          { className: "suelos-hydro-list" },
+          elems.map((item) => {
+            const dhTxt = item.deltaHM !== null && item.deltaHM !== undefined
+              ? ` · Δh ${item.deltaHM > 0 ? "+" : ""}${fmtEs(item.deltaHM, 1)} m`
+              : "";
+            return el("li", { className: "suelos-hydro-item" }, [
+              el("strong", { text: `${item.tipo}: ${item.nombre}` }),
+              el("span", { className: "suelos-hydro-meta", text: ` · ${item.distanciaM} m${dhTxt}` })
+            ]);
+          })
+        )
+      : el("p", {
+          className: "suelos-reg-desc",
+          text: "No se registran ríos, arroyos, canales ni humedales cartografiados en un radio de 1.000 m."
+        });
+
+    cards.push(
+      el("div", { className: "suelos-reg-card suelos-integral-card", id: "suelosCardHidrografia" }, [
+        el("div", { className: "suelos-reg-card-title" }, [
+          el("span", { text: "Hidrografía Cercana (radio 1.000 m)" }),
+          buildStatusChip(
+            elems.length > 0 ? `${elems.length} detectado${elems.length === 1 ? "" : "s"}` : "Sin cursos",
+            elems.length > 0 ? "info" : "ok"
+          )
+        ]),
+        listNode
+      ])
+    );
+  }
+
+  // 3) Climatología Real 10 Años (ERA5-Land)
+  if (data.climatologia_ok && data.climatologia) {
+    const cl = data.climatologia;
+    cards.push(
+      el("div", { className: "suelos-reg-card suelos-integral-card", id: "suelosCardClimatologia" }, [
+        el("div", { className: "suelos-reg-card-title" }, [
+          el("span", { text: `Climatología Real (${cl.periodoAnios || 10} años · ERA5-Land)` }),
+          buildStatusChip("Histórico", "neutral")
+        ]),
+        el("div", { className: "suelos-reg-kv-grid" }, [
+          el("span", { className: "suelos-reg-k", text: "Lluvia media anual" }),
+          el("span", { className: "suelos-reg-v", text: `${fmtEs(cl.lluviaMediaAnualMm, 0)} mm/año` }),
+          el("span", { className: "suelos-reg-k", text: "Meses lluviosos / secos" }),
+          el("span", { className: "suelos-reg-v", text: `${cl.mesesMasLluviosos || "—"} / ${cl.mesesMasSecos || "—"}` }),
+          el("span", { className: "suelos-reg-k", text: "Tormenta máx. 24 h" }),
+          el("span", { className: "suelos-reg-v", text: `${fmtEs(cl.tormentaMax24hMm, 1)} mm` }),
+          el("span", { className: "suelos-reg-k", text: "Viento predominante" }),
+          el("span", { className: "suelos-reg-v", text: `${cl.direccionVientoPredominante || "—"} · Ráfaga máx. ${fmtEs(cl.rafagaMaxKmh, 1)} km/h` }),
+          el("span", { className: "suelos-reg-k", text: "Heladas / Calor extremo" }),
+          el("span", { className: "suelos-reg-v", text: `${fmtEs(cl.diasHeladaAnual, 1)} d/año (< 0 °C) · ${fmtEs(cl.diasCalorExtremoAnual, 1)} d/año (> 32 °C)` })
+        ])
+      ])
+    );
+  }
+
+  // 4) Susceptibilidad a Napa Freática Somera
+  if (data.napaFreatica) {
+    const nf = data.napaFreatica;
+    const tone = nf.nivel === "Alta" ? "warn" : nf.nivel === "Moderada" ? "info" : "ok";
+    const factors = Array.isArray(nf.factores) ? nf.factores : [];
+    cards.push(
+      el("div", { className: "suelos-reg-card suelos-integral-card", id: "suelosCardNapa" }, [
+        el("div", { className: "suelos-reg-card-title" }, [
+          el("span", { text: "Susceptibilidad a Napa Freática Somera" }),
+          buildStatusChip(nf.nivel || "Estimada", tone)
+        ]),
+        el("p", { className: "suelos-napa-label", text: nf.etiqueta || "—" }),
+        factors.length > 0
+          ? el("ul", { className: "suelos-status-list" }, factors.map((f) => el("li", { text: String(f) })))
+          : null,
+        el("p", { className: "suelos-reg-desc suelos-napa-aviso", text: nf.avisoVerificacion || "" })
+      ])
+    );
+  }
+
+  if (cards.length === 0) return null;
+  return el("div", { className: "suelos-integral-grid", id: "suelosIntegralCardsGrid" }, cards);
+}
+
 export function mountSuelosPrediagnosticoCard(container) {
   if (!container) return null;
   clearNode(container);
@@ -176,7 +301,7 @@ export function mountSuelosPrediagnosticoCard(container) {
   const progressStatusText = el("span", {
     id: "proyectoRegionalProgressText",
     className: "suelos-reg-progress-text",
-    text: "Consultando perfil edáfico y geología regional..."
+    text: "Consultando topografía, hidrografía, clima y perfil de suelos..."
   });
   const progressPctText = el("span", {
     id: "proyectoRegionalProgressPct",
@@ -200,7 +325,7 @@ export function mountSuelosPrediagnosticoCard(container) {
     el("div", { className: "suelos-reg-progress-track" }, [progressFill]),
     el("div", {
       className: "suelos-reg-progress-sub",
-      text: "Las bases globales SoilGrids 2.0 y Macrostrat pueden demorar hasta ~18–20 s según la zona."
+      text: "Se consultan en paralelo Copernicus DEM, Overpass, ERA5-Land, SoilGrids 2.0 y Macrostrat."
     })
   ]);
 
@@ -222,24 +347,30 @@ export function mountSuelosPrediagnosticoCard(container) {
     regionalResults
   ]);
 
-  const regionalSection = el("section", { className: "proyecto-card", id: "proyectoRegionalSection" }, [
-    el("div", { className: "proyecto-card-head proyecto-regional-head" }, [
-      el("div", { className: "proyecto-card-title-group" }, [
-        el("h2", { className: "proyecto-card-title", text: "Pre-diagnóstico Regional de Suelos" }),
-        el("p", {
-          className: "proyecto-card-subtitle",
-          text: "Perfil edafológico SoilGrids 2.0 (0–200 cm) y geología regional Macrostrat para la ubicación de obra."
-        })
-      ]),
-      el("div", { className: "proyecto-chips-row proyecto-regional-head-actions" }, [
-        buildStatusChip("Solo orientativo", "warn"),
-        btnRunRegional
-      ])
+  const regionalHead = el("div", { className: "proyecto-card-head proyecto-regional-head is-collapsed", id: "proyectoRegionalHead" }, [
+    el("div", { className: "proyecto-card-title-group" }, [
+      el("h2", { className: "proyecto-card-title", text: "Pre-diagnóstico Integral del Terreno" }),
+      el("p", {
+        className: "proyecto-card-subtitle",
+        text: "Topografía, hidrografía, clima 10 años, napa somera, perfil SoilGrids 2.0 y geología Macrostrat para la ubicación de obra."
+      })
     ]),
+    el("div", { className: "proyecto-chips-row proyecto-regional-head-actions" }, [
+      btnRunRegional
+    ])
+  ]);
+
+  const regionalSection = el("section", { className: "proyecto-card", id: "proyectoRegionalSection" }, [
+    regionalHead,
     regionalBody
   ]);
 
   container.appendChild(regionalSection);
+
+  function setExpanded(open) {
+    regionalBody.style.display = open ? "flex" : "none";
+    regionalHead.classList.toggle("is-collapsed", !open);
+  }
 
   function clearProgressTimers() {
     if (rafId !== null) {
@@ -270,7 +401,7 @@ export function mountSuelosPrediagnosticoCard(container) {
     progressWrap.style.display = "flex";
     regionalStatusChip.textContent = "Consultando...";
     regionalStatusChip.className = "proyecto-status-chip proyecto-chip-info";
-    setProgressVisual(2, "Consultando perfil edáfico y geología regional...");
+    setProgressVisual(2, "Consultando topografía, hidrografía, clima y perfil de suelos...");
     const startTs = typeof performance !== "undefined" ? performance.now() : Date.now();
     const tick = (now) => {
       const ts = typeof now === "number" ? now : Date.now();
@@ -282,8 +413,8 @@ export function mountSuelosPrediagnosticoCard(container) {
       setProgressVisual(
         targetPct,
         elapsed > 10000
-          ? `Consultando perfil edáfico y geología regional... (${elapsedS} s)`
-          : "Consultando perfil edáfico y geología regional..."
+          ? `Consultando fuentes regionales en paralelo... (${elapsedS} s)`
+          : "Consultando topografía, hidrografía, clima y perfil de suelos..."
       );
       if (t < 1 && typeof requestAnimationFrame === "function") {
         rafId = requestAnimationFrame(tick);
@@ -304,10 +435,10 @@ export function mountSuelosPrediagnosticoCard(container) {
     progressFill.style.transition = "width 280ms cubic-bezier(0.22, 1, 0.36, 1)";
     if (typeof requestAnimationFrame === "function") {
       requestAnimationFrame(() => {
-        setProgressVisual(Math.max(currentProgressPct, 100), "Pre-diagnóstico regional completado.");
+        setProgressVisual(Math.max(currentProgressPct, 100), "Pre-diagnóstico integral completado.");
       });
     } else {
-      setProgressVisual(100, "Pre-diagnóstico regional completado.");
+      setProgressVisual(100, "Pre-diagnóstico integral completado.");
     }
     finishTimerId = setTimeout(() => {
       hideTimerId = setTimeout(() => {
@@ -322,7 +453,7 @@ export function mountSuelosPrediagnosticoCard(container) {
     clearProgressTimers();
     progressWrap.style.display = "none";
     progressFill.style.transition = "none";
-    setProgressVisual(0, "Consultando perfil edáfico y geología regional...");
+    setProgressVisual(0, "Consultando topografía, hidrografía, clima y perfil de suelos...");
   }
 
   function renderRegionalResults(data, warnings = [], errors = []) {
@@ -332,7 +463,7 @@ export function mountSuelosPrediagnosticoCard(container) {
       regionalStatusChip.className = "proyecto-status-chip proyecto-chip-warn";
       regionalResults.appendChild(
         el("div", { className: "suelos-status-card suelos-status-error" }, [
-          el("strong", { text: "No se pudo consultar el pre-diagnóstico regional:" }),
+          el("strong", { text: "No se pudo consultar el pre-diagnóstico integral:" }),
           el("ul", { className: "suelos-status-list" }, errors.map((e) => el("li", { text: String(e) })))
         ])
       );
@@ -344,22 +475,25 @@ export function mountSuelosPrediagnosticoCard(container) {
       return;
     }
     lastResultData = data;
-    regionalStatusChip.textContent =
-      data.soilgrids_ok || data.macrostrat_ok ? "Consulta completada" : "Sin cobertura regional";
-    regionalStatusChip.className = `proyecto-status-chip proyecto-chip-${
-      data.soilgrids_ok || data.macrostrat_ok ? "ok" : "warn"
-    }`;
+    const anyOk = Boolean(
+      data.soilgrids_ok || data.macrostrat_ok || data.topografia_ok || data.hidrografia_ok || data.climatologia_ok
+    );
+    regionalStatusChip.textContent = anyOk ? "Consulta completada" : "Sin cobertura regional";
+    regionalStatusChip.className = `proyecto-status-chip proyecto-chip-${anyOk ? "ok" : "warn"}`;
 
     regionalResults.appendChild(
       el("div", { className: "suelos-reg-status-row" }, [
-        buildStatusChip(
-          data.soilgrids_ok ? "SoilGrids 2.0: OK" : "SoilGrids 2.0: Sin datos",
-          data.soilgrids_ok ? "ok" : "warn"
-        ),
-        buildStatusChip(
-          data.macrostrat_ok ? "Macrostrat: OK" : "Macrostrat: Sin datos",
-          data.macrostrat_ok ? "ok" : "warn"
-        ),
+        data.topografia_ok !== undefined
+          ? buildStatusChip(data.topografia_ok ? "DEM 30 m: OK" : "DEM 30 m: —", data.topografia_ok ? "ok" : "neutral")
+          : null,
+        data.hidrografia_ok !== undefined
+          ? buildStatusChip(data.hidrografia_ok ? "Hidrografía: OK" : "Hidrografía: —", data.hidrografia_ok ? "ok" : "neutral")
+          : null,
+        data.climatologia_ok !== undefined
+          ? buildStatusChip(data.climatologia_ok ? "Clima 10 a: OK" : "Clima 10 a: —", data.climatologia_ok ? "ok" : "neutral")
+          : null,
+        buildStatusChip(data.soilgrids_ok ? "SoilGrids 2.0: OK" : "SoilGrids 2.0: Sin datos", data.soilgrids_ok ? "ok" : "warn"),
+        buildStatusChip(data.macrostrat_ok ? "Macrostrat: OK" : "Macrostrat: Sin datos", data.macrostrat_ok ? "ok" : "warn"),
         data.cache_hit ? buildStatusChip("Caché (~110 m)", "neutral") : null,
         typeof data.duracion_ms === "number"
           ? buildStatusChip(`${(data.duracion_ms / 1000).toFixed(1)} s`, "neutral")
@@ -373,6 +507,11 @@ export function mountSuelosPrediagnosticoCard(container) {
           el("ul", { className: "suelos-status-list" }, warnings.map((w) => el("li", { text: String(w) })))
         ])
       );
+    }
+
+    const integralGrid = renderIntegralCards(data);
+    if (integralGrid) {
+      regionalResults.appendChild(integralGrid);
     }
 
     if (Array.isArray(data.alertasCampana) && data.alertasCampana.length > 0) {
@@ -429,12 +568,12 @@ export function mountSuelosPrediagnosticoCard(container) {
       const res = sg.resumen0a200cm || {};
       const band = res.bandaIncertidumbre || {};
       const kpiItems = [
-        { label: "Arena (0–2 m)", val: formatNum(res.arenaPct, 1), unit: "%", sub: formatUncertaintyBand(band.arenaPct, 1, "%") },
-        { label: "Limo (0–2 m)", val: formatNum(res.limoPct, 1), unit: "%", sub: res.texturaAproximada || "Textura aprox." },
-        { label: "Arcilla (0–2 m)", val: formatNum(res.arcillaPct, 1), unit: "%", sub: formatUncertaintyBand(band.arcillaPct, 1, "%") },
-        { label: "Dens. aparente", val: formatNum(res.densidadAparenteGcm3, 2), unit: "g/cm³", sub: formatUncertaintyBand(band.densidadAparenteGcm3, 2) },
-        { label: "pH (H₂O)", val: formatNum(res.ph, 2), unit: "", sub: formatUncertaintyBand(band.ph, 2) },
-        { label: "CEC", val: formatNum(res.cecCmolKg, 1), unit: "cmol/kg", sub: formatUncertaintyBand(band.cecCmolKg, 1) }
+        { label: "Arena (0–2 m)", val: fmtEs(res.arenaPct, 1), unit: "%", sub: formatUncertaintyBand(band.arenaPct, 1, "%") },
+        { label: "Limo (0–2 m)", val: fmtEs(res.limoPct, 1), unit: "%", sub: res.texturaAproximada || "Textura aprox." },
+        { label: "Arcilla (0–2 m)", val: fmtEs(res.arcillaPct, 1), unit: "%", sub: formatUncertaintyBand(band.arcillaPct, 1, "%") },
+        { label: "Dens. aparente", val: fmtEs(res.densidadAparenteGcm3, 2), unit: "g/cm³", sub: formatUncertaintyBand(band.densidadAparenteGcm3, 2) },
+        { label: "pH (H₂O)", val: fmtEs(res.ph, 2), unit: "", sub: formatUncertaintyBand(band.ph, 2) },
+        { label: "CEC", val: fmtEs(res.cecCmolKg, 1), unit: "cmol/kg", sub: formatUncertaintyBand(band.cecCmolKg, 1) }
       ];
 
       const kpiGrid = el("div", { className: "suelos-reg-kpi-grid" }, kpiItems.map((it) =>
@@ -453,12 +592,12 @@ export function mountSuelosPrediagnosticoCard(container) {
         const inc = h.incertidumbre || {};
         return el("tr", {}, [
           el("td", { text: h.profundidad || "—" }),
-          el("td", { text: formatNum(h.arenaPct, 1) }),
-          el("td", { text: formatNum(h.limoPct, 1) }),
-          el("td", { text: formatNum(h.arcillaPct, 1), title: formatUncertaintyBand(inc.arcillaPct, 1, "%") }),
-          el("td", { text: formatNum(h.densidadAparenteGcm3, 2) }),
-          el("td", { text: formatNum(h.ph, 2), title: formatUncertaintyBand(inc.ph, 2) }),
-          el("td", { text: formatNum(h.cecCmolKg, 1), title: formatUncertaintyBand(inc.cecCmolKg, 1) })
+          el("td", { text: fmtEs(h.arenaPct, 1) }),
+          el("td", { text: fmtEs(h.limoPct, 1) }),
+          el("td", { text: fmtEs(h.arcillaPct, 1), title: formatUncertaintyBand(inc.arcillaPct, 1, "%") }),
+          el("td", { text: fmtEs(h.densidadAparenteGcm3, 2) }),
+          el("td", { text: fmtEs(h.ph, 2), title: formatUncertaintyBand(inc.ph, 2) }),
+          el("td", { text: fmtEs(h.cecCmolKg, 1), title: formatUncertaintyBand(inc.cecCmolKg, 1) })
         ]);
       }));
 
@@ -503,7 +642,7 @@ export function mountSuelosPrediagnosticoCard(container) {
   }
 
   async function runRegionalPrediagnosis() {
-    regionalBody.style.display = "flex";
+    setExpanded(true);
 
     const loc = getSiteLocation();
     if (!hasValidSiteCoordinates(loc)) {
@@ -521,7 +660,7 @@ export function mountSuelosPrediagnosticoCard(container) {
         el("div", { className: "proyecto-inline-msg proyecto-msg-warning" }, [
           el("div", {
             className: "suelos-reg-missing-loc",
-            text: "Fijá primero la ubicación de la obra en «Proyecto y Obra» antes de consultar el pre-diagnóstico regional."
+            text: "Fijá primero la ubicación de la obra en «Proyecto y Obra» antes de consultar el pre-diagnóstico integral."
           }),
           btnGo
         ])
@@ -581,7 +720,7 @@ export function mountSuelosPrediagnosticoCard(container) {
 
   btnRunRegional.addEventListener("click", runRegionalPrediagnosis);
   btnHideRegional.addEventListener("click", () => {
-    regionalBody.style.display = "none";
+    setExpanded(false);
   });
 
   return {

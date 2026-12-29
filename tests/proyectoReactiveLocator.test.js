@@ -350,9 +350,43 @@ describe("Proyecto y Obra (ancho completo, Compartir ubicación) y Pre-diagnóst
     apiMocks.consultarPrediagnosticoRegional.mockResolvedValue({
       ok: true,
       data: {
+        topografia_ok: true,
+        hidrografia_ok: true,
+        climatologia_ok: true,
         soilgrids_ok: false,
         macrostrat_ok: true,
         duracion_ms: 400,
+        topografia: {
+          cotaMsnm: 22.5,
+          pendientePct: 1.4,
+          rumboEscurrimiento: "Hacia el Este (E)",
+          tpiM: 2.1,
+          categoriaTpi: "alta",
+          clasificacionTpi: "Lomada / Zona alta (buen drenaje)"
+        },
+        hidrografia: {
+          radioM: 1000,
+          cantidad: 1,
+          hayAguaCercana: true,
+          elementos: [{ tipo: "Arroyo", nombre: "Arroyo Piedras", distanciaM: 420, deltaHM: 4.5 }]
+        },
+        climatologia: {
+          periodoAnios: 10,
+          lluviaMediaAnualMm: 1080,
+          mesesMasLluviosos: "Mar, Oct",
+          mesesMasSecos: "Jun, Jul",
+          tormentaMax24hMm: 112.4,
+          direccionVientoPredominante: "Sureste (SE)",
+          rafagaMaxKmh: 84.2,
+          diasHeladaAnual: 2.4,
+          diasCalorExtremoAnual: 19.6
+        },
+        napaFreatica: {
+          nivel: "Moderada",
+          etiqueta: "Moderada probabilidad de napa somera en excavación",
+          factores: ["Desnivel moderado respecto del agua (Δh = 4,5 m)"],
+          avisoVerificacion: "Verificar obligatoriamente con sondeo o freatímetro in situ."
+        },
         macrostrat: {
           unidad: "Silicoclástico del Cuaternario",
           edad: "Cuaternario (2,6–0,0 Ma)",
@@ -519,23 +553,35 @@ describe("Proyecto y Obra (ancho completo, Compartir ubicación) y Pre-diagnóst
     expect(plantMsg.textContent).toBe("Enlace de ubicación copiado al portapapeles");
   });
 
-  it("abre Pre-diagnóstico Regional en 1 solo clic dentro de Estudio de Suelos y permite ocultarlo", async () => {
+  it("abre Pre-diagnóstico Integral del Terreno en 1 clic, renderiza 4 tarjetas y oculta divisor al cerrar", async () => {
     const { setSiteLocation } = await import("../src/lib/siteLocation.js");
     const section = env.fakeDoc.getElementById("proyectoRegionalSection");
+    const head = env.fakeDoc.getElementById("proyectoRegionalHead");
     const body = env.fakeDoc.getElementById("proyectoRegionalBody");
     const btnRun = env.fakeDoc.getElementById("btnProyectoRunRegional");
     const btnHide = env.fakeDoc.getElementById("btnProyectoHideRegional");
 
     expect(section.tagName).toBe("SECTION");
     expect(body.style.display).toBe("none");
+    expect(head.classList.contains("is-collapsed")).toBe(true);
+    expect(head.textContent).toContain("Pre-diagnóstico Integral del Terreno");
+    expect(head.textContent).not.toContain("Solo orientativo");
 
     setSiteLocation({ lat: -34.6037, lon: -58.3816, isUserSet: true }, { source: "externo" });
     btnRun.click();
     expect(body.style.display).toBe("flex");
+    expect(head.classList.contains("is-collapsed")).toBe(false);
     await vi.advanceTimersByTimeAsync(600);
     expect(apiMocks.consultarPrediagnosticoRegional).toHaveBeenCalledTimes(1);
 
+    expect(env.fakeDoc.getElementById("suelosCardTopografia")).toBeTruthy();
+    expect(env.fakeDoc.getElementById("suelosCardHidrografia")).toBeTruthy();
+    expect(env.fakeDoc.getElementById("suelosCardClimatologia")).toBeTruthy();
+    expect(env.fakeDoc.getElementById("suelosCardNapa")).toBeTruthy();
+    expect(env.fakeDoc.getElementById("suelosCardNapa").textContent).toContain("freatímetro in situ");
+
     btnHide.click();
     expect(body.style.display).toBe("none");
+    expect(head.classList.contains("is-collapsed")).toBe(true);
   });
 });

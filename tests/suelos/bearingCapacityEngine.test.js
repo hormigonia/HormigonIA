@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  CIRSOC401_TIPOLOGIAS,
   IBC_1806_2_CLASSES,
+  KN_PER_TON,
   KPA_PER_KGCM2,
   calcularFactoresTerzaghi,
+  calcularPiloteDecourtQuaresma,
+  calcularPiloteEstatico,
   calcularSptPortante,
   calcularTerzaghi,
+  obtenerFsNormativoCirsoc401,
   obtenerPresionIbc1806
 } from "../../src/lib/bearingCapacityEngine.js";
 
@@ -136,5 +141,124 @@ describe("bearingCapacityEngine (CIRSOC 401 Terzaghi / SPT + IBC 1806.2)", () =>
     expect(calcularTerzaghi({ cKpa: 10, phiDeg: 60, gammaKnM3: 18, dfM: 1, bM: 2, fs: 3 }).ok).toBe(false);
     expect(calcularSptPortante({ n60: Number.NaN, tipoSuelo: "granular", bM: 2, dfM: 1, fs: 3 }).ok).toBe(false);
     expect(obtenerPresionIbc1806("inexistente").ok).toBe(false);
+  });
+
+  it("soporta zapata rectangular (interpolación B/L), platea neta/bruta y correlación SPT específica para plateas", () => {
+    expect(CIRSOC401_TIPOLOGIAS.filter((t) => t.familia === "superficial")).toHaveLength(5);
+    expect(CIRSOC401_TIPOLOGIAS.filter((t) => t.familia === "profunda")).toHaveLength(4);
+
+    const rect = calcularTerzaghi({
+      tipoZapata: "rectangular",
+      cKpa: 20,
+      phiDeg: 0,
+      gammaKnM3: 18,
+      dfM: 1.5,
+      bM: 2.0,
+      lM: 4.0,
+      fs: 3.0
+    });
+    expect(rect.ok).toBe(true);
+    expect(rect.data.ratioBL).toBeCloseTo(0.5, 4);
+    expect(rect.data.sc).toBeCloseTo(1.15, 4);
+    expect(rect.data.sgamma).toBeCloseTo(0.45, 4);
+
+    const platea = calcularTerzaghi({
+      tipoZapata: "platea",
+      cKpa: 20,
+      phiDeg: 25,
+      gammaKnM3: 18,
+      dfM: 2.0,
+      bM: 10.0,
+      lM: 12.0,
+      fs: 3.0
+    });
+    expect(platea.ok).toBe(true);
+    expect(platea.data.qSobrecargaKpa).toBeCloseTo(36, 4);
+    expect(platea.data.qAdmBrutaKpa).toBeCloseTo(platea.data.qAdmNetaKpa + 36, 4);
+
+    const sptPlatea = calcularSptPortante({
+      n60: 20,
+      tipoSuelo: "granular",
+      tipoZapata: "platea",
+      bM: 10.0,
+      dfM: 1.5,
+      gammaKnM3: 18,
+      fs: 3.0
+    });
+    expect(sptPlatea.ok).toBe(true);
+    expect(sptPlatea.data.qAdmNetaKpa).toBeCloseTo(8.0 * 20 * sptPlatea.data.fd, 3);
+    expect(sptPlatea.data.qAdmPlatea50mmKpa).toBeCloseTo(16.0 * 20 * sptPlatea.data.fd, 3);
+    expect(sptPlatea.data.qAdmBrutaKpa).toBeCloseTo(sptPlatea.data.qAdmNetaKpa + 27, 3);
+  });
+
+  it("calcula fundaciones profundas estáticas (punta + fuste, FS 3,0 / 2,0) y Décourt-Quaresma (FSp=4,0, FSf=1,3)", () => {
+    expect(obtenerFsNormativoCirsoc401("corrida").fsEstatico).toBe(3.0);
+    expect(obtenerFsNormativoCirsoc401("pilote_perforado", { ensayoCarga: false }).fsEstatico).toBe(3.0);
+    expect(obtenerFsNormativoCirsoc401("pilote_perforado", { ensayoCarga: true }).fsEstatico).toBe(2.0);
+    expect(obtenerFsNormativoCirsoc401("pilote_hincado")).toMatchObject({
+      fsPuntaDq: 4.0,
+      fsFusteDq: 1.3
+    });
+
+    const perf = calcularPiloteEstatico({
+      tipologia: "pilote_perforado",
+      diametroM: 0.6,
+      longitudM: 10.0,
+      cKpa: 30,
+      phiDeg: 28,
+      gammaKnM3: 18.5,
+      ensayoCarga: false
+    });
+    const perfEnsayo = calcularPiloteEstatico({
+      tipologia: "pilote_perforado",
+      diametroM: 0.6,
+      longitudM: 10.0,
+      cKpa: 30,
+      phiDeg: 28,
+      gammaKnM3: 18.5,
+      ensayoCarga: true
+    });
+    const hinc = calcularPiloteEstatico({
+      tipologia: "pilote_hincado",
+      diametroM: 0.6,
+      longitudM: 10.0,
+      cKpa: 30,
+      phiDeg: 28,
+      gammaKnM3: 18.5,
+      ensayoCarga: false
+    });
+
+    expect(perf.ok).toBe(true);
+    expect(perf.data.qAdmKn).toBeCloseTo((perf.data.qpKn + perf.data.qsKn) / 3.0, 4);
+    expect(perf.data.qAdmT).toBeCloseTo(perf.data.qAdmKn / KN_PER_TON, 4);
+    expect(perfEnsayo.data.qAdmKn).toBeCloseTo(perf.data.qUltKn / 2.0, 4);
+    expect(hinc.data.qUltKn).toBeGreaterThan(perf.data.qUltKn);
+
+    const dqPerf = calcularPiloteDecourtQuaresma({
+      tipologia: "pilote_perforado",
+      diametroM: 0.6,
+      longitudM: 10.0,
+      nSptPunta: 25,
+      nSptFuste: 12,
+      tipoSuelo: "arena"
+    });
+    const dqHinc = calcularPiloteDecourtQuaresma({
+      tipologia: "pilote_hincado",
+      diametroM: 0.6,
+      longitudM: 10.0,
+      nSptPunta: 25,
+      nSptFuste: 12,
+      tipoSuelo: "arena"
+    });
+
+    expect(dqPerf.ok).toBe(true);
+    expect(dqPerf.data.alpha).toBe(0.5);
+    expect(dqPerf.data.beta).toBe(0.5);
+    expect(dqPerf.data.fsPunta).toBe(4.0);
+    expect(dqPerf.data.fsFuste).toBe(1.3);
+    expect(dqPerf.data.qAdmKn).toBeCloseTo(dqPerf.data.qpKn / 4.0 + dqPerf.data.qsKn / 1.3, 4);
+    expect(dqHinc.data.alpha).toBe(1.0);
+    expect(dqHinc.data.beta).toBe(1.0);
+    expect(dqHinc.data.qAdmKn).toBeGreaterThan(dqPerf.data.qAdmKn);
   });
 });
