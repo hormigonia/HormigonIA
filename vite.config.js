@@ -36,7 +36,7 @@ export default defineConfig({
   plugins: [minifyPublicScriptsPlugin()],
   server: {
     port: 5173,
-    open: true,
+    open: false,
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
@@ -44,6 +44,9 @@ export default defineConfig({
         secure: false
       }
     }
+  },
+  preview: {
+    open: false
   },
   build: {
     target: 'esnext',

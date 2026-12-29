@@ -5643,7 +5643,12 @@ a:focus-visible,
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
-    align-items: stretch;
+    align-items: start;
+}
+
+.proyecto-top-grid > .proyecto-card {
+    height: auto;
+    min-height: 0;
 }
 
 .proyecto-regional-details > summary {
@@ -5772,6 +5777,8 @@ a:focus-visible,
     flex-direction: column;
     gap: var(--space-2);
     box-shadow: var(--shadow);
+    height: auto;
+    min-height: 0;
 }
 
 .proyecto-card-head {
@@ -6808,10 +6815,19 @@ a:focus-visible,
    ============================================================================ */
 
 /* Encabezado apilado de Proyecto y Normativa con toolbar integrada sin huecos */
-.proyecto-card-head-stacked {
+.proyecto-card-head.proyecto-card-head-stacked {
+    display: flex;
     flex-direction: column;
+    justify-content: flex-start;
     align-items: stretch;
-    gap: 10px;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+}
+
+.proyecto-card-head-stacked > .proyecto-card-title-group {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
 }
 
 .proyecto-ws-toolbar {
@@ -6820,7 +6836,9 @@ a:focus-visible,
     justify-content: flex-start;
     flex-wrap: wrap;
     gap: 8px;
-    padding-top: 8px;
+    padding-top: var(--space-2);
+    margin-top: 0;
+    flex: 0 0 auto;
     border-top: 1px solid var(--border-color);
     min-width: 0;
     max-width: 100%;

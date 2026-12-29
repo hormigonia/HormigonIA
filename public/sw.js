@@ -6,7 +6,7 @@
  * ni URLs con parámetros de autenticación (#access_token, #refresh_token, ?code=).
  */
 
-const STATIC_CACHE = "hormigonia-static-v14-20261229";
+const STATIC_CACHE = "hormigonia-static-v15-20261229";
 const ACTIVE_CACHES = [STATIC_CACHE];
 
 const STATIC_PRECACHE_URLS = [
