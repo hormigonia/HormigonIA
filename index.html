@@ -66,7 +66,7 @@
       window.VITE_SUPABASE_ANON_KEY = "%VITE_SUPABASE_ANON_KEY%";
     </script>
     <script type="module" src="/supabase-client.js?v=1.0.11"></script>
-    <link rel="stylesheet" href="index.css?v=1.0.14">
+    <link rel="stylesheet" href="index.css?v=1.0.15">
     <!-- KaTeX y Leaflet se cargan bajo demanda vía src/lib/lazyInit.js -->
 </head>
 <body>
@@ -737,7 +737,7 @@
                                 <h2>Aditivos</h2>
                             </div>
                         </div>
-                        <div class="panel-body panel-additives-body" style="grid-template-columns: minmax(0, 1fr);">
+                        <div class="panel-body panel-additives-body">
                             <!-- Dosificación de Aditivos -->
                             <div class="project-addons-col" style="background-color: rgba(255, 255, 255, 0.01); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 10px;">
                                 <div class="additives-section" style="padding-top: 0; margin-top: 0;">
@@ -1091,7 +1091,7 @@
                                             <strong style="font-size: 0.85rem; color: var(--accent);"><span id="displaySlumpTargetCm">10</span> cm (<span id="displaySlumpTargetMm">100</span> mm)</strong>
                                         </div>
 
-                                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                                        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end;">
                                             <div class="form-group">
                                                 <label for="inputSlumpMeasured">Asentamiento Medido (cm)</label>
                                                 <input type="text" inputmode="decimal" id="inputSlumpMeasured" value="8" placeholder="ej. 8,0 · 0–30" class="form-input" style="height: 30px; font-size: 0.8rem;">
@@ -1106,7 +1106,7 @@
                                             </div>
                                         </div>
 
-                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end;">
                                             <div class="form-group">
                                                 <label for="inputTempConcrete">Temp. Mezcla Tc (°C)</label>
                                                 <input type="text" inputmode="decimal" id="inputTempConcrete" value="22" placeholder="ej. 22,0 · -40–80" class="form-input" style="height: 30px; font-size: 0.8rem;">
@@ -1145,7 +1145,7 @@
                                         </div>
                                         
                                         <!-- Contenedor de Contenido de Pestañas -->
-                                        <div class="tab-content-container" style="flex: 1; min-height: 250px; display: flex; flex-direction: column; gap: 10px;">
+                                        <div class="tab-content-container" style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
                                             
                                             <!-- Contenido Sub-panel: Ajuste Reológico -->
                                             <div id="tabContentRheology" class="tab-content" style="display: flex; flex-direction: column; gap: 8px;">
@@ -1235,31 +1235,75 @@
                                 <span class="panel-icon">🌦️</span>
                                 <h2>Ubicación de Obra, Pronóstico Menzel y Planificación de Curado</h2>
                             </div>
-                            <span id="prodSiteLocationSyncBadge" class="prod-sync-badge">Ubicación sincronizada con Proyecto y Obra</span>
                         </div>
                         <div class="panel-body" id="prodSectionSiteCuring" style="display: flex; flex-direction: column; gap: 15px; width: 100%; box-sizing: border-box;">
                             <input type="hidden" id="inputGpsCoords" value="">
                             <div id="prodReadonlySiteOriginCard" class="prod-readonly-site-card">
-                                <div class="prod-readonly-site-grid">
+                                <div class="prod-readonly-site-row">
                                     <div class="prod-readonly-site-item">
                                         <span class="prod-readonly-site-lbl">Ubicación de la Obra</span>
                                         <strong id="prodReadonlySiteSummary" class="prod-readonly-site-val">Sin ubicación fijada</strong>
-                                        <span id="prodReadonlySiteCoords" class="prod-readonly-site-sub">Fijá la dirección o coordenadas en Proyecto y Obra</span>
+                                        <span id="prodReadonlySiteCoords" class="prod-readonly-site-sub">Fijá la dirección o ubicación en Proyecto y Obra para consultar el clima.</span>
                                     </div>
                                     <div class="prod-readonly-site-item">
                                         <span class="prod-readonly-site-lbl">Origen del Hormigón y Traslado (Carbono A4)</span>
                                         <strong id="prodReadonlyOriginSummary" class="prod-readonly-site-val">Planta externa (sin ruta)</strong>
                                         <span id="prodReadonlyOriginMeta" class="prod-readonly-site-sub">Sincronizado con Proyecto y Obra</span>
                                     </div>
-                                </div>
-                                <div class="prod-readonly-site-actions">
-                                    <div id="prodRouteSummaryCard" class="route-summary-card" style="display: none;"></div>
-                                    <button type="button" id="btnProdGoProyectoObra" class="btn btn-secondary btn-xs">Modificar en Proyecto y Obra</button>
+                                    <div class="prod-readonly-site-action-cell">
+                                        <button type="button" id="btnProdGoProyectoObra" class="btn btn-secondary btn-xs">Modificar en Proyecto y Obra</button>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="curing-grid-top" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 15px; width: 100%; box-sizing: border-box;">
-                                <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 12px; justify-content: center; box-sizing: border-box;">
+                            <div id="prodForecastDateTimeBar" class="prod-forecast-bar">
+                                <div class="prod-forecast-field">
+                                    <label for="inputForecastDate">Fecha prevista:</label>
+                                    <input type="date" id="inputForecastDate" class="form-input">
+                                </div>
+                                <div class="prod-forecast-field">
+                                    <label for="inputForecastTime">Hora prevista:</label>
+                                    <input type="time" id="inputForecastTime" class="form-input">
+                                </div>
+                                <div class="prod-forecast-action">
+                                    <button type="button" id="btnGetGpsWeatherManual" class="btn btn-secondary btn-xs prod-forecast-refresh-btn">
+                                        <span>↻ Actualizar pronóstico</span>
+                                        <span id="manualGpsLoadingSpinner" class="hidden">🔄</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="prodWeatherForecastCard" class="prod-weather-forecast-card">
+                                <strong style="color: var(--primary); font-size: 0.85rem;">🌦️ Pronóstico y Alertas Climáticas (Menzel)</strong>
+                                <div id="curingWeatherInfo" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; display: flex; flex-direction: column; gap: 8px;">
+                                    <div style="font-style: italic; opacity: 0.75; text-align: center; padding: 18px 12px;">La ubicación se toma automáticamente desde <strong>Proyecto y Obra</strong>. El pronóstico climático y el plan de curado se actualizan al abrir esta vista o cambiar la fecha/hora.</div>
+                                </div>
+                                <div id="curingWeatherAlertsBlock" style="display: flex; flex-direction: column; gap: 6px; margin-top: 5px;"></div>
+                            </div>
+
+                            <div id="prodCuringControlPairGrid" class="curing-pair-grid">
+                                <div class="curing-pair-card">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 2px;">
+                                        <strong style="color: var(--accent); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">📅 Planificación de Curado</strong>
+                                        <div style="display: flex; gap: 6px;">
+                                            <button type="button" id="btnRequestNotify" class="btn btn-primary" style="font-size: 0.75rem; padding: 6px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; transition: all 0.2s; font-weight: 500;">🔔 Alertas Riego</button>
+                                        </div>
+                                    </div>
+                                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 0.72rem; box-sizing: border-box;">
+                                        <div>
+                                            <strong style="color: var(--text-muted);">Duración Sugerida:</strong><br>
+                                            <span id="displayCuringDays" style="color: var(--text); font-weight: 600; font-size: 0.8rem;">7 días</span><br>
+                                            <span id="displayCuringReason" style="font-size: 0.65rem; color: var(--text-muted); line-height: 1.3; display: block; margin-top: 2px;">Temperatura y humedad moderadas.</span>
+                                        </div>
+                                        <div>
+                                            <strong style="color: var(--text-muted);">Frecuencia de Riego:</strong><br>
+                                            <span id="displayWaterFrequency" style="color: var(--text); font-weight: 600; font-size: 0.8rem;">Regar 3 veces al día</span><br>
+                                            <span id="displayEvapRate" style="font-size: 0.65rem; color: var(--text-muted); line-height: 1.3; display: block; margin-top: 2px;">Tasa de evaporación: 0.15 kg/m²/h</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="curing-pair-card">
                                     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                                         <strong style="color: var(--accent); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">⏳ Control de Producción</strong>
                                         <button type="button" id="btnStartProduction" class="btn btn-success" data-days="7" style="font-size: 0.8rem; padding: 8px 16px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background-color: var(--success); border-color: var(--success); color: #fff; transition: all 0.2s; font-weight: 600;">🚀 Iniciar Producción</button>
@@ -1274,52 +1318,6 @@
                                         </div>
                                     </div>
                                 </div>
-
-                                <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">
-                                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 2px;">
-                                        <strong style="color: var(--accent); font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">📅 Planificación de Curado</strong>
-                                        <div style="display: flex; gap: 6px;">
-                                            <button type="button" id="btnRequestNotify" class="btn btn-primary" style="font-size: 0.75rem; padding: 6px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; transition: all 0.2s; font-weight: 500;">🔔 Alertas Riego</button>
-                                        </div>
-                                    </div>
-                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.72rem; box-sizing: border-box;">
-                                        <div>
-                                            <strong style="color: var(--text-muted);">Duración Sugerida:</strong><br>
-                                            <span id="displayCuringDays" style="color: var(--text); font-weight: 600; font-size: 0.8rem;">7 días</span><br>
-                                            <span id="displayCuringReason" style="font-size: 0.65rem; color: var(--text-muted); line-height: 1.3; display: block; margin-top: 2px;">Temperatura y humedad moderadas.</span>
-                                        </div>
-                                        <div>
-                                            <strong style="color: var(--text-muted);">Frecuencia de Riego:</strong><br>
-                                            <span id="displayWaterFrequency" style="color: var(--text); font-weight: 600; font-size: 0.8rem;">Regar 3 veces al día</span><br>
-                                            <span id="displayEvapRate" style="font-size: 0.65rem; color: var(--text-muted); line-height: 1.3; display: block; margin-top: 2px;">Tasa de evaporación: 0.15 kg/m²/h</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background-color: rgba(255, 255, 255, 0.02); padding: 10px 15px; border-radius: 8px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box;">
-                                <div style="display: flex; align-items: center; gap: 6px; min-width: 145px;">
-                                    <label for="inputForecastDate" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Fecha:</label>
-                                    <input type="date" id="inputForecastDate" class="form-input" style="height: 32px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color);">
-                                </div>
-                                <div style="display: flex; align-items: center; gap: 6px; min-width: 110px;">
-                                    <label for="inputForecastTime" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Hora:</label>
-                                    <input type="time" id="inputForecastTime" class="form-input" style="height: 32px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color);">
-                                </div>
-                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    <button type="button" id="btnGetGpsWeatherManual" class="btn btn-primary" style="height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.78rem; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600;">
-                                        <span>✅ Confirmar Fecha/Hora y Consultar Clima</span>
-                                        <span id="manualGpsLoadingSpinner" class="hidden">🔄</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 0;">
-                                <strong style="color: var(--primary); font-size: 0.85rem;">🌦️ Pronóstico y Alertas Climáticas</strong>
-                                <div id="curingWeatherInfo" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; display: flex; flex-direction: column; gap: 8px; min-height: 100px;">
-                                    <div style="font-style: italic; opacity: 0.75; text-align: center; padding: 28px 12px;">La ubicación se toma desde <strong>Proyecto y Obra</strong>. Confirmá la <strong>Fecha y Hora prevista de colada</strong> y pulsá <strong>«Confirmar Fecha/Hora y Consultar Clima»</strong> para calcular evaporación de Menzel y plan de curado.</div>
-                                </div>
-                                <div id="curingWeatherAlertsBlock" style="display: flex; flex-direction: column; gap: 6px; margin-top: 5px;"></div>
                             </div>
                             <div id="prodAutoNormNotice" class="prod-autonorm-notice" style="display: none;"></div>
                         </div>
@@ -1759,119 +1757,115 @@
                                 </div>
                             </section>
 
-                            <!-- COLUMNA 2 DE FÍSICA: HUMEDAD (MÓDULO 3) Y ABSORCIÓN (MÓDULO 5) -->
-                            <div style="display: flex; flex-direction: column; gap: 20px;">
-                                
-                                <!-- TARJETA 2: HUMEDAD Y ENTUMECIMIENTO DE ARENA (MÓDULO 3) -->
-                                <section class="panel" id="panelSandMoistureBulking">
-                                    <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <div style="display: flex; align-items: center; gap: 8px;">
-                                            <span class="panel-icon">💧</span>
-                                            <h2>Módulo 3: Humedad y Esponjamiento (Árido Activo)</h2>
-                                        </div>
-                                        <span style="font-size: 0.7rem; background: rgba(16, 185, 129, 0.14); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-weight: 600;">🔄 Ensayo Rápido del Día (Pre-hormigonado)</span>
+                            <!-- TARJETA 2: HUMEDAD Y ENTUMECIMIENTO DE ARENA (MÓDULO 3) -->
+                            <section class="panel" id="panelSandMoistureBulking">
+                                <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span class="panel-icon">💧</span>
+                                        <h2>Módulo 3: Humedad y Esponjamiento (Árido Activo)</h2>
                                     </div>
-                                    <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
-                                        <div>
-                                            <h3 style="font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">A. Humedad del Árido (H)</h3>
-                                            <div class="form-grid-2">
-                                                <div class="form-group">
-                                                    <label for="inputMhumedo">Masa Muestra Húmeda [g]:</label>
-                                                    <input type="text" inputmode="decimal" id="inputMhumedo" placeholder="ej. 1050 · >=M_seco" class="form-input">
-                                                </div>
-                                                <div class="form-group">
-                                                    <label for="inputMsecado">Masa Muestra Seca [g]:</label>
-                                                    <input type="text" inputmode="decimal" id="inputMsecado" placeholder="ej. 1000 · >M_tara" class="form-input">
-                                                </div>
+                                    <span style="font-size: 0.7rem; background: rgba(16, 185, 129, 0.14); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-weight: 600;">🔄 Ensayo Rápido del Día (Pre-hormigonado)</span>
+                                </div>
+                                <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
+                                    <div>
+                                        <h3 style="font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">A. Humedad del Árido (H)</h3>
+                                        <div class="form-grid-2">
+                                            <div class="form-group">
+                                                <label for="inputMhumedo">Masa Muestra Húmeda [g]:</label>
+                                                <input type="text" inputmode="decimal" id="inputMhumedo" placeholder="ej. 1050 · >=M_seco" class="form-input">
                                             </div>
-                                            <div class="form-group" style="margin-top: 8px;">
-                                                <label for="inputMtara">Masa Recipiente Vacío / Tara [g] <span style="font-size: 0.72rem; opacity: 0.75; font-weight: normal;">(0 si balanza está tarada)</span>:</label>
-                                                <input type="text" inputmode="decimal" id="inputMtara" placeholder="ej. 100 o 0 · >=0" class="form-input">
+                                            <div class="form-group">
+                                                <label for="inputMsecado">Masa Muestra Seca [g]:</label>
+                                                <input type="text" inputmode="decimal" id="inputMsecado" placeholder="ej. 1000 · >M_tara" class="form-input">
                                             </div>
                                         </div>
-
-                                        <div id="containerKentInput">
-                                            <h3 style="font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">B. Coeficiente de Esponjamiento (K<sub>ent</sub>)</h3>
-                                            <div class="form-grid-2">
-                                                <div class="form-group">
-                                                    <label for="selectSandType">Tipo de Arena:</label>
-                                                    <select id="selectSandType" class="form-select">
-                                                        <option value="auto" selected>⚡ Auto (Tamices / Módulo Finura)</option>
-                                                        <option value="fina">Fina (MF &lt; 2.30)</option>
-                                                        <option value="media">Media (MF 2.30 - 3.10)</option>
-                                                        <option value="gruesa">Gruesa (MF &gt; 3.10)</option>
-                                                    </select>
-                                                </div>
-                                                <div class="form-group">
-                                                    <label for="inputVdesignSeco">Volumen Seco Diseño [L]:</label>
-                                                    <input type="text" inputmode="decimal" id="inputVdesignSeco" placeholder="ej. 400 · >=0" class="form-input">
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div style="background: rgba(255, 255, 255, 0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 5px;">
-                                            <h3 style="font-size: 0.88rem; font-weight: bold; margin-bottom: 8px;">Resultados y Vinculación</h3>
-                                            <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; line-height: 1.4;">
-                                                <div>• Humedad Porcentual Ensayo (H): <strong id="resSandMoisture">—</strong> % <span style="font-size: 0.72rem; color: var(--accent);">(Vinculada a dosificación)</span></div>
-                                                <div id="containerKentResults" style="display: flex; flex-direction: column; gap: 6px;">
-                                                    <div>• Módulo de Finura Granulométrico (MF): <strong id="resSandMF">—</strong> (<span id="resSandMFClass" style="font-weight: bold; color: var(--text-muted);">Sin ensayar</span>)</div>
-                                                    <div>• Coef. Esponjamiento (K<sub>ent</sub>): <strong id="resKent">—</strong></div>
-                                                    <div>• Volumen en Obra Corregido (V<sub>obra</sub>): <strong id="resVObra">—</strong> Litros</div>
-                                                    <div>• Humedad Equivalente en Masa (H<sub>eq</sub>): <strong id="resMoistEquivalent">—</strong> kg/m³</div>
-                                                </div>
-                                                <div style="margin-top: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-                                                    <span id="lblLabMoistureTimestamp" style="font-size: 0.72rem; color: var(--text-muted);">Sin registrar hoy</span>
-                                                    <button type="button" id="btnMarkMoistureToday" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✓ Registrar humedad de hoy</button>
-                                                </div>
-                                                <div id="aridosMoistureHistoryList" style="margin-top: 6px; font-size: 0.72rem; color: var(--text-muted);"></div>
-                                                <div class="aridos-sync-status-hint" style="margin-top: 6px; font-size: 0.72rem; color: var(--accent); text-align: center; font-weight: 600;">⚡ Sincronizado automáticamente con la dosificación</div>
-                                            </div>
+                                        <div class="form-group" style="margin-top: 8px;">
+                                            <label for="inputMtara">Masa Recipiente Vacío / Tara [g] <span style="font-size: 0.72rem; opacity: 0.75; font-weight: normal;">(0 si balanza está tarada)</span>:</label>
+                                            <input type="text" inputmode="decimal" id="inputMtara" placeholder="ej. 100 o 0 · >=0" class="form-input">
                                         </div>
                                     </div>
-                                </section>
 
-                                <!-- TARJETA 3: COEFICIENTE DE ABSORCIÓN DE AGUA (MÓDULO 5) -->
-                                <section class="panel">
-                                    <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <div style="display: flex; align-items: center; gap: 8px;">
-                                            <span class="panel-icon">💧</span>
-                                            <h2>Módulo 5: Coeficiente de Absorción de Agua</h2>
-                                        </div>
-                                        <span style="font-size: 0.7rem; background: rgba(59, 130, 246, 0.12); color: var(--primary); padding: 2px 8px; border-radius: 999px; font-weight: 600;">📌 Caracterización Fija del Acopio</span>
-                                    </div>
-                                    <div class="panel-body" style="display: flex; flex-direction: column; gap: 15px;">
-                                        <div>
-                                            <h3 style="font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">A. Ensayo de Absorción (Ab)</h3>
-                                            <div class="form-group" style="display: none;">
-                                                <label for="selectAggregateOriginType">Origen del Árido:</label>
-                                                <select id="selectAggregateOriginType" class="form-select" aria-hidden="true" tabindex="-1">
-                                                    <option value="natural" selected>Árido Natural (Riesgo Hielo/Deshielo)</option>
-                                                    <option value="reciclado">Árido Reciclado (Hormigón de RCD)</option>
+                                    <div id="containerKentInput">
+                                        <h3 style="font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">B. Coeficiente de Esponjamiento (K<sub>ent</sub>)</h3>
+                                        <div class="form-grid-2">
+                                            <div class="form-group">
+                                                <label for="selectSandType">Tipo de Arena:</label>
+                                                <select id="selectSandType" class="form-select">
+                                                    <option value="auto" selected>⚡ Auto (Tamices / Módulo Finura)</option>
+                                                    <option value="fina">Fina (MF &lt; 2.30)</option>
+                                                    <option value="media">Media (MF 2.30 - 3.10)</option>
+                                                    <option value="gruesa">Gruesa (MF &gt; 3.10)</option>
                                                 </select>
                                             </div>
-                                            <div id="lblDerivedAggregateOrigin" class="derived-origin-chip">Criterio aplicado: Árido Natural (evaluar hielo-deshielo si &gt; 1,0 %)</div>
-                                            <div class="form-grid-2">
-                                                <div class="form-group">
-                                                    <label for="inputMsss">Masa SSS (M<sub>SSS</sub>) [g]:</label>
-                                                    <input type="text" inputmode="decimal" id="inputMsss" placeholder="ej. 1010 · >=M_seco" class="form-input">
-                                                </div>
-                                                <div class="form-group">
-                                                    <label for="inputMsecoEstufa">Masa Seca (M<sub>seco</sub>) [g]:</label>
-                                                    <input type="text" inputmode="decimal" id="inputMsecoEstufa" placeholder="ej. 1000 · >0" class="form-input">
-                                                </div>
+                                            <div class="form-group">
+                                                <label for="inputVdesignSeco">Volumen Seco Diseño [L]:</label>
+                                                <input type="text" inputmode="decimal" id="inputVdesignSeco" placeholder="ej. 400 · >=0" class="form-input">
                                             </div>
-                                        </div>
-                                        <div style="background: rgba(255, 255, 255, 0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 5px;">
-                                            <h3 style="font-size: 0.88rem; font-weight: bold; margin-bottom: 8px;">Resultados y Alertas</h3>
-                                            <div style="font-size: 0.82rem; line-height: 1.4; margin-bottom: 8px;">
-                                                • Coeficiente de Absorción (Ab): <strong id="resAbsCoef">—</strong> %
-                                            </div>
-                                            <div id="badgeAbsorcion" class="badge-container badge-muted">Sin ensayar</div>
-                                            <div class="aridos-sync-status-hint" style="margin-top: 8px; font-size: 0.72rem; color: var(--accent); text-align: center; font-weight: 600;">⚡ Sincronizado automáticamente con la dosificación</div>
                                         </div>
                                     </div>
-                                </section>
-                            </div>
+
+                                    <div style="background: rgba(255, 255, 255, 0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 5px;">
+                                        <h3 style="font-size: 0.88rem; font-weight: bold; margin-bottom: 8px;">Resultados y Vinculación</h3>
+                                        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; line-height: 1.4;">
+                                            <div>• Humedad Porcentual Ensayo (H): <strong id="resSandMoisture">—</strong> % <span style="font-size: 0.72rem; color: var(--accent);">(Vinculada a dosificación)</span></div>
+                                            <div id="containerKentResults" style="display: flex; flex-direction: column; gap: 6px;">
+                                                <div>• Módulo de Finura Granulométrico (MF): <strong id="resSandMF">—</strong> (<span id="resSandMFClass" style="font-weight: bold; color: var(--text-muted);">Sin ensayar</span>)</div>
+                                                <div>• Coef. Esponjamiento (K<sub>ent</sub>): <strong id="resKent">—</strong></div>
+                                                <div>• Volumen en Obra Corregido (V<sub>obra</sub>): <strong id="resVObra">—</strong> Litros</div>
+                                                <div>• Humedad Equivalente en Masa (H<sub>eq</sub>): <strong id="resMoistEquivalent">—</strong> kg/m³</div>
+                                            </div>
+                                            <div style="margin-top: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                                                <span id="lblLabMoistureTimestamp" style="font-size: 0.72rem; color: var(--text-muted);">Sin registrar hoy</span>
+                                                <button type="button" id="btnMarkMoistureToday" class="btn btn-secondary btn-xs" style="padding: 3px 8px; font-size: 0.72rem; cursor: pointer;">✓ Registrar humedad de hoy</button>
+                                            </div>
+                                            <div id="aridosMoistureHistoryList" style="margin-top: 6px; font-size: 0.72rem; color: var(--text-muted);"></div>
+                                            <div class="aridos-sync-status-hint" style="margin-top: 6px; font-size: 0.72rem; color: var(--accent); text-align: center; font-weight: 600;">⚡ Sincronizado automáticamente con la dosificación</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- TARJETA 3: COEFICIENTE DE ABSORCIÓN DE AGUA (MÓDULO 5 — ANCHO COMPLETO) -->
+                            <section class="panel aridos-full-width-panel" id="panelAggregateAbsorption">
+                                <div class="panel-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span class="panel-icon">💧</span>
+                                        <h2>Módulo 5: Coeficiente de Absorción de Agua</h2>
+                                    </div>
+                                    <span style="font-size: 0.7rem; background: rgba(59, 130, 246, 0.12); color: var(--primary); padding: 2px 8px; border-radius: 999px; font-weight: 600;">📌 Caracterización Fija del Acopio</span>
+                                </div>
+                                <div class="panel-body aridos-absorption-body">
+                                    <div>
+                                        <h3 style="font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">A. Ensayo de Absorción (Ab)</h3>
+                                        <div class="form-group" style="display: none;">
+                                            <label for="selectAggregateOriginType">Origen del Árido:</label>
+                                            <select id="selectAggregateOriginType" class="form-select" aria-hidden="true" tabindex="-1">
+                                                <option value="natural" selected>Árido Natural (Riesgo Hielo/Deshielo)</option>
+                                                <option value="reciclado">Árido Reciclado (Hormigón de RCD)</option>
+                                            </select>
+                                        </div>
+                                        <div id="lblDerivedAggregateOrigin" class="derived-origin-chip">Criterio aplicado: Árido Natural (evaluar hielo-deshielo si &gt; 1,0 %)</div>
+                                        <div class="form-grid-2">
+                                            <div class="form-group">
+                                                <label for="inputMsss">Masa SSS (M<sub>SSS</sub>) [g]:</label>
+                                                <input type="text" inputmode="decimal" id="inputMsss" placeholder="ej. 1010 · >=M_seco" class="form-input">
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="inputMsecoEstufa">Masa Seca (M<sub>seco</sub>) [g]:</label>
+                                                <input type="text" inputmode="decimal" id="inputMsecoEstufa" placeholder="ej. 1000 · >0" class="form-input">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="background: rgba(255, 255, 255, 0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                        <h3 style="font-size: 0.88rem; font-weight: bold; margin-bottom: 8px;">Resultados y Alertas</h3>
+                                        <div style="font-size: 0.82rem; line-height: 1.4; margin-bottom: 8px;">
+                                            • Coeficiente de Absorción (Ab): <strong id="resAbsCoef">—</strong> %
+                                        </div>
+                                        <div id="badgeAbsorcion" class="badge-container badge-muted">Sin ensayar</div>
+                                        <div class="aridos-sync-status-hint" style="margin-top: 8px; font-size: 0.72rem; color: var(--accent); text-align: center; font-weight: 600;">⚡ Sincronizado automáticamente con la dosificación</div>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
                     </div>
 
@@ -2231,7 +2225,7 @@
                     </div>
 
                     <!-- PANEL DE ASESOR TÉCNICO DE MATERIALES -->
-                    <section class="panel" style="margin-top: 20px; grid-column: span 2; border: 1px solid var(--accent); background: rgba(255,100,0,0.01);">
+                    <section class="panel" style="margin-top: 20px; grid-column: 1 / -1; border: 1px solid var(--accent); background: rgba(255,100,0,0.01);">
                         <div class="panel-header" style="background: rgba(255,100,0,0.03); display: flex; align-items: center; gap: 8px;">
                             <span class="panel-icon">💡</span>
                             <h2 style="color: var(--accent); font-weight: bold;">Asesor Técnico de Materiales</h2>
@@ -3312,7 +3306,7 @@
     <script type="module" src="/src/lib/lazyTabModules.js"></script>
     <script defer src="/ai.js?v=3.5.2"></script>
     <script type="module" src="/src/lib/siteLocation.js"></script>
-    <script defer src="/app_v2.js?v=3.10.0"></script>
+    <script defer src="/app_v2.js?v=3.11.0"></script>
     <script type="module" src="/src/components/hormigon/hormigonHistoryStore.js"></script>
     <script type="module" src="/src/lib/optimizedMixBridge.js"></script>
     <script type="module" src="/src/components/optimizacion/hormigonCarbonCard.js"></script>

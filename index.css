@@ -281,42 +281,7 @@ body {
     }
 }
 
-/* Floor 4: Additives Panel Layout */
-.panel-additives-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 25px;
-    align-items: start;
-}
-
-@media (max-width: 900px) {
-    .panel-additives-body {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-.panel-quality-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: 15px;
-    align-items: start;
-}
-
-@media (max-width: 900px) {
-    .panel-quality-body {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-.panel-quality-control-unified {
-    grid-column: span 2;
-}
-
-@media (max-width: 768px) {
-    .panel-quality-control-unified {
-        grid-column: span 1;
-    }
-}
+/* Floor 4: Additives & Quality Control layouts (definidos tras .panel-body al final para evitar override de especificidad) */
 
 .left-stack {
     display: flex;
@@ -1803,6 +1768,7 @@ body.printing-active .print-only {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
+    align-items: start;
 }
 
 @media (max-width: 900px) {
@@ -2071,6 +2037,7 @@ body.printing-active .print-only {
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 12px;
     margin-bottom: 12px;
+    align-items: end;
 }
 .suelos-check-grid {
     display: grid;
@@ -7265,5 +7232,212 @@ select,
         white-space: normal;
         overflow-wrap: break-word;
         max-width: 100%;
+    }
+}
+
+/* === LOTE VISUAL BAUHAUS v22 (Áridos Física, RAS, Aditivos 100%, Pastón Piloto 50/50, Obra/Clima/Curado) === */
+.lab-grid > .panel {
+    height: auto;
+    min-width: 0;
+}
+
+.lab-grid > .aridos-full-width-panel,
+.lab-grid > .panel:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.panel-body.aridos-absorption-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.ras-form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 12px;
+    align-items: end;
+}
+
+.ras-form-grid .form-group,
+.suelos-form-grid .form-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.panel-additives {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+}
+
+.panel-body.panel-additives-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    align-items: start;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.panel-additives .project-addons-col,
+.panel-additives .additives-section,
+.panel-additives .additives-list,
+.panel-additives .bauhaus-details {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.panel-quality-control-unified {
+    grid-column: 1 / -1;
+    width: 100%;
+}
+
+.panel-body.panel-quality-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    align-items: start;
+    padding: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.panel-body.panel-quality-body > * {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.prod-readonly-site-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+}
+
+.prod-readonly-site-action-cell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.prod-forecast-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    background-color: rgba(255, 255, 255, 0.02);
+    padding: 10px 15px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.prod-forecast-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.prod-forecast-field label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.prod-forecast-field .form-input {
+    height: 32px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    border-radius: 6px;
+    background-color: var(--bg-panel);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+}
+
+.prod-forecast-action {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+
+.prod-forecast-refresh-btn {
+    height: 32px;
+    padding: 4px 12px;
+    font-size: 0.76rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.prod-weather-forecast-card {
+    background-color: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.curing-pair-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    align-items: start;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.curing-pair-card {
+    background-color: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    min-width: 0;
+    height: auto;
+}
+
+@media (max-width: 1024px) {
+    .ras-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .panel-body.aridos-absorption-body,
+    .panel-body.panel-quality-body,
+    .curing-pair-grid,
+    .prod-readonly-site-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .prod-readonly-site-action-cell {
+        justify-content: flex-start;
+    }
+    .prod-forecast-action {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .ras-form-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

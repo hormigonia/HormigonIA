@@ -2271,10 +2271,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!ev?.isTrusted || !isProduccionTabActive() || window.HormigonWorkspace?.isRestoring?.()) {
                 return;
             }
-            // Solo prepara Fecha y Hora; la validación bloqueante y la consulta climática se disparan
-            // únicamente cuando el usuario confirma explícitamente la colada o consulta el clima.
-            if (typeof showProduccionWeatherPendingHint === "function") {
-                showProduccionWeatherPendingHint("Fecha y hora actualizadas. Pulsá «Confirmar Fecha/Hora y Consultar Clima» para actualizar el pronóstico y el plan de curado.");
+            if (typeof scheduleAutoFetchProduccionWeather === "function") {
+                scheduleAutoFetchProduccionWeather({ delayMs: 600, notifyInvalidDate: true });
             }
         };
 
@@ -2284,8 +2282,10 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         dateInput.addEventListener("change", onForecastFieldChange);
+        dateInput.addEventListener("input", onForecastFieldChange);
         if (timeInput) {
             timeInput.addEventListener("change", onForecastFieldChange);
+            timeInput.addEventListener("input", onForecastFieldChange);
         }
     }
 
@@ -2553,6 +2553,10 @@ function switchTab(tabName) {
     if (tabName === "produccion") {
         if (typeof renderProduccionReadonlySiteCard === "function") {
             renderProduccionReadonlySiteCard(window.HormigonSiteLocation?.getSiteLocation?.());
+        }
+        const obraBtn = document.getElementById("btnProdSubtabObraCurado");
+        if (obraBtn?.classList?.contains("active") && !window.HormigonWorkspace?.isRestoring?.()) {
+            maybeAutoFetchProduccionWeather({ force: false, notifyInvalidDate: false });
         }
     }
 
@@ -6227,27 +6231,9 @@ function _hasValidSiteCoords(loc) {
     return typeof loc.lat === "number" && typeof loc.lon === "number" && Number.isFinite(loc.lat) && Number.isFinite(loc.lon);
 }
 
-function updateProduccionLocationSyncBadge(loc) {
-    const badge = document.getElementById("prodSiteLocationSyncBadge");
-    if (!badge) return;
-    if (_hasValidSiteCoords(loc)) {
-        const coordsTxt = `${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}`;
-        const placeName = loc.localidadPais || loc.referenciaSitio || loc.label || "";
-        const originTxt = loc.inSitu ? " · Elaboración in situ (A4 = 0,00)" : "";
-        badge.textContent = placeName
-            ? `${placeName} (${coordsTxt})${originTxt}`
-            : `${coordsTxt} · Sincronizada con Proyecto y Obra${originTxt}`;
-    } else {
-        badge.textContent = loc?.localidadPais
-            ? `${loc.localidadPais} · Sin coordenadas fijadas`
-            : "Sin ubicación fijada · Definila en Proyecto y Obra";
-    }
-}
-
 function syncSharedSiteLocationFromProduccion(lat, lon) {
     if (!window.HormigonSiteLocation || typeof window.HormigonSiteLocation.setSiteLocation !== "function") return;
-    const saved = window.HormigonSiteLocation.setSiteLocation({ lat, lon }, { source: "produccion" });
-    if (saved) updateProduccionLocationSyncBadge(saved);
+    window.HormigonSiteLocation.setSiteLocation({ lat, lon }, { source: "produccion" });
 }
 
 function showProduccionWeatherPendingHint(messageText) {
@@ -6267,76 +6253,58 @@ const PROD_SUBTAB_MAP = {
     "planta-vida-util": { btnId: "btnProdSubtabPlantaVidaUtil", panelId: "prodSubtabPlantaVidaUtil" }
 };
 
-function switchProduccionSubtab(key) {
-    let targetKey = PROD_SUBTAB_MAP[key] ? key : "receta-piloto";
-    const targetBtn = document.getElementById(PROD_SUBTAB_MAP[targetKey].btnId);
-    if (targetBtn && (targetBtn.style.display === "none" || targetBtn.getAttribute("data-norm-hidden") === "1")) {
-        targetKey = "receta-piloto";
-    }
-
-    Object.entries(PROD_SUBTAB_MAP).forEach(([k, meta]) => {
-        const btn = document.getElementById(meta.btnId);
-        const panel = document.getElementById(meta.panelId);
-        const isActive = k === targetKey;
-        if (btn) {
-            btn.classList.toggle("active", isActive);
-            btn.setAttribute("aria-selected", isActive ? "true" : "false");
-        }
-        if (panel) {
-            panel.style.display = isActive ? "flex" : "none";
-        }
-    });
-
-    if (targetKey === "obra-curado" && window.HormigonSiteLocation?.getSiteLocation) {
-        renderProduccionReadonlySiteCard(window.HormigonSiteLocation.getSiteLocation());
-    }
-    if (targetKey === "recepcion-probetas") {
-        window.syncFreshConcreteFromActiveMix?.(true);
-    }
-}
-window.switchProduccionSubtab = switchProduccionSubtab;
-
-function setProduccionWorkMode(mode) {
-    switchProduccionSubtab(mode === "curing" ? "obra-curado" : "receta-piloto");
-}
-window.setProduccionWorkMode = setProduccionWorkMode;
-
 let __produccionModeInitDone = false;
+let __lastAutoSyncedTransitMin = null;
+const __weatherForecastCache = new Map();
+let __weatherInFlightKey = null;
+let __forecastDebounceTimer = null;
 
-function renderProdRouteSummary(route) {
-    const box = document.getElementById("prodRouteSummaryCard");
-    if (!box) return;
-    clearDomNode(box);
-    const loc = window.HormigonSiteLocation?.getSiteLocation?.();
-    const isInSitu = Boolean(loc?.inSitu || route?.method === "in_situ");
-    if (!route && !isInSitu) {
-        box.style.display = "none";
-        return;
-    }
-    const effRoute = isInSitu
-        ? { distanceKm: 0, roundTripKm: 0, durationMin: 0, gwpA4KgCo2M3: 0, mixerCapacityM3: 8, method: "in_situ", transitAlertLevel: "ok", warnings: [] }
-        : route;
-
-    box.style.display = "flex";
-    const applyBtn = aridosEl("button", {
-        type: "button",
-        id: "btnProdApplyTransitTime",
-        className: "btn btn-secondary btn-xs",
-        style: { fontSize: "0.72rem", padding: "4px 9px", cursor: "pointer", alignSelf: "flex-start" },
-        text: `Aplicar ${Math.round(Number(effRoute.durationMin) || 0)} min como tiempo de tránsito sugerido`
-    });
-    applyBtn.addEventListener("click", () => {
-        const mins = String(Math.max(0, Math.round(Number(effRoute.durationMin) || 0)));
-        const t1El = document.getElementById("inputTimeElapsed");
-        const dischEl = document.getElementById("inputFreshDischargeTime");
-        const optTrEl = document.getElementById("optInputTransit");
-        if (t1El) t1El.value = mins;
-        if (dischEl) dischEl.value = mins;
-        if (optTrEl) optTrEl.value = mins;
-        showToast(`Tiempo de tránsito sugerido aplicado (${mins} min, editable en cualquier momento).`, "info");
-    });
-    box.appendChild(applyBtn);
+function buildWeatherCacheKey(lat, lon, dateVal, timeVal) {
+    return `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}|${String(dateVal || "").trim()}|${String(timeVal || "").trim()}`;
 }
+
+function isObraCuradoSubtabActive() {
+    const btn = document.getElementById("btnProdSubtabObraCurado");
+    if (btn) return btn.classList.contains("active");
+    const panel = document.getElementById("prodSubtabObraCurado");
+    return Boolean(panel && panel.style.display !== "none");
+}
+
+function syncTransitTimeFromSiteLocation(curLoc) {
+    const loc = curLoc || window.HormigonSiteLocation?.getSiteLocation?.() || null;
+    const isInSitu = Boolean(loc?.inSitu || loc?.route?.method === "in_situ");
+    const route = !isInSitu ? (loc?.route || null) : null;
+    let mins = null;
+    if (isInSitu) {
+        mins = 0;
+    } else if (route && Number.isFinite(Number(route.durationMin))) {
+        mins = Math.max(0, Math.round(Number(route.durationMin)));
+    }
+    if (mins === null) return false;
+
+    const minsStr = String(mins);
+    const prevAuto = __lastAutoSyncedTransitMin;
+    const defaultsById = {
+        inputTimeElapsed: ["", "15", "0"],
+        inputFreshDischargeTime: ["", "30", "0"],
+        optInputTransit: ["", "15", "30", "0"]
+    };
+    let updated = false;
+    Object.entries(defaultsById).forEach(([id, defaults]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const curVal = String(el.value ?? "").trim();
+        if (defaults.includes(curVal) || (prevAuto !== null && curVal === prevAuto)) {
+            if (curVal !== minsStr) {
+                el.value = minsStr;
+                updated = true;
+            }
+        }
+    });
+    __lastAutoSyncedTransitMin = minsStr;
+    return updated;
+}
+window.syncTransitTimeFromSiteLocation = syncTransitTimeFromSiteLocation;
 
 function renderProduccionReadonlySiteCard(loc) {
     const curLoc = loc || window.HormigonSiteLocation?.getSiteLocation?.() || null;
@@ -6347,20 +6315,22 @@ function renderProduccionReadonlySiteCard(loc) {
         coordsHidden.value = hasCoords ? `${curLoc.lat.toFixed(6)}, ${curLoc.lon.toFixed(6)}` : "";
     }
 
-    updateProduccionLocationSyncBadge(curLoc);
-
     const siteValEl = document.getElementById("prodReadonlySiteSummary");
     const siteSubEl = document.getElementById("prodReadonlySiteCoords");
     if (siteValEl) {
-        const placeName = curLoc?.localidadPais || curLoc?.referenciaSitio || curLoc?.label || "";
+        const rawPlace = String(
+            curLoc?.localidadPais || curLoc?.direccionTexto || curLoc?.referenciaSitio || curLoc?.label || ""
+        ).trim();
+        const isRawCoords = /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(rawPlace);
+        const cleanPlace = !isRawCoords ? rawPlace : "";
         siteValEl.textContent = hasCoords
-            ? (placeName || `${curLoc.lat.toFixed(4)}, ${curLoc.lon.toFixed(4)}`)
+            ? (cleanPlace || "Ubicación fijada en mapa")
             : "Sin ubicación fijada";
     }
     if (siteSubEl) {
         siteSubEl.textContent = hasCoords
-            ? `${curLoc.lat.toFixed(6)}, ${curLoc.lon.toFixed(6)} · Sincronizada desde Proyecto y Obra`
-            : "Fijá la dirección o coordenadas en Proyecto y Obra para consultar el clima.";
+            ? "Ubicación sincronizada desde Proyecto y Obra"
+            : "Fijá la dirección o ubicación en Proyecto y Obra para consultar el clima.";
     }
 
     const originValEl = document.getElementById("prodReadonlyOriginSummary");
@@ -6387,9 +6357,49 @@ function renderProduccionReadonlySiteCard(loc) {
             originMetaEl.textContent = "Configurá planta o elaboración in situ en Proyecto y Obra.";
         }
     }
-    renderProdRouteSummary(isInSitu ? null : route);
+
+    syncTransitTimeFromSiteLocation(curLoc);
 }
 window.renderProduccionReadonlySiteCard = renderProduccionReadonlySiteCard;
+
+function switchProduccionSubtab(key) {
+    let targetKey = PROD_SUBTAB_MAP[key] ? key : "receta-piloto";
+    const targetBtn = document.getElementById(PROD_SUBTAB_MAP[targetKey].btnId);
+    if (targetBtn && (targetBtn.style.display === "none" || targetBtn.getAttribute("data-norm-hidden") === "1")) {
+        targetKey = "receta-piloto";
+    }
+
+    Object.entries(PROD_SUBTAB_MAP).forEach(([k, meta]) => {
+        const btn = document.getElementById(meta.btnId);
+        const panel = document.getElementById(meta.panelId);
+        const isActive = k === targetKey;
+        if (btn) {
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        }
+        if (panel) {
+            panel.style.display = isActive ? "flex" : "none";
+        }
+    });
+
+    if (targetKey === "obra-curado") {
+        if (window.HormigonSiteLocation?.getSiteLocation) {
+            renderProduccionReadonlySiteCard(window.HormigonSiteLocation.getSiteLocation());
+        }
+        if (isProduccionTabActive() && !window.HormigonWorkspace?.isRestoring?.()) {
+            maybeAutoFetchProduccionWeather({ force: false, notifyInvalidDate: false });
+        }
+    }
+    if (targetKey === "recepcion-probetas") {
+        window.syncFreshConcreteFromActiveMix?.(true);
+    }
+}
+window.switchProduccionSubtab = switchProduccionSubtab;
+
+function setProduccionWorkMode(mode) {
+    switchProduccionSubtab(mode === "curing" ? "obra-curado" : "receta-piloto");
+}
+window.setProduccionWorkMode = setProduccionWorkMode;
 
 function initProduccionModeAndLocation() {
     if (__produccionModeInitDone) return;
@@ -6409,6 +6419,9 @@ function initProduccionModeAndLocation() {
         renderProduccionReadonlySiteCard(window.HormigonSiteLocation.getSiteLocation());
         window.HormigonSiteLocation.subscribeSiteLocation(({ location }) => {
             renderProduccionReadonlySiteCard(location);
+            if (isProduccionTabActive() && isObraCuradoSubtabActive() && !window.HormigonWorkspace?.isRestoring?.()) {
+                maybeAutoFetchProduccionWeather({ force: false, notifyInvalidDate: false });
+            }
         });
     }
 
@@ -6416,52 +6429,87 @@ function initProduccionModeAndLocation() {
 }
 window.initProduccionModeAndLocation = initProduccionModeAndLocation;
 
-async function fetchLocalWeatherManual() {
+function resolveProduccionWeatherCoords() {
+    const sharedLoc = window.HormigonSiteLocation?.getSiteLocation?.();
+    if (_hasValidSiteCoords(sharedLoc)) {
+        return { lat: Number(sharedLoc.lat), lon: Number(sharedLoc.lon) };
+    }
+    const fallbackParsed = parseSiteCoordsPair(document.getElementById("inputGpsCoords")?.value || "");
+    if (fallbackParsed) {
+        return { lat: fallbackParsed.lat, lon: fallbackParsed.lon };
+    }
+    return null;
+}
+
+function scheduleAutoFetchProduccionWeather({ delayMs = 600, notifyInvalidDate = true } = {}) {
+    if (__forecastDebounceTimer) clearTimeout(__forecastDebounceTimer);
+    __forecastDebounceTimer = setTimeout(() => {
+        __forecastDebounceTimer = null;
+        maybeAutoFetchProduccionWeather({ force: false, notifyInvalidDate });
+    }, delayMs);
+}
+window.scheduleAutoFetchProduccionWeather = scheduleAutoFetchProduccionWeather;
+
+async function maybeAutoFetchProduccionWeather({ force = false, notifyInvalidDate = false } = {}) {
     const btn = document.getElementById("btnGetGpsWeatherManual");
     const spinner = document.getElementById("manualGpsLoadingSpinner");
     const detailsDiv = document.getElementById("curingWeatherInfo");
     const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
 
-    const check = validateForecastDateTimeExplicit({ notify: true });
-    if (!check.valid) {
-        return;
+    const coords = resolveProduccionWeatherCoords();
+    if (!coords) {
+        if (notifyInvalidDate) {
+            showToast("Fijá primero la ubicación de la obra en Proyecto y Obra para consultar el clima.", "warning");
+            if (alertsDiv) {
+                clearDomNode(alertsDiv);
+                const goBtn = aridosEl("button", {
+                    type: "button",
+                    className: "btn btn-primary btn-xs",
+                    style: { marginTop: "8px", cursor: "pointer" },
+                    text: "Ir a Proyecto y Obra para fijar ubicación"
+                });
+                goBtn.addEventListener("click", () => {
+                    if (typeof window.switchTab === "function") window.switchTab("proyecto-obra");
+                    else document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
+                });
+                alertsDiv.appendChild(createAlertCard("warning", "Sin ubicación de obra fijada", [
+                    "La ubicación se define en una única fuente dentro de Proyecto y Obra.",
+                    aridosEl("br"),
+                    goBtn
+                ]));
+            }
+        } else {
+            showProduccionWeatherPendingHint("Fijá la ubicación de la obra en Proyecto y Obra para consultar automáticamente el pronóstico climático y el plan de curado.");
+        }
+        return { ok: false, skipped: true, reason: "no_coords" };
     }
 
-    const sharedLoc = window.HormigonSiteLocation?.getSiteLocation?.();
-    let lat = null;
-    let lon = null;
-    if (_hasValidSiteCoords(sharedLoc)) {
-        lat = Number(sharedLoc.lat);
-        lon = Number(sharedLoc.lon);
+    if (notifyInvalidDate) {
+        const check = validateForecastDateTimeExplicit({ notify: true });
+        if (!check.valid) {
+            return { ok: false, skipped: true, reason: check.reason || "invalid_date" };
+        }
     } else {
-        const fallbackParsed = parseSiteCoordsPair(document.getElementById("inputGpsCoords")?.value || "");
-        if (fallbackParsed) {
-            lat = fallbackParsed.lat;
-            lon = fallbackParsed.lon;
-        }
+        normalizeForecastDateTimeSilent();
     }
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-        showToast("Fijá primero la ubicación de la obra en Proyecto y Obra para consultar el clima.", "warning");
-        if (alertsDiv) {
-            clearDomNode(alertsDiv);
-            const goBtn = aridosEl("button", {
-                type: "button",
-                className: "btn btn-primary btn-xs",
-                style: { marginTop: "8px", cursor: "pointer" },
-                text: "Ir a Proyecto y Obra para fijar ubicación"
-            });
-            goBtn.addEventListener("click", () => {
-                if (typeof window.switchTab === "function") window.switchTab("proyecto-obra");
-                else document.querySelector('.nav-tab[data-tab="proyecto-obra"]')?.click();
-            });
-            alertsDiv.appendChild(createAlertCard("warning", "Sin ubicación de obra fijada", [
-                "La ubicación se define en una única fuente dentro de Proyecto y Obra.",
-                aridosEl("br"),
-                goBtn
-            ]));
-        }
-        return;
+    const dateVal = String(document.getElementById("inputForecastDate")?.value || "").trim();
+    const timeVal = String(document.getElementById("inputForecastTime")?.value || "09:00").trim();
+    const cacheKey = buildWeatherCacheKey(coords.lat, coords.lon, dateVal, timeVal);
+
+    if (!force && __weatherForecastCache.has(cacheKey)) {
+        const cached = __weatherForecastCache.get(cacheKey);
+        lastLocationData = cached.locationData;
+        lastWeatherData = cached.weatherData;
+        currentClimateTemp = cached.weatherData.temp;
+        if (detailsDiv) detailsDiv.style.display = "block";
+        renderWeatherInfoInUI(cached.locationData, cached.weatherData);
+        renderWeatherAlertsInUI(cached.alertContext);
+        return { ok: true, cached: true, cacheKey };
+    }
+
+    if (!force && __weatherInFlightKey === cacheKey) {
+        return { ok: false, skipped: true, reason: "in_flight", cacheKey };
     }
 
     if (btn) btn.disabled = true;
@@ -6469,23 +6517,43 @@ async function fetchLocalWeatherManual() {
     if (detailsDiv) {
         clearDomNode(detailsDiv);
         detailsDiv.appendChild(aridosEl("div", {
-            style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "32px 10px" },
-            text: "⏳ Consultando clima y pronóstico en la ubicación..."
+            style: { fontStyle: "italic", opacity: "0.6", textAlign: "center", padding: "20px 10px" },
+            text: "⏳ Consultando pronóstico climático y evaporación de Menzel..."
         }));
     }
     if (alertsDiv) clearDomNode(alertsDiv);
 
-    await fetchWeatherForCoordinates(lat, lon, false, btn, spinner);
+    __weatherInFlightKey = cacheKey;
+    try {
+        const result = await fetchWeatherForCoordinates(coords.lat, coords.lon, false, btn, spinner, cacheKey);
+        return result || { ok: true, cached: false, cacheKey };
+    } finally {
+        if (__weatherInFlightKey === cacheKey) __weatherInFlightKey = null;
+    }
+}
+window.maybeAutoFetchProduccionWeather = maybeAutoFetchProduccionWeather;
+window.__clearProduccionWeatherCache = () => {
+    __weatherForecastCache.clear();
+    __weatherInFlightKey = null;
+};
+window.__getProduccionWeatherCacheSize = () => __weatherForecastCache.size;
+
+async function fetchLocalWeatherManual() {
+    return maybeAutoFetchProduccionWeather({ force: true, notifyInvalidDate: true });
 }
 
-async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spinnerElement) {
+async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spinnerElement, cacheKeyOverride = null) {
     const btn = btnElement || document.getElementById("btnGetGpsWeatherManual");
     const spinner = spinnerElement || document.getElementById("manualGpsLoadingSpinner");
     const detailsDiv = document.getElementById("curingWeatherInfo");
     const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
     
     try {
-        let displayName = `Coordenadas: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+        const sharedLoc = window.HormigonSiteLocation?.getSiteLocation?.();
+        const fallbackLabel = String(
+            sharedLoc?.localidadPais || sharedLoc?.direccionTexto || sharedLoc?.referenciaSitio || sharedLoc?.label || "Ubicación de obra"
+        ).trim();
+        let displayName = fallbackLabel || "Ubicación de obra";
         let address = {};
         let osmData = {};
         
@@ -6642,172 +6710,210 @@ async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spin
         if (detailsDiv) detailsDiv.style.display = "block";
         renderWeatherInfoInUI(lastLocationData, lastWeatherData);
 
-        if (!alertsDiv) return;
-        clearDomNode(alertsDiv);
+        const alertContext = {
+            evapRate,
+            maxForecastEvap,
+            minForecastTemp,
+            freezeTime,
+            rainAlerts,
+            freezeAlerts,
+            frostAlerts,
+            address,
+            osmAddressJson: JSON.stringify(osmData.address || {}).toLowerCase(),
+            isFuture,
+            isFarFuture,
+            selectedDateMs: selectedDate.getTime()
+        };
+        renderWeatherAlertsInUI(alertContext);
 
-        const buildAdditiveBtn = (label, typeKey, dose) => aridosEl("button", {
-            type: "button",
-            className: "btn btn-secondary btn-xs",
-            style: { marginTop: "6px", marginRight: "6px", padding: "3px 8px", fontSize: "0.72rem", cursor: "pointer" },
-            text: label,
-            onClick: () => {
-                if (typeof window.applyRecommendedAdditive === "function") {
-                    window.applyRecommendedAdditive(typeKey, dose);
-                }
-            }
+        const resolvedCacheKey = cacheKeyOverride || buildWeatherCacheKey(lat, lon, targetDateStr, selectedTimeVal);
+        __weatherForecastCache.set(resolvedCacheKey, {
+            locationData: lastLocationData,
+            weatherData: lastWeatherData,
+            alertContext
         });
-
-        const addressStr = JSON.stringify(osmData.address || {}).toLowerCase();
-        const coastalKeywords = ["mar", "playa", "costa", "atlántico", "bahía", "puerto", "beach", "ocean", "del plata", "gesell", "pinamar", "necochea", "comodoro", "madryn"];
-        const riverKeywords = ["río", "rio", "arroyo", "lago", "laguna", "delta", "tigre", "paraná", "uruguay", "lujan", "water"];
-        const patagoniaProvinces = ["santa cruz", "chubut", "tierra del fuego", "río negro", "rio negro", "neuquén", "neuquen", "ushuaia", "bariloche"];
-        
-        const isMarine = coastalKeywords.some(kw => addressStr.includes(kw));
-        const isRiver = riverKeywords.some(kw => addressStr.includes(kw));
-        const province = (address.state || address.province || address.county || "").toLowerCase();
-        const isPatagonia = patagoniaProvinces.some(kw => province.includes(kw) || addressStr.includes(kw));
-        
-        if (evapRate > 1.0) {
-            alertsDiv.appendChild(createAlertCard("warning", "⚠️ Alta Evaporación Crítica Actual", [
-                "La tasa de evaporación actual es de ",
-                aridosEl("strong", { text: `${evapRate.toFixed(2)} kg/m²/h` }),
-                ". Riesgo extremo de fisuración plástica. Se sugiere aplicar retardante ",
-                aridosEl("strong", { text: "PROTEX Retard" }),
-                " (0.35%).",
-                aridosEl("br"),
-                buildAdditiveBtn("⚡ Aplicar PROTEX Retard (0.35%)", "protex_retard", 0.35)
-            ]));
-        } else if (evapRate > 0.5) {
-            alertsDiv.appendChild(createAlertCard("info", "💡 Evaporación Moderada Actual", [
-                "La tasa de evaporación actual es de ",
-                aridosEl("strong", { text: `${evapRate.toFixed(2)} kg/m²/h` }),
-                ". Mantener curado húmedo estándar."
-            ]));
-        }
-        
-        if (minForecastTemp < 3.0 || freezeAlerts.length > 0 || frostAlerts.length > 0) {
-            const refFreeze = freezeTime || freezeAlerts[0]?.time || frostAlerts[0]?.time || "";
-            const formattedTime = refFreeze
-                ? new Date(refFreeze).toLocaleString("es-AR", { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-                : "las próximas 72 hs";
-            alertsDiv.appendChild(createAlertCard("error", "❄️ Peligro de Heladas (Curado Inicial 72hs)", [
-                "Se prevé una mínima de ",
-                aridosEl("strong", { text: `${minForecastTemp.toFixed(1)} °C` }),
-                " (",
-                aridosEl("strong", { text: formattedTime }),
-                "). Riesgo de congelamiento.",
-                aridosEl("br"),
-                buildAdditiveBtn("⚡ Aplicar PROTEX Frio 10 (2.00%)", "protex_frio_10", 2.00)
-            ]));
-        }
-        
-        if (maxForecastEvap > 1.0) {
-            alertsDiv.appendChild(createAlertCard("warning", "🔥 Riesgo de Deshidratación (Curado Inicial 72hs)", [
-                "Se prevé un pico de evaporación de ",
-                aridosEl("strong", { text: `${maxForecastEvap.toFixed(2)} kg/m²/h` }),
-                " en la ventana de 72 horas.",
-                aridosEl("br"),
-                buildAdditiveBtn("⚡ Aplicar PROTEX Retard (0.35%)", "protex_retard", 0.35)
-            ]));
-        }
-        
-        if (isMarine) {
-            alertsDiv.appendChild(createAlertCard("warning", "🌊 Exposición Marina Detectada (Clase A3)", [
-                "La cercanía a la costa expone la armadura a cloruros. Se exige muy baja permeabilidad (mínimo H30).",
-                aridosEl("br"),
-                buildAdditiveBtn("⚡ Aplicar SikaFume® (8%)", "sikafume_silice", 8.00),
-                buildAdditiveBtn("⚡ Aplicar PROTEX 2011 (0.60%)", "protex_2011", 0.60)
-            ]));
-        }
-        if (isRiver && !isMarine) {
-            alertsDiv.appendChild(createAlertCard("info", "💧 Exposición a Humedad (Ríos/Delta)", [
-                "La cercanía a humedales o cuerpos de agua incrementa el riesgo de absorción capilar.",
-                aridosEl("br"),
-                buildAdditiveBtn("⚡ Aplicar PROTEX Hidro (2% agua)", "protex_hidro", 2.00)
-            ]));
-        }
-        if (isPatagonia) {
-            alertsDiv.appendChild(createAlertCard("error", "🏔️ Clima Frío Regional (Patagonia/Andes)", [
-                "Zona de heladas frecuentes y ciclos de congelamiento/deshielo.",
-                aridosEl("br"),
-                buildAdditiveBtn("⚡ Aplicar PROTEX 3 Aire (0.10%)", "protex_3", 0.10)
-            ]));
-        }
-
-        if (rainAlerts.length > 0) {
-            const nextRain = rainAlerts[0];
-            const rDateObj = new Date(nextRain.time);
-            const rLabel = Number.isNaN(rDateObj.getTime())
-                ? String(nextRain.time)
-                : `${rDateObj.toLocaleDateString("es-AR", { day: 'numeric', month: 'numeric' })} a las ${rDateObj.toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' })} hs`;
-            alertsDiv.appendChild(createAlertCard("error", "🌧️ Alerta de Lluvias durante Hormigonado", [
-                "Se detectó probabilidad de lluvia para el día ",
-                aridosEl("strong", { text: rLabel }),
-                ` (${nextRain.prob ?? 0}% de prob., ${Number(nextRain.amount ?? 0).toFixed(1)} mm). ¡Asegúrese de contar con lonas cobertoras o postergue el vertido!`
-            ]));
-        }
-        
-        if (alertsDiv.children.length === 0) {
-            alertsDiv.appendChild(createAlertCard("success", "✅ Condiciones Óptimas de Curado", "El pronóstico a 72hs indica clima templado y sin vientos fuertes. Sin riesgos de heladas o deshidratación prematura detectados."));
-        }
-
-        if (isFuture) {
-            let warnTitle = "";
-            let warnNodes = [];
-            let warnType = "warning";
-            const diffDays = Math.ceil((selectedDate.getTime() - new Date().setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24));
-            const dateStrEs = selectedDate.toLocaleDateString("es-AR");
-
-            if (isFarFuture || diffDays > 15) {
-                warnTitle = "⚠️ Fecha Fuera de Rango de Pronóstico Directo";
-                warnNodes = [
-                    "La fecha seleccionada (",
-                    aridosEl("strong", { text: dateStrEs }),
-                    ") supera los 15 días de pronóstico disponibles de Open-Meteo. Se calculó usando el último tramo como referencia. ",
-                    aridosEl("strong", { text: "Se recomienda verificar el clima manualmente si difiere significativamente" }),
-                    "."
-                ];
-                warnType = "error";
-            } else if (diffDays >= 8) {
-                warnTitle = "⚠️ Pronóstico a Largo Plazo - Incertidumbre Alta";
-                warnNodes = [
-                    "Estás consultando el clima estimado para el día ",
-                    aridosEl("strong", { text: dateStrEs }),
-                    ` (dentro de ${diffDays} días). Volvé a consultar el clima 48 horas antes de hormigonar.`
-                ];
-                warnType = "warning";
-            } else if (diffDays >= 4) {
-                warnTitle = "⛅ Pronóstico a Mediano Plazo - Incertidumbre Moderada";
-                warnNodes = [
-                    "Estás consultando el clima estimado para el día ",
-                    aridosEl("strong", { text: dateStrEs }),
-                    ` (dentro de ${diffDays} días). Monitoreá los cambios climáticos conforme se acerque el día de vaciado.`
-                ];
-                warnType = "info";
-            } else {
-                warnTitle = "✅ Pronóstico a Corto Plazo - Alta Confiabilidad";
-                warnNodes = [
-                    "Estás consultando el clima para el día ",
-                    aridosEl("strong", { text: dateStrEs }),
-                    ` (dentro de ${diffDays} días). El pronóstico para este intervalo es altamente confiable.`
-                ];
-                warnType = "success";
-            }
-
-            const timeWarnCard = createAlertCard(warnType, warnTitle, warnNodes);
-            alertsDiv.insertBefore(timeWarnCard, alertsDiv.firstChild);
-        }
         
         renderAdditivesList();
         checkSikaFumeVisibility();
         calculateAndUpdate();
+        return { ok: true, cached: false, cacheKey: resolvedCacheKey };
         
     } catch (err) {
         console.error(err);
         showToast("Error al obtener datos climáticos o geográficos: " + (err?.message || "desconocido"), "error");
+        return { ok: false, error: err?.message || "desconocido" };
     } finally {
         if (btn) btn.disabled = false;
         if (spinner) spinner.classList.add("hidden");
+    }
+}
+
+function renderWeatherAlertsInUI(ctx) {
+    const alertsDiv = document.getElementById("curingWeatherAlertsBlock");
+    if (!alertsDiv || !ctx) return;
+    clearDomNode(alertsDiv);
+
+    const buildAdditiveBtn = (label, typeKey, dose) => aridosEl("button", {
+        type: "button",
+        className: "btn btn-secondary btn-xs",
+        style: { marginTop: "6px", marginRight: "6px", padding: "3px 8px", fontSize: "0.72rem", cursor: "pointer" },
+        text: label,
+        onClick: () => {
+            if (typeof window.applyRecommendedAdditive === "function") {
+                window.applyRecommendedAdditive(typeKey, dose);
+            }
+        }
+    });
+
+    const address = ctx.address || {};
+    const addressStr = String(ctx.osmAddressJson || "");
+    const evapRate = Number(ctx.evapRate) || 0;
+    const maxForecastEvap = Number(ctx.maxForecastEvap) || 0;
+    const minForecastTemp = Number.isFinite(Number(ctx.minForecastTemp)) ? Number(ctx.minForecastTemp) : 20;
+    const freezeTime = ctx.freezeTime || "";
+    const rainAlerts = Array.isArray(ctx.rainAlerts) ? ctx.rainAlerts : [];
+    const freezeAlerts = Array.isArray(ctx.freezeAlerts) ? ctx.freezeAlerts : [];
+    const frostAlerts = Array.isArray(ctx.frostAlerts) ? ctx.frostAlerts : [];
+
+    const coastalKeywords = ["mar", "playa", "costa", "atlántico", "bahía", "puerto", "beach", "ocean", "del plata", "gesell", "pinamar", "necochea", "comodoro", "madryn"];
+    const riverKeywords = ["río", "rio", "arroyo", "lago", "laguna", "delta", "tigre", "paraná", "uruguay", "lujan", "water"];
+    const patagoniaProvinces = ["santa cruz", "chubut", "tierra del fuego", "río negro", "rio negro", "neuquén", "neuquen", "ushuaia", "bariloche"];
+
+    const isMarine = coastalKeywords.some(kw => addressStr.includes(kw));
+    const isRiver = riverKeywords.some(kw => addressStr.includes(kw));
+    const province = (address.state || address.province || address.county || "").toLowerCase();
+    const isPatagonia = patagoniaProvinces.some(kw => province.includes(kw) || addressStr.includes(kw));
+
+    if (evapRate > 1.0) {
+        alertsDiv.appendChild(createAlertCard("warning", "⚠️ Alta Evaporación Crítica Actual", [
+            "La tasa de evaporación actual es de ",
+            aridosEl("strong", { text: `${evapRate.toFixed(2)} kg/m²/h` }),
+            ". Riesgo extremo de fisuración plástica. Se sugiere aplicar retardante ",
+            aridosEl("strong", { text: "PROTEX Retard" }),
+            " (0.35%).",
+            aridosEl("br"),
+            buildAdditiveBtn("⚡ Aplicar PROTEX Retard (0.35%)", "protex_retard", 0.35)
+        ]));
+    } else if (evapRate > 0.5) {
+        alertsDiv.appendChild(createAlertCard("info", "💡 Evaporación Moderada Actual", [
+            "La tasa de evaporación actual es de ",
+            aridosEl("strong", { text: `${evapRate.toFixed(2)} kg/m²/h` }),
+            ". Mantener curado húmedo estándar."
+        ]));
+    }
+
+    if (minForecastTemp < 3.0 || freezeAlerts.length > 0 || frostAlerts.length > 0) {
+        const refFreeze = freezeTime || freezeAlerts[0]?.time || frostAlerts[0]?.time || "";
+        const formattedTime = refFreeze
+            ? new Date(refFreeze).toLocaleString("es-AR", { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+            : "las próximas 72 hs";
+        alertsDiv.appendChild(createAlertCard("error", "❄️ Peligro de Heladas (Curado Inicial 72hs)", [
+            "Se prevé una mínima de ",
+            aridosEl("strong", { text: `${minForecastTemp.toFixed(1)} °C` }),
+            " (",
+            aridosEl("strong", { text: formattedTime }),
+            "). Riesgo de congelamiento.",
+            aridosEl("br"),
+            buildAdditiveBtn("⚡ Aplicar PROTEX Frio 10 (2.00%)", "protex_frio_10", 2.00)
+        ]));
+    }
+
+    if (maxForecastEvap > 1.0) {
+        alertsDiv.appendChild(createAlertCard("warning", "🔥 Riesgo de Deshidratación (Curado Inicial 72hs)", [
+            "Se prevé un pico de evaporación de ",
+            aridosEl("strong", { text: `${maxForecastEvap.toFixed(2)} kg/m²/h` }),
+            " en la ventana de 72 horas.",
+            aridosEl("br"),
+            buildAdditiveBtn("⚡ Aplicar PROTEX Retard (0.35%)", "protex_retard", 0.35)
+        ]));
+    }
+
+    if (isMarine) {
+        alertsDiv.appendChild(createAlertCard("warning", "🌊 Exposición Marina Detectada (Clase A3)", [
+            "La cercanía a la costa expone la armadura a cloruros. Se exige muy baja permeabilidad (mínimo H30).",
+            aridosEl("br"),
+            buildAdditiveBtn("⚡ Aplicar SikaFume® (8%)", "sikafume_silice", 8.00),
+            buildAdditiveBtn("⚡ Aplicar PROTEX 2011 (0.60%)", "protex_2011", 0.60)
+        ]));
+    }
+    if (isRiver && !isMarine) {
+        alertsDiv.appendChild(createAlertCard("info", "💧 Exposición a Humedad (Ríos/Delta)", [
+            "La cercanía a humedales o cuerpos de agua incrementa el riesgo de absorción capilar.",
+            aridosEl("br"),
+            buildAdditiveBtn("⚡ Aplicar PROTEX Hidro (2% agua)", "protex_hidro", 2.00)
+        ]));
+    }
+    if (isPatagonia) {
+        alertsDiv.appendChild(createAlertCard("error", "🏔️ Clima Frío Regional (Patagonia/Andes)", [
+            "Zona de heladas frecuentes y ciclos de congelamiento/deshielo.",
+            aridosEl("br"),
+            buildAdditiveBtn("⚡ Aplicar PROTEX 3 Aire (0.10%)", "protex_3", 0.10)
+        ]));
+    }
+
+    if (rainAlerts.length > 0) {
+        const nextRain = rainAlerts[0];
+        const rDateObj = new Date(nextRain.time);
+        const rLabel = Number.isNaN(rDateObj.getTime())
+            ? String(nextRain.time)
+            : `${rDateObj.toLocaleDateString("es-AR", { day: 'numeric', month: 'numeric' })} a las ${rDateObj.toLocaleTimeString("es-AR", { hour: '2-digit', minute: '2-digit' })} hs`;
+        alertsDiv.appendChild(createAlertCard("error", "🌧️ Alerta de Lluvias durante Hormigonado", [
+            "Se detectó probabilidad de lluvia para el día ",
+            aridosEl("strong", { text: rLabel }),
+            ` (${nextRain.prob ?? 0}% de prob., ${Number(nextRain.amount ?? 0).toFixed(1)} mm). ¡Asegúrese de contar con lonas cobertoras o postergue el vertido!`
+        ]));
+    }
+
+    if (alertsDiv.children.length === 0) {
+        alertsDiv.appendChild(createAlertCard("success", "✅ Condiciones Óptimas de Curado", "El pronóstico a 72hs indica clima templado y sin vientos fuertes. Sin riesgos de heladas o deshidratación prematura detectados."));
+    }
+
+    if (ctx.isFuture) {
+        const selectedDate = new Date(ctx.selectedDateMs);
+        let warnTitle = "";
+        let warnNodes = [];
+        let warnType = "warning";
+        const diffDays = Math.ceil((selectedDate.getTime() - new Date().setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24));
+        const dateStrEs = selectedDate.toLocaleDateString("es-AR");
+
+        if (ctx.isFarFuture || diffDays > 15) {
+            warnTitle = "⚠️ Fecha Fuera de Rango de Pronóstico Directo";
+            warnNodes = [
+                "La fecha seleccionada (",
+                aridosEl("strong", { text: dateStrEs }),
+                ") supera los 15 días de pronóstico disponibles de Open-Meteo. Se calculó usando el último tramo como referencia. ",
+                aridosEl("strong", { text: "Se recomienda verificar el clima manualmente si difiere significativamente" }),
+                "."
+            ];
+            warnType = "error";
+        } else if (diffDays >= 8) {
+            warnTitle = "⚠️ Pronóstico a Largo Plazo - Incertidumbre Alta";
+            warnNodes = [
+                "Estás consultando el clima estimado para el día ",
+                aridosEl("strong", { text: dateStrEs }),
+                ` (dentro de ${diffDays} días). Volvé a consultar el clima 48 horas antes de hormigonar.`
+            ];
+            warnType = "warning";
+        } else if (diffDays >= 4) {
+            warnTitle = "⛅ Pronóstico a Mediano Plazo - Incertidumbre Moderada";
+            warnNodes = [
+                "Estás consultando el clima estimado para el día ",
+                aridosEl("strong", { text: dateStrEs }),
+                ` (dentro de ${diffDays} días). Monitoreá los cambios climáticos conforme se acerque el día de vaciado.`
+            ];
+            warnType = "info";
+        } else {
+            warnTitle = "✅ Pronóstico a Corto Plazo - Alta Confiabilidad";
+            warnNodes = [
+                "Estás consultando el clima para el día ",
+                aridosEl("strong", { text: dateStrEs }),
+                ` (dentro de ${diffDays} días). El pronóstico para este intervalo es altamente confiable.`
+            ];
+            warnType = "success";
+        }
+
+        const timeWarnCard = createAlertCard(warnType, warnTitle, warnNodes);
+        alertsDiv.insertBefore(timeWarnCard, alertsDiv.firstChild);
     }
 }
 

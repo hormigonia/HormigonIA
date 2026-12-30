@@ -12,7 +12,6 @@
 
 import { getProjectConfig, updateProjectConfig } from "../../lib/projectConfig.js";
 import {
-  formatCoordinatesPair,
   formatSiteDisplaySummary,
   getSiteLocation,
   hasValidSiteCoordinates,
@@ -120,13 +119,18 @@ export function mountSuelosRegionalPanel(container) {
     const cfg = getProjectConfig();
     const loc = getSiteLocation();
     projectChip.textContent = `Proyecto: ${cfg.projectName || "Sin definir"}`;
-    const place = formatSiteDisplaySummary(loc);
-    const coordsShort = formatCoordinatesPair(loc.lat, loc.lon, 4);
-    locationChip.textContent = coordsShort
-      ? place && place !== coordsShort
-        ? `Obra: ${place} (${coordsShort})`
-        : `Obra: ${coordsShort}`
-      : `Obra: ${place}`;
+    const place = String(formatSiteDisplaySummary(loc) || "").trim();
+    const isRawCoords = /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(place);
+    const namedPlace = !isRawCoords && place && place !== "Sin definir"
+      ? place
+      : (loc?.localidadPais || loc?.direccionTexto || loc?.referenciaSitio || loc?.label || "");
+    if (namedPlace) {
+      locationChip.textContent = `Obra: ${namedPlace}`;
+    } else if (hasValidSiteCoordinates(loc)) {
+      locationChip.textContent = "Obra: Ubicación fijada en mapa";
+    } else {
+      locationChip.textContent = "Obra: Sin definir";
+    }
     originChip.textContent = loc.inSitu
       ? "Elaboración in situ · A4 = 0,00 kg CO₂/m³"
       : loc.route

@@ -147,6 +147,6 @@ describe("Proyecto y Obra: ancho completo 1fr, coords ocultas, Compartir ubicaci
     expect(barSrc).not.toContain("ctxGuestBadge");
     expect(barSrc).not.toMatch(/innerHTML\s*=/);
 
-    expect(indexHtml).toContain('href="index.css?v=1.0.14"');
+    expect(indexHtml).toContain('href="index.css?v=1.0.15"');
   });
 });

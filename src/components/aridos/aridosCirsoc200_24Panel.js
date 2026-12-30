@@ -414,6 +414,7 @@ export function mountAridosCirsocRasPanel(mountEl) {
   [selModo, selRegion, selMetodo, inExpansion, selExposicion, selEstructura, selAlcalisCem].forEach((node) => {
     node.addEventListener("change", runRasCalc);
   });
+  inExpansion.addEventListener("input", runRasCalc);
 
   const panel = el("section", { id: "cardAridosCirsocRas", className: "panel", style: { border: "1px solid var(--border-color)" } }, [
     el("div", { className: "panel-header", style: { display: "flex", alignItems: "center", gap: "8px" } }, [
@@ -421,7 +422,7 @@ export function mountAridosCirsocRasPanel(mountEl) {
       el("h2", { text: "Evaluador de Reacción Álcali-Sílice — RAS (CIRSOC 200-24 Anexo A2-2)" })
     ]),
     el("div", { className: "panel-body" }, [
-      el("div", { className: "suelos-form-grid" }, [
+      el("div", { className: "ras-form-grid" }, [
         makeField("Origen de calificación RAS:", selModo, "cirsocRasModo"),
         wrapRegion,
         wrapMetodo,
@@ -429,15 +430,6 @@ export function mountAridosCirsocRasPanel(mountEl) {
         makeField("Tamaño / Exposición (Tabla A2-2.3):", selExposicion, "cirsocRasExposicion"),
         makeField("Clase de Estructura (Tabla A2-2.4):", selEstructura, "cirsocRasEstructura"),
         makeField("Álcalis del Cemento (Tabla A2-2.9):", selAlcalisCem, "cirsocRasAlcalisCemento")
-      ]),
-      el("div", { style: { marginTop: "10px", marginBottom: "8px" } }, [
-        el("button", {
-          type: "button",
-          id: "btnCalcCirsocRas",
-          className: "btn btn-primary",
-          text: "🛡️ Evaluar Prevención RAS (Anexo A2-2)",
-          onClick: runRasCalc
-        })
       ]),
       statusBox,
       kpiBox,
