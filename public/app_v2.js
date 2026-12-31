@@ -3221,7 +3221,11 @@ function setupEventListeners() {
     const loadAdminTicketsList = () => {
         const listContainer = document.getElementById("adminTicketsListContainer");
         if (listContainer) {
-            listContainer.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 20px 0;">Cargando tickets...</div>';
+            clearDomNode(listContainer);
+            listContainer.appendChild(aridosEl("div", {
+                style: "text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 20px 0;",
+                text: "Cargando tickets..."
+            }));
         }
         
         fetch('/api/support/list')
@@ -3249,7 +3253,11 @@ function setupEventListeners() {
             .catch(err => {
                 console.error("Error loading tickets:", err);
                 if (listContainer) {
-                    listContainer.innerHTML = `<div style="text-align: center; color: var(--error); font-size: 0.85rem; padding: 20px 0;">❌ Error al conectar con el servidor: ${err.message}</div>`;
+                    clearDomNode(listContainer);
+                    listContainer.appendChild(aridosEl("div", {
+                        style: "text-align: center; color: var(--error); font-size: 0.85rem; padding: 20px 0;",
+                        text: `❌ Error al conectar con el servidor: ${err.message}`
+                    }));
                 }
             });
     };
@@ -3274,12 +3282,15 @@ function setupEventListeners() {
             return matchesSearch && matchesStatus;
         });
         
+        clearDomNode(listContainer);
         if (filtered.length === 0) {
-            listContainer.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 20px 0;">No se encontraron tickets.</div>';
+            listContainer.appendChild(aridosEl("div", {
+                style: "text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 20px 0;",
+                text: "No se encontraron tickets."
+            }));
             return;
         }
         
-        listContainer.innerHTML = "";
         filtered.forEach(t => {
             const ticketDiv = document.createElement("div");
             ticketDiv.style.padding = "12px";
@@ -3317,17 +3328,34 @@ function setupEventListeners() {
             else if (t.status === "En Proceso") badgeClass = "badge-info";
             else if (t.status === "Resuelto") badgeClass = "badge-success";
             
-            ticketDiv.innerHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-                    <strong style="font-size: 0.8rem; color: var(--accent); font-family: monospace;">${t.ticket_id || 'S/D'}</strong>
-                    <span class="badge-container ${badgeClass}" style="margin: 0; padding: 2px 8px; font-size: 0.7rem; border-radius: 4px; font-weight: bold;">${t.status || 'Abierto'}</span>
-                </div>
-                <div style="font-weight: 600; font-size: 0.82rem; color: var(--text-main); margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${t.subject || 'Sin Asunto'}</div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted);">
-                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;">${t.email || 'Anónimo'}</span>
-                    <span>${dateStr}</span>
-                </div>
-            `;
+            ticketDiv.append(
+                aridosEl("div", {
+                    style: "display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;"
+                }, [
+                    aridosEl("strong", {
+                        style: "font-size: 0.8rem; color: var(--accent); font-family: monospace;",
+                        text: t.ticket_id || "S/D"
+                    }),
+                    aridosEl("span", {
+                        className: `badge-container ${badgeClass}`,
+                        style: "margin: 0; padding: 2px 8px; font-size: 0.7rem; border-radius: 4px; font-weight: bold;",
+                        text: t.status || "Abierto"
+                    })
+                ]),
+                aridosEl("div", {
+                    style: "font-weight: 600; font-size: 0.82rem; color: var(--text-main); margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;",
+                    text: t.subject || "Sin Asunto"
+                }),
+                aridosEl("div", {
+                    style: "display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted);"
+                }, [
+                    aridosEl("span", {
+                        style: "overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;",
+                        text: t.email || "Anónimo"
+                    }),
+                    aridosEl("span", { text: dateStr })
+                ])
+            );
             
             listContainer.appendChild(ticketDiv);
         });
@@ -3336,11 +3364,11 @@ function setupEventListeners() {
     const resetAdminTicketDetail = () => {
         const detailContainer = document.getElementById("adminTicketDetailContainer");
         if (detailContainer) {
-            detailContainer.innerHTML = `
-                <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 40px 0; margin: auto;">
-                    Selecciona un ticket de la lista para ver su información y gestionar su estado.
-                </div>
-            `;
+            clearDomNode(detailContainer);
+            detailContainer.appendChild(aridosEl("div", {
+                style: "text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 40px 0; margin: auto;",
+                text: "Selecciona un ticket de la lista para ver su información y gestionar su estado."
+            }));
         }
     };
 
@@ -3349,90 +3377,113 @@ function setupEventListeners() {
         if (!detailContainer) return;
         
         const dateStr = ticket.date ? new Date(ticket.date).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }) : "S/D";
-        
-        // Options for status select
         const statuses = ["Abierto", "En Proceso", "Resuelto", "Cerrado"];
-        const optionsHtml = statuses.map(s => `
-            <option value="${s}" ${ticket.status === s ? 'selected' : ''}>${s}</option>
-        `).join("");
+        const selectStatus = aridosEl("select", {
+            id: "selectAdminTicketStatusUpdate",
+            className: "form-select",
+            style: "margin-top: 5px; height: 36px; padding: 4px 8px; font-size: 0.85rem;"
+        }, statuses.map(s => aridosEl("option", { value: s, text: s, selected: ticket.status === s })));
+        selectStatus.value = statuses.includes(ticket.status) ? ticket.status : "Abierto";
 
-        detailContainer.innerHTML = `
-            <div style="display: flex; flex-direction: column; gap: 15px; height: 100%;">
-                <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
-                    <div>
-                        <span style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">TICKET ID</span>
-                        <h3 style="font-family: monospace; font-size: 1.2rem; color: var(--accent); font-weight: bold; margin: 2px 0 0 0;">${ticket.ticket_id}</h3>
-                    </div>
-                    <div style="text-align: right;">
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">FECHA DE RECEPCIÓN</span>
-                        <div style="font-size: 0.82rem; color: var(--text-main); font-weight: 500; margin-top: 2px;">${dateStr}</div>
-                    </div>
-                </div>
-                
-                <div style="display: grid; grid-template-columns: 1fr; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); padding: 12px; border-radius: 8px;">
-                    <div>
-                        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: bold;">REMITENTE:</span>
-                        <div style="font-size: 0.88rem; color: var(--text-main); font-weight: 600; word-break: break-all; margin-top: 2px;">${ticket.email}</div>
-                    </div>
-                    <div>
-                        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: bold;">ASUNTO:</span>
-                        <div style="font-size: 0.88rem; color: var(--text-main); font-weight: 600; margin-top: 2px;">${ticket.subject || 'Sin Asunto'}</div>
-                    </div>
-                </div>
+        const renderSaveBtnLabel = (btn) => {
+            clearDomNode(btn);
+            btn.append(aridosEl("span", { text: "💾" }), " Guardar Estado");
+        };
+        const btnSave = aridosEl("button", {
+            type: "button",
+            id: "btnSaveAdminTicketStatus",
+            className: "btn btn-primary",
+            style: "height: 36px; font-weight: bold; padding: 0 20px; display: flex; align-items: center; gap: 6px; cursor: pointer;"
+        });
+        renderSaveBtnLabel(btnSave);
 
-                <div style="flex: 1; min-height: 150px; display: flex; flex-direction: column;">
-                    <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: bold; margin-bottom: 6px;">MENSAJE:</span>
-                    <div style="flex: 1; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; font-size: 0.88rem; color: var(--text-main); line-height: 1.5; white-space: pre-wrap; overflow-y: auto;">${ticket.message}</div>
-                </div>
-
-                <div style="border-top: 1px solid var(--border-color); padding-top: 15px; display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; flex-wrap: wrap;">
-                    <div class="form-group" style="margin: 0; flex: 1; min-width: 150px;">
-                        <label for="selectAdminTicketStatusUpdate" style="font-weight: bold; font-size: 0.75rem;">GESTIONAR ESTADO:</label>
-                        <select id="selectAdminTicketStatusUpdate" class="form-select" style="margin-top: 5px; height: 36px; padding: 4px 8px; font-size: 0.85rem;">
-                            ${optionsHtml}
-                        </select>
-                    </div>
-                    <button type="button" id="btnSaveAdminTicketStatus" class="btn btn-primary" style="height: 36px; font-weight: bold; padding: 0 20px; display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                        <span>💾</span> Guardar Estado
-                    </button>
-                </div>
-            </div>
-        `;
+        clearDomNode(detailContainer);
+        detailContainer.appendChild(aridosEl("div", {
+            style: "display: flex; flex-direction: column; gap: 15px; height: 100%;"
+        }, [
+            aridosEl("div", {
+                style: "border-bottom: 1px solid var(--border-color); padding-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;"
+            }, [
+                aridosEl("div", {}, [
+                    aridosEl("span", { style: "font-size: 0.75rem; color: var(--text-muted); font-family: monospace;", text: "TICKET ID" }),
+                    aridosEl("h3", {
+                        style: "font-family: monospace; font-size: 1.2rem; color: var(--accent); font-weight: bold; margin: 2px 0 0 0;",
+                        text: ticket.ticket_id || "S/D"
+                    })
+                ]),
+                aridosEl("div", { style: "text-align: right;" }, [
+                    aridosEl("span", { style: "font-size: 0.75rem; color: var(--text-muted);", text: "FECHA DE RECEPCIÓN" }),
+                    aridosEl("div", {
+                        style: "font-size: 0.82rem; color: var(--text-main); font-weight: 500; margin-top: 2px;",
+                        text: dateStr
+                    })
+                ])
+            ]),
+            aridosEl("div", {
+                style: "display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); padding: 12px; border-radius: 8px;"
+            }, [
+                aridosEl("div", {}, [
+                    aridosEl("span", { style: "font-size: 0.72rem; color: var(--text-muted); font-weight: bold;", text: "REMITENTE:" }),
+                    aridosEl("div", {
+                        style: "font-size: 0.88rem; color: var(--text-main); font-weight: 600; word-break: break-all; margin-top: 2px;",
+                        text: ticket.email || "Anónimo"
+                    })
+                ]),
+                aridosEl("div", {}, [
+                    aridosEl("span", { style: "font-size: 0.72rem; color: var(--text-muted); font-weight: bold;", text: "ASUNTO:" }),
+                    aridosEl("div", {
+                        style: "font-size: 0.88rem; color: var(--text-main); font-weight: 600; margin-top: 2px;",
+                        text: ticket.subject || "Sin Asunto"
+                    })
+                ])
+            ]),
+            aridosEl("div", { style: "flex: 1; min-height: 150px; display: flex; flex-direction: column;" }, [
+                aridosEl("span", { style: "font-size: 0.72rem; color: var(--text-muted); font-weight: bold; margin-bottom: 6px;", text: "MENSAJE:" }),
+                aridosEl("div", {
+                    style: "flex: 1; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; font-size: 0.88rem; color: var(--text-main); line-height: 1.5; white-space: pre-wrap; overflow-y: auto;",
+                    text: ticket.message || ""
+                })
+            ]),
+            aridosEl("div", {
+                style: "border-top: 1px solid var(--border-color); padding-top: 15px; display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; flex-wrap: wrap;"
+            }, [
+                aridosEl("div", { className: "form-group", style: "margin: 0; flex: 1; min-width: 150px;" }, [
+                    aridosEl("label", { for: "selectAdminTicketStatusUpdate", style: "font-weight: bold; font-size: 0.75rem;", text: "GESTIONAR ESTADO:" }),
+                    selectStatus
+                ]),
+                btnSave
+            ])
+        ]));
         
         // Bind click on Save Status
-        const btnSave = document.getElementById("btnSaveAdminTicketStatus");
-        const selectStatus = document.getElementById("selectAdminTicketStatusUpdate");
-        
-        if (btnSave && selectStatus) {
-            btnSave.addEventListener("click", () => {
-                const newStatus = selectStatus.value;
-                btnSave.disabled = true;
-                btnSave.innerText = "Guardando...";
-                
-                fetch('/api/support/update_status', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        ticket_id: ticket.ticket_id,
-                        status: newStatus
-                    })
+        btnSave.addEventListener("click", () => {
+            const newStatus = selectStatus.value;
+            btnSave.disabled = true;
+            btnSave.textContent = "Guardando...";
+            
+            fetch('/api/support/update_status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ticket_id: ticket.ticket_id,
+                    status: newStatus
                 })
-                .then(res => {
-                    if (!res.ok) throw new Error("Error del servidor al actualizar estado");
-                    return res.json();
-                })
-                .then(data => {
-                    showToast("Estado actualizado correctamente", "success");
-                    loadAdminTicketsList(); // Reload lists
-                })
-                .catch(err => {
-                    console.error("Error updating ticket status:", err);
-                    showToast("Error al guardar estado: " + err.message, "error");
-                    btnSave.disabled = false;
-                    btnSave.innerHTML = "<span>💾</span> Guardar Estado";
-                });
+            })
+            .then(res => {
+                if (!res.ok) throw new Error("Error del servidor al actualizar estado");
+                return res.json();
+            })
+            .then(() => {
+                showToast("Estado actualizado correctamente", "success");
+                loadAdminTicketsList(); // Reload lists
+            })
+            .catch(err => {
+                console.error("Error updating ticket status:", err);
+                showToast("Error al guardar estado: " + err.message, "error");
+                btnSave.disabled = false;
+                renderSaveBtnLabel(btnSave);
             });
-        }
+        });
     };
 
     // Bind Admin tab search and filter listeners
@@ -6726,12 +6777,17 @@ async function fetchWeatherForCoordinates(lat, lon, isFallback, btnElement, spin
         };
         renderWeatherAlertsInUI(alertContext);
 
-        const resolvedCacheKey = cacheKeyOverride || buildWeatherCacheKey(lat, lon, targetDateStr, selectedTimeVal);
-        __weatherForecastCache.set(resolvedCacheKey, {
+        const normalizedCacheKey = buildWeatherCacheKey(lat, lon, targetDateStr, selectedTimeVal);
+        const cacheEntry = {
             locationData: lastLocationData,
             weatherData: lastWeatherData,
             alertContext
-        });
+        };
+        __weatherForecastCache.set(normalizedCacheKey, cacheEntry);
+        if (cacheKeyOverride && cacheKeyOverride !== normalizedCacheKey) {
+            __weatherForecastCache.set(cacheKeyOverride, cacheEntry);
+        }
+        const resolvedCacheKey = normalizedCacheKey;
         
         renderAdditivesList();
         checkSikaFumeVisibility();

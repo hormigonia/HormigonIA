@@ -964,7 +964,7 @@
                                 <label for="inputBatchVolumeValue" style="font-weight: 600; color: var(--text); font-size: 0.95rem; display: block; margin-bottom: 6px;">Volumen de despacho / colada en obra</label>
                                 <div style="display: flex; gap: 8px; margin-bottom: 8px; max-width: 250px;">
                                     <input type="text" inputmode="decimal" id="inputBatchVolumeValue" class="form-input" value="80" placeholder="ej. 80 · >0" style="flex: 1; text-align: center; height: 38px; font-size: 0.95rem; font-weight: 500;">
-                                    <select id="selectBatchVolumeUnit" class="form-select" style="width: auto; min-width: 90px; height: 38px; padding: 4px 8px; font-weight: 500;">
+                                    <select id="selectBatchVolumeUnit" aria-label="Unidad de volumen de despacho" class="form-select" style="width: auto; min-width: 90px; height: 38px; padding: 4px 8px; font-weight: 500;">
                                         <option value="L" selected>L (Litros)</option>
                                         <option value="m3">m³</option>
                                     </select>
@@ -1429,7 +1429,7 @@
                                 <div id="freshAlertsContainer" style="margin-bottom: 12px;"></div>
                                 <div style="border-top: 1px solid var(--border-color); padding-top: 10px;">
                                     <h4 style="font-size: 0.78rem; font-weight: bold; color: var(--accent); margin: 0 0 6px 0;">📅 Calendario de Ensayo de Compresión de Probetas:</h4>
-                                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; font-size: 0.75rem;">
+                                    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 0.75rem;">
                                         <div class="geo-card-surface" style="padding: 8px; text-align: center;">
                                             <span style="color: var(--text-muted); display: block;">Rotura 7 Días</span>
                                             <strong id="dateFresh7d" style="color: var(--text);">Fecha + 7d</strong>
@@ -2669,7 +2669,7 @@
                     </summary>
                     <div class="panel-body">
                         <div class="history-internal-toolbar">
-                            <select id="optHistoryFilterSelect" class="form-select" style="width: auto; font-size: 0.78rem; height: 32px;">
+                            <select id="optHistoryFilterSelect" aria-label="Filtrar historial de optimización y carbono" class="form-select" style="width: auto; font-size: 0.78rem; height: 32px;">
                                 <option value="all">Todos los registros</option>
                                 <option value="evaluacion_carbono_epd">Evaluación Carbono EPD</option>
                                 <option value="optimizacion_pareto">Optimización Pareto</option>
@@ -2920,7 +2920,7 @@
                                         <span>📊</span> <span id="textDcpAptitude">Calificación del Estrato</span>
                                     </div>
 
-                                    <div class="geo-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                                    <div class="geo-grid-2" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-bottom: 15px;">
                                         <div class="geo-card-surface" style="padding: 12px;">
                                             <h4 style="font-size: 0.8rem; font-weight: bold; margin: 0 0 10px 0; color: var(--text);">📉 Perfil de Resistencia en Profundidad (CBR vs Profundidad)</h4>
                                             <div style="position: relative; height: 260px; width: 100%;">
@@ -3040,8 +3040,8 @@
                                 <h2>Administración de Servicio Técnico y Soporte</h2>
                             </div>
                             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                <input type="text" id="inputSearchAdminTickets" placeholder="Buscar por ID, email o asunto..." class="form-input" style="max-width: 250px; height: 36px; font-size: 0.85rem;">
-                                <select id="selectFilterAdminTicketsStatus" class="form-select" style="max-width: 150px; height: 36px; font-size: 0.85rem; padding: 4px 8px;">
+                                <input type="text" id="inputSearchAdminTickets" aria-label="Buscar tickets de soporte por ID, correo o asunto" placeholder="Buscar por ID, email o asunto..." class="form-input" style="max-width: 250px; height: 36px; font-size: 0.85rem;">
+                                <select id="selectFilterAdminTicketsStatus" aria-label="Filtrar tickets de soporte por estado" class="form-select" style="max-width: 150px; height: 36px; font-size: 0.85rem; padding: 4px 8px;">
                                     <option value="todos">Todos los Estados</option>
                                     <option value="Abierto">Abiertos</option>
                                     <option value="En Proceso">En Proceso</option>
@@ -3134,7 +3134,7 @@
                     <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px; line-height: 1.4;">Elige tu perfil antes de continuar localmente o iniciar sesión:</p>
                     
                     <div class="form-group" style="margin-bottom: 15px;">
-                        <select id="selectUnifiedRole" class="form-input" style="background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 12px; font-weight: bold;">
+                        <select id="selectUnifiedRole" aria-label="Perfil de usuario activo" class="form-input" style="background-color: var(--bg-panel); color: var(--text); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 12px; font-weight: bold;">
                             <option value="completo">👷 Tecnología del Hormigón / Ing. Civil / Hormigonera</option>
                             <option value="proveedor-materiales">🏭 Proveedor de Materiales</option>
                             <option value="proveedor-servicios">🛠️ Proveedor de Servicios</option>
@@ -3306,7 +3306,7 @@
     <script type="module" src="/src/lib/lazyTabModules.js"></script>
     <script defer src="/ai.js?v=3.5.2"></script>
     <script type="module" src="/src/lib/siteLocation.js"></script>
-    <script defer src="/app_v2.js?v=3.11.0"></script>
+    <script defer src="/app_v2.js?v=3.11.1"></script>
     <script type="module" src="/src/components/hormigon/hormigonHistoryStore.js"></script>
     <script type="module" src="/src/lib/optimizedMixBridge.js"></script>
     <script type="module" src="/src/components/optimizacion/hormigonCarbonCard.js"></script>

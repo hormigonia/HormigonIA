@@ -51,7 +51,13 @@ from backend.optimizacion.router import router as optimizacion_router
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="HormigónIA Backend", version="1.0.0")
+app = FastAPI(
+    title="HormigónIA Backend",
+    version="1.0.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 def _sanitize_validation_value(val):
     if isinstance(val, float) and not math.isfinite(val):
@@ -127,7 +133,7 @@ app.include_router(optimizacion_router)
 
 # Pydantic schemas
 class DosificacionRequest(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
     sieveSizes: List[float] = Field(min_length=1, max_length=30)
     sandPassing: List[float] = Field(min_length=1, max_length=30)
@@ -574,20 +580,20 @@ def api_optimizar_mezcla_ia(payload: LegacyIaOptimizeRequest):
 # ==============================================================================
 
 class DcpCalculateRequest(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
     readings: List[Dict[str, Any]] = Field(min_length=1, max_length=200)
     hammer_mass_kg: Optional[float] = 8.0
     soil_type: Optional[str] = Field(default="general", max_length=40)
 
 class AtterbergCalculateRequest(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
     puntos_casagrande: List[Dict[str, Any]] = Field(max_length=200)
     puntos_limite_plastico: List[Dict[str, Any]] = Field(max_length=200)
 
 class SoilClassificationRequest(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
     tamices: List[Dict[str, Any]] = Field(min_length=1, max_length=200)
     total_dry_mass_g: float
@@ -597,13 +603,13 @@ class SoilClassificationRequest(BaseModel):
     plastic_limit: Optional[float] = None
 
 class ProctorAdjustRequest(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
     puntos: List[Dict[str, float]] = Field(min_length=1, max_length=200)
     tipo_ensayo: Optional[str] = Field(default="MODIFICADO", max_length=32)
 
 class SandConeCalculateRequest(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
     arena_patron_densidad_g_cm3: float
     constante_cono_g: float
@@ -615,7 +621,7 @@ class SandConeCalculateRequest(BaseModel):
     exigencia_compactacion_pct: Optional[float] = 95.0
 
 class FreshConcreteEvaluateRequest(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
     remito_numero: str = Field(max_length=60)
     clase_especificada: str = Field(max_length=40)

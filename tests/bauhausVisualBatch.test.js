@@ -175,7 +175,16 @@ function createFakeDom() {
   return { FakeElement, byId, fakeDocument, fakeWindow };
 }
 
-function loadProduccionBatchHelpers(fakeDom, { siteLocation, isRestoring = false, fetchImpl = vi.fn(), showToast = vi.fn(), normalizeSilent = vi.fn(), validateExplicit = vi.fn(() => ({ valid: true, dateVal: "2026-12-30", timeVal: "10:00" })) } = {}) {
+function getTomorrowDateStr() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function loadProduccionBatchHelpers(fakeDom, { siteLocation, isRestoring = false, fetchImpl = vi.fn(), showToast = vi.fn(), normalizeSilent = vi.fn(), validateExplicit = vi.fn(() => ({ valid: true, dateVal: getTomorrowDateStr(), timeVal: "10:00" })) } = {}) {
   const startMarker = "const PROD_SUBTAB_MAP = {";
   const endMarker = "function renderWeatherAlertsInUI(ctx) {";
   const sIdx = appV2Src.indexOf(startMarker);
@@ -436,7 +445,8 @@ describe("Lote Visual Bauhaus y Automatización (v22-20261229)", () => {
     const elT1 = makeNode("inputTimeElapsed", "input", "15");
     const elDisch = makeNode("inputFreshDischargeTime", "input", "30");
     const elOptTr = makeNode("optInputTransit", "input", "15");
-    const elDate = makeNode("inputForecastDate", "input", "2026-12-30");
+    const tomorrowStr = getTomorrowDateStr();
+    const elDate = makeNode("inputForecastDate", "input", tomorrowStr);
     const elTime = makeNode("inputForecastTime", "input", "10:00");
     makeNode("btnGetGpsWeatherManual", "button");
     makeNode("manualGpsLoadingSpinner", "span");
@@ -523,7 +533,7 @@ describe("Lote Visual Bauhaus y Automatización (v22-20261229)", () => {
       },
       fetchImpl: consultarClimaCurado
     });
-    elDate.value = "2026-12-30";
+    elDate.value = tomorrowStr;
     elTime.value = "14:00";
     winTimed.scheduleAutoFetchProduccionWeather({ delayMs: 600, notifyInvalidDate: true });
     await vi.advanceTimersByTimeAsync(500);
@@ -532,10 +542,16 @@ describe("Lote Visual Bauhaus y Automatización (v22-20261229)", () => {
     expect(consultarClimaCurado).toHaveBeenCalledTimes(3);
   });
 
-  it("Punto 6: index.html y sw.js están alineados en v22-20261229", () => {
+  it("Punto 6: index.html y sw.js están alineados en v23-20261231 y admin soporte no usa innerHTML", () => {
     expect(indexHtml).toContain('href="index.css?v=1.0.15"');
-    expect(indexHtml).toContain('src="/app_v2.js?v=3.11.0"');
+    expect(indexHtml).toContain('src="/app_v2.js?v=3.11.1"');
     const swSrc = fs.readFileSync(path.join(ROOT, "public", "sw.js"), "utf8");
-    expect(swSrc).toContain('const STATIC_CACHE = "hormigonia-static-v22-20261229";');
+    expect(swSrc).toContain('const STATIC_CACHE = "hormigonia-static-v23-20261231";');
+
+    const adminStart = appV2Src.indexOf("// --- ADMIN SUPPORT PANEL SYSTEM ---");
+    const adminEnd = appV2Src.indexOf("// Bind Admin tab search and filter listeners");
+    expect(adminStart).toBeGreaterThan(-1);
+    expect(adminEnd).toBeGreaterThan(adminStart);
+    expect(appV2Src.slice(adminStart, adminEnd)).not.toMatch(/\.innerHTML\b/);
   });
 });
