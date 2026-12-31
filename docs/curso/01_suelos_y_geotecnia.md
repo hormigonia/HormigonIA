@@ -1,10 +1,10 @@
 # Capítulo 1 — Suelos, Geotecnia y Control de Compactación
 
 **Módulo en la aplicación:** `Estudio de Suelos`  
-**Normativa de referencia:** `CIRSOC 401` · `CTE DB-SE-C` · `IBC Table 1806.2` · `IRAM 10501 (ex 10502) / 10503 / 10507 / 10509 / 10511 / 10517 / 10519 / 10536` · `ASTM D698 / D1556 / D1557 / D1586 / D2216 / D2487 / D4318 / D6913 / D6951 / D854` · `AASHTO M 145` · `UNE 103500 / 103501 / 103503` · `UNE-EN ISO 17892-1 / -3 / -4 / -12` · `UNE-EN ISO 22476-3`
+**Normativa de referencia:** `CIRSOC 401` · `CTE DB-SE-C` · `IBC Table 1806.2` · `IRAM 10501 (ex 10502) / 10504 / 10507 / 10509 / 10511 / 10517 / 10519 / 10522 / 10526` · `ASTM D698 / D1556 / D1557 / D1586 / D2216 / D2487 / D4318 / D6913 / D6951 / D854` · `AASHTO M 145` · `UNE 103500 / 103501 / 103503` · `UNE-EN ISO 17892-1 / -3 / -4 / -12` · `UNE-EN ISO 22476-3`
 
 > [!NOTE]
-> Todo proyecto estructural empieza bajo la cota cero. En la parte superior de **`Estudio de Suelos`** aparece siempre una **ficha de obra en solo lectura** (con los datos generales, marco reglamentario único, ubicación geográfica y modalidad de origen definidos en **`Proyecto y Obra`** y un enlace directo para editarlos allí). El módulo organiza el trabajo geotécnico en **8 áreas de ensayo** (en `AR` y `US`, y su equivalente sin duplicados en `ES`), con **ocultamiento dinámico limpio** según la jurisdicción del proyecto.
+> Todo proyecto estructural empieza bajo la cota cero. En la parte superior de **`Estudio de Suelos`** aparece siempre una **ficha de obra compacta en solo lectura** (con proyecto, localidad o dirección de referencia, marco reglamentario único y modalidad de origen definidos en **`Proyecto y Obra`**, sin exponer coordenadas decimales `Lat, Lon`, junto a un enlace directo para editarlos allí). El módulo organiza el trabajo geotécnico en **9 áreas en marco AR/US** y **10 áreas en marco ES**, comenzando por la subpestaña dedicada **`Pre-diagnóstico del Terreno`** y aplicando **ocultamiento dinámico limpio** según la jurisdicción del proyecto.
 
 ---
 
@@ -12,39 +12,40 @@
 
 | Área | Sub-pestaña en la Interfaz | Prefijo de Historial | Normativa / Alcance | Qué Resuelve |
 | :-: | :--- | :---: | :--- | :--- |
-| **1** | **Capacidad Portante / Clasificación CTE** *(`AR`: `CIRSOC 401` · `ES`: `CTE DB-SE-C` · `US`: `IBC 1806.2`)* | `CTE` *(en `ES`)* | `CIRSOC 401` (Terzaghi / SPT) · `CTE DB-SE-C` (Cap. 3 y Tabla D.25) · `IBC Table 1806.2` | Geometría y seguridad compartida de fundación, falla por corte / valores presuntivos, grupo `T1/T2/T3` y alerta química hacia `Laboratorio de Hormigón` |
-| **2** | **Propiedades Físicas** | `FIS` | `IRAM 10519 / 10503` · `ASTM D2216 / D854` · `UNE-EN ISO 17892-1 / -3` | Modelo trifásico completo ($\gamma_d, \gamma, \gamma_{\text{sat}}, \gamma', n, e, w, S_r$) |
-| **3** | **Atterberg & Casagrande** | `ATT` | `IRAM 10501` (ex `10502`) · `ASTM D4318` · `UNE-EN ISO 17892-12` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
-| **4** | **Granulometría y Clasificación** *(laboratorio completo + modo vial rápido)* | `GRA` / `SUELO` | `IRAM 10507 / 10509 / 1501` · `ASTM D6913 / D2487 / D3282` · `AASHTO M 145` · `UNE-EN ISO 17892-4` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM/IRAM` vs. `UNE`) y clasificación vial rápida `USCS / AASHTO` con `GI` |
-| **5** | **Ensayo SPT** | `SPT` | `IRAM 10517` · `ASTM D1586` · `UNE-EN ISO 22476-3` | Cómputo de $N_{\text{SPT}}$, descarte del tramo de asiento, regla de rechazo `"R"` y perfil geotécnico |
-| **6** | **Proctor & Cono de Arena** *(`AR/ES/US`)* | `PRO` / `CONO` | `IRAM 10511 / 10536` · `ASTM D698 / D1557 / D1556` · `UNE 103500 / 103501 / 103503` | Vista unificada: curva Proctor (`ZAV`, $\gamma_{d,\max}$, $w_{\text{opt}}$) y control *in situ* por Cono de Arena (sincronizado o con certificado externo) |
-| **7** | **Sondeo Dinámico (DCP)** | `DCP` | `ASTM D6951` | Penetrómetro dinámico, $\text{DPI}$, $\text{CBR}\%$, $k_{30}$, $\sigma_{\text{adm}}$ y estratos |
-| **8** | **Historial & Reportes** | Todos | Trazabilidad de obra y respaldo portátil | Archivo unificado con metadatos de obra en solo lectura, archivo de respaldo local y memoria geotécnica imprimible |
+| **1** | **Pre-diagnóstico del Terreno** | — *(orientativo)* | `Copernicus DEM 30 m` · `ERA5-Land (10 años)` · `ISRIC SoilGrids 2.0` · `Macrostrat` | Topografía, pendiente, rumbo de escurrimiento y `TPI`, hidrografía (`1.000 m`), climatología decenal, susceptibilidad a napa somera, perfil edáfico `0–200 cm` y geología regional en español técnico |
+| **2** | **Capacidad Portante / Clasificación CTE** *(`AR`: `CIRSOC 401` · `ES`: `CTE DB-SE-C` · `US`: `IBC 1806.2`)* | `CTE` *(en `ES`)* | `CIRSOC 401` (Cap. 3 y Cap. 4) · `CTE DB-SE-C` (Cap. 3 y Tabla D.25) · `IBC Table 1806.2` | Geometría y seguridad compartida de fundaciones superficiales (corrida, cuadrada, rectangular `B/L`, circular, platea bruta/neta) y profundas (pilotín, pilote perforado/hincado, pozo romano por método estático y Décourt-Quaresma) con `FS` bloqueado por norma, grupo `T1/T2/T3` y alerta química hacia `Laboratorio de Hormigón` |
+| **3** | **Propiedades Físicas** | `FIS` | `IRAM 10519 / 10504` · `ASTM D2216 / D854` · `UNE-EN ISO 17892-1 / -3` | Modelo trifásico completo ($\gamma_d, \gamma, \gamma_{\text{sat}}, \gamma', n, e, w, S_r$) |
+| **4** | **Atterberg & Casagrande** | `ATT` | `IRAM 10501` (ex `10502`) · `ASTM D4318` · `UNE-EN ISO 17892-12` | Límite Líquido (`ASTM/UNE/Lineal`), `LP`, `IP`, Índice de Consistencia `IC` y Carta de Casagrande |
+| **5** | **Granulometría y Clasificación** *(laboratorio completo + modo vial rápido)* | `GRA` / `SUELO` | `IRAM 10507 / 10509 / 1501` · `ASTM D6913 / D2487 / D3282` · `AASHTO M 145` · `UNE-EN ISO 17892-4` | Curva pasante, $D_{10}, D_{30}, D_{60}$, $C_u, C_c$, corte de finos (`ASTM/IRAM` vs. `UNE`) y clasificación vial rápida `USCS / AASHTO` con `GI` |
+| **6** | **Ensayo SPT** | `SPT` | `IRAM 10517` · `ASTM D1586` · `UNE-EN ISO 22476-3` | Cómputo de $N_{\text{SPT}}$, descarte del tramo de asiento, regla de rechazo `"R"` y perfil geotécnico |
+| **7** | **Proctor & Cono de Arena** *(`AR/ES/US`)* | `PRO` / `CONO` | `IRAM 10511 / 10522 / 10526` · `ASTM D698 / D1557 / D1556` · `UNE 103500 / 103501 / 103503` | Vista unificada: curva Proctor (`ZAV`, $\gamma_{d,\max}$, $w_{\text{opt}}$) y control *in situ* por Cono de Arena (sincronizado o con certificado externo) |
+| **8** | **Sondeo Dinámico (DCP)** | `DCP` | `ASTM D6951` | Penetrómetro dinámico, $\text{DPI}$, $\text{CBR}\%$, $k_{30}$, $\sigma_{\text{adm}}$ y estratos |
+| **9** | **Historial & Reportes** | Todos | Trazabilidad de obra y respaldo portátil | Archivo unificado con metadatos de obra en solo lectura, archivo de respaldo local y memoria geotécnica imprimible |
 
-*(En perfil `ES`, el módulo incluye además la planificación de campaña **`Reconocimiento CTE`** conforme a los Cuadros 3.1–3.4 del `CTE DB-SE-C`.)*
+*(En perfil **`ES`**, se suma como **10.ª área** la planificación de campaña **`Reconocimiento CTE`** conforme a los Cuadros 3.1–3.4 del `CTE DB-SE-C`.)*
 
 ---
 
-## 1.0 Ubicación Unificada de Obra, Origen y Pre-diagnóstico Regional (`ISRIC SoilGrids 2.0` + `Macrostrat`)
+## 1.0 Ubicación Unificada en `Proyecto y Obra` y Subpestaña `Pre-diagnóstico del Terreno`
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
-Antes de movilizar una perforadora o abrir la primera calicata, el equipo técnico necesita ubicar con precisión el predio y contar con un panorama preliminar del subsuelo regional. Desde **`Proyecto y Obra`** —que aloja la dirección postal, el acceso GPS, las coordenadas y el **único mapa interactivo de toda la plataforma**— la ubicación del predio queda fijada una sola vez y se comparte en solo lectura con **`Estudio de Suelos`**, **`Producción y Curado`** (consulta climática confirmada y trayecto desde planta) y las estimaciones de transporte de **`Laboratorio de Hormigón`** y **`Optimización y Carbono`**.
+Antes de movilizar una perforadora o abrir la primera calicata, el equipo técnico ubica el predio una sola vez dentro de **`Proyecto y Obra`** (con diseño apilado a ancho completo en una sola columna). La tarjeta **`Proyecto y Normativa`** centraliza los datos generales, el **marco reglamentario único** (`AR`, `ES` o `US`), el **autoguardado continuo** (sin botón manual `"Guardar"`) y el menú transversal **`Historial ▾`**. El **único mapa interactivo** de toda la plataforma responde de forma reactiva al buscar dirección, usar GPS o tocar/arrastrar el pin (sin botones de confirmación intermedios) e incluye **`Compartir ubicación`** (sin coordenadas decimales `Lat, Lon` expuestas al usuario). En la tarjeta **`Origen del Hormigón y Traslado a Obra (Carbono A4)`** se define la **elaboración *in situ*** (traslado nulo) o **planta elaboradora externa**.
 
-En ese mismo panel inicial se define también el **marco reglamentario único del proyecto** (`AR`, `ES` o `US`, con sugerencia orientativa según el país donde cae el predio) y la **modalidad de origen del hormigón** (**elaboración *in situ* en la misma obra**, con traslado nulo de hormigón fresco, o **planta elaboradora externa**, que habilita el cálculo del trayecto `Planta → Obra` y la `Etapa A4`). El **pre-diagnóstico edafológico y geológico regional** se presenta como un panel desplegable orientativo para apoyar la planificación de campaña.
+Esa ubicación se comparte en solo lectura con **`Estudio de Suelos`**, donde **`Pre-diagnóstico del Terreno`** funciona como **primera subpestaña dedicada** (manteniendo `Capacidad Portante` como vista inicial de cálculo para no disparar consultas externas cuando el usuario ingresa a cargar un ensayo de laboratorio).
 
-### 2. Fuentes globales de referencia y alertas tempranas de campaña (Nivel Ingeniería)
+### 2. Fuentes globales integradas y alertas tempranas de campaña (Nivel Ingeniería)
 
-El pre-diagnóstico integra dos fuentes científicas complementarias de cobertura global:
+Al abrir **`Pre-diagnóstico del Terreno`**, la plataforma integra **seis capas científicas complementarias** expresadas en **español técnico geotécnico**:
 
-- **`ISRIC SoilGrids 2.0` (Perfil edafológico 0–2 m):** cartografía digital de suelos a **`250 m`** de resolución espacial. Informa valores medios y **banda estadística de incertidumbre `P05–P95`** en **6 horizontes estándar (`0–5`, `5–15`, `15–30`, `30–60`, `60–100` y `100–200 cm`)** para:
-  - Textura mineral (% de **arena**, **limo** y **arcilla**).
-  - **Densidad aparente** ($\text{g/cm}^3$).
-  - **$\text{pH}$ en agua**.
-  - **Capacidad de Intercambio Catiónico (`CEC`, $\text{cmol(c)/kg}$)**, indicador indirecto de la actividad mineralógica de la fracción arcillosa.
-- **`Macrostrat` (Contexto geológico regional):** base de cartografía geológica que reporta la **unidad o formación geológica**, su **edad** y la **litología regional dominante** alrededor del sitio.
+1. **Topografía satelital (`Copernicus DEM` a `30 m`):** cota (`m s.n.m.`), pendiente media (`%`), rumbo cardinal hacia donde escurre el agua superficial e **Índice de Posición Topográfica (`TPI`)**, clasificando el entorno en *lomada / zona alta*, *media ladera / planicie* o *bajo / cubeta de acumulación*.
+2. **Hidrografía cercana (radio de `1.000 m`):** detección de cursos de agua permanentes o intermitentes, canales y humedales próximos con distancia mínima al predio.
+3. **Climatología decenal (`ERA5-Land`, serie de `10 años`):** precipitación media anual, mes más lluvioso y régimen hídrico regional para planificar ventanas secas de excavación.
+4. **Susceptibilidad orientativa a napa freática somera:** cruce de `TPI`, pendiente, cercanía hidrográfica, balance pluviométrico y textura fina para anticipar la necesidad de freatímetro o achique.
+5. **Perfil edafológico `ISRIC SoilGrids 2.0` (`0–200 cm`, `250 m`):** valores medios y **banda estadística `P05–P95`** en **6 horizontes (`0–5` a `100–200 cm`)** para arena, limo, arcilla, densidad aparente ($\text{g/cm}^3$), $\text{pH}$ en agua y `CEC` ($\text{cmol(c)/kg}$).
+6. **Geología regional `Macrostrat` traducida al español técnico:** unidad/formación geológica, edad y litología dominante alrededor del sitio.
 
-A partir de esos atributos regionales, el panel emite **cuatro alertas tempranas orientativas** diseñadas exclusivamente para enriquecer el pliego de la campaña geotécnica:
+![Figura 1.1 — Arquitectura multicapa del pre-diagnóstico integral del terreno: topografía Copernicus DEM (30 m), hidrografía (1.000 m), climatología ERA5-Land (10 años), susceptibilidad a napa somera, perfil SoilGrids 2.0 y geología Macrostrat](assets/cap01_prediagnostico_terreno_capas.svg)
 
 | Alerta Orientativa | Condición Regional Detectada | Recomendación para Planificar la Campaña |
 | :--- | :--- | :--- |
@@ -54,15 +55,14 @@ A partir de esos atributos regionales, el panel emite **cuatro alertas tempranas
 | **Posible colapsabilidad (loess / limos)** | Depósitos eólicos/loess o limo $\ge 45\;\%$ con densidad aparente $\le 1{,}35\text{ g/cm}^3$ | Incluir ensayos de colapso por saturación en edómetro sobre muestras inalteradas |
 
 > [!IMPORTANT]
-> **Carácter estrictamente orientativo:** el pre-diagnóstico regional ofrece **información cartográfica de referencia a escala regional**. **Nunca reemplaza calicatas, sondeos ni ensayos físicos de laboratorio**, y **no altera ni sustituye ningún cálculo** de capacidad portante, presiones admisibles o durabilidad del hormigón dentro de la aplicación.
+> **Carácter estrictamente orientativo:** el pre-diagnóstico ofrece **información cartográfica y satelital de referencia regional**. **Nunca reemplaza calicatas, sondeos SPT/CPT, freatímetro *in situ* ni ensayos físicos de laboratorio**, y **no altera ni sustituye ningún cálculo** de capacidad portante, presiones admisibles o durabilidad del hormigón dentro de la aplicación.
 
 ### 3. Paso a paso en la app
 
-1. Abrí **`Proyecto y Obra`** y ubicá el predio en el **único mapa interactivo** de la plataforma (buscando la dirección postal, usando GPS, haciendo clic sobre el mapa o escribiendo latitud y longitud).
-2. Confirmá el **marco reglamentario único del proyecto** (`AR`, `ES` o `US`); el país del predio sugiere el perfil inicial y la barra superior lo muestra como indicador permanente.
-3. Definí la **modalidad de origen del hormigón**: **elaboración *in situ* en la misma obra** (sin traslado de hormigón fresco) o **planta elaboradora externa** (marcando su punto para sincronizar el trayecto y la `Etapa A4` hacia `Producción y Curado`, `Laboratorio de Hormigón` y `Optimización y Carbono`).
-4. Desplegá el panel **Pre-diagnóstico Regional Orientativo**, pulsá **`Consultar Pre-diagnóstico Regional`** y acompañá la barra de progreso mientras se consultan las bases cartográficas globales.
-5. Revisá el perfil `0–200 cm` con su banda `P05–P95`, la unidad geológica de `Macrostrat` y las alertas tempranas para definir qué ensayos físicos encargar en campo y laboratorio.
+1. En **`Proyecto y Obra`** (ancho completo), completá `Proyecto y Normativa`, fijá el predio en el mapa único (buscador, GPS o clic/arrastre reactivo, con opción **`Compartir ubicación`**) y elegí la modalidad en **`Origen del Hormigón y Traslado a Obra (Carbono A4)`**.
+2. Abrí **`Estudio de Suelos`** y seleccioná la primera subpestaña dedicada **`Pre-diagnóstico del Terreno`**.
+3. Revisá en una sola lectura la topografía `Copernicus DEM 30 m`, la hidrografía en `1.000 m`, la climatología `ERA5-Land` de `10 años`, la susceptibilidad a napa somera, el perfil `SoilGrids 2.0` (`0–200 cm`, `P05–P95`) y la geología `Macrostrat` en español técnico.
+4. Utilizá las alertas orientativas para definir qué ensayos físicos y químicos encargar en campo y laboratorio antes de dimensionar.
 
 ### 4. Lectura práctica de un pre-diagnóstico regional
 
@@ -140,35 +140,44 @@ Cuando el proyecto opera bajo perfil **`AR`** o **`US`**, la sub-pestaña de `Cl
 
 Cada proyecto exhibe exclusivamente el módulo de capacidad portante que corresponde al **marco reglamentario único** definido en **`Proyecto y Obra`** (`CTE` en `ES`, `CIRSOC 401` en `AR` o `IBC 1806.2` en `US`), manteniendo aislados los criterios de cada jurisdicción.
 
+![Viñeta: Fundación profunda apoyada en estrato firme frente a zapata superficial sobre suelo blando con napa freática somera](assets/vineta_01_fundaciones_napa.jpg)
+
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
 Formulación analítica y correlaciones aplicadas en el módulo:
 
-#### A. Perfil `AR` — Capacidad Portante Analítica `CIRSOC 401` (Terzaghi y `SPT` $N_{60}$)
+#### A. Perfil `AR` — Capacidad Portante Analítica `CIRSOC 401` (Superficiales Cap. 3 y Profundas Cap. 4)
 
-**1. Ecuación de falla por corte general (Terzaghi):**
+El selector **`Tipología de Fundación`** agrupa las dos familias reglamentarias de **`CIRSOC 401`** con **factores de seguridad (`FS`) bloqueados según la norma vigente** (no editables libremente para prevenir subdimensionamientos):
 
-$$q_{\text{ult}} = s_c \cdot c \cdot N_c + \gamma \cdot D_f \cdot N_q + s_\gamma \cdot \gamma \cdot B \cdot N_\gamma, \qquad q_{\text{adm}} = \frac{q_{\text{ult}}}{FS}$$
+**1. Fundaciones Superficiales (`CIRSOC 401 Cap. 3`, `FS = 3,0` bloqueado):**
 
-donde los factores de forma dependen del tipo de zapata:
+$$q_{\text{ult}} = s_c \cdot c \cdot N_c + \gamma \cdot D_f \cdot N_q + s_\gamma \cdot \gamma \cdot B_{\text{ef}} \cdot N_\gamma, \qquad q_{\text{adm}} = \frac{q_{\text{ult}}}{FS}$$
 
-| Tipo de Zapata | $s_c$ | $s_\gamma$ |
-| :--- | :---: | :---: |
-| **Corrida (faja)** | `1,0` | `0,5` |
-| **Cuadrada** | `1,3` | `0,4` |
-| **Circular** | `1,3` | `0,3` |
+| Tipología Superficial | $s_c$ | $s_\gamma$ | Criterio Geométrico / Tensión Reportada |
+| :--- | :---: | :---: | :--- |
+| **Cimiento / Zapata corrida** | `1,0` | `0,5` | Ancho $B$, profundidad $D_f$ |
+| **Zapata aislada cuadrada** | `1,3` | `0,4` | Lado $B$, profundidad $D_f$ |
+| **Zapata rectangular / Viga de fundación** | $1{,}0 + 0{,}3\,(B/L)$ | $0{,}5 - 0{,}1\,(B/L)$ | Interpolación continua por esbeltez $B_{\min}/L_{\max}$ |
+| **Base circular** | `1,3` | `0,3` | Diámetro $D$, profundidad $D_f$ |
+| **Platea de fundación (*radier*)** | $1{,}0 + 0{,}3\,(B/L)$ | $0{,}5 - 0{,}1\,(B/L)$ | Reporta $q_{\text{adm,neta}} = \max(0, q_{\text{ult}} - \gamma D_f)/FS$ y $q_{\text{adm,bruta}} = q_{\text{adm,neta}} + \gamma D_f$ |
 
-Para $\phi = 0^\circ$ (suelo puramente cohesivo no drenado), el motor adopta $N_c = 5{,}7$, $N_q = 1{,}0$ y $N_\gamma = 0{,}0$. Para $\phi \in (0^\circ, 50^\circ]$, calcula en radianes $\phi_r = \frac{\pi \phi}{180}$:
+Para $\phi = 0^\circ$ (suelo puramente cohesivo no drenado), el motor adopta $N_c = 5{,}7$, $N_q = 1{,}0$ y $N_\gamma = 0{,}0$. Para $\phi \in (0^\circ, 50^\circ]$, con $\phi_r = \frac{\pi \phi}{180}$:
 
 $$a_\theta = \exp\!\left[\left(\frac{3\pi}{4} - \frac{\phi_r}{2}\right)\tan\phi_r\right], \qquad N_q = \frac{a_\theta^2}{2\cos^2\!\left(\frac{\pi}{4} + \frac{\phi_r}{2}\right)}, \qquad N_c = \frac{N_q - 1}{\tan\phi_r}, \qquad N_\gamma = \frac{2\,(N_q + 1)\tan\phi_r}{1 + 0{,}4\sin(4\phi_r)}$$
 
-**2. Correlación orientativa por ensayo `SPT` ($N_{60}$):**
-- **Suelo granular** (Meyerhof / Bowles para asentamiento $\le 25\text{ mm}$), con factor de empotramiento $F_d = \min\!\left(1 + 0{,}33\,\frac{D_f}{B},\ 1{,}33\right)$:
-  $$q_{\text{adm}}\;(\text{kPa}) = \begin{cases} 19{,}16 \cdot N_{60} \cdot F_d, & B \le 1{,}22\text{ m} \\ 11{,}98 \cdot N_{60} \cdot \left(\dfrac{3{,}28\,B + 1}{3{,}28\,B}\right)^2 F_d, & B > 1{,}22\text{ m} \end{cases}$$
-- **Suelo cohesivo** (Terzaghi & Peck):
-  $$q_u = 12{,}5 \cdot N_{60}\ (\text{kPa}), \qquad c_u = \frac{q_u}{2}, \qquad q_{\text{adm}} = \frac{5{,}14 \cdot c_u}{FS}$$
+**Correlación `SPT` ($N_{60}$) para superficiales:**
+- **Zapatas en suelo granular** (Meyerhof / Bowles, $s \le 25\text{ mm}$, con $F_d = \min(1 + 0{,}33\,D_f/B,\ 1{,}33)$): $q_{\text{adm}} = 19{,}16\,N_{60}\,F_d$ si $B \le 1{,}22\text{ m}$; o $11{,}98\,N_{60}\left(\frac{3{,}28\,B+1}{3{,}28\,B}\right)^2 F_d$ si $B > 1{,}22\text{ m}$ ($\text{kPa}$).
+- **Plateas en suelo granular:** $q_{\text{adm,neta}} = 8{,}0\,N_{60}\,F_d$ ($s \le 25\text{ mm}$), informando como referencia $16{,}0\,N_{60}\,F_d$ ($s \le 50\text{ mm}$).
+- **Suelo cohesivo** (Terzaghi & Peck): $q_u = 12{,}5\,N_{60}$, $c_u = q_u/2$ y $q_{\text{adm}} = 5{,}14\,c_u / FS$ (`kPa`).
 
-**Validaciones y alertas (`CIRSOC 401`):** exige $c \in [0, 5000]\text{ kPa}$, $\phi \in [0^\circ, 50^\circ]$, $\gamma \in (0, 35]\text{ kN/m}^3$, $D_f \in [0, 30]\text{ m}$, $B \in (0, 50]\text{ m}$, $FS \in [1{,}0,\; 10{,}0]$ y $N_{60} \in (0, 100]$. Emite advertencia si $FS < 2{,}5$ (exigencia habitual de carga permanente en `CIRSOC 401`) o si $N_{60} < 5$ golpes (alto riesgo de asentamientos excesivos).
+**2. Fundaciones Profundas (`CIRSOC 401 Cap. 4`):** *pilotín perforado in situ*, *pilote perforado / excavado*, *pilote hincado prefabricado* y *pozo romano / cilindro de fundación* (geometría por diámetro $D$ y longitud empotrada $L$), resueltas en paralelo por:
+- **Método estático (Punta + Fuste):** $Q_{\text{ult}} = A_p q_p + (\pi D L) f_s$, diferenciando profundidad crítica ($15\,D$ hincado / $20\,D$ perforado), adherencia cohesiva $\alpha c$ y fricción lateral $K \sigma'_v \tan\delta$. El **`FS` permanece bloqueado en `3,0`** (sin ensayo de carga) o **`2,0`** (con ensayo de carga certificado en obra).
+- **Correlación `SPT` de Décourt-Quaresma:** $q_p = \alpha_{\text{DQ}}\,C\,N_p$ y $q_s = \beta_{\text{DQ}}\cdot 10\,(N_{\text{fuste}}/3 + 1)$ ($N_{\text{fuste}}$ acotado a $[3,\, 50]$), con **factores parciales reglamentarios fijos bloqueados `FS_punta = 4,0` y `FS_fuste = 1,3`**: $Q_{\text{adm}} = Q_p / 4{,}0 + Q_s / 1{,}3$ (`kN` y `t`).
+
+**Validaciones (`CIRSOC 401`):** exige $c \in [0, 5000]\text{ kPa}$, $\phi \in [0^\circ, 50^\circ]$, $\gamma \in (0, 35]\text{ kN/m}^3$, $D_f \in [0, 30]\text{ m}$, $B/D > 0$, $N_{60} \in (0, 100]$ y alerta si $N_{60} < 5$ golpes o $L/D < 3$ en pilotes.
+
+![Figura 1.2 — Corte comparativo de fundaciones superficiales (CIRSOC 401 Cap. 3: corrida, rectangular B/L y platea) y profundas (Cap. 4: pilotín, pilote perforado/hincado y pozo romano) con bulbo de presiones, punta/fuste y FS bloqueado por norma](assets/cap01_fundaciones_superficiales_profundas.svg)
 
 #### B. Perfil `US` — `IBC Table 1806.2` (*Presumptive Load-Bearing Values*)
 
@@ -187,7 +196,7 @@ La sub-pestaña incluye además la verificación orientativa por `SPT` $N_{60}$ 
 ### 3. Paso a paso en la app
 
 1. En un proyecto bajo perfil **`AR`** o **`US`**, abrí la sub-pestaña **`Capacidad Portante (CIRSOC 401)`** o **`Load-Bearing Values (IBC 1806.2)`** dentro de **`Estudio de Suelos`**.
-2. En **`AR` (`CIRSOC 401`)**: completá en la tarjeta superior compartida **`Geometría y Seguridad de la Fundación`** el **Tipo de zapata** (el factor de forma aplica al cálculo de Terzaghi), el ancho **$B$**, la profundidad **$D_f$** y el **Factor de Seguridad $FS$**. Ese bloque único alimenta en simultáneo tanto el cálculo analítico de **Terzaghi** ($c, \phi, \gamma$) como la correlación orientativa por **SPT ($N_{60}$)** (eligiendo comportamiento `Granular` o `Cohesivo`), evitando cargar la geometría por duplicado.
+2. En **`AR` (`CIRSOC 401`)**: elegí en la tarjeta superior compartida **`Geometría y Seguridad de la Fundación`** la **`Tipología de Fundación`** (superficial Cap. 3 o profunda Cap. 4), completá sus dimensiones ($B$, $L$ en rectangulares/plateas, $D_f$ o bien $D$ y $L$ empotrada en profundas) y verificá el **`FS` bloqueado por norma** (con casilla de ensayo de carga en profundas). Ese bloque único alimenta en simultáneo el cálculo analítico y la correlación **`SPT` ($N_{60}$ / Décourt-Quaresma)** sin duplicar entradas.
 3. En **`US` (`IBC 1806.2`)**: elegí la clase de roca o suelo de la Tabla 1806.2 para obtener la presión presuntiva en `psf / ksf / kPa` y, debajo, verificá la correlación orientativa por $N_{60}$.
 
 ### 4. Casos prácticos resueltos (Verificados en la plataforma)
@@ -530,11 +539,11 @@ El ensayo **Proctor** compacta de 4 a 6 moldes del mismo suelo aumentando el agu
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
-El área **`Proctor & Cono de Arena`** está habilitada en **las tres normas (`AR`, `ES` y `US`)** y adapta automáticamente el título y los presets visibles según el marco reglamentario único del proyecto (**`IRAM 10511`** en `AR`, **`UNE 103500 / UNE 103501`** en `ES` y **`ASTM D698 / ASTM D1557`** en `US`), integrando en la misma vista dos secciones complementarias: el **ensayo Proctor de laboratorio** (curva de compactación y barrera `ZAV` para obtener $\gamma_{d,\max}$ y $w_{\text{opt}}$) y el **control de compactación *in situ* por Cono de Arena** (que sincroniza automáticamente los valores de referencia Proctor recién calculados o admite cargar una **referencia de certificado externo**). Soporta las 4 configuraciones predefinidas con parámetros editables:
+El área **`Proctor & Cono de Arena`** está habilitada en **las tres normas (`AR`, `ES` y `US`)** y adapta automáticamente el título y los presets visibles según el marco reglamentario único del proyecto (**`IRAM 10511 / IRAM 10522`** en `AR`, **`UNE 103500 / UNE 103501`** en `ES` y **`ASTM D698 / ASTM D1557`** en `US`), integrando en la misma vista dos secciones complementarias: el **ensayo Proctor de laboratorio** (curva de compactación y barrera `ZAV` para obtener $\gamma_{d,\max}$ y $w_{\text{opt}}$) y el **control de compactación *in situ* por Cono de Arena** (**`IRAM 10526` / `ASTM D1556` / `UNE 103503`**), que sincroniza automáticamente los valores de referencia Proctor recién calculados o admite cargar una **referencia de certificado externo**. Soporta las 4 configuraciones predefinidas con parámetros editables:
 - **`UNE_NORMAL` (`UNE 103500`, perfil `ES`):** molde $1000\text{ cm}^3$, maza $2.5\text{ kg}$, caída $305\text{ mm}$, $3$ capas, $26$ golpes/capa.
 - **`UNE_MODIFICADO` (`UNE 103501`, perfil `ES`):** molde $2320\text{ cm}^3$, maza $4.54\text{ kg}$, caída $457\text{ mm}$, $5$ capas, $60$ golpes/capa.
 - **`ASTM_ESTANDAR` (`IRAM 10511` en `AR` / `ASTM D698` en `US`):** molde $944\text{ cm}^3$, $2.5\text{ kg}$, $305\text{ mm}$, $3$ capas, $25$ golpes/capa.
-- **`ASTM_MODIFICADO` (`IRAM 10511` en `AR` / `ASTM D1557` en `US`):** molde $2124\text{ cm}^3$, $4.54\text{ kg}$, $457\text{ mm}$, $5$ capas, $56$ golpes/capa.
+- **`ASTM_MODIFICADO` (`IRAM 10522` en `AR` / `ASTM D1557` en `US`):** molde $2124\text{ cm}^3$, $4.54\text{ kg}$, $457\text{ mm}$, $5$ capas, $56$ golpes/capa.
 
 **Cálculo de cada punto y ajuste parabólico:**
 Para cada molde con peso total $P_{\text{molde+suelo}}$ y tara $P_{\text{molde}}$:
@@ -575,7 +584,7 @@ Conjunto de ensayo de referencia (Proctor Normal `UNE`, $V_{\text{molde}} = 1000
 | 4 *(rama húmeda)* | `7205` | `1975.0` | `16.50%` | `1695.28` | **`1.6953`** |
 | 5 *(rama húmeda)* | `7130` | `1900.0` | `18.50%` | `1603.38` | **`1.6034`** |
 
-- **Ajuste parabólico del motor (`ajustar_curva_proctor`):**
+- **Ajuste parabólico de laboratorio:**
   - **Humedad Óptima ($w_{\text{opt}}$):** **`15.20%`**.
   - **Densidad Seca Máxima ($\gamma_{d,\max}$):** **`1.723 g/cm³`** (`1723.0 kg/m³` / `16.903 kN/m³`).
 - **Control en Obra** con testigo cilíndrico $D = 6\text{ cm}$, $h = 10\text{ cm}$ ($V = \mathbf{282.74\text{ cm}^3}$), $P_{\text{nat}} = 534.94\text{ g}$, pérdida de agua por estufa $= 63.0\text{ g}$ y exigencia $= 95\%$:
@@ -599,7 +608,9 @@ Conjunto de ensayo de referencia (Proctor Normal `UNE`, $V_{\text{molde}} = 1000
 Los ensayos viales e *in situ* complementarios de **`Estudio de Suelos`** cubren la evaluación rápida de subrasantes y el control superficial de terraplenes, integrados dentro de las vistas correspondientes:
 - **Sondeo Dinámico `DCP` (`ASTM D6951`):** un penetrómetro portátil manual con maza de $8.0\text{ kg}$ que mide penetración continua en milímetros cada pocos golpes para detectar rápidamente estratos blandos, subrasantes y estimar $\text{CBR}\%$.
 - **Clasificación Vial `USCS / AASHTO` (`M 145`):** integrada como modo de carga rápida dentro de **`Granulometría y Clasificación`**, cruza los tamices clave con los límites de Atterberg para entregar tanto el símbolo geomecánico `USCS` como la categoría vial `AASHTO` (`A-1-a` hasta `A-7-6`) con su **Índice de Grupo (`GI`)**.
-- **Cono de Arena (`IRAM 10536` / `ASTM D1556` / `UNE 103503`):** integrado como sección *in situ* dentro de **`Proctor & Cono de Arena`**, mide el volumen exacto de un hoyo excavado en suelos granulares o gravosos mediante arena patrón calibrada seca y fluida, vinculándose directo a la curva Proctor del laboratorio o a un certificado externo.
+- **Cono de Arena (`IRAM 10526` / `ASTM D1556` / `UNE 103503`):** integrado como sección *in situ* dentro de **`Proctor & Cono de Arena`**, mide el volumen exacto de un hoyo excavado en suelos granulares o gravosos mediante arena patrón calibrada seca y fluida, vinculándose directo a la curva Proctor del laboratorio o a un certificado externo.
+
+![Viñeta: Control de compactación en campo mediante Cono de Arena (IRAM 10526) y verificación con penetrómetro dinámico DCP (ASTM D6951)](assets/vineta_01_cono_arena_dcp.jpg)
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -611,9 +622,11 @@ Los ensayos viales e *in situ* complementarios de **`Estudio de Suelos`** cubren
   $$GI = (F - 35)\bigl[0.2 + 0.005(LL - 40)\bigr] + 0.01(F - 15)(IP - 10)$$
 
   El grupo se clasifica según frontera $LL \le 40\%$ vs. $> 40\%$ y la relación $IP$ frente a $10$ y $(LL - 30)$ (`A-4`, `A-5`, `A-6`, `A-7-5`, `A-7-6`).
-- **Cono de Arena (`IRAM 10536`):** descontando de la arena total gastada la constante del cono metálico ($M_{\text{cono}}$):
+- **Cono de Arena (`IRAM 10526`):** descontando de la arena total gastada la constante del cono metálico ($M_{\text{cono}}$):
 
   $$M_{\text{hoyo}} = (M_{\text{ini}} - M_{\text{sob}}) - M_{\text{cono}}, \qquad V_{\text{hoyo}} = \frac{M_{\text{hoyo}}}{\rho_{\text{arena patrón}}}, \qquad \gamma_{d,\text{sitio}} = \frac{M_{\text{húmedo}} / V_{\text{hoyo}}}{1 + w_{\text{sitio}}/100}$$
+
+![Figura 1.3 — Esquema acotado de ensayos de campo: densidad in situ por Cono de Arena (IRAM 10526 / ASTM D1556) y Penetrómetro Dinámico de Cono DCP (ASTM D6951, maza 8,0 kg, caída 575 mm, cono 60°)](assets/cap01_cono_arena_y_dcp.svg)
 
 ### 3. Paso a paso en la app
 
@@ -630,7 +643,7 @@ Los ensayos viales e *in situ* complementarios de **`Estudio de Suelos`** cubren
 - **Caso `USCS / AASHTO` Vial ($500\text{ g}$ secos totales):** retenidos `40 g` en Nº 4 (`92%` pasa), `35 g` en Nº 10 (`85%` pasa), `85 g` en Nº 40 (`68%` pasa) y `110 g` en Nº 200 (`46%` pasa, luego $46\%$ finos); Atterberg con $LL = \mathbf{38.7\%}$, $LP = \mathbf{19.87\%}$, $IP = \mathbf{18.83\%}$:
   - Como $F = 46\% < 50\%$ con arena $> $ grava y $IP > 7$ sobre Línea A ($\text{IP}_{\text{A}} = 13.65\%$), en **`USCS`** clasifica como **`SC` (Arena arcillosa)**.
   - Como $F = 46\% > 35\%$, $LL = 38.7 \le 40\%$ e $IP = 18.83 > 10$: $GI = (46 - 35)[0.2 + 0.005(38.7 - 40)] + 0.01(46 - 15)(18.83 - 10) = 4.86 \approx \mathbf{5} \implies$ **`A-6 (5)`**.
-- **Caso `Cono de Arena` (`IRAM 10536`):** $\rho_{\text{arena}} = 1.42\text{ g/cm}^3$, $M_{\text{cono}} = 1650\text{ g}$, $M_{\text{ini}} = 6500\text{ g}$, $M_{\text{sob}} = 2120\text{ g}$, suelo extraído $= 3600.0\text{ g}$, $w_{\text{sitio}} = 11.5\%$, referencia Proctor $\gamma_{d,\max} = 1.723\text{ g/cm}^3$:
+- **Caso `Cono de Arena` (`IRAM 10526`):** $\rho_{\text{arena}} = 1.42\text{ g/cm}^3$, $M_{\text{cono}} = 1650\text{ g}$, $M_{\text{ini}} = 6500\text{ g}$, $M_{\text{sob}} = 2120\text{ g}$, suelo extraído $= 3600.0\text{ g}$, $w_{\text{sitio}} = 11.5\%$, referencia Proctor $\gamma_{d,\max} = 1.723\text{ g/cm}^3$:
   - $M_{\text{hoyo}} = (6500 - 2120) - 1650 = 2730\text{ g} \implies V_{\text{hoyo}} = \frac{2730}{1.42} =$ **`1922.5 cm³`**.
   - $\gamma_{h} = \frac{3600}{1922.5} =$ **`1.873 g/cm³`** $\implies \gamma_{d,\text{sitio}} = \frac{1.873}{1.115} =$ **`1.679 g/cm³`**.
   - $GC = \frac{1.679}{1.723} \times 100 =$ **`97.5%`** ($\ge 95\% \implies$ **`APROBADO`**).
@@ -644,7 +657,7 @@ Los ensayos viales e *in situ* complementarios de **`Estudio de Suelos`** cubren
 
 ## 1.9 Trazabilidad Geotécnica: Historial Unificado y Emisión de Reportes
 
-Cada uno de los submódulos geotécnicos dispone de una barra de trazabilidad inferior que muestra **Proyecto** y **Responsable técnico** en **solo lectura** (heredados de **`Proyecto y Obra`** con enlace directo para editarlos allí), dejando editables únicamente los metadatos propios de la campaña (**ID Muestra / Sondeo**, **Profundidad** y **Observaciones**) y el botón **`Guardar en Historial`**, que solo se habilita cuando el resultado supera la validación física automática.
+Todos los campos de trabajo de **`Estudio de Suelos`** cuentan con **autoguardado continuo** e integración en el menú transversal **`Historial ▾`** del proyecto (conservando los valores al alternar entre módulos). Adicionalmente, cada submódulo geotécnico dispone de una barra de trazabilidad inferior que muestra **Proyecto** y **Responsable técnico** en **solo lectura** (heredados de **`Proyecto y Obra`** con enlace directo para editarlos allí), dejando editables los metadatos de campaña (**ID Muestra / Sondeo**, **Profundidad** y **Observaciones**) y el botón **`Guardar en Historial`** para archivar cada ficha cerrada y validada en el legajo geotécnico.
 
 Desde la vista **`Historial & Reportes`**:
 - Podés filtrar todos los ensayos de una obra (`CTE`, `FIS`, `ATT`, `GRA`, `REC`, `SPT`, `PRO`, `DCP`, `SUELO`, `CONO`), editar metadatos de campaña o abrir de nuevo cualquier ensayo para recalcularlo.

@@ -1,7 +1,7 @@
 # Capítulo 2 — Laboratorio de Áridos: Caracterización, Homogeneidad y Mezclas de Fuller
 
 **Módulo en la aplicación:** `Laboratorio de Áridos`  
-**Normativa de referencia:** `CIRSOC 200-24 (Cap. 3 y Anexo A2-2)` · `IRAM 1505 / 1512 / 1520 / 1525 / 1531 / 1532 / 1533 / 1540 / 1548 / 1622 / 1627 / 1647 / 1674 / 1682 / 1687-1 / 1687-2 / 1700 / 1887` · `ASTM C29 / C33 / C87 / C117 / C127 / C128 / C131 / C136 / C566 / D2419` · `UNE-EN 933 (933-1 / 933-2 / 933-3 / 933-4 / 933-8) / 1097 / 12620 / 1744-1` · `UNE 7238`
+**Normativa de referencia:** `CIRSOC 200-24 (Cap. 3 y Anexo A2-2)` · `IRAM 1505 / 1512 / 1520 / 1525 / 1531 / 1532 / 1533 / 1540 / 1548 / 1622 / 1627 / 1647 / 1674 / 1682 / 1687-1 / 1687-2 / 1700` · `ASTM C29 / C33 / C87 / C117 / C127 / C128 / C131 / C136 / C566 / D2419` · `UNE-EN 933 (933-1 / 933-2 / 933-3 / 933-4 / 933-8) / 1097 / 12620 / 1744-1` · `UNE 7238`
 
 > [!NOTE]
 > Entre el **65 % y el 80 % del volumen absoluto** de un hormigón estructural está ocupado por áridos (arenas y gravas). En consecuencia, casi cualquier error de dosificación en obra nace en el acopio: medir arena esponjada por volumen sin corregir la humedad del día, ignorar el polvo adherido que impide pegar a la pasta, o combinar fracciones sin conocer sus huecos y su granulometría real. Este capítulo recorre de punta a punta las **8 áreas técnicas** de **`Laboratorio de Áridos`**, que hereda automáticamente la **serie de tamices del marco reglamentario del proyecto** (`IRAM/ASTM` en `AR`/`US` y `UNE-EN/ISO` en `ES`), deriva el **origen natural o reciclado** directamente de la clasificación del lote sin campos duplicados, y agrupa la **biblioteca de lotes** y la **verificación física del Capítulo 3 de `CIRSOC 200-24`** en paneles desplegables bajo demanda para mantener despejada la vista principal de carga.
@@ -14,7 +14,7 @@
 | :-: | :--- | :--- | :--- | :--- |
 | **2.1** | **Árido Activo, Registro de Lotes e Iteraciones** | Gestión de Calidad | Trazabilidad por lote individual (`#0001`), estados (*En curso / Activo / Archivado*), 5 estimadores estadísticos y semáforo de homogeneidad (`CV`, $s(MF)$) | Bloqueo de lotes incompletos y selección independiente por columna (`arena`, `gravilla`, `grava`, `grava2`) |
 | **2.2** | **Física → Módulos 1 y 2** | `IRAM 1520 / 1533 / 1548` · `ASTM C29 / C127 / C128` | $\rho_{\text{conj}}$, $\rho_{\text{rel}}$, oquedad $O(\%)$, coeficiente de aporte $C_a$, $V_{\text{conj}}$ y demanda mínima de pasta $V_{\text{pasta}}$ | Densidad aparente (`kg/m³`) y coeficiente de aporte $C_a$ (incluidos áridos livianos y pesados) |
-| **2.3** | **Física → Módulo 3** | `IRAM 1887 / 1520` · `ASTM C566 / C128` | Humedad superficial $H(\%)$, parábola de esponjamiento $K_{\text{ent}}$, volumen corregido $V_{\text{obra}}$, $H_{\text{eq}}$ e historial diario de humedad | Humedad equivalente en masa (`kg/m³`) para corregir el agua y los pesos de pastón |
+| **2.3** | **Física → Módulo 3** | `IRAM 1520 / 1533` · `ASTM C566 / C128` · `UNE-EN 1097-5` | Humedad superficial $H(\%)$, parábola de esponjamiento $K_{\text{ent}}$, volumen corregido $V_{\text{obra}}$, $H_{\text{eq}}$ e historial diario de humedad | Humedad equivalente en masa (`kg/m³`) para corregir el agua y los pesos de pastón |
 | **2.4** | **Física → Módulo 5** | `IRAM 1520 / 1533 / ASTM C127–128` | Ensayo Saturado y Superficie Seca (`SSS`), coeficiente de absorción $Ab(\%)$ y dictamen diferenciador *Natural vs. Reciclado (`RCD`)* | Porcentaje de absorción $Ab(\%)$ en la tabla de componentes para el balance neto de agua |
 | **2.5** | **Mecánica / Geométrica → Módulos 4 y 6** | `IRAM 1532 / 1687-1 / 1687-2 / 1525 / 1512 / 1622` · `UNE-EN 933-3 / 933-4` | Desgaste Los Ángeles (`LA`), Índice de Lajas ($I_{\text{lajas}}$), Coeficiente de Forma ($C_f$) con Asistente Pie de Rey, Sanidad (`IRAM 1525`) y Mortero (`IRAM 1512 / 1622`) | Verificación de aptitud mecánica y advertencias reológicas en *Asesor Técnico de Materiales* |
 | **2.6** | **Química / Calidad → Módulos 4 y 7** | `IRAM 1540 / 1647 / 1674 / 1682` · `ASTM D2419 / C117` · `UNE-EN 933-1 / 933-8` | Finos por lavado (`IRAM 1540`, $< 0.063/0.075\text{ mm}$), efecto camisa, Equivalente de Arena (`EA`, `IRAM 1682`), $\text{Cl}^-$, $\text{SO}_3$ (`IRAM 1647`), `RAS` (`IRAM 1674`) y Piritas ($\Delta S$) | Reglas del *Asesor Técnico de Materiales* y compatibilidad según hormigón en masa, armado o pretensado |
@@ -291,7 +291,7 @@ En **`Laboratorio de Hormigón`**, el balance de agua efectiva aportada o absorb
 
 ### 3. Paso a paso en la app
 
-1. En **`Laboratorio de Áridos` → `Física` → `Módulo 5: Coeficiente de Absorción de Agua`**, verificá que la clasificación del lote (**Árido Natural** o **Árido Reciclado**) sea la correcta; el criterio normativo se aplica automáticamente a partir de esa ficha.
+1. En **`Laboratorio de Áridos` → `Física`**, ubicá la tarjeta **`Módulo 5: Coeficiente de Absorción de Agua`**, dispuesta a **ancho completo horizontal (`100 %`)** debajo de los bloques de Densidades y Humedad (con las pesadas `SSS`/estufa a la izquierda y el dictamen automático a la derecha). Verificá que la clasificación del lote (**Árido Natural** o **Árido Reciclado**) sea la correcta; el criterio normativo se aplica automáticamente a partir de esa ficha.
 2. Ingresá `Masa SSS (M_SSS)` en gramos y `Masa Seca (M_seco)` tras estufa en gramos.
 3. Revisá el valor de `Ab (%)` y su badge (`Apto`, `Advertencia` o `Rechazo`).
 
@@ -417,6 +417,8 @@ $$EA(\%) = \frac{h_{\text{arena}}}{h_{\text{arcilla}}} \times 100$$
 - **Validación física:** $h_{\text{arcilla}} \in (0, 1000]\text{ mm}$ y $0 \le h_{\text{arena}} \le h_{\text{arcilla}}$ (la tarjeta de Equivalente de Arena se oculta automáticamente cuando el árido activo es grueso).
 - **Dictamen:** $EA \ge 75.0\% \to$ **`apto`** (*cualquier clase de exposición*); $70.0\% \le EA < 75.0\% \to$ **`advertencia`** (*restringido a ambiente no agresivo*); $EA < 70.0\% \to$ **`rechazo`** (*exceso de arcilla coloidal: requiere lavado*).
 
+![Figura 2.1 — Ensayo de Equivalente de Arena (IRAM 1682 / ASTM D2419): probeta graduada acotada con lectura de arena sedimentada (ha), lectura de arcilla floculada (hc) y cálculo EA = (ha / hc) × 100](assets/cap02_equivalente_arena_iram1682.svg)
+
 #### C. Durabilidad Química: Cloruros, Sulfatos, `RAS` y Corrección Estequiométrica de Piritas
 
 | Ensayo | Umbral / Regla de Evaluación | Dictamen y Riesgo Estructural |
@@ -438,6 +440,8 @@ El panel inferior **Asesor Técnico de Materiales** unifica todas las lecturas d
 1. Abrí **`Química / Calidad`** y en **Módulo 4** ingresá `Masa Total Seca` y `Masa en Olla Fondo` junto con el origen (`Rodado` o `Machaqueo`). Si ensayás `Arena`, completá también `Lectura Arcilla` y `Lectura Arena` en **Equivalente de Arena**.
 2. En **Módulo 7**, seleccioná el **Tipo de Hormigón a Fabricar** (`Masa`, `Armado` o `Pretensado`), cargá `Cl⁻`, `SO₃` (que se refleja solo en el campo de lectura de Piritas), `Mineralogía RAS` y `Azufre Total (S_total)`.
 3. Revisá al pie de la pestaña el panel **`Asesor Técnico de Materiales`** para leer el diagnóstico integrado.
+
+![Viñeta: Lectura en laboratorio de la capa inferior de arena limpia y la suspensión superior de arcilla floculada en Equivalente de Arena (IRAM 1682)](assets/vineta_02_equivalente_arena.jpg)
 
 ### 4. Caso práctico resuelto (Verificado en la plataforma)
 
@@ -670,11 +674,13 @@ El algoritmo encadena las cuatro matrices oficiales del **Anexo A2-2**:
 
 Cuando el cemento tiene bajos álcalis (`< 0,70%`), las dosis mínimas de ceniza, escoria y humo de sílice se reducen en `5% / 5% / 2%` (pisos `10% / 20% / 4%`); si posee altos álcalis (`1,00–1,25%`), se incrementan en `5% / 10% / 2%`.
 
+![Figura 2.2 — Mecanismo de la Reacción Álcali-Sílice (Anexo A2-2): interfaz árido reactivo–pasta alcalina, expansión del gel RAS con microfisuración y barreras de mitigación (bajo álcali, escoria IRAM 1667 y puzolanas IRAM 1668)](assets/cap02_mecanismo_ras_anexo_a22.svg)
+
 ### 3. Paso a paso en la app
 
 1. En un proyecto bajo perfil **`AR`**, desplegá al pie de **`Laboratorio de Áridos`** el panel **`Verificador CIRSOC 200-24 (Cap. 3)`** y **`Evaluador de Reactividad RAS (Anexo A2-2)`**.
 2. En **Compensación `LFAG` y Calidad Física**, ingresá $PFAF$, $CFAF$, $CFAG$, tildá si aplica desgaste superficial o arena de trituración, elegí el huso de Tabla 3.5 y cargá Los Ángeles (`IRAM 1532`), Lajosidad y Elongación.
-3. En **Evaluador `RAS`**, elegí entre **Región / Cantera** o **Ensayo (`IRAM 1674` / `IRAM 1700`)**, seleccioná condición de humedad, clase estructural ($S1$–$S4$) y tenor de álcalis del cemento para leer el nivel de prevención (`V`–$ZZ$) y las dosis exigidas.
+3. En **Evaluador `RAS` (100 % reactivo al instante)**, elegí entre **Región / Cantera** o **Ensayo (`IRAM 1674` / `IRAM 1700`)**, ingresá la expansión (con coma o punto decimal) y ajustá condición de humedad, clase estructural ($S1$–$S4$) o tenor de álcalis del cemento: el grado de reactividad ($R0$–$R3$), el riesgo (`1`–`5`), el nivel de prevención (`V`–`ZZ`) y las dosis exigidas **se recalculan inmediatamente sin ningún botón manual de cálculo**.
 
 ### 4. Casos prácticos resueltos (Verificados en la plataforma)
 

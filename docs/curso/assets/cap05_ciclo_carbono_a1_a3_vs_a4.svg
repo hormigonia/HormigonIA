@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="460" fill="#FFFFFF"/>
+
+  <!-- Encabezado -->
+  <text x="450" y="36" text-anchor="middle" font-size="14" font-weight="800" letter-spacing="0.2" fill="#111827">FRONTERA DEL CICLO DE VIDA (EN 15804) — ETAPA A1–A3 VS. ETAPA A4 (TRASLADO A OBRA)</text>
+  <line x1="28" y1="48" x2="872" y2="48" stroke="#111827" stroke-width="2.2"/>
+
+  <!-- FRONTERA IZQUIERDA: ETAPA A1-A3 (x=28..466, y=64..372) -->
+  <rect x="28" y="64" width="438" height="308" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="28" y="64" width="438" height="32" fill="#111827"/>
+  <text x="247" y="84" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">ETAPA A1–A3 · CUNA A PUERTA (BENCHMARK 35.755 EPD)</text>
+
+  <!-- Sub-encabezado A1 -->
+  <text x="46" y="114" font-size="10" font-weight="800" fill="#111827">A1 — MATERIAS PRIMAS (88,8 % mediano del total A1–A3)</text>
+
+  <!-- Bloque Clínker (Rojo) -->
+  <rect x="46" y="124" width="402" height="58" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+  <rect x="46" y="124" width="10" height="58" fill="#DC2626"/>
+  <text x="68" y="146" font-size="10.6" font-weight="800" fill="#DC2626">Clínker Portland · IRAM 50000 / 50001</text>
+  <text x="68" y="165" font-size="9.5" fill="#111827">Factor: 0,42 – 0,83 kg CO₂/kg  (CPN: 0,83 · CPC: 0,62 · CAH: 0,42)</text>
+
+  <!-- Bloque Adiciones SCM (Verde) -->
+  <rect x="46" y="190" width="402" height="60" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+  <rect x="46" y="190" width="10" height="60" fill="#15803D"/>
+  <text x="68" y="212" font-size="10.6" font-weight="800" fill="#15803D">Adiciones minerales (SCM) y bajo clínker</text>
+  <text x="68" y="230" font-size="9.3" fill="#111827">Escoria IRAM 1667 (0,08) · Puzolanas/Ceniza IRAM 1668 (0,02)</text>
+  <text x="68" y="243" font-size="8.9" fill="#4B5563">Cemento ternario LC3 (0,50 kg CO₂/kg) · Humo de sílice (0,03)</text>
+
+  <!-- Bloque Áridos, agua y aditivos (Ocre) -->
+  <rect x="46" y="258" width="402" height="44" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="46" y="258" width="10" height="44" fill="#B45309"/>
+  <text x="68" y="277" font-size="10" font-weight="800" fill="#B45309">Áridos, agua y aditivos químicos</text>
+  <text x="68" y="293" font-size="9.1" fill="#111827">Arena 0,005 · Grava 0,008 · Agua 0,001 · Aditivo PCE 1,50 kg CO₂/kg</text>
+
+  <!-- Bloque A2 + A3 (Gris) -->
+  <rect x="46" y="312" width="402" height="46" fill="#E5E7EB" stroke="#4B5563" stroke-width="1.8"/>
+  <text x="62" y="331" font-size="9.8" font-weight="800" fill="#111827">A2 + A3 — Acarreo de insumos (8,6 %) y operación en planta (2,2 %)</text>
+  <text x="62" y="347" font-size="9.2" fill="#4B5563">Perfiles: Cercano 25,0  ·  Medio 35,0  ·  Lejano 55,0 kg CO₂/m³</text>
+
+  <!-- FLECHA CENTRAL PUERTA DE PLANTA (x=466..506) -->
+  <line x1="466" y1="218" x2="498" y2="218" stroke="#111827" stroke-width="2.4"/>
+  <polygon points="496,212 506,218 496,224" fill="#111827"/>
+  <text x="486" y="206" text-anchor="middle" font-size="8" font-weight="700" fill="#4B5563">Salida</text>
+
+  <!-- FRONTERA DERECHA: ETAPA A4 (x=506..872, y=64..372) -->
+  <rect x="506" y="64" width="366" height="308" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="506" y="64" width="366" height="32" fill="#1D4ED8"/>
+  <text x="689" y="84" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">ETAPA A4 · TRANSPORTE DEL HORMIGÓN FRESCO</text>
+
+  <!-- Rama Superior: Elaboración In Situ (Verde) -->
+  <rect x="524" y="114" width="330" height="106" fill="#DCFCE7" stroke="#15803D" stroke-width="2.2"/>
+  <text x="540" y="136" font-size="10.8" font-weight="800" fill="#15803D">OPCIÓN 1 · ELABORACIÓN IN SITU</text>
+  <text x="540" y="152" font-size="9.2" fill="#111827">Hormigonera o planta instalada en la misma obra</text>
+  <line x1="540" y1="162" x2="838" y2="162" stroke="#15803D" stroke-width="0.9"/>
+  <text x="540" y="182" font-size="10.4" font-weight="800" fill="#15803D">0,0 km  ·  0 min de traslado</text>
+  <text x="540" y="202" font-size="12.5" font-weight="800" fill="#111827">GWP A4 = 0,00 kg CO₂/m³</text>
+
+  <!-- Rama Inferior: Planta Externa (Azul) -->
+  <rect x="524" y="236" width="330" height="122" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.2"/>
+  <text x="540" y="258" font-size="10.8" font-weight="800" fill="#1D4ED8">OPCIÓN 2 · PLANTA EXTERNA (MIXER)</text>
+  <text x="540" y="274" font-size="9.2" fill="#111827">Viaje redondo en camión motohormigonero</text>
+  <!-- Ícono geométrico camión mixer -->
+  <rect x="756" y="286" width="22" height="16" fill="#1D4ED8" stroke="#111827" stroke-width="1.2"/>
+  <polygon points="780,282 818,286 818,300 780,304" fill="#FFFFFF" stroke="#111827" stroke-width="1.4"/>
+  <circle cx="766" cy="306" r="5" fill="#111827"/>
+  <circle cx="808" cy="306" r="5" fill="#111827"/>
+  <line x1="540" y1="284" x2="742" y2="284" stroke="#1D4ED8" stroke-width="0.9"/>
+  <text x="540" y="302" font-size="9.1" fill="#111827">Ida 1,15 + vuelta 0,85 = 2,00 kg CO₂/km</text>
+  <text x="540" y="324" font-size="11.2" font-weight="800" fill="#111827">GWP A4 = (2,00 · d_obra) / V_mixer</text>
+  <text x="540" y="344" font-size="8.9" fill="#1D4ED8">Ej.: mixer 8 m³ a 20 km → +5,00 kg CO₂/m³</text>
+
+  <!-- BARRA INFERIOR TOTAL A1-A4 -->
+  <rect x="28" y="388" width="844" height="44" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <text x="450" y="415" text-anchor="middle" font-size="10.8" font-weight="800" fill="#111827">Huella Total en Pie de Obra (A1–A4)  =  GWP A1–A3 (comparada contra P20 / P50 / P80)  +  GWP A4 (desagregada)</text>
+</svg>

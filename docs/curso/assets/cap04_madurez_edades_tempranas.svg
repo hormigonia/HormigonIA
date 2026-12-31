@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="460" fill="#FFFFFF"/>
+
+  <!-- Encabezado -->
+  <text x="450" y="36" text-anchor="middle" font-size="13.8" font-weight="800" letter-spacing="0.2" fill="#111827">EDADES TEMPRANAS (7 / 14 / 28 D), MADUREZ (ASTM C1074) Y TEMPERATURA FRESCA (IRAM 1893)</text>
+  <line x1="28" y1="48" x2="872" y2="48" stroke="#111827" stroke-width="2.2"/>
+
+  <!-- PANEL IZQUIERDO: CURVA f'c(t) / f'c,28 (x=28..532, y=62..432) -->
+  <rect x="28" y="62" width="504" height="370" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="28" y="62" width="504" height="28" fill="#111827"/>
+  <text x="280" y="80" text-anchor="middle" font-size="10.6" font-weight="700" fill="#FFFFFF">CURVA DE EVOLUCIÓN RELATIVA f'c(t) / f'c,28</text>
+
+  <!-- Ejes (origen x=84, y=354; max x=494, top y=120; y_100=146 -> h=208 px para 1,00) -->
+  <!-- Grilla horizontal -->
+  <line x1="84" y1="354" x2="494" y2="354" stroke="#111827" stroke-width="2.2"/>
+  <line x1="84" y1="116" x2="84" y2="354" stroke="#111827" stroke-width="2.2"/>
+
+  <line x1="84" y1="146" x2="494" y2="146" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="76" y="150" text-anchor="end" font-size="9.5" font-weight="700" fill="#15803D">1,00</text>
+
+  <line x1="84" y1="171" x2="494" y2="171" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="76" y="175" text-anchor="end" font-size="9.5" font-weight="700" fill="#1D4ED8">0,88</text>
+
+  <line x1="84" y1="208" x2="494" y2="208" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="76" y="212" text-anchor="end" font-size="9.5" font-weight="700" fill="#B45309">0,70</text>
+
+  <line x1="84" y1="250" x2="494" y2="250" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="76" y="254" text-anchor="end" font-size="9" fill="#4B5563">0,50</text>
+
+  <line x1="84" y1="302" x2="494" y2="302" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="76" y="306" text-anchor="end" font-size="9" fill="#4B5563">0,25</text>
+
+  <text x="76" y="357" text-anchor="end" font-size="9" fill="#4B5563">0,00</text>
+
+  <!-- Escala eje X: 0 d -> 84; 7 d -> 182; 14 d -> 280; 28 d -> 476 -->
+  <line x1="182" y1="208" x2="182" y2="354" stroke="#B45309" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <line x1="280" y1="171" x2="280" y2="354" stroke="#1D4ED8" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <line x1="476" y1="146" x2="476" y2="354" stroke="#15803D" stroke-width="1.1" stroke-dasharray="4,3"/>
+
+  <text x="182" y="372" text-anchor="middle" font-size="9.8" font-weight="700" fill="#B45309">7 d</text>
+  <text x="280" y="372" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1D4ED8">14 d</text>
+  <text x="476" y="372" text-anchor="middle" font-size="9.8" font-weight="700" fill="#15803D">28 d</text>
+  <text x="289" y="392" text-anchor="middle" font-size="9.8" font-weight="700" fill="#111827">Edad de curado normalizado (días)</text>
+
+  <!-- Curva evolutiva suave -->
+  <path d="M84,354 C112,282 140,236 182,208 C220,185 246,177 280,171 C340,160 410,151 476,146" fill="none" stroke="#1D4ED8" stroke-width="2.6"/>
+
+  <!-- Hito 7 d -->
+  <circle cx="182" cy="208" r="6" fill="#FEF3C7" stroke="#B45309" stroke-width="2.2"/>
+  <rect x="108" y="232" width="136" height="36" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4"/>
+  <text x="176" y="247" text-anchor="middle" font-size="9.2" font-weight="800" fill="#B45309">7 d → 0,70</text>
+  <text x="176" y="261" text-anchor="middle" font-size="8.4" fill="#111827">Proyección: f'c,7 / 0,70</text>
+
+  <!-- Hito 14 d -->
+  <circle cx="280" cy="171" r="6" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.2"/>
+  <rect x="234" y="196" width="142" height="36" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.4"/>
+  <text x="305" y="211" text-anchor="middle" font-size="9.2" font-weight="800" fill="#1D4ED8">14 d → 0,88</text>
+  <text x="305" y="225" text-anchor="middle" font-size="8.4" fill="#111827">Ajuste: f'c,14 / 0,88</text>
+
+  <!-- Hito 28 d -->
+  <circle cx="476" cy="146" r="6" fill="#DCFCE7" stroke="#15803D" stroke-width="2.2"/>
+  <rect x="348" y="102" width="166" height="34" fill="#DCFCE7" stroke="#15803D" stroke-width="1.4"/>
+  <text x="431" y="117" text-anchor="middle" font-size="9.2" font-weight="800" fill="#15803D">28 d → 1,00</text>
+  <text x="431" y="130" text-anchor="middle" font-size="8.4" fill="#111827">Conformidad reglamentaria</text>
+
+  <text x="280" y="416" text-anchor="middle" font-size="9" fill="#4B5563">Permite evaluar tendencias y reformular sin paralizar la obra esperando 28 días</text>
+
+  <!-- PANEL DERECHO SUPERIOR: MADUREZ NURSE-SAUL (x=550..872, y=62..242) -->
+  <rect x="550" y="62" width="322" height="180" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="550" y="62" width="322" height="28" fill="#1D4ED8"/>
+  <text x="711" y="80" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">MADUREZ NURSE–SAUL (ASTM C1074)</text>
+
+  <!-- Área integrada T(t) - T0 -->
+  <line x1="576" y1="168" x2="848" y2="168" stroke="#111827" stroke-width="1.6"/>
+  <line x1="576" y1="104" x2="576" y2="168" stroke="#111827" stroke-width="1.6"/>
+  <path d="M576,168 L576,136 Q646,112 716,130 T838,118 L838,168 Z" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.8"/>
+  <text x="582" y="162" font-size="8.5" font-weight="700" fill="#111827">T₀ = −10 °C (dato base)</text>
+  <text x="708" y="142" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1D4ED8">Área = Madurez M(t)</text>
+
+  <rect x="568" y="180" width="286" height="48" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.3"/>
+  <text x="711" y="199" text-anchor="middle" font-size="10.4" font-weight="800" fill="#111827">M(t) = Σ máx(0 ; Ti + 10) · Δti</text>
+  <text x="711" y="216" text-anchor="middle" font-size="8.9" fill="#4B5563">Unidades: °C·h o °C·día · CIRSOC 200-24 art. 6.3.3</text>
+
+  <!-- PANEL DERECHO INFERIOR: TEMPERATURA FRESCA (x=550..872, y=256..432) -->
+  <rect x="550" y="256" width="322" height="176" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="550" y="256" width="322" height="28" fill="#111827"/>
+  <text x="711" y="274" text-anchor="middle" font-size="9.8" font-weight="700" fill="#FFFFFF">TEMP. FRESCA (IRAM 1893 / ASTM C1064)</text>
+
+  <!-- Barra térmica segmentada -->
+  <rect x="570" y="310" width="84" height="36" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.8"/>
+  <text x="612" y="326" text-anchor="middle" font-size="9.2" font-weight="800" fill="#1D4ED8">FRÍO</text>
+  <text x="612" y="339" text-anchor="middle" font-size="8.6" fill="#111827">&lt; 10,0 °C</text>
+
+  <rect x="654" y="310" width="114" height="36" fill="#DCFCE7" stroke="#15803D" stroke-width="2.2"/>
+  <text x="711" y="326" text-anchor="middle" font-size="9.2" font-weight="800" fill="#15803D">ADMISIBLE (AR)</text>
+  <text x="711" y="339" text-anchor="middle" font-size="8.6" font-weight="700" fill="#111827">10,0 a 32,0 °C</text>
+
+  <rect x="768" y="310" width="84" height="36" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8"/>
+  <text x="810" y="326" text-anchor="middle" font-size="9.2" font-weight="800" fill="#DC2626">CÁLIDO</text>
+  <text x="810" y="339" text-anchor="middle" font-size="8.6" fill="#111827">&gt; 32,0 °C</text>
+
+  <!-- Cotas y notas térmicas -->
+  <text x="654" y="362" text-anchor="middle" font-size="8.5" font-weight="700" fill="#111827">10 °C</text>
+  <text x="768" y="362" text-anchor="middle" font-size="8.5" font-weight="700" fill="#111827">32 °C</text>
+
+  <rect x="570" y="374" width="282" height="44" fill="#FFFFFF" stroke="#4B5563" stroke-width="1"/>
+  <text x="711" y="392" text-anchor="middle" font-size="8.9" fill="#111827">Bajo 10 °C: retardo de fraguado / riesgo de helada</text>
+  <text x="711" y="407" text-anchor="middle" font-size="8.9" fill="#4B5563">Perfil ES (CódE-21): ventana 5,0 a 35,0 °C</text>
+</svg>

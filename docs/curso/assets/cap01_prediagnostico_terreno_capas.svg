@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="460" fill="#FFFFFF"/>
+
+  <!-- Encabezado -->
+  <text x="450" y="38" text-anchor="middle" font-size="15" font-weight="800" letter-spacing="0.4" fill="#111827">PRE-DIAGNÓSTICO INTEGRAL DEL TERRENO — ARQUITECTURA MULTICAPA DEL SITIO</text>
+  <line x1="28" y1="50" x2="872" y2="50" stroke="#111827" stroke-width="2.2"/>
+  <text x="450" y="64" text-anchor="middle" font-size="10.5" fill="#4B5563">Seis capas científicas complementarias integradas en español técnico para planificar la campaña geotécnica</text>
+
+  <!-- COLUMNA IZQUIERDA: 6 CAPAS APILADAS (x=28..574, y=76..420, h=52 c/u, gap=6) -->
+
+  <!-- Capa 1: Topografía -->
+  <rect x="28" y="76" width="546" height="52" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="28" y="76" width="10" height="52" fill="#15803D"/>
+  <!-- Ícono geométrico: relieve/pendiente -->
+  <polygon points="50,115 64,91 74,106 84,88 96,115" fill="#DCFCE7" stroke="#15803D" stroke-width="1.6"/>
+  <line x1="48" y1="115" x2="98" y2="115" stroke="#111827" stroke-width="1.2"/>
+  <text x="112" y="96" font-size="11.5" font-weight="700" fill="#111827">1. TOPOGRAFÍA SATELITAL · Copernicus DEM (30 m)</text>
+  <text x="112" y="114" font-size="10.2" fill="#4B5563">Cota (m s.n.m.) · Pendiente media (%) · Rumbo de escurrimiento · Índice TPI</text>
+
+  <!-- Capa 2: Hidrografía -->
+  <rect x="28" y="134" width="546" height="52" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.2"/>
+  <rect x="28" y="134" width="10" height="52" fill="#1D4ED8"/>
+  <!-- Ícono geométrico: cauce / ondas -->
+  <path d="M50,152 Q61,144 72,152 T94,152" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+  <path d="M50,162 Q61,154 72,162 T94,162" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+  <path d="M50,172 Q61,164 72,172 T94,172" fill="none" stroke="#1D4ED8" stroke-width="1.4"/>
+  <text x="112" y="154" font-size="11.5" font-weight="700" fill="#111827">2. HIDROGRAFÍA CERCANA · Radio de exploración 1.000 m</text>
+  <text x="112" y="172" font-size="10.2" fill="#1D4ED8">Cursos permanentes e intermitentes · Canales y humedales · Distancia mínima al lote</text>
+
+  <!-- Capa 3: Climatología -->
+  <rect x="28" y="192" width="546" height="52" fill="#F8FAFC" stroke="#1D4ED8" stroke-width="2.2"/>
+  <rect x="28" y="192" width="10" height="52" fill="#1D4ED8"/>
+  <!-- Ícono geométrico: histograma lluvia -->
+  <rect x="52" y="218" width="7" height="14" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.1"/>
+  <rect x="63" y="206" width="7" height="26" fill="#1D4ED8" stroke="#1D4ED8" stroke-width="1.1"/>
+  <rect x="74" y="212" width="7" height="20" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.1"/>
+  <rect x="85" y="222" width="7" height="10" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.1"/>
+  <line x1="48" y1="232" x2="96" y2="232" stroke="#111827" stroke-width="1.2"/>
+  <text x="112" y="212" font-size="11.5" font-weight="700" fill="#111827">3. CLIMATOLOGÍA DECENAL · Serie ERA5-Land (10 años)</text>
+  <text x="112" y="230" font-size="10.2" fill="#4B5563">Precipitación media anual (mm/año) · Mes más lluvioso · Régimen hídrico regional</text>
+
+  <!-- Capa 4: Susceptibilidad a Napa Somera -->
+  <rect x="28" y="250" width="546" height="52" fill="#DBEAFE" stroke="#111827" stroke-width="2.2"/>
+  <rect x="28" y="250" width="10" height="52" fill="#111827"/>
+  <!-- Ícono geométrico: nivel freático -->
+  <line x1="50" y1="274" x2="94" y2="274" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="5,3"/>
+  <polygon points="72,274 65,263 79,263" fill="#1D4ED8"/>
+  <rect x="50" y="276" width="44" height="14" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.1"/>
+  <line x1="56" y1="283" x2="88" y2="283" stroke="#1D4ED8" stroke-width="1.2"/>
+  <text x="112" y="270" font-size="11.5" font-weight="700" fill="#111827">4. SUSCEPTIBILIDAD A NAPA FREÁTICA SOMERA</text>
+  <text x="112" y="288" font-size="10.2" fill="#4B5563">Cruce físico: posición TPI + pendiente + cercanía hídrica + lluvia + textura fina</text>
+
+  <!-- Capa 5: Perfil Edafológico -->
+  <rect x="28" y="308" width="546" height="52" fill="#FEF3C7" stroke="#B45309" stroke-width="2.2"/>
+  <rect x="28" y="308" width="10" height="52" fill="#B45309"/>
+  <!-- Ícono geométrico: 4 horizontes de suelo -->
+  <rect x="52" y="317" width="40" height="8" fill="#B45309" stroke="#111827" stroke-width="0.9"/>
+  <rect x="52" y="325" width="40" height="8" fill="#FEF3C7" stroke="#111827" stroke-width="0.9"/>
+  <rect x="52" y="333" width="40" height="9" fill="#E5E7EB" stroke="#111827" stroke-width="0.9"/>
+  <rect x="52" y="342" width="40" height="9" fill="#FEF3C7" stroke="#111827" stroke-width="0.9"/>
+  <text x="112" y="328" font-size="11.5" font-weight="700" fill="#111827">5. PERFIL EDAFOLÓGICO · ISRIC SoilGrids 2.0 (0 – 200 cm · 250 m)</text>
+  <text x="112" y="346" font-size="10.2" fill="#B45309">6 horizontes: Arena, limo y arcilla (%) · Densidad aparente · pH · CEC · Banda P05–P95</text>
+
+  <!-- Capa 6: Geología Regional -->
+  <rect x="28" y="366" width="546" height="52" fill="#E5E7EB" stroke="#111827" stroke-width="2.2"/>
+  <rect x="28" y="366" width="10" height="52" fill="#4B5563"/>
+  <!-- Ícono geométrico: estratos geológicos -->
+  <polygon points="52,380 92,376 92,387 52,391" fill="#FFFFFF" stroke="#111827" stroke-width="1"/>
+  <polygon points="52,391 92,387 92,398 52,402" fill="#4B5563" stroke="#111827" stroke-width="1"/>
+  <polygon points="52,402 92,398 92,409 52,409" fill="#B45309" stroke="#111827" stroke-width="1"/>
+  <text x="112" y="386" font-size="11.5" font-weight="700" fill="#111827">6. GEOLOGÍA REGIONAL · Macrostrat (en español técnico)</text>
+  <text x="112" y="404" font-size="10.2" fill="#4B5563">Unidad o formación geológica · Edad estratigráfica · Litología regional dominante</text>
+
+  <!-- LLAVE ORTOGONAL CENTRAL (x=574..614) -->
+  <path d="M582,82 L594,82 L594,412 L582,412" fill="none" stroke="#111827" stroke-width="2.2"/>
+  <line x1="594" y1="210" x2="611" y2="210" stroke="#111827" stroke-width="2.2"/>
+  <polygon points="609,205 618,210 609,215" fill="#111827"/>
+
+  <!-- PANEL DERECHO: ALERTAS Y ALCANCE (x=620..872, y=76..418) -->
+  <rect x="620" y="76" width="252" height="248" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="620" y="76" width="252" height="30" fill="#111827"/>
+  <text x="746" y="96" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="0.4" fill="#FFFFFF">ALERTAS TEMPRANAS DE CAMPAÑA</text>
+
+  <!-- 4 Tarjetas de Alerta -->
+  <rect x="634" y="118" width="224" height="42" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="644" y="135" font-size="10.2" font-weight="700" fill="#DC2626">Sulfatos o acidez (pH &lt; 5,5)</text>
+  <text x="644" y="151" font-size="9.4" fill="#4B5563">Análisis químico de suelo y napa freática</text>
+
+  <rect x="634" y="168" width="224" height="42" fill="#FEF3C7" stroke="#B45309" stroke-width="1.6"/>
+  <text x="644" y="185" font-size="10.2" font-weight="700" fill="#B45309">Karst / carbonatos solubles</text>
+  <text x="644" y="201" font-size="9.4" fill="#4B5563">Sondeos profundos ante oquedades</text>
+
+  <rect x="634" y="218" width="224" height="42" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="644" y="235" font-size="10.2" font-weight="700" fill="#DC2626">Arcillas expansivas (CEC)</text>
+  <text x="644" y="251" font-size="9.4" fill="#4B5563">Atterberg, Lambe y edómetro (hinchamiento)</text>
+
+  <rect x="634" y="268" width="224" height="42" fill="#FEF3C7" stroke="#B45309" stroke-width="1.6"/>
+  <text x="644" y="285" font-size="10.2" font-weight="700" fill="#B45309">Colapsabilidad (loess / limos)</text>
+  <text x="644" y="301" font-size="9.4" fill="#4B5563">Ensayo de colapso por saturación inalterada</text>
+
+  <!-- Caja inferior Alcance Reglamentario -->
+  <rect x="620" y="336" width="252" height="82" fill="#DCFCE7" stroke="#15803D" stroke-width="2.2"/>
+  <text x="746" y="357" text-anchor="middle" font-size="10.5" font-weight="800" fill="#15803D">ALCANCE REGLAMENTARIO</text>
+  <line x1="636" y1="364" x2="856" y2="364" stroke="#15803D" stroke-width="0.9"/>
+  <text x="746" y="381" text-anchor="middle" font-size="9.8" fill="#111827">Orientativo para pliego de campaña.</text>
+  <text x="746" y="396" text-anchor="middle" font-size="9.8" fill="#111827">No sustituye calicatas, ensayos SPT,</text>
+  <text x="746" y="410" text-anchor="middle" font-size="9.8" fill="#111827">freatímetro in situ ni laboratorio.</text>
+
+  <!-- Pie discreto -->
+  <text x="450" y="438" text-anchor="middle" font-size="9.2" fill="#4B5563">Estudio de Suelos · Subpestaña inicial dedicada · Los datos se comparten en solo lectura desde la ubicación fijada en Proyecto y Obra</text>
+</svg>

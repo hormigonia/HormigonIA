@@ -7,27 +7,27 @@
   "redirects": [
     {
       "source": "/curso",
-      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261228-144p",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261231-152p",
       "permanent": true
     },
     {
       "source": "/curso/",
-      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261228-144p",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261231-152p",
       "permanent": true
     },
     {
       "source": "/curso/:path*",
-      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261228-144p",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261231-152p",
       "permanent": true
     },
     {
       "source": "/manual_tecnico.html",
-      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261228-144p",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261231-152p",
       "permanent": true
     },
     {
       "source": "/manual_usuario.html",
-      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261228-144p",
+      "destination": "https://tjhdjmwcesrwrfbubtbs.supabase.co/storage/v1/object/public/curso-tecnico/HormigonIA_Curso_Tecnico.pdf?v=20261231-152p",
       "permanent": true
     }
   ],

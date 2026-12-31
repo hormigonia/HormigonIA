@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="460" fill="#FFFFFF"/>
+
+  <!-- Encabezado -->
+  <text x="450" y="36" text-anchor="middle" font-size="14.5" font-weight="800" letter-spacing="0.3" fill="#111827">MECANISMO DE REACCIÓN ÁLCALI-SÍLICE (RAS) Y MITIGACIÓN — CIRSOC 200-24 ANEXO A2-2</text>
+  <line x1="28" y1="48" x2="872" y2="48" stroke="#111827" stroke-width="2.2"/>
+
+  <!-- PANEL 1: INTERFAZ ÁRIDO – PASTA (x=28..292, y=64..424) -->
+  <rect x="28" y="64" width="264" height="360" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="28" y="64" width="264" height="30" fill="#B45309"/>
+  <text x="160" y="84" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">1. INTERFAZ ÁRIDO – PASTA</text>
+
+  <!-- Matriz pasta alcalina -->
+  <rect x="46" y="110" width="228" height="196" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.6"/>
+  <!-- Grano poligonal de árido reactivo -->
+  <polygon points="104,162 172,148 218,192 204,254 134,264 94,218" fill="#FEF3C7" stroke="#B45309" stroke-width="2.2"/>
+  <text x="156" y="204" text-anchor="middle" font-size="10.5" font-weight="800" fill="#B45309">ÁRIDO CON</text>
+  <text x="156" y="218" text-anchor="middle" font-size="10.5" font-weight="800" fill="#B45309">SÍLICE REACTIVA</text>
+  <text x="156" y="233" text-anchor="middle" font-size="8.8" fill="#111827">Grados R1 – R3</text>
+
+  <!-- Iones alcalinos entrando -->
+  <text x="72" y="132" font-size="9.5" font-weight="700" fill="#1D4ED8">Na⁺</text>
+  <text x="236" y="136" font-size="9.5" font-weight="700" fill="#1D4ED8">K⁺</text>
+  <text x="64" y="286" font-size="9.5" font-weight="700" fill="#1D4ED8">OH⁻</text>
+  <text x="220" y="288" font-size="9.5" font-weight="700" fill="#1D4ED8">H₂O</text>
+
+  <line x1="88" y1="138" x2="112" y2="162" stroke="#1D4ED8" stroke-width="1.6"/>
+  <polygon points="106,161 114,164 111,156" fill="#1D4ED8"/>
+  <line x1="230" y1="143" x2="206" y2="170" stroke="#1D4ED8" stroke-width="1.6"/>
+  <polygon points="205,164 204,172 211,169" fill="#1D4ED8"/>
+  <line x1="86" y1="274" x2="108" y2="250" stroke="#1D4ED8" stroke-width="1.6"/>
+  <polygon points="109,256 110,248 103,251" fill="#1D4ED8"/>
+
+  <!-- Pie panel 1 -->
+  <rect x="46" y="320" width="228" height="86" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="160" y="340" text-anchor="middle" font-size="10" font-weight="700" fill="#B45309">Evaluación de reactividad</text>
+  <text x="160" y="357" text-anchor="middle" font-size="9.2" fill="#111827">IRAM 1674 (barra de mortero 16 d)</text>
+  <text x="160" y="372" text-anchor="middle" font-size="9.2" fill="#111827">IRAM 1700 (prismas 38 / 60 °C)</text>
+  <text x="160" y="392" text-anchor="middle" font-size="8.8" fill="#4B5563">Requiere humedad + álcalis + sílice</text>
+
+  <!-- Flecha 1 -> 2 -->
+  <line x1="292" y1="244" x2="306" y2="244" stroke="#111827" stroke-width="2.2"/>
+  <polygon points="304,239 312,244 304,249" fill="#111827"/>
+
+  <!-- PANEL 2: EXPANSIÓN DEL GEL Y FISURAS (x=312..576, y=64..424) -->
+  <rect x="312" y="64" width="264" height="360" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="312" y="64" width="264" height="30" fill="#DC2626"/>
+  <text x="444" y="84" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">2. EXPANSIÓN DEL GEL Y FISURAS</text>
+
+  <!-- Matriz hormigón -->
+  <rect x="330" y="110" width="228" height="196" fill="#E5E7EB" stroke="#4B5563" stroke-width="1.6"/>
+  <!-- Halo expansivo de gel RAS -->
+  <polygon points="376,154 456,136 516,184 500,260 416,274 366,220" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <!-- Grano interior reducido -->
+  <polygon points="392,168 450,154 494,192 480,248 424,258 384,218" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8"/>
+  <text x="442" y="205" text-anchor="middle" font-size="9.8" font-weight="800" fill="#DC2626">GEL RAS</text>
+  <text x="442" y="219" text-anchor="middle" font-size="8.6" fill="#DC2626">absorbe H₂O</text>
+  <text x="442" y="232" text-anchor="middle" font-size="8.6" font-weight="700" fill="#111827">expansión</text>
+
+  <!-- Microfisuras radiales rojas -->
+  <polyline points="376,154 358,142 346,126" fill="none" stroke="#DC2626" stroke-width="2.2"/>
+  <polyline points="516,184 536,174 550,162" fill="none" stroke="#DC2626" stroke-width="2.2"/>
+  <polyline points="500,260 520,278 542,292" fill="none" stroke="#DC2626" stroke-width="2.2"/>
+  <polyline points="366,220 348,236 336,258" fill="none" stroke="#DC2626" stroke-width="2.2"/>
+  <polyline points="456,136 462,122 478,114" fill="none" stroke="#DC2626" stroke-width="2"/>
+
+  <!-- Pie panel 2 -->
+  <rect x="330" y="320" width="228" height="86" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="444" y="340" text-anchor="middle" font-size="10" font-weight="800" fill="#DC2626">Daño estructural progresivo</text>
+  <text x="444" y="357" text-anchor="middle" font-size="9.2" fill="#111827">Fisuración en mapa ("piel de cocodrilo")</text>
+  <text x="444" y="372" text-anchor="middle" font-size="9.2" fill="#111827">Pérdida de módulo y durabilidad</text>
+  <text x="444" y="392" text-anchor="middle" font-size="8.8" font-weight="700" fill="#DC2626">Riesgo 1 – 5 × Clase S1 – S4 → V a ZZ</text>
+
+  <!-- Flecha 2 -> 3 -->
+  <line x1="576" y1="244" x2="590" y2="244" stroke="#111827" stroke-width="2.2"/>
+  <polygon points="588,239 596,244 588,249" fill="#111827"/>
+
+  <!-- PANEL 3: BARRERAS DE PREVENCIÓN (x=596..872, y=64..424) -->
+  <rect x="596" y="64" width="276" height="360" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="596" y="64" width="276" height="30" fill="#15803D"/>
+  <text x="734" y="84" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">3. BARRERAS DE PREVENCIÓN (V – ZZ)</text>
+
+  <!-- Bloque Verde 1 -->
+  <rect x="614" y="112" width="240" height="72" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+  <text x="626" y="132" font-size="10.4" font-weight="800" fill="#15803D">A. CONTROL DE ÁLCALIS</text>
+  <text x="626" y="149" font-size="9.4" fill="#111827">≤ 1,8 a 3,0 kg Na₂Oeq/m³</text>
+  <text x="626" y="164" font-size="9" fill="#4B5563">Cemento RRAA (IRAM 50001)</text>
+  <text x="626" y="177" font-size="8.6" fill="#4B5563">según nivel W, X, Y, Z o ZZ</text>
+
+  <!-- Bloque Verde 2 -->
+  <rect x="614" y="196" width="240" height="68" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+  <text x="626" y="216" font-size="10.4" font-weight="800" fill="#15803D">B. ESCORIA DE ALTO HORNO</text>
+  <text x="626" y="233" font-size="9.4" fill="#111827">IRAM 1667 · Dosis 25 % a 60 %</text>
+  <text x="626" y="249" font-size="9" fill="#4B5563">Fija álcalis y refina porosidad capilar</text>
+
+  <!-- Bloque Verde 3 -->
+  <rect x="614" y="276" width="240" height="68" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+  <text x="626" y="296" font-size="10.4" font-weight="800" fill="#15803D">C. PUZOLANAS Y CENIZA</text>
+  <text x="626" y="313" font-size="9.4" fill="#111827">IRAM 1668 · Dosis 15 % a 30 %</text>
+  <text x="626" y="329" font-size="9" fill="#4B5563">o humo de sílice (5 % a 12 %)</text>
+
+  <!-- Pie panel 3 -->
+  <rect x="614" y="356" width="240" height="50" fill="#111827"/>
+  <text x="734" y="376" text-anchor="middle" font-size="9.6" font-weight="700" fill="#FFFFFF">NIVELES Z Y ZZ</text>
+  <text x="734" y="393" text-anchor="middle" font-size="8.9" fill="#DCFCE7">Doble barrera obligatoria o reemplazo</text>
+
+  <!-- Pie general -->
+  <text x="450" y="442" text-anchor="middle" font-size="9.2" fill="#4B5563">Evaluador RAS Anexo A2-2 · Cálculo instantáneo al modificar región, expansión, exposición, clase estructural o álcalis</text>
+</svg>

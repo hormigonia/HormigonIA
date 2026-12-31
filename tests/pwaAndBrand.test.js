@@ -10,7 +10,7 @@ import {
 
 const ROOT = process.cwd();
 const PUB = path.join(ROOT, "public");
-const PDF_URL_VERSION = "?v=20261228-144p";
+const PDF_URL_VERSION = "?v=20261231-152p";
 
 function readJpegDimensions(buf) {
   let i = 2;

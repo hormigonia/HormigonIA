@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="460" fill="#FFFFFF"/>
+
+  <!-- Encabezado -->
+  <text x="450" y="36" text-anchor="middle" font-size="14.5" font-weight="800" letter-spacing="0.3" fill="#111827">ENSAYOS DE CONTROL EN CAMPO — CONO DE ARENA (IRAM 10526) Y PENETRÓMETRO DCP (ASTM D6951)</text>
+  <line x1="28" y1="48" x2="872" y2="48" stroke="#111827" stroke-width="2.2"/>
+
+  <!-- PANEL IZQUIERDO: CONO DE ARENA (x=28..440, y=62..432) -->
+  <rect x="28" y="62" width="412" height="370" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="28" y="62" width="412" height="28" fill="#111827"/>
+  <text x="234" y="80" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">A. CONO DE ARENA (IRAM 10526 / ASTM D1556)</text>
+
+  <!-- Frasco invertido superior con arena patrón -->
+  <rect x="172" y="108" width="84" height="74" rx="6" fill="#DBEAFE" stroke="#111827" stroke-width="2.2"/>
+  <rect x="175" y="138" width="78" height="41" rx="3" fill="#FEF3C7" stroke="#B45309" stroke-width="0.9"/>
+  <text x="214" y="162" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B45309">Arena patrón</text>
+  <text x="214" y="128" text-anchor="middle" font-size="8.8" fill="#1D4ED8">M_ini → M_sob</text>
+
+  <!-- Cuello y válvula -->
+  <rect x="200" y="182" width="28" height="16" fill="#E5E7EB" stroke="#111827" stroke-width="2.2"/>
+  <line x1="194" y1="190" x2="234" y2="190" stroke="#111827" stroke-width="2"/>
+  <circle cx="236" cy="190" r="4" fill="#DC2626"/>
+
+  <!-- Cono metálico (doble embudo) -->
+  <polygon points="200,198 228,198 264,254 164,254" fill="#E5E7EB" stroke="#111827" stroke-width="2.2"/>
+  <text x="214" y="236" text-anchor="middle" font-size="9" font-weight="700" fill="#111827">Cono</text>
+  <text x="214" y="247" text-anchor="middle" font-size="8.5" fill="#4B5563">M_cono</text>
+
+  <!-- Placa base metálica -->
+  <rect x="114" y="254" width="60" height="8" fill="#4B5563" stroke="#111827" stroke-width="1.6"/>
+  <rect x="254" y="254" width="60" height="8" fill="#4B5563" stroke="#111827" stroke-width="1.6"/>
+
+  <!-- Suelo compactado y hoyo excavado -->
+  <rect x="52" y="262" width="364" height="82" fill="#FEF3C7" stroke="#B45309" stroke-width="1.1"/>
+  <rect x="174" y="262" width="80" height="58" fill="#FFFFFF" stroke="#111827" stroke-width="2"/>
+  <rect x="176" y="264" width="76" height="54" fill="#FEF3C7" opacity="0.55"/>
+  <text x="214" y="294" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B45309">V_hoyo</text>
+  <text x="214" y="307" text-anchor="middle" font-size="8.2" fill="#4B5563">(arena llena)</text>
+
+  <!-- Llamadas cono de arena -->
+  <line x1="258" y1="145" x2="292" y2="145" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="298" y="142" font-size="9.2" font-weight="700" fill="#111827">ρ_arena</text>
+  <text x="298" y="154" font-size="8.5" fill="#4B5563">(ej. 1,42 g/cm³)</text>
+
+  <line x1="240" y1="190" x2="292" y2="190" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="298" y="193" font-size="8.8" fill="#4B5563">Válvula de paso</text>
+
+  <line x1="314" y1="258" x2="334" y2="258" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="339" y="261" font-size="8.8" fill="#111827">Placa base</text>
+
+  <text x="112" y="296" text-anchor="middle" font-size="8.8" fill="#B45309">Terraplén</text>
+  <text x="112" y="308" text-anchor="middle" font-size="8.8" fill="#B45309">compactado</text>
+
+  <!-- Fórmulas y criterio verde -->
+  <rect x="44" y="354" width="380" height="36" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+  <text x="234" y="369" text-anchor="middle" font-size="9.4" fill="#111827">M_hoyo = (M_ini − M_sob) − M_cono  ·  V_hoyo = M_hoyo / ρ_arena</text>
+  <text x="234" y="383" text-anchor="middle" font-size="9.2" fill="#4B5563">γd,sitio = (M_húm / V_hoyo) / (1 + w/100)</text>
+
+  <rect x="44" y="396" width="380" height="26" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+  <text x="234" y="413" text-anchor="middle" font-size="10" font-weight="800" fill="#15803D">GC = (γd,sitio / γd,máx) × 100 ≥ 95 % → APROBADO</text>
+
+  <!-- PANEL DERECHO: PENETRÓMETRO DCP (x=460..872, y=62..432) -->
+  <rect x="460" y="62" width="412" height="370" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="460" y="62" width="412" height="28" fill="#111827"/>
+  <text x="666" y="80" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">B. SONDEO DINÁMICO DCP (ASTM D6951)</text>
+
+  <!-- Empuñadura superior -->
+  <rect x="598" y="106" width="52" height="8" fill="#111827"/>
+  <!-- Barra guía superior -->
+  <rect x="620" y="114" width="8" height="104" fill="#E5E7EB" stroke="#111827" stroke-width="1.6"/>
+  <!-- Maza deslizante -->
+  <rect x="606" y="118" width="36" height="34" fill="#4B5563" stroke="#111827" stroke-width="2.2"/>
+  <text x="624" y="139" text-anchor="middle" font-size="8.2" font-weight="700" fill="#FFFFFF">8 kg</text>
+  <!-- Yunque -->
+  <rect x="610" y="218" width="28" height="12" fill="#111827"/>
+
+  <!-- Cota caída libre 575 mm -->
+  <line x1="582" y1="152" x2="582" y2="218" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="576" y1="152" x2="604" y2="152" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="576" y1="218" x2="608" y2="218" stroke="#4B5563" stroke-width="0.9"/>
+  <polygon points="579,158 582,152 585,158" fill="#4B5563"/>
+  <polygon points="579,212 582,218 585,212" fill="#4B5563"/>
+  <text x="572" y="182" text-anchor="end" font-size="9.4" font-weight="700" fill="#111827">Caída libre</text>
+  <text x="572" y="195" text-anchor="end" font-size="9.4" font-weight="700" fill="#1D4ED8">575 mm</text>
+
+  <!-- Llamada maza -->
+  <line x1="642" y1="135" x2="672" y2="135" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="678" y="133" font-size="9.2" font-weight="700" fill="#111827">Maza = 8,0 kg</text>
+  <text x="678" y="145" font-size="8.4" fill="#4B5563">(opcional 4,6 kg)</text>
+
+  <line x1="638" y1="224" x2="672" y2="224" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="678" y="227" font-size="8.8" fill="#111827">Yunque de impacto</text>
+
+  <!-- Estratos penetrados por la varilla -->
+  <rect x="484" y="262" width="364" height="42" fill="#FEF3C7" stroke="#B45309" stroke-width="0.9"/>
+  <rect x="484" y="304" width="364" height="40" fill="#E5E7EB" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="484" y1="262" x2="848" y2="262" stroke="#111827" stroke-width="2"/>
+  <text x="494" y="287" font-size="8.6" font-weight="700" fill="#B45309">Subrasante</text>
+  <text x="494" y="328" font-size="8.6" font-weight="700" fill="#4B5563">Estrato firme</text>
+
+  <!-- Varilla penetración y cono -->
+  <rect x="621" y="230" width="6" height="88" fill="#E5E7EB" stroke="#111827" stroke-width="1.6"/>
+  <polygon points="617,318 631,318 624,332" fill="#111827"/>
+
+  <!-- Cota Δp -->
+  <line x1="600" y1="262" x2="600" y2="318" stroke="#1D4ED8" stroke-width="1.1"/>
+  <line x1="595" y1="262" x2="616" y2="262" stroke="#1D4ED8" stroke-width="0.9"/>
+  <line x1="595" y1="318" x2="614" y2="318" stroke="#1D4ED8" stroke-width="0.9"/>
+  <text x="590" y="294" text-anchor="end" font-size="9.2" font-weight="700" fill="#1D4ED8">Δp</text>
+
+  <!-- Detalle ampliado de la punta -->
+  <line x1="631" y1="322" x2="720" y2="294" stroke="#4B5563" stroke-width="0.9" stroke-dasharray="3,2"/>
+  <rect x="720" y="268" width="118" height="68" fill="#FFFFFF" stroke="#111827" stroke-width="1.6"/>
+  <text x="779" y="283" text-anchor="middle" font-size="8.4" font-weight="700" fill="#111827">DETALLE PUNTA</text>
+  <rect x="772" y="288" width="14" height="10" fill="#E5E7EB" stroke="#111827" stroke-width="1.2"/>
+  <polygon points="764,298 794,298 779,322" fill="#111827"/>
+  <line x1="764" y1="295" x2="794" y2="295" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="779" y="331" text-anchor="middle" font-size="8.6" font-weight="700" fill="#DC2626">Cono 60° · Ø 20 mm</text>
+
+  <!-- Fórmulas DCP -->
+  <rect x="476" y="354" width="380" height="36" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+  <text x="666" y="369" text-anchor="middle" font-size="9.4" fill="#111827">DPI = Δp / ΔN  [mm/golpe]  ·  CBR (%) = 292 / DPI^1,12</text>
+  <text x="666" y="383" text-anchor="middle" font-size="9.2" fill="#4B5563">σ_adm ≈ 0,075 · CBR [kg/cm²]  ·  k30 = 1,2 · CBR^0,77 [kg/cm³]</text>
+
+  <rect x="476" y="396" width="380" height="26" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="666" y="413" text-anchor="middle" font-size="10" font-weight="800" fill="#1D4ED8">ESTRATOS CONTINUOS: EVALUACIÓN RÁPIDA DE SUBRASANTE</text>
+</svg>

@@ -131,6 +131,11 @@ def _svg_to_b64(svg_path: Path) -> str:
     return "data:image/svg+xml;base64," + base64.b64encode(raw).decode("ascii")
 
 
+def _jpeg_to_b64(jpg_path: Path) -> str:
+    raw = jpg_path.read_bytes()
+    return "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii")
+
+
 def _extract_tokens(md_text: str) -> tuple[str, dict[str, str]]:
     """Protege bloques Mermaid, código y fórmulas LaTeX antes de ejecutar Markdown."""
     tokens: dict[str, str] = {}
@@ -271,8 +276,11 @@ def _postprocess_html(
             asset_path = (CURSO_DIR / src).resolve()
             if not asset_path.exists():
                 raise FileNotFoundError(f"Imagen faltante referenciada en {chap_slug}: {asset_path}")
-            if asset_path.suffix.lower() == ".svg":
+            suffix = asset_path.suffix.lower()
+            if suffix == ".svg":
                 image_cache[src] = _svg_to_b64(asset_path)
+            elif suffix in (".jpg", ".jpeg"):
+                image_cache[src] = _jpeg_to_b64(asset_path)
             else:
                 image_cache[src] = _flatten_png_to_b64(asset_path)
         img_src = image_cache[src]
@@ -449,6 +457,10 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
       size: A4;
       margin: 20mm 18mm 20mm 18mm;
     }
+    @page :first {
+      size: A4;
+      margin: 0mm;
+    }
     * {
       box-sizing: border-box;
     }
@@ -463,162 +475,98 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    /* Portada Editorial A4 */
+    /* Portada Oficial A4 a Página Completa */
     .cover-page {
-      height: 242mm;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 6mm 3mm 4mm 3mm;
-      border-top: 4pt solid #0f172a;
-      border-bottom: 2pt solid #334155;
+      position: relative;
+      width: 210mm;
+      height: 296.5mm;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #ffffff;
       break-inside: avoid;
       page-break-inside: avoid;
-      break-after: page;
-      page-break-after: always;
     }
-    .cover-brand {
+    .cover-art-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      display: block;
+    }
+    .cover-overlay-top {
+      position: relative;
+      z-index: 2;
+      padding: 18mm 18mm 8mm 18mm;
+      background: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.93) 72%, rgba(255,255,255,0) 100%);
+    }
+    .cover-brand-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6mm;
-      padding-bottom: 5.5mm;
-      margin-bottom: 5.5mm;
-      border-bottom: 1pt solid #cbd5e1;
-    }
-    .cover-brand-left {
-      display: flex;
-      align-items: center;
-      gap: 4.5mm;
+      margin-bottom: 9mm;
+      padding-bottom: 4.5mm;
+      border-bottom: 1.4pt solid #0f172a;
     }
     .cover-brand-badge {
-      width: 31mm;
-      height: 17.1mm;
+      width: 32mm;
+      height: 17.7mm;
       display: block;
       flex-shrink: 0;
     }
-    .cover-brand-wordmark {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7mm;
-    }
-    .cover-brand-name {
-      font-size: 20pt;
+    .cover-kicker {
+      font-size: 8.6pt;
       font-weight: 800;
-      letter-spacing: -0.025em;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+    .cover-title {
+      font-size: 46pt;
       line-height: 1.02;
+      font-weight: 800;
       color: #0f172a;
+      margin: 0 0 4.5mm 0;
+      letter-spacing: -0.03em;
     }
     .cover-brand-ia {
       color: #0284c7;
     }
-    .cover-brand-tagline {
-      font-size: 7.4pt;
-      font-weight: 700;
-      letter-spacing: 0.22em;
-      color: #475569;
-      text-transform: uppercase;
-    }
-    .cover-brand-domain {
-      font-size: 8.6pt;
-      font-weight: 700;
-      color: #0284c7;
-      letter-spacing: 0.02em;
-    }
-    .cover-kicker {
-      font-size: 8.4pt;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #334155;
-      margin-bottom: 4.5mm;
-    }
-    .cover-title {
-      font-size: 24.5pt;
-      line-height: 1.14;
-      font-weight: 800;
-      color: #0f172a;
-      margin: 0 0 3.8mm 0;
-      letter-spacing: -0.02em;
-    }
     .cover-subtitle {
-      font-size: 12.2pt;
+      font-size: 13.8pt;
       line-height: 1.36;
-      font-weight: 500;
-      color: #334155;
+      font-weight: 600;
+      color: #1e293b;
       margin: 0 0 5.5mm 0;
-      max-width: 155mm;
+      max-width: 158mm;
     }
     .cover-rule {
-      width: 48mm;
-      height: 1.8pt;
+      width: 52mm;
+      height: 2.6pt;
       background: #0284c7;
-      margin-bottom: 5.5mm;
-    }
-    .cover-meta-grid {
-      display: table;
-      width: 100%;
-      border-collapse: collapse;
-      margin: 4mm 0 7mm 0;
-      border: 0.8pt solid #cbd5e1;
-      background: #f8fafc;
-    }
-    .cover-meta-row {
-      display: table-row;
-    }
-    .cover-meta-cell {
-      display: table-cell;
-      width: 50%;
-      padding: 3mm 4mm;
-      border: 0.6pt solid #cbd5e1;
-      font-size: 8.7pt;
-    }
-    .cover-meta-label {
-      display: block;
-      font-size: 7.3pt;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #475569;
-      font-weight: 700;
-      margin-bottom: 0.8mm;
-    }
-    .cover-modules {
-      margin: 3mm 0 6mm 0;
-      padding: 3.5mm 4.5mm;
-      border-left: 3pt solid #1e3a8a;
-      background: #f8fafc;
-    }
-    .cover-modules h3 {
-      margin: 0 0 2mm 0;
-      font-size: 9.2pt;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #0f172a;
-    }
-    .cover-modules ol {
       margin: 0;
-      padding-left: 5mm;
-      font-size: 8.7pt;
-      line-height: 1.46;
-      color: #1e293b;
     }
-    .cover-disclaimer {
-      border: 1pt solid #0f172a;
-      background: #f8fafc;
-      padding: 3.5mm 4mm;
-      font-size: 8.3pt;
-      line-height: 1.38;
-      color: #1e293b;
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    .cover-disclaimer strong {
-      display: block;
-      margin-bottom: 1mm;
-      text-transform: uppercase;
-      font-size: 8pt;
+    .cover-overlay-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2;
+      padding: 4.5mm 18mm 6mm 18mm;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 8.8pt;
+      font-weight: 700;
       letter-spacing: 0.06em;
-      color: #0f172a;
+    }
+    .cover-overlay-bottom span.accent {
+      color: #38bdf8;
     }
     /* Índice General */
     .toc-page {
@@ -911,6 +859,11 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
     }
     """
 
+    cover_img_path = CURSO_DIR / "assets" / "portada_curso_tecnico.jpg"
+    if not cover_img_path.exists():
+        raise FileNotFoundError(f"Imagen de portada faltante: {cover_img_path}")
+    cover_img_b64 = _jpeg_to_b64(cover_img_path)
+
     full_html = f"""<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -923,70 +876,23 @@ def build_html_document(chapters_joined: str | None = None, toc_html: str | None
 </head>
 <body>
   <section class="cover-page">
-    <div>
-      <div class="cover-brand">
-        <div class="cover-brand-left">
-          <svg class="cover-brand-badge" viewBox="10 120 492 272" width="118" height="65" aria-label="HormigonIA">
-            <rect x="10" y="120" width="492" height="272" rx="48" fill="#0F172A"/>
-            <path fill="#FFFFFF" fill-rule="evenodd" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="{OFFICIAL_ISOTIPO_WHITE_D}"/>
-            <path fill="#38BDF8" fill-rule="evenodd" stroke="#38BDF8" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="{OFFICIAL_ISOTIPO_CYAN_D}"/>
-          </svg>
-          <div class="cover-brand-wordmark">
-            <div class="cover-brand-name">Hormigon<span class="cover-brand-ia">IA</span></div>
-            <div class="cover-brand-tagline">HORMIGÓN INTELIGENTE</div>
-          </div>
-        </div>
-        <div class="cover-brand-domain">hormigonia.com</div>
+    <img class="cover-art-img" src="{cover_img_b64}" alt="Portada HormigonIA — Curso Técnico Integral" />
+    <div class="cover-overlay-top">
+      <div class="cover-brand-row">
+        <svg class="cover-brand-badge" viewBox="10 120 492 272" width="121" height="67" aria-label="HormigonIA">
+          <rect x="10" y="120" width="492" height="272" rx="48" fill="#0F172A"/>
+          <path fill="#FFFFFF" fill-rule="evenodd" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="{OFFICIAL_ISOTIPO_WHITE_D}"/>
+          <path fill="#38BDF8" fill-rule="evenodd" stroke="#38BDF8" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="{OFFICIAL_ISOTIPO_CYAN_D}"/>
+        </svg>
+        <div class="cover-kicker">Manual Técnico de Ingeniería Civil</div>
       </div>
-      <div class="cover-kicker">Manual Técnico y Curso Aplicado de Ingeniería Civil</div>
-      <h1 class="cover-title">Hormigon<span style="color:#0284c7;">IA</span> — Curso Técnico Integral</h1>
-      <p class="cover-subtitle">
-        Geotecnia, Áridos, Dosificación, Producción, Curado y Optimización de Carbono
-      </p>
+      <h1 class="cover-title">Hormigon<span class="cover-brand-ia">IA</span></h1>
+      <p class="cover-subtitle">Curso Técnico Integral de Geotecnia, Áridos, Dosificación y Tecnología del Hormigón</p>
       <div class="cover-rule"></div>
-
-      <div class="cover-meta-grid">
-        <div class="cover-meta-row">
-          <div class="cover-meta-cell">
-            <span class="cover-meta-label">Plataforma Web</span>
-            <strong>hormigonia.com</strong>
-          </div>
-          <div class="cover-meta-cell">
-            <span class="cover-meta-label">Edición y Fecha</span>
-            <strong>Edición 1.0 — Diciembre 2026</strong>
-          </div>
-        </div>
-        <div class="cover-meta-row">
-          <div class="cover-meta-cell">
-            <span class="cover-meta-label">Marcos Normativos Integrados</span>
-            CIRSOC 200-24 / 201-25 / 401 (AR) · CódE-21 / CTE (ES) · ASTM / ACI 318 / IBC (US)
-          </div>
-          <div class="cover-meta-cell">
-            <span class="cover-meta-label">Alcance del Volumen</span>
-            7 Capítulos (00 a 06) · Casos Verificados · Apéndices y Glosario
-          </div>
-        </div>
-      </div>
-
-      <div class="cover-modules">
-        <h3>Estructura de la Obra y Flujo de Ingeniería</h3>
-        <ol>
-          <li><strong>Capítulo 0 — Proyecto y Obra y Flujo Integral:</strong> Datos de obra, marco reglamentario único, mapa interactivo único, modalidad de origen (<em>in situ</em> o planta externa A4), pre-diagnóstico regional orientativo y flujo físico entre los seis módulos.</li>
-          <li><strong>Capítulo 1 — Estudio de Suelos:</strong> Capacidad portante (CIRSOC 401, CTE DB-SE-C, IBC 1806.2), modelo trifásico, Atterberg, granulometría y clasificación vial rápida, SPT, Proctor y Cono de Arena integrados, y DCP.</li>
-          <li><strong>Capítulo 2 — Laboratorio de Áridos:</strong> Lotes individuales, serie heredada de tamices, oquedad, esponjamiento, absorción, durabilidad, Fuller (2–4 áridos) y verificador CIRSOC 200-24 / RAS.</li>
-          <li><strong>Capítulo 3 — Laboratorio de Hormigón:</strong> Volúmenes absolutos, Abrams, D<sub>máx</sub>, 6 métodos granulares, corrección higrométrica, clima/HAC y huella de carbono viva coherente.</li>
-          <li><strong>Capítulo 4 — Producción y Curado:</strong> 4 subpestañas operativas: Receta y Pastón Piloto, Obra/Clima/Curado (Menzel), Recepción y Probetas, y Planta/Testigos/Madurez/Vida Útil.</li>
-          <li><strong>Capítulo 5 — Optimización y Carbono (BETA):</strong> Benchmark 35.755 EPD, modo <em>What-If</em>, Predictor Dual (Abrams vs. Yeh), Pareto + TOPSIS y calibración OLS/Ridge.</li>
-          <li><strong>Capítulo 6 — Apéndices, Comparativa Tri-Norma y Glosario:</strong> Validación física automática, equivalencias AR/ES/US, trazabilidad H-30/Q2, glosario A–Z y referencias APA 7.</li>
-        </ol>
-      </div>
     </div>
-
-    <div class="cover-disclaimer">
-      <strong>Aviso obligatorio de validación técnica en laboratorio y obra</strong>
-      HormigonIA es una herramienta gratuita de apoyo técnico, pre-diseño y cálculo. Todos los resultados,
-      dosificaciones, predicciones y optimizaciones son orientativos y deben validarse obligatoriamente mediante
-      pastones piloto, ensayos físicos de laboratorio y aprobación de un profesional responsable antes de su uso en obra.
+    <div class="cover-overlay-bottom">
+      <span>Edición v23 · <span class="accent">hormigonia.com</span></span>
+      <span>CIRSOC · CódE-21 / CTE · ACI / ASTM</span>
     </div>
   </section>
 
@@ -1113,7 +1019,7 @@ def compile_pdf() -> int:
     print("[PDF] Construyendo HTML consolidado de los capítulos 00..06...")
     chapters_pdf, toc_pdf, _, n_chapters, n_unique_imgs = build_course_parts()
     full_html, _, _ = build_html_document(chapters_pdf, toc_pdf)
-    print(f"[PDF] Capítulos procesados: {n_chapters} | Activos embebidos PDF: {n_unique_imgs}")
+    print(f"[PDF] Capítulos procesados: {n_chapters} | Activos embebidos PDF: {n_unique_imgs + 1} (incluye portada)")
 
     browser_exe = _find_browser_executable()
     console_errors: list[str] = []
@@ -1181,9 +1087,10 @@ def compile_pdf() -> int:
         # Exportar portada sin encabezado/pie y el documento completo con numeración real (2..N)
         cover_bytes = page.pdf(
             format="A4",
-            margin=margins,
+            margin={"top": "0mm", "bottom": "0mm", "left": "0mm", "right": "0mm"},
             print_background=True,
             display_header_footer=False,
+            prefer_css_page_size=True,
             page_ranges="1",
         )
         full_bytes = page.pdf(
@@ -1191,6 +1098,7 @@ def compile_pdf() -> int:
             margin=margins,
             print_background=True,
             display_header_footer=True,
+            prefer_css_page_size=True,
             header_template=header_tpl,
             footer_template=footer_tpl,
         )

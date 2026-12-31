@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="900" height="500" fill="#FFFFFF"/>
+
+  <!-- Encabezado -->
+  <text x="450" y="34" text-anchor="middle" font-size="14.5" font-weight="800" letter-spacing="0.3" fill="#111827">CAPACIDAD PORTANTE CIRSOC 401 — SUPERFICIALES (CAP. 3) VS. PROFUNDAS (CAP. 4)</text>
+  <line x1="28" y1="46" x2="872" y2="46" stroke="#111827" stroke-width="2.2"/>
+
+  <!-- PANEL IZQUIERDO: SUPERFICIALES (x=28..440, y=58..424) -->
+  <rect x="28" y="58" width="412" height="366" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="28" y="58" width="412" height="28" fill="#111827"/>
+  <text x="234" y="76" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">CAP. 3 — FUNDACIONES SUPERFICIALES (TERZAGHI + SPT)</text>
+
+  <!-- Subtítulo tipologías -->
+  <text x="234" y="102" text-anchor="middle" font-size="9.5" fill="#4B5563">Corrida · Cuadrada · Rectangular (B/L) · Circular · Platea (q_bruta y q_neta)</text>
+
+  <!-- Estratos suelo izquierdo -->
+  <rect x="44" y="122" width="380" height="190" fill="#FEF3C7" stroke="#B45309" stroke-width="0.9"/>
+  <rect x="44" y="312" width="380" height="44" fill="#E5E7EB" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="54" y="349" font-size="9" font-weight="700" fill="#4B5563">Estrato profundo firme</text>
+
+  <!-- Línea terreno NTN -->
+  <line x1="44" y1="122" x2="424" y2="122" stroke="#111827" stroke-width="2.2"/>
+  <text x="52" y="116" font-size="9.2" font-weight="700" fill="#111827">N.T.N. ±0,00 m</text>
+
+  <!-- Nivel freático -->
+  <line x1="44" y1="244" x2="424" y2="244" stroke="#1D4ED8" stroke-width="1.4" stroke-dasharray="6,4"/>
+  <polygon points="396,244 391,235 401,235" fill="#1D4ED8"/>
+  <text x="386" y="239" text-anchor="end" font-size="8.8" font-weight="700" fill="#1D4ED8">N.F.</text>
+
+  <!-- Carga axial P -->
+  <line x1="234" y1="106" x2="234" y2="128" stroke="#111827" stroke-width="2.2"/>
+  <polygon points="229,124 234,133 239,124" fill="#111827"/>
+  <text x="246" y="116" font-size="9.5" font-weight="700" fill="#111827">Q</text>
+
+  <!-- Columna + Zapata de hormigón -->
+  <rect x="218" y="133" width="32" height="42" fill="#E5E7EB" stroke="#111827" stroke-width="2.2"/>
+  <rect x="172" y="175" width="124" height="24" fill="#E5E7EB" stroke="#111827" stroke-width="2.2"/>
+
+  <!-- Cota Df -->
+  <line x1="150" y1="122" x2="150" y2="199" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="145" y1="122" x2="168" y2="122" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="145" y1="199" x2="170" y2="199" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="142" y="164" text-anchor="end" font-size="10" font-weight="700" fill="#111827">Df</text>
+
+  <!-- Cota B -->
+  <line x1="172" y1="208" x2="296" y2="208" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="172" y1="201" x2="172" y2="213" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="296" y1="201" x2="296" y2="213" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="234" y="218" text-anchor="middle" font-size="9.6" font-weight="700" fill="#111827">Ancho B (y largo L)</text>
+
+  <!-- Cuñas de falla Terzaghi y Bulbo de presiones -->
+  <polygon points="172,199 296,199 234,252" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <path d="M172,199 Q114,225 92,122" fill="none" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="4,3"/>
+  <path d="M296,199 Q354,225 376,122" fill="none" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="4,3"/>
+  <path d="M176,204 C166,278 302,278 292,204" fill="none" stroke="#DC2626" stroke-width="1.2"/>
+  <path d="M188,204 C188,302 280,302 280,204" fill="none" stroke="#DC2626" stroke-width="1.1" stroke-dasharray="3,2"/>
+  <text x="234" y="297" text-anchor="middle" font-size="9" font-weight="700" fill="#DC2626">Bulbo de presiones (1,5 – 2,0 B)</text>
+  <text x="90" y="185" font-size="8.6" font-weight="700" fill="#DC2626">Cuña de</text>
+  <text x="90" y="196" font-size="8.6" font-weight="700" fill="#DC2626">falla</text>
+
+  <!-- Ecuación y sello FS izquierdo -->
+  <text x="234" y="376" text-anchor="middle" font-size="9.6" fill="#111827">q_ult = sc·c·Nc + γ·Df·Nq + sγ·γ·B·Nγ · SPT (N60 · Fd)</text>
+  <rect x="48" y="388" width="372" height="26" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+  <text x="234" y="405" text-anchor="middle" font-size="10.2" font-weight="800" fill="#15803D">FS = 3,0 BLOQUEADO POR NORMA (CIRSOC 401 CAP. 3)</text>
+
+  <!-- PANEL DERECHO: PROFUNDAS (x=460..872, y=58..424) -->
+  <rect x="460" y="58" width="412" height="366" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <rect x="460" y="58" width="412" height="28" fill="#111827"/>
+  <text x="666" y="76" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">CAP. 4 — FUNDACIONES PROFUNDAS (PUNTA + FUSTE)</text>
+
+  <!-- Subtítulo tipologías -->
+  <text x="666" y="102" text-anchor="middle" font-size="9.5" fill="#4B5563">Pilotín · Pilote perforado · Pilote hincado · Pozo romano / Cilindro</text>
+
+  <!-- Estratos suelo derecho -->
+  <rect x="476" y="122" width="380" height="190" fill="#FEF3C7" stroke="#B45309" stroke-width="0.9"/>
+  <rect x="476" y="312" width="380" height="44" fill="#E5E7EB" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="486" y="349" font-size="9" font-weight="700" fill="#4B5563">Estrato firme / resistente</text>
+
+  <!-- Línea terreno NTN -->
+  <line x1="476" y1="122" x2="856" y2="122" stroke="#111827" stroke-width="2.2"/>
+  <text x="484" y="116" font-size="9.2" font-weight="700" fill="#111827">N.T.N. ±0,00 m</text>
+
+  <!-- Nivel freático -->
+  <line x1="476" y1="244" x2="856" y2="244" stroke="#1D4ED8" stroke-width="1.4" stroke-dasharray="6,4"/>
+  <polygon points="828,244 823,235 833,235" fill="#1D4ED8"/>
+  <text x="818" y="239" text-anchor="end" font-size="8.8" font-weight="700" fill="#1D4ED8">N.F.</text>
+
+  <!-- Carga axial Q -->
+  <line x1="666" y1="106" x2="666" y2="121" stroke="#111827" stroke-width="2.2"/>
+  <polygon points="661,117 666,126 671,117" fill="#111827"/>
+  <text x="678" y="116" font-size="9.5" font-weight="700" fill="#111827">Q</text>
+
+  <!-- Cabezal y fuste profundo -->
+  <rect x="636" y="122" width="60" height="22" fill="#E5E7EB" stroke="#111827" stroke-width="2.2"/>
+  <rect x="646" y="144" width="40" height="184" fill="#E5E7EB" stroke="#111827" stroke-width="2.2"/>
+
+  <!-- Cota Diámetro D -->
+  <line x1="646" y1="164" x2="686" y2="164" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="666" y="177" text-anchor="middle" font-size="9.4" font-weight="700" fill="#111827">Ø D</text>
+
+  <!-- Cota Longitud empotrada L -->
+  <line x1="598" y1="144" x2="598" y2="328" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="593" y1="144" x2="642" y2="144" stroke="#4B5563" stroke-width="0.9"/>
+  <line x1="593" y1="328" x2="642" y2="328" stroke="#4B5563" stroke-width="0.9"/>
+  <text x="589" y="240" text-anchor="end" font-size="10" font-weight="700" fill="#111827">L</text>
+
+  <!-- Flechas de fuste Qs (azul) -->
+  <line x1="636" y1="215" x2="636" y2="178" stroke="#1D4ED8" stroke-width="2"/>
+  <polygon points="632,182 636,174 640,182" fill="#1D4ED8"/>
+  <line x1="636" y1="292" x2="636" y2="255" stroke="#1D4ED8" stroke-width="2"/>
+  <polygon points="632,259 636,251 640,259" fill="#1D4ED8"/>
+
+  <line x1="696" y1="215" x2="696" y2="178" stroke="#1D4ED8" stroke-width="2"/>
+  <polygon points="692,182 696,174 700,182" fill="#1D4ED8"/>
+  <line x1="696" y1="292" x2="696" y2="255" stroke="#1D4ED8" stroke-width="2"/>
+  <polygon points="692,259 696,251 700,259" fill="#1D4ED8"/>
+
+  <text x="710" y="197" font-size="9.2" font-weight="700" fill="#1D4ED8">Fuste Qs</text>
+  <text x="710" y="209" font-size="8.8" fill="#1D4ED8">π · D · L · fs</text>
+
+  <!-- Bulbo y flechas de punta Qp (rojo) -->
+  <path d="M642,328 C638,354 694,354 690,328" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <line x1="654" y1="348" x2="654" y2="331" stroke="#DC2626" stroke-width="1.8"/>
+  <polygon points="651,334 654,328 657,334" fill="#DC2626"/>
+  <line x1="666" y1="351" x2="666" y2="331" stroke="#DC2626" stroke-width="1.8"/>
+  <polygon points="663,334 666,328 669,334" fill="#DC2626"/>
+  <line x1="678" y1="348" x2="678" y2="331" stroke="#DC2626" stroke-width="1.8"/>
+  <polygon points="675,334 678,328 681,334" fill="#DC2626"/>
+  <text x="710" y="337" font-size="9.2" font-weight="700" fill="#DC2626">Punta Qp = Ap · qp</text>
+
+  <!-- Ecuación y sello FS derecho -->
+  <text x="666" y="376" text-anchor="middle" font-size="9.6" fill="#111827">Método Estático (α, β) + Décourt-Quaresma (N_SPT)</text>
+  <rect x="476" y="388" width="380" height="26" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+  <text x="666" y="405" text-anchor="middle" font-size="9.3" font-weight="800" fill="#15803D">FS: Estático 3,0 (2,0 c/ensayo) · D-Q: Punta 4,0 / Fuste 1,3</text>
+
+  <!-- FAJA INFERIOR -->
+  <rect x="28" y="436" width="844" height="38" fill="#F8FAFC" stroke="#111827" stroke-width="2.2"/>
+  <text x="450" y="460" text-anchor="middle" font-size="10.4" font-weight="700" fill="#111827">Geometría única sincronizada  ·  Salidas verificadas en kPa y kg/cm² (Cap. 3)  /  kN y toneladas t (Cap. 4)</text>
+</svg>

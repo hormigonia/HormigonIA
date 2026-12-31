@@ -1,7 +1,7 @@
 # Capítulo 5 — Optimización Multiobjetivo, Huella de Carbono (GWP A1–A3), Predictor ML y Calibración Estadística Real
 
 **Módulo en la aplicación:** `Optimización y Carbono (BETA)` *(con tarjeta viva de carbono integrada en `Laboratorio de Hormigón`)*  
-**Normativa y fuentes de referencia:** `IRAM 50000` (Cementos para uso general) · `CIRSOC 200-24 / 201-25` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ISO 14040 / 14044` & `EN 15804` (`GWP A1–A3`) · Base estadística de `35.755 EPD` estructurales a 28 días · Dataset experimental del Prof. I-Cheng Yeh (`1.005` mezclas únicas, UCI)
+**Normativa y fuentes de referencia:** `IRAM 50000 / 50001 / 1667 / 1668` (Cementos de uso general y con propiedades especiales, escoria granulada de alto horno y puzolanas/cenizas volantes) · `CIRSOC 200-24 / 201-25` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ISO 14040 / 14044` & `EN 15804` (`GWP A1–A3 / A4`) · Base estadística de `35.755 EPD` estructurales a 28 días · Dataset experimental del Prof. I-Cheng Yeh (`1.005` mezclas únicas, UCI)
 
 > [!IMPORTANT]
 > **Estatus `BETA` y carácter orientativo obligatorio:** El módulo **`Optimización y Carbono`** se identifica con la etiqueta `BETA` porque integra herramientas estadísticas, benchmarks ambientales globales y modelos experimentales de aprendizaje automático pensados para asistir el pre-diseño y la descarbonización. Todo resultado arrojado por sus predictores, optimizadores o calibradores **requiere validación física mediante pastones piloto, probetas en `Producción y Curado` y aprobación de un profesional responsable** antes de su empleo en obra.
@@ -87,7 +87,9 @@ Siguiendo la normativa internacional de Análisis de Ciclo de Vida (`EN 15804` /
 
 En las `35.755` EPD analizadas en la base de referencia de HormigónIA, el reparto mediano de etapas es contundente: **A1 concentra el `88,8 %`** de las emisiones totales, **A2 aporta el `8,6 %`** y **A3 apenas el `2,2 %`**. Dicho en términos de obra: reducir el consumo de clínker (cambiando de `CPN` a `CPC`, `LC3`, `CAH` o incorporando escoria/ceniza volante sin sacrificar resistencia ni durabilidad) logra entre 8 y 10 veces más impacto climático que optimizar el transporte cercano.
 
-Cuando el proyecto define la ubicación de la **Planta de Hormigón**, se suma por separado la **`Etapa A4` (`EN 15804`, transporte del hormigón elaborado desde planta hasta pie de obra)**. Mantener **`A4` desagregada de `A1–A3`** permite conservar una comparación metodológicamente limpia del hormigón de planta contra las **`35.755 EPD`** (`A1–A3`) y, al mismo tiempo, visualizar el impacto real de la distancia y la capacidad del camión mixer sobre la huella total entregada en obra (**`A1–A4`**).
+Cuando el proyecto define la ubicación de la **planta elaboradora externa** en **`Origen del Hormigón y Traslado a Obra (Carbono A4)`**, se suma por separado la **`Etapa A4` (`EN 15804`, transporte del hormigón elaborado desde planta hasta pie de obra)**. Mantener **`A4` desagregada de `A1–A3`** permite conservar una comparación metodológicamente limpia del hormigón de planta contra las **`35.755 EPD`** (`A1–A3`) y, al mismo tiempo, visualizar el impacto real de la distancia y la capacidad del camión mixer sobre la huella total entregada en obra (**`A1–A4`**).
+
+![Viñeta: Comparación de la Etapa A4 entre el traslado largo desde planta elaboradora externa y la elaboración directa in situ en obra con traslado nulo](assets/vineta_05_carbono_a4_traslado.jpg)
 
 ### 2. Fundamento matemático, factores `IRAM 50000` y percentiles `EPD`
 
@@ -105,6 +107,8 @@ Cuando el proyecto declara **planta elaboradora externa** en **`Proyecto y Obra`
 $$GWP_{A4} = \frac{d_{\text{obra}} \cdot (1{,}15 + 0{,}85)}{V_{\text{mixer}}} = \frac{2{,}00 \cdot d_{\text{obra}}}{V_{\text{mixer}}}\;\left[\text{kg CO}_2\text{-eq/m}^3\right], \qquad GWP_{A1\text{–}A4} = GWP_{A1\text{–}A3} + GWP_{A4}$$
 
 Para un mixer estándar de **`8 m³`**, esto representa **`0,25 kg CO₂-eq/(m³·km)`**: por ejemplo, una planta ubicada a **`20 km`** simples de la obra (`40 km` ida y vuelta) incorpora **`+5,0 kg CO₂-eq/m³`** adicionales. Esta componente se presenta siempre por separado para preservar intacta la evaluación `A1–A3` frente al benchmark de `35.755 EPD`.
+
+![Figura 5.1 — Frontera del ciclo de vida del hormigón (EN 15804): Etapa A1–A3 (clínker, adiciones IRAM 1667/1668 y áridos) frente a Etapa A4 de transporte a obra (elaboración in situ 0,0 km / 0,00 kg CO₂/m³ vs. planta externa en camión mixer)](assets/cap05_ciclo_carbono_a1_a3_vs_a4.svg)
 
 **Factores de emisión por cemento (`IRAM 50000`) y transporte (`A2–A3`):**
 
@@ -151,7 +155,7 @@ cemento $\in [50,\, 1.000]$, escoria y ceniza volante $\in [0,\, 800]$, humo de 
 ### 3. Cómo usar la aplicación paso a paso
 
 1. **En tiempo real dentro de `Laboratorio de Hormigón`:** cada vez que cambiás el cemento, la dosificación o las adiciones, la aplicación actualiza automáticamente tras un breve instante la tarjeta lateral de **Huella de Carbono (GWP A1–A3)** manteniendo coherencia entre la categoría resistente y la familia química del cemento.
-2. **Evaluación dedicada en `Optimización y Carbono (BETA)`:** revisá el **resumen sincronizado de la mezcla activa y del tiempo de viaje** (`Planta → Obra` definido en `Proyecto y Obra`, con enlace directo **`Editar en Proyecto y Obra`**), o activá el modo **`Simulación independiente (What-If)`** para ensayar otras dosis, cementos o acarreos sin modificar el diseño vigente.
+2. **Evaluación dedicada en `Optimización y Carbono (BETA)`:** revisá el **resumen sincronizado de la mezcla activa y del tiempo de viaje** (`Planta → Obra`, sincronizado automáticamente desde `Origen del Hormigón y Traslado a Obra (Carbono A4)` en `Proyecto y Obra`, con enlace directo **`Editar en Proyecto y Obra`**), o activá el modo **`Simulación independiente (What-If)`** para ensayar otras dosis, cementos o acarreos sin modificar el diseño vigente.
 3. Leé el **desglose `A1` vs. `A2–A3`**, la barra de posición relativa frente a `P20 / P50 / P80` (con etiqueta textual legible también en impresoras blanco y negro) y, cuando el proyecto tiene planta de hormigón definida, la línea adicional de **`Etapa A4`** y el **`Total en pie de obra (A1–A4)`**. Guardá el registro como **`GWP-XXXX`** si querés archivarlo en tu proyecto.
 
 ### 4. Caso práctico resuelto (Valores exactos del motor)
@@ -424,7 +428,7 @@ Un estudio de descarbonización, un ranking Pareto o una calibración de planta 
   - Optimización multiobjetivo `Pareto` → código **`PAR-0001`**, `PAR-0002`…
   - Calibración estadística de planta → código **`CAL-0001`**, `CAL-0002`…
 - **Calibración activa:** la última calibración válida puede activarse o desactivarse en cualquier momento para que el **Predictor Dual** y el **Optimizador Pareto** reflejen la curva real de tu planta o vuelvan a la curva normativa estándar.
-- **Trabajo sin conexión, en la nube y en equipo:** los registros funcionan sin conexión en tu dispositivo, se sincronizan en la nube al iniciar sesión desde la barra de sincronización superior y se comparten según roles de proyecto (propietario, editor o lector).
+- **Autoguardado continuo, trabajo sin conexión y en equipo:** los registros funcionan sin conexión en tu dispositivo con **autoguardado continuo** y menú transversal **`Historial ▾`**, se sincronizan en la nube al iniciar sesión y se comparten según roles de proyecto (propietario, editor o lector).
 - **Archivo de respaldo local:** el historial admite archivos de respaldo de hasta **`5 MB`**, verifica la integridad del formato y fusiona las evaluaciones importadas sin sobrescribir códigos existentes.
 
 ### 3. Cómo generar e imprimir el reporte B&N paso a paso

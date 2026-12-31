@@ -1,7 +1,7 @@
 # Capítulo 3 — Laboratorio de Hormigón: Diseño de Mezclas, Volúmenes Absolutos y Huella de Carbono
 
 **Módulo en la aplicación:** `Laboratorio de Hormigón`  
-**Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ACI 211.1 / 318` (`US`) · `IRAM 1536 / 1546 / 1554 / 1666 / 1857 / 1871 / 1890-1 / 1890-2 / 50000` · `ASTM C1610` · `Modelo de Empaquetamiento Compresible (De Larrard LPDM / CPM)`
+**Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ACI 211.1 / 318` (`US`) · `IRAM 1512 / 1536 / 1546 / 1554 / 1601 / 1622 / 1663 / 1666 / 1667 / 1668 / 1857 / 1871 / 1887 / 1890-1 / 1890-2 / 1893 / 50000 / 50001` · `ASTM C1064 / C1610` · `Modelo de Empaquetamiento Compresible (De Larrard LPDM / CPM)`
 
 > [!NOTE]
 > Todo lo definido en **`Proyecto y Obra`** (marco reglamentario único y trayecto/origen del hormigón), lo diagnosticado en **`Estudio de Suelos`** (agresividad química del terreno) y lo ensayado en **`Laboratorio de Áridos`** (densidades, coeficiente de aporte $C_a$, humedad equivalente, absorción $Ab$ y tamaño máximo real $D_{\max}$) converge en **`Laboratorio de Hormigón`**. La vista principal mantiene visibles únicamente los parámetros activos de diseño, cemento y el resumen compacto de los lotes vinculados, mientras agrupa en **paneles desplegables bajo demanda** las tablas completas de densidades y tamices (en solo lectura), el historial de mezclas guardadas, el asistente técnico de mezcla, la guía de aditivos y las verificaciones avanzadas `CIRSOC 200-24`.
@@ -12,14 +12,14 @@
 
 | Sección | Bloque en la Interfaz | Normativa / Método Aplicado | Qué Resuelve | Salida Principal / Trazabilidad |
 | :-: | :--- | :--- | :--- | :--- |
-| **3.1** | **Perfil Normativo y Exposición + Banner Geotécnico** | `CIRSOC 200-24 / 201-25` · `CódE-21` · `ACI 318` | Perfiles aislados `AR`, `ES` y `US`; clases `H-15` a `H-110`, Tabla 2.5 (`CL1`, `CL2`, `Q4`), techo térmico `465 kg/m³` y puente geotécnico (`Q2`) | Topes de $a/c_{\max}$, cementicio mín./máx., pulverulentos Tabla 4.4 y aire mínimo |
-| **3.2** | **Cemento, Resistencia de Diseño ($f'_{cr}$), Abrams y Aire** | Ley de Abrams · art. 4.2.2.2 y Tabla 4.5 | Criterio $f'_{cr}$ (piso $s_n = 3{,}0\text{ MPa}$), Ley de Abrams por constante $K$ de cemento y penalización por aire | $a/c$ gobernante y resistencia estimada ($f'_{cm}$, $f'_c$) |
+| **3.1** | **Perfil Normativo y Exposición + Banner Geotécnico** | `CIRSOC 200-24 / 201-25` · `IRAM 50000 / 50001 / 1667 / 1668 / 1887` · `CódE-21` · `ACI 318` | Perfiles aislados `AR`, `ES` y `US`; clases `H-15` a `H-110`, Tabla 2.5 (`CL1`, `CL2`, `Q4`), techo térmico `465 kg/m³`, adiciones minerales y puente geotécnico (`Q2`) | Topes de $a/c_{\max}$, cementicio mín./máx., pulverulentos Tabla 4.4 y aire mínimo |
+| **3.2** | **Cemento, Resistencia de Diseño ($f'_{cr}$), Abrams y Aire** | Ley de Abrams · `IRAM 50000 / 50001 / 1622` · art. 4.2.2.2 y Tabla 4.5 | Criterio $f'_{cr}$ (piso $s_n = 3{,}0\text{ MPa}$), Ley de Abrams por constante $K$ de cemento y penalización por aire | $a/c$ gobernante y resistencia estimada ($f'_{cm}$, $f'_c$) |
 | **3.3** | **Elemento a Hormigonar y Auditoría de $D_{\max}$** | Catálogo estructural + auditoría geométrica | Perfil de clase mínima (`H8`–`H35`), aditivos sugeridos y lectura automática de $D_{\max}$ desde los áridos activos | Bloqueo preventivo contra atoramiento entre armaduras |
-| **3.4** | **Esqueleto Granular (2, 3 o 4 Áridos)** | 6 métodos clásicos y de empaquetamiento | Proporcionamiento por **Bolomey**, **Fuller**, **De la Peña**, **ACI 211.1**, **De Larrard (CPM)** y **Manual**; serie dinámica `ASTM` / `UNE` | Fracciones óptimas, $MF_{\text{comb}}$, `MPT`, `MFP` y compacidad $\gamma$ |
-| **3.5** | **Demanda de Agua, Aditivos y Cierre Volumétrico** | Ábaco de agua + volúmenes absolutos | Interpolación en tabla base de agua, reducción por plastificante y cierre estricto en $1.000{,}0\text{ L/m}^3$ | Receta seca, $\rho_{\text{teór}}$ normalizada a $1\text{ m}^3$ y unidad explícita `L`/`m³` |
+| **3.4** | **Esqueleto Granular (2, 3 o 4 Áridos)** | 6 métodos clásicos y de empaquetamiento · `IRAM 1512` | Proporcionamiento por **Bolomey**, **Fuller**, **De la Peña**, **ACI 211.1**, **De Larrard (CPM)** y **Manual**; serie dinámica `ASTM` / `UNE` | Fracciones óptimas, $MF_{\text{comb}}$, `MPT`, `MFP` y compacidad $\gamma$ |
+| **3.5** | **Demanda de Agua, Aditivos y Cierre Volumétrico** | Ábaco de agua · `IRAM 1601 / 1663` · volúmenes absolutos | Interpolación en tabla base de agua, aditivos químicos a ancho completo (`100 %`) y cierre estricto en $1.000{,}0\text{ L/m}^3$ | Receta seca, $\rho_{\text{teór}}$ normalizada a $1\text{ m}^3$ y unidad explícita `L`/`m³` |
 | **3.6** | **Corrección Higrométrica de Obra y Balanza** | Balance de humedad y absorción | Conversión de masas secas a cargas húmedas de balanza (`kg/m³` o `%`) y descuento de agua libre superficial | Agua neta a cargar en hormigonera ($W_{\text{neta}}$) |
-| **3.7** | **Huella de Carbono Viva, Historial y Memoria Imprimible** | `IRAM 50000` · `35.755 EPD` (A1–A3) | GWP A1–A3 coherente con el cemento de diseño frente a `35.755 EPD`, transporte `A4`, historial desplegable con archivo de respaldo local y Memoria de Cálculo mediante el botón contextual de impresión A4 | Semáforo `P20/P50/P80`, enlace directo y PDF sin exigir registro |
-| **3.8** | **Clima, Durabilidad Avanzada y HAC** *(solo `AR`)* | `CIRSOC 200-24` Cap. 2, 4, 5, 9 y Anexo A5-1 | Balance térmico Ecs. 5-1/5-2 (con/sin hielo), evaporación Ec. 5-4, cloruros Tabla 2.6, succión `IRAM 1871`, penetración `IRAM 1554`, consistencia y verificador `HAC` art. 9.2 | Temperatura fresca, riesgo de fisuración plástica y conformidad `HAC` |
+| **3.7** | **Huella de Carbono Viva, Historial y Memoria Imprimible** | `IRAM 50000 / 50001` · `35.755 EPD` (A1–A3) | GWP A1–A3 coherente con el cemento de diseño frente a `35.755 EPD`, transporte `A4`, historial desplegable con archivo de respaldo local y Memoria de Cálculo mediante el botón contextual de impresión A4 | Semáforo `P20/P50/P80`, enlace directo y PDF sin exigir registro |
+| **3.8** | **Clima, Durabilidad Avanzada y HAC** *(solo `AR`)* | `CIRSOC 200-24` Cap. 2, 4, 5, 9 · `IRAM 1893 / ASTM C1064` · `IRAM 1871 / 1554 / 1887 / 1890-1 / 1890-2` | Balance térmico Ecs. 5-1/5-2 (con/sin hielo), evaporación Ec. 5-4, cloruros Tabla 2.6, succión `IRAM 1871`, penetración `IRAM 1554`, consistencia y verificador `HAC` art. 9.2 | Temperatura fresca, riesgo de fisuración plástica y conformidad `HAC` |
 
 ---
 
@@ -29,9 +29,9 @@
 
 Dosificar un hormigón mirando únicamente la resistencia a los 28 días ("quiero un H-30") ofrece una visión incompleta del desempeño real en servicio. Dos elementos con idéntica resistencia mecánica pueden envejecer de forma opuesta según dónde trabajen: una viga interior seca dura décadas con un cemento moderado y relación $a/c = 0{,}60$, mientras que una zapata en contacto con suelo sulfatado o un muelle expuesto a sales marinas requiere restringir su permeabilidad capilar ($a/c \le 0{,}45$), su contenido mínimo de ligante y el tipo de cemento para conservar su durabilidad.
 
-En **`Laboratorio de Hormigón`**, la normativa se hereda directamente del **marco reglamentario único** definido en **`Proyecto y Obra`** (visible como indicador permanente en la barra superior de contexto), ocultando automáticamente los bloques exclusivos de otras jurisdicciones:
+En **`Laboratorio de Hormigón`**, la normativa se hereda directamente del **marco reglamentario único** definido en **`Proyecto y Obra`** (visible en la tira superior compacta junto al estado de autoguardado continuo y al menú **`Historial ▾`**), ocultando automáticamente los bloques exclusivos de otras jurisdicciones:
 
-- **`AR` — `CIRSOC 200-24 / CIRSOC 201-2025` (Resolución 11/2026 — tamices `IRAM / ASTM`):** adopta las clases resistentes `H-15` (hormigón simple) y `H-20` a `H-110` (Tabla 2.8), las **14 clases de exposición** de **Tabla 2.5** (`A1–A3`, `CL1–CL2`, `M1–M3`, `C1–C2`, `Q1–Q4`) diferenciadas por tipo estructural (`Simple / Armado / Pretensado`), cementos `IRAM 50000` + `LC3` y el módulo exclusivo de **Clima, Durabilidad Avanzada y HAC**.
+- **`AR` — `CIRSOC 200-24 / CIRSOC 201-2025` (Resolución 11/2026 — tamices `IRAM / ASTM`):** adopta las clases resistentes `H-15` (hormigón simple) y `H-20` a `H-110` (Tabla 2.8), las **14 clases de exposición** de **Tabla 2.5** (`A1–A3`, `CL1–CL2`, `M1–M3`, `C1–C2`, `Q1–Q4`) diferenciadas por tipo estructural (`Simple / Armado / Pretensado`), cementos `IRAM 50000` (uso general), **`IRAM 50001`** (propiedades especiales: `ARI`, `ARS`, `MRS`, `BCH`, `RRAA`) y `LC3`, adiciones minerales (**`IRAM 1667`**: escoria granulada de alto horno; **`IRAM 1668`**: puzolanas y cenizas volantes), criterio de durabilidad y vida útil en ambiente agresivo (**`IRAM 1887`**), y el módulo exclusivo de **Clima, Durabilidad Avanzada y HAC**.
 - **`ES` — `Código Estructural 2021` (`CódE-21 / UNE-EN` — tamices `UNE / ISO`):** permite marcar **varias clases de exposición simultáneas** (`XC4 + XD3 + XF2`), aplica la envolvente más estricta y vigila límites adicionales (`500 kg/m³`, tope de aditivos/adiciones y merma de $2{,}5\%$ en fresco).
 - **`US` — `ACI 211.1 / ACI 318` (tamices `ASTM`):** expresa las clases en `psi` y mapea los requisitos de durabilidad equivalente sobre familias de cemento `ASTM C150/C595` (`Type I/II`, `Type IL`, `Type IS`, etc.).
 
@@ -74,6 +74,8 @@ La aplicación impone **aislamiento estricto de perfiles** (bloqueo automático 
 | `TMN` agregado grueso (`mm`) | `13,2` | `19,0` | `26,5` | `37,5` | `53,0` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Pulverulento máx. `< 300 µm` (`kg/m³`)** | `480` | `440` | `410` | `380` | `350` |
+
+![Figura 3.1 — Mecanismos de ataque ambiental al hormigón (CIRSOC 201 / IRAM 1887: carbonatación, cloruros, sulfatos y hielo-deshielo) y control mediante relación a/c máxima, recubrimiento y aire incorporado](assets/cap03_exposicion_durabilidad_cirsoc201.svg)
 
 #### Perfil `CódE-21` (Código Estructural 2021 — Clases de Exposición y Límites)
 
@@ -580,7 +582,7 @@ Bajo el perfil **`AR`** (`CIRSOC 200-24`), **`Laboratorio de Hormigón`** ofrece
 
 De acuerdo con los capítulos 2, 4, 5 y 9 y el Anexo A5-1 del **`CIRSOC 200-24`**:
 
-#### A. Balance térmico del hormigón fresco (Ecs. 5-1 a 5-3) y límites (Tabla 5.1 / art. 5.2.2.1)
+#### A. Balance térmico y temperatura del hormigón fresco (`IRAM 1893 / ASTM C1064`, Ecs. 5-1 a 5-3 y Tabla 5.1 / art. 5.2.2.1)
 
 Dadas las masas por $\text{m}^3$ de cemento ($P_c$), agregado fino ($P_{af}$), agregado grueso ($P_{ag}$), agua libre superficial en áridos ($P_{afs}, P_{ags}$), agua líquida añadida ($P_a$) y hielo en escamas ($P_h$), con calor específico sólido $0{,}22$ y calor latente de fusión del hielo $80\text{ cal/g}$:
 

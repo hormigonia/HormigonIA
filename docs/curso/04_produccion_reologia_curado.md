@@ -1,10 +1,10 @@
 # Capítulo 4 — Producción, Reología, Curado y Control de Calidad en Obra
 
 **Módulo en la aplicación:** `Producción y Curado`  
-**Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138` (`US`) · `IRAM 1524 / 1534 / 1536 / 1546 / 1551 / 1562 / 1602 / 1604 / 1666` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
+**Normativa de referencia:** `CIRSOC 200-24 / CIRSOC 201-2025 (Resolución 11/2026)` (Argentina) · `Código Estructural 2021` (`CódE-21 / UNE-EN 206`) · `ASTM C39 / C94 / C138 / C1064 / C1074` (`US`) · `IRAM 1524 / 1534 / 1536 / 1546 / 1551 / 1562 / 1601 / 1602 / 1604 / 1663 / 1666 / 1887 / 1893` · `ACI 305R / 306R (Fórmula de Menzel)` · `Modelo Reológico Bingham–Roussel + Arrhenius`
 
 > [!NOTE]
-> Un diseño sólido en **`Laboratorio de Hormigón`** requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros días de curado. El módulo **`Producción y Curado`** organiza el trabajo en **4 subpestañas operativas** claras y sin mapas duplicados: **`Receta y Pastón Piloto`** (volumen de despacho separado del pastón piloto de laboratorio, rendimiento `IRAM 1562` y reología), **`Obra, Clima y Curado`** (ficha en solo lectura de ubicación y origen/trayecto `A4` heredada de `Proyecto y Obra`, fecha/hora confirmada de colado y evaporación de Menzel), **`Recepción y Probetas`** (con interruptor explícito entre **Mezcla activa del proyecto** y **Hormigón externo / terceros**) y **`Planta, Testigos, Madurez y Vida Útil`** (`CIRSOC 200-24` Cap. 4, 6, 7 y 8 en perfil `AR`).
+> Un diseño sólido en **`Laboratorio de Hormigón`** requiere continuidad técnica durante los 90 minutos que separan la planta dosificadora del encofrado y en los primeros días de curado. El módulo **`Producción y Curado`** organiza el trabajo en **4 subpestañas operativas** claras y sin mapas duplicados: **`Receta y Pastón Piloto`** (volumen de despacho separado del pastón piloto de laboratorio, rendimiento `IRAM 1562` y paneles de **Ensayos del Pastón** y **Ajuste Reológico** lado a lado), **`Obra, Clima y Curado`** (ficha en solo lectura de ubicación y origen/trayecto `A4` heredada de `Proyecto y Obra` sin coordenadas decimales `Lat, Lon`, sincronización automática del tiempo de tránsito y consulta meteorológica automática de Menzel), **`Recepción y Probetas`** (con interruptor explícito entre **Mezcla activa del proyecto** y **Hormigón externo / terceros**) y **`Planta, Testigos, Madurez y Vida Útil`** (`CIRSOC 200-24` Cap. 4, 6, 7 y 8, `ASTM C1074` e `IRAM 1887` en perfil `AR`).
 
 ---
 
@@ -14,12 +14,12 @@
 | :-: | :--- | :--- | :--- | :--- |
 | **4.1** | **`Receta y Pastón Piloto` — Escalado y Gravimetría** | `IRAM 1562` · `ASTM C138` | Separación explícita entre volumen de despacho/colada (`m³`) y pastón piloto de laboratorio (`L`), densidad libre de aire $T$, rendimiento relativo $R_y$ y aire gravimétrico | Cargas corregidas de balanza y alerta si $R_y \notin [0{,}98,\, 1{,}02]$ |
 | **4.2** | **`Receta y Pastón Piloto` — Simulación Reológica (`Slump Loss` 120 min)** | Bingham–Roussel · Arrhenius · Menzel | Temperatura calorimétrica $T_c$, relación $\tau_0 \leftrightarrow s$, edad equivalente $t_e$ y evaporación superficial | Curva de asentamiento $s(t)$ y fluencia $\tau_0(t)$ cada `10 min` |
-| **4.3** | **`Receta y Pastón Piloto` — Corrección Piloto y Reformulación 7 / 14 / 28 d** | Compensación sin alterar $a/c$ | Ajuste seguro en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero), re-escalado a $1\text{ m}^3$ y proyección temprana (`7 d` / `14 d`) | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
-| **4.4** | **`Obra, Clima y Curado` — Ficha de Origen, Clima Confirmado y Menzel** | `ACI 305R / 306R` · Menzel · `EN 15804 (A4)` | Ficha en solo lectura de ubicación de obra y origen/trayecto `A4` (sin mapa duplicado; enlace a `Proyecto y Obra`), pronóstico a `72 h` tras confirmar fecha/hora y plan de curado | Tiempo sugerido hacia recepción, huella `A4`, alertas y riego (`3–12 h`) |
-| **4.5** | **`Recepción y Probetas` — Recepción de Hormigón Fresco** | `IRAM 1666` · `CódE-21` / `UNE-EN 206` | Interruptor **`Mezcla activa del proyecto`** (nominales en solo lectura) vs. **`Hormigón externo / terceros`** (edición libre), tolerancias de asentamiento, ventana térmica, `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
+| **4.3** | **`Receta y Pastón Piloto` — Corrección Piloto y Reformulación 7 / 14 / 28 d** | `IRAM 1601 / 1663` · Compensación sin alterar $a/c$ | Ajuste seguro lado a lado (`50 % / 50 %`) en mezcla **seca** (`+SP` o $+\Delta W+\Delta C$) o **fluida** ($+\Delta C+\Delta\text{Arena} \le 15\%$ mortero), re-escalado a $1\text{ m}^3$ y proyección temprana (`7 d` / `14 d`) | Fórmula compensada sin violar $(a/c)_{\max}$ e historial iterativo |
+| **4.4** | **`Obra, Clima y Curado` — Ficha de Origen, Clima Automático y Menzel** | `ACI 305R / 306R` · Menzel · `EN 15804 (A4)` | Ficha en solo lectura de ubicación de obra y origen/trayecto `A4` (sin mapa duplicado ni coordenadas `Lat, Lon`; enlace a `Proyecto y Obra`), sincronización automática del tiempo de tránsito, consulta meteorológica automática a `72 h` con memoria temporal al abrir o cambiar fecha/hora (`↻ Actualizar pronóstico` solo para recarga manual) y plan de curado | Tiempo de viaje sincronizado, huella `A4`, alertas y riego (`3–12 h`) |
+| **4.5** | **`Recepción y Probetas` — Recepción de Hormigón Fresco** | `IRAM 1666 / 1893` · `ASTM C1064` · `CódE-21` / `UNE-EN 206` | Interruptor **`Mezcla activa del proyecto`** (nominales en solo lectura) vs. **`Hormigón externo / terceros`** (edición libre), tolerancias de asentamiento, temperatura fresca, `90 min` y agua en mixer | Dictamen del remito, alerta por agua y calendario `+7/+14/+28 d` |
 | **4.6** | **`Recepción y Probetas` — Control de Probetas y Conformidad** | `CIRSOC 200-24 / 201-25` · `CódE-21` | Tensión `kN -> MPa` (`100×200` factor `0,95` mín. 3 probetas, `150×300`, `h/d`), recorrido entre compañeras y conformidad `Modo 1` ($\le 35$ / $> 35\text{ MPa}$) / `Modo 2` vs. `Caso 3 / 100 %` | Amasadas válidas/anuladas y veredicto oficial del lote |
-| **4.7** | **Historial de Obra, Archivo de Respaldo Local y Reporte Imprimible** | Trazabilidad por código | Guardado en la nube / local, archivo de respaldo local (`<= 5 MB`) e informe integral desde el botón contextual único de impresión A4 | Legajo de obra e insumo directo de roturas para **`Optimización y Carbono`** |
-| **4.8** | **`Planta, Testigos, Madurez y Vida Útil`** *(`CIRSOC 200-24`, solo `AR`)* | Cap. 4, 6, 7 y 8 | Tolerancias de pesaje prealimentadas (Tabla 4.7), lotes sincronizados con modo de probetas (Tabla 6.1), ajuste $s_n$ (Tabla 4.6), testigos, madurez Nurse-Saul, curado/desencofrado y recubrimientos 50–100 años | Dictámenes de planta, plazos de obra y $R_{nom}$ gobernante de proyecto |
+| **4.7** | **Historial de Obra, Archivo de Respaldo Local y Reporte Imprimible** | Trazabilidad por código | Autoguardado continuo, menú `Historial ▾`, archivo de respaldo local (`<= 5 MB`) e informe integral desde el botón contextual único de impresión A4 | Legajo de obra e insumo directo de roturas para **`Optimización y Carbono`** |
+| **4.8** | **`Planta, Testigos, Madurez y Vida Útil`** *(`CIRSOC 200-24`, solo `AR`)* | Cap. 4, 6, 7 y 8 · `ASTM C1074` · `IRAM 1887` | Tolerancias de pesaje prealimentadas (Tabla 4.7), lotes sincronizados con modo de probetas (Tabla 6.1), ajuste $s_n$ (Tabla 4.6), testigos, madurez Nurse-Saul (`ASTM C1074`), curado/desencofrado y recubrimientos 50–100 años (`IRAM 1887`) | Dictámenes de planta, plazos de obra y $R_{nom}$ gobernante de proyecto |
 
 ---
 
@@ -224,16 +224,16 @@ Partiendo de la mezcla `H-30 / Q2` (`C = 406,32`, `W = 182,85`, $(a/c)_{\max} = 
 
 ---
 
-## 4.4 Control de Obra, Clima Confirmado, Trayecto `Planta → Obra`, Evaporación de Menzel y Curado
+## 4.4 Control de Obra, Clima Automático, Trayecto `Planta → Obra`, Evaporación de Menzel y Curado
 
 ### 1. ¿Qué es y para qué sirve? (Nivel Técnico / Obra)
 
 Cuando termina el llenado y el fratachado de una losa o pavimento, el hormigón queda expuesto al sol, al viento y a la sequedad del aire. Si la superficie pierde agua por evaporación más rápido de lo que sube el agua de exudación desde el interior, la capa superficial se contrae estando todavía plástica y se abre en **fisuras por retracción plástica** en cuestión de horas.
 
-En la subpestaña **`Obra, Clima y Curado`**, la plataforma reúne la planificación real de puesta en obra sobre la **ficha de solo lectura de Ubicación de Obra y Origen/Trayecto `A4`** sincronizada desde **`Proyecto y Obra`** (con enlace directo **`Modificar en Proyecto y Obra`** y **sin mapa duplicado**):
+En la subpestaña **`Obra, Clima y Curado`**, la plataforma reúne la planificación real de puesta en obra sobre la **ficha de solo lectura de Ubicación de Obra y Origen/Trayecto `A4`** sincronizada desde **`Proyecto y Obra`** (localidad o dirección de referencia y modalidad de origen, con enlace directo **`Modificar en Proyecto y Obra`**, **sin mapa duplicado ni coordenadas decimales `Lat, Lon` expuestas**):
 
-1. **Clima confirmado por fecha y hora de colado:** el pronóstico horario a **`72 horas`**, la tasa de evaporación de Menzel y el plan de curado se calculan **únicamente cuando el usuario confirma la fecha y hora previstas de colado** mediante el botón correspondiente, tomando directamente la ubicación de obra ya registrada.
-2. **Modalidad de origen y trayecto (`Planta → Obra`):** cuando en **`Proyecto y Obra`** se define una **planta elaboradora externa** junto con la capacidad útil del camión mixer (`1` a `20 m³`, **`8 m³`** por defecto), la ficha exhibe la distancia, el tiempo estimado de viaje y las alertas preventivas si el traslado supera **`60 min`** (precaución) o **`90 min`** (límite normativo habitual de descarga), transfiriendo el tiempo sugerido hacia **`Recepción y Probetas`**. Si el hormigón se elabora ***in situ*** en la misma obra, la ficha informa traslado nulo y `Etapa A4` nula.
+1. **Consulta meteorológica automática por fecha y hora de colado:** al abrir **`Obra, Clima y Curado`** o modificar la **`Fecha`** u **`Hora`** previstas de colado, se consulta automáticamente el pronóstico horario a **`72 horas`**, la tasa de evaporación de Menzel y el plan de curado (reutilizando una memoria temporal por ubicación, fecha y hora para evitar recargas repetidas). El botón secundario **`↻ Actualizar pronóstico`** queda reservado exclusivamente para forzar una recarga manual.
+2. **Sincronización automática del tiempo de tránsito (`Planta → Obra`):** el tiempo de traslado se aplica directamente en segundo plano hacia reología, recepción y optimización sin ningún botón manual (`0 min` en elaboración ***in situ*** con `Etapa A4` nula; o la duración estimada de ruta en **planta elaboradora externa** con capacidad útil del mixer entre `1` y `20 m³`, **`8 m³`** por defecto), emitiendo alertas preventivas si supera **`60 min`** (precaución) o **`90 min`** (límite normativo habitual de descarga).
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -270,8 +270,8 @@ El nivel de riesgo se define a partir del máximo entre la evaporación actual y
 
 ### 3. Paso a paso en la app
 
-1. Abrí la subpestaña **`Obra, Clima y Curado`** y revisá la ficha de solo lectura con la **Ubicación de Obra** y el **Origen / Trayecto `A4`** (si necesitás cambiar coordenadas, modalidad *in situ*/planta externa o capacidad del mixer, pulsá **`Modificar en Proyecto y Obra`**).
-2. Definí la **`Fecha`** y **`Hora`** previstas de colado y pulsá **`Confirmar Fecha/Hora y Consultar Clima`** para calcular el pronóstico horario a **`72 h`**, la tasa de evaporación de Menzel y el plan de curado.
+1. Abrí la subpestaña **`Obra, Clima y Curado`** y revisá la ficha de solo lectura con la **Ubicación de Obra** y el **Origen / Trayecto `A4`** (sin coordenadas decimales expuestas; el tiempo de tránsito se sincroniza automáticamente y, para cambiar ubicación, modalidad *in situ*/planta externa o capacidad del mixer, usá **`Modificar en Proyecto y Obra`**).
+2. Al abrir la subpestaña o ajustar la **`Fecha`** u **`Hora`** previstas de colado, se actualiza automáticamente el pronóstico horario a **`72 h`**, la tasa de evaporación de Menzel y el plan de curado (aprovechando la memoria temporal por ubicación, fecha y hora). Usá **`↻ Actualizar pronóstico`** únicamente si deseás forzar una recarga manual.
 3. Leé en **Planificación de Curado** los **`Días sugeridos`**, la **`Frecuencia de riego`**, la **`Tasa de evaporación`** y cualquier alerta horaria de helada, lluvia o tiempo de viaje (`> 60 min` / `> 90 min`).
 4. Al iniciar el llenado, hacé clic en **`🚀 Iniciar Producción`** para activar la cuenta regresiva del curado y opcionalmente en **`🔔 Alertas Riego`**.
 
@@ -298,9 +298,11 @@ El nivel de riesgo se define a partir del máximo entre la evaporación actual y
 Cuando llega el motohormigonero a la puerta de la obra, el jefe de obra debe tomar una decisión en minutos antes de autorizar la descarga en bomba o balde: aceptar o rechazar el remito. La subpestaña **`Recepción y Probetas`** incorpora un **interruptor explícito de origen de datos** —**`Mezcla activa del proyecto`** (con clase resistente, asentamiento nominal y $f'_c$ especificada vinculados en solo lectura) frente a **`Hormigón externo / terceros`** (edición libre para auditar remitos o probetas de otra fórmula)— y evalúa objetivamente los cuatro parámetros de aceptación del hormigón fresco:
 
 1. **Asentamiento (Cono de Abrams)** respecto al valor especificado y la norma activa.
-2. **Temperatura del hormigón y ambiente.**
+2. **Temperatura del hormigón fresco (`IRAM 1893 / ASTM C1064`) y ambiente.**
 3. **Tiempo transcurrido desde la carga en planta hasta el fin de descarga (`<= 90 min`).**
 4. **Adiciones no autorizadas en obra (`Agua Agregada > 0 L`),** dejando asentado además el calendario automático de rotura de probetas (`+7`, `+14` y `+28 días`).
+
+![Viñeta: Medición de la temperatura del hormigón fresco con sonda digital a pie de camión hormigonero (IRAM 1893 / ASTM C1064) y previsión de curado](assets/vineta_04_temperatura_fresco.jpg)
 
 ### 2. El motor matemático y normativo (Nivel Ingeniería)
 
@@ -317,6 +319,8 @@ Los criterios de recepción se bifurcan según el perfil normativo activo:
 **Validación física automática (bloqueo por inconsistencia física):** asentamiento medido y nominal $\in [0,\, 30]\text{ cm}$, temperatura ambiente $\in [-40,\, 65]\;^\circ\text{C}$, temperatura del hormigón $\in [-20,\, 70]\;^\circ\text{C}$, tiempo de descarga $\in [0,\, 600]\text{ min}$, agua agregada $\in [0,\, 2.000]\text{ L}$ y probetas moldeadas entero $\in [0,\, 50]$.
 
 ![Viñeta: Control de consistencia con Cono de Abrams y criterio técnico en recepción de obra](assets/vineta_04_agua_mixer.png)
+
+![Figura 4.1 — Molde troncocónico acotado del Cono de Abrams (100 × 200 × 300 mm, IRAM 1536) y perfiles comparativos de asentamiento normal, cortante y colapsado](assets/cap04_cono_abrams_tipos_asentamiento.svg)
 
 ### 3. Paso a paso en la app
 
@@ -511,13 +515,15 @@ $$\Delta\% = \frac{M_{\text{med}} - M_{\text{nom}}}{M_{\text{nom}}} \times 100, 
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Factor de ajuste $k$ de $s_n$ (`Tabla 4.6`)** | No aplicable | **`1,16`** | **`1,08`** | **`1,03`** | **`1,00`** |
 
-#### C. Verificación por testigos (`art. 6.4.3`) y Madurez Nurse-Saul (`art. 6.3.3`)
+#### C. Verificación por testigos (`art. 6.4.3`) y Madurez Nurse-Saul (`art. 6.3.3` · `ASTM C1074`)
 
 - **Testigos calados ante lote no conforme:** el sector ensayado (recomendado mínimo 3 testigos) resulta **`CONFORME`** si y solo si cumple ambas condiciones simultáneamente:
   $$f'_{ci} \ge 0{,}75\,f'_c\quad (\forall\text{ testigo individual}) \qquad \text{y} \qquad \bar{f}'_{cm} \ge 0{,}85\,f'_c\quad (\text{media del sector})$$
 - **Función de Madurez Nurse-Saul (`T₀ = -10 °C`):** integra la historia temperatura-tiempo real de la estructura en `°C·h` o `°C·día`:
   $$M(t) = \sum_{i} \max\!\bigl(0,\; T_i + 10\bigr)\,\Delta t_i$$
   *(Si algún tramo registra $T_i \le -10^\circ\text{C}$, la hidratación se asume detenida con aporte nulo y el motor emite alerta).*
+
+![Figura 4.2 — Curva de evolución de resistencia a edades tempranas (7 d = 0,70; 14 d = 0,88; 28 d = 1,00), índice de madurez Nurse-Saul (ASTM C1074) y control de temperatura del hormigón fresco (IRAM 1893 / ASTM C1064)](assets/cap04_madurez_edades_tempranas.svg)
 
 #### D. Plazos mínimos de curado (`Tabla 4.9`), desencofrado lateral (`Tabla 7.1`) y apuntalamientos (`Tabla 7.2`)
 
@@ -542,7 +548,7 @@ $$\Delta\% = \frac{M_{\text{med}} - M_{\text{nom}}}{M_{\text{nom}}} \times 100, 
 | **Vigas y nervios** — Sobrecarga $<$ peso propio | `7 días` | `14 días` | `21 días` |
 | **Vigas y nervios** — Sobrecarga $>$ peso propio | `4 días` | `7 días` | `14 días` |
 
-#### E. Recubrimientos efectivos (`Tablas 8.3–8.5`) y Carbonatación prestacional (`art. 2.2.13` y `Tabla 2.7`)
+#### E. Recubrimientos efectivos (`Tablas 8.3–8.5`), Carbonatación (`art. 2.2.13` y `Tabla 2.7`) y Vida Útil (`IRAM 1887`)
 
 El motor determina el recubrimiento efectivo mínimo tabular $R_{ef,\text{tab}}$ (`mm`) diferenciando **In situ no pretensado (`Tabla 8.3`)**, **In situ pretensado (`Tabla 8.4`)** y **Prefabricado (`Tabla 8.5`)** para vida útil **`50`** o **`100 años`** (exigiendo además $R_{ef} \ge d_b$, diámetro de la armadura).
 
